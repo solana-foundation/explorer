@@ -1,5 +1,6 @@
-import { getOwn } from '@shared/lib/object';
-import { ZK_ELGAMAL_PROOF_PROGRAM_ID } from '@utils/programs';
+import type { Address } from '@solana/kit';
+
+import { isZkElGamalProofProgram } from '../zk-elgamal-proof/index.js';
 
 // https://github.com/anza-xyz/agave/blob/v2.1.13/programs/system/src/system_processor.rs#L299
 const SYSTEM_PROGRAM_INSTRUCTION_COMPUTE_UNITS = 150;
@@ -31,35 +32,37 @@ const COMPUTE_BUDGET_PROGRAM_COMPUTE_UNITS = 150;
 // https://github.com/anza-xyz/agave/blob/v2.1.13/programs/config/src/config_processor.rs#L15
 const CONFIG_PROGRAM_COMPUTE_UNITS = 450;
 
-export function getDefaultComputeUnits(programId: string, data?: Uint8Array): number | undefined {
-    if (programId === ZK_ELGAMAL_PROOF_PROGRAM_ID) return data && ZK_ELGAMAL_PROOF_COMPUTE_UNITS[data[0]];
+export function getDefaultComputeUnits(programAddress: Address, data?: Uint8Array): number | undefined {
+    if (isZkElGamalProofProgram(programAddress)) return data && ZK_ELGAMAL_PROOF_COMPUTE_UNITS[data[0]];
 
-    return getOwn(NON_MIGRATING_BUILTIN_COMPUTE_UNITS, programId) ?? getOwn(MIGRATED_BUILTIN_COMPUTE_UNITS, programId);
+    return (
+        NON_MIGRATING_BUILTIN_COMPUTE_UNITS.get(programAddress) ?? MIGRATED_BUILTIN_COMPUTE_UNITS.get(programAddress)
+    );
 }
 
-export function getNonMigratingBuiltinComputeUnits(programId: string): number | undefined {
-    return getOwn(NON_MIGRATING_BUILTIN_COMPUTE_UNITS, programId);
+export function getNonMigratingBuiltinComputeUnits(programAddress: Address): number | undefined {
+    return NON_MIGRATING_BUILTIN_COMPUTE_UNITS.get(programAddress);
 }
 
 // https://github.com/anza-xyz/agave/blob/v3.0.0/builtins-default-costs/src/lib.rs
-const NON_MIGRATING_BUILTIN_COMPUTE_UNITS: Record<string, number> = {
-    '11111111111111111111111111111111': SYSTEM_PROGRAM_INSTRUCTION_COMPUTE_UNITS,
-    BPFLoader1111111111111111111111111111111111: BPF_LOADER_DEPRECATED_COMPUTE_UNITS,
-    BPFLoader2111111111111111111111111111111111: BPF_LOADER_COMPUTE_UNITS,
-    BPFLoaderUpgradeab1e11111111111111111111111: UPGRADEABLE_LOADER_COMPUTE_UNITS,
-    ComputeBudget111111111111111111111111111111: COMPUTE_BUDGET_PROGRAM_COMPUTE_UNITS,
-    LoaderV411111111111111111111111111111111111: LOADER_V4_COMPUTE_UNITS,
-    Vote111111111111111111111111111111111111111: VOTE_PROGRAM_COMPUTE_UNITS,
-};
+const NON_MIGRATING_BUILTIN_COMPUTE_UNITS: ReadonlyMap<string, number> = new Map([
+    ['11111111111111111111111111111111', SYSTEM_PROGRAM_INSTRUCTION_COMPUTE_UNITS],
+    ['BPFLoader1111111111111111111111111111111111', BPF_LOADER_DEPRECATED_COMPUTE_UNITS],
+    ['BPFLoader2111111111111111111111111111111111', BPF_LOADER_COMPUTE_UNITS],
+    ['BPFLoaderUpgradeab1e11111111111111111111111', UPGRADEABLE_LOADER_COMPUTE_UNITS],
+    ['ComputeBudget111111111111111111111111111111', COMPUTE_BUDGET_PROGRAM_COMPUTE_UNITS],
+    ['LoaderV411111111111111111111111111111111111', LOADER_V4_COMPUTE_UNITS],
+    ['Vote111111111111111111111111111111111111111', VOTE_PROGRAM_COMPUTE_UNITS],
+]);
 
-const MIGRATED_BUILTIN_COMPUTE_UNITS: Record<string, number> = {
-    AddressLookupTab1e1111111111111111111111111: ADDRESS_LOOKUP_TABLE_INSTRUCTION_COMPUTE_UNITS,
-    Config1111111111111111111111111111111111111: CONFIG_PROGRAM_COMPUTE_UNITS,
-    Stake11111111111111111111111111111111111111: STAKE_PROGRAM_COMPUTE_UNITS,
-};
+const MIGRATED_BUILTIN_COMPUTE_UNITS: ReadonlyMap<string, number> = new Map([
+    ['AddressLookupTab1e1111111111111111111111111', ADDRESS_LOOKUP_TABLE_INSTRUCTION_COMPUTE_UNITS],
+    ['Config1111111111111111111111111111111111111', CONFIG_PROGRAM_COMPUTE_UNITS],
+    ['Stake11111111111111111111111111111111111111', STAKE_PROGRAM_COMPUTE_UNITS],
+]);
 
-export function isPrecompile(programId: string): boolean {
-    return PRECOMPILE_ADDRESSES.includes(programId);
+export function isPrecompile(programAddress: Address): boolean {
+    return PRECOMPILE_ADDRESSES.includes(programAddress);
 }
 
 const PRECOMPILE_ADDRESSES: readonly string[] = [
