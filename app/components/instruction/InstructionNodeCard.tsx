@@ -5,12 +5,15 @@ import {
     type InstructionNode,
     LoadingDetailsCard,
     NameOnlyDetailsCard,
+    parsedInstructionOf,
     type RawInstructionNode,
+    rawSourceOf,
     toInstructionNode,
     toRawInstructionNode,
     UnknownDetailsCard,
     useInstructionSurface,
 } from '@entities/instruction-card';
+import { type InstructionFetchResult, InstructionIntentProvider } from '@entities/instruction-intent';
 import {
     type DispatchResult,
     type InstructionParser,
@@ -21,6 +24,7 @@ import {
     useInstructionParser,
 } from '@entities/instruction-parser';
 import type { STAKE_PROGRAM_LABEL, VOTE_PROGRAM_LABEL } from '@explorer/parsers';
+import { toKitInstruction } from '@explorer/parsers/compat';
 import { systemInstructionParser } from '@explorer/parsers/programs/system';
 import { AddressLookupTableDetailsCard } from '@features/decode-instruction-address-lookup-table';
 import { AssociatedTokenDetailsCard } from '@features/decode-instruction-associated-token';
@@ -62,7 +66,7 @@ const PmpDetailsCard = React.lazy(() =>
 
 export function InstructionNodeCard({ node }: { node: InstructionNode }) {
     const { signature } = useInstructionSurface();
-    return (
+    const card = (
         <ErrorBoundary
             resetKeys={[node]}
             fallback={<UnknownDetailsCard node={node} />}
@@ -80,6 +84,27 @@ export function InstructionNodeCard({ node }: { node: InstructionNode }) {
         >
             <ProgramCard node={node} />
         </ErrorBoundary>
+    );
+    if (node.childIndex !== undefined) return card;
+    return <InstructionIntentScope node={node}>{card}</InstructionIntentScope>;
+}
+
+function InstructionIntentScope({ node, children }: { node: InstructionNode; children: React.ReactNode }) {
+    const { rawInstructions } = useInstructionSurface();
+    const rawSource = rawSourceOf(node, rawInstructions);
+    const parsedIx = parsedInstructionOf(node, rawSource);
+    const ixFetchResult = React.useMemo<InstructionFetchResult>(
+        () =>
+                parsedIx
+                ? { instruction: toKitInstruction(parsedIx), status: 'success' }
+                : { status: rawSource.kind === 'fetchable' ? 'loading' : 'failed' },
+        [parsedIx, rawSource.kind],
+    );
+
+    return (
+        <InstructionIntentProvider programId={node.programId.toBase58()} ixFetchResult={ixFetchResult}>
+            {children}
+        </InstructionIntentProvider>
     );
 }
 
