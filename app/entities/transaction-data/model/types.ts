@@ -33,6 +33,8 @@ type RawTransactionBase = {
     meta?:
         | {
               innerInstructions?: CompiledInnerInstruction[] | undefined;
+              /** The lookup-table addresses of a v0 message, which account indexes count after the static keys. */
+              loadedAddresses?: { readonly: string[]; writable: string[] } | undefined;
               postBalances: number[];
               preBalances: number[];
           }
