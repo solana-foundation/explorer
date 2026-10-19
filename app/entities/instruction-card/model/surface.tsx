@@ -9,6 +9,8 @@ import type { RawInstructions } from './raw-source';
 export type InstructionSurface = {
     /** The page passes `Card`, because the entity must not import the card of every program. */
     Card: React.ComponentType<{ node: InstructionNode }>;
+    /** The page passes `HeaderButtons` for the same reason as `Card`. */
+    HeaderButtons?: React.ComponentType<{ node: InstructionNode }>;
     /** Per-transaction, so it belongs here rather than on every card. */
     result: SignatureResult;
     /** The key is required, because a missing signature throws no error. A card then shows no program events. */

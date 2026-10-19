@@ -3,6 +3,7 @@
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 
+import { CustomIdlCatalogTrigger } from '@/app/features/custom-idl-catalog';
 import { PageContainer } from '@/app/shared/ui/page-container/PageContainer';
 
 export function Footer() {
@@ -16,6 +17,9 @@ export function Footer() {
                         Solana explorer
                     </span>
                     <nav className="flex items-center gap-5 text-xs tracking-[-0.24px] text-accent-700">
+                        <CustomIdlCatalogTrigger className="cursor-pointer border-0 bg-transparent p-0 text-inherit transition-colors hover:text-accent-500">
+                            Custom IDLs
+                        </CustomIdlCatalogTrigger>
                         <Link className="transition-colors hover:text-accent-500" href={tosPath}>
                             Terms of Services
                         </Link>

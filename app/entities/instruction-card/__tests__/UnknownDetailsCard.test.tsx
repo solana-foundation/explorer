@@ -1,6 +1,7 @@
 import { PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
+import { type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { toInstructionNode } from '../model/node';
@@ -34,9 +35,22 @@ describe('UnknownDetailsCard', () => {
         expect(screen.getByRole('button', { name: 'Raw' })).toBeDisabled();
         expect(screen.getByText('Instruction Data')).toBeInTheDocument();
     });
+
+    it('should open the decoded view when the card has a body', () => {
+        renderCard(
+            SystemProgram.programId,
+            Cluster.MainnetBeta,
+            <tr>
+                <td>Reason</td>
+            </tr>,
+        );
+
+        expect(screen.getByText('Reason')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Raw' })).toBeEnabled();
+    });
 });
 
-function renderCard(programId: PublicKey, onCluster: Cluster) {
+function renderCard(programId: PublicKey, onCluster: Cluster, body?: ReactNode) {
     cluster.current = onCluster;
     const ix = new TransactionInstruction({ data: Buffer.from([255]), keys: [], programId });
 
@@ -52,7 +66,7 @@ function renderCard(programId: PublicKey, onCluster: Cluster) {
                 validateProgram: false,
             }}
         >
-            <UnknownDetailsCard node={toInstructionNode({ index: 0, ix })} />
+            <UnknownDetailsCard node={toInstructionNode({ index: 0, ix })}>{body}</UnknownDetailsCard>
         </InstructionSurfaceProvider>,
     );
 }

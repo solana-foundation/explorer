@@ -25,6 +25,7 @@ type BaseInstructionCardProps = {
     collapsible: boolean;
     validateProgram: boolean;
     events?: readonly InstructionEvent[] | undefined;
+    headerButtons?: React.ReactNode;
     children?: React.ReactNode;
 };
 
@@ -36,6 +37,7 @@ export function BaseInstructionCard({
     collapsible,
     validateProgram,
     events,
+    headerButtons,
     children,
 }: BaseInstructionCardProps) {
     const rawOnly = children === undefined;
@@ -56,6 +58,7 @@ export function BaseInstructionCard({
             collapsible={collapsible}
             headerButtons={
                 <div className="flex items-center gap-1.5">
+                    {headerButtons}
                     <InstructionIntentButton />
                     <Button
                         ui="dashkit"

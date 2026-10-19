@@ -10,7 +10,7 @@ import {
 import { anchorInstructionArgs } from '@utils/anchor';
 
 import { anchorAccountNames } from '../lib/anchor-account-names';
-import type { AnchorInstructionDecoded } from '../lib/decode-anchor-instruction';
+import { type AnchorInstructionDecoded, isFullyDecodedAnchorInstruction } from '../lib/decode-anchor-instruction';
 import { useAnchorEvents } from '../model/use-anchor-events';
 
 export function AnchorDetailsCard({
@@ -23,9 +23,8 @@ export function AnchorDetailsCard({
     decoded: AnchorInstructionDecoded;
 }) {
     const events = useAnchorEvents(node, program);
-    const { decodedIxData, ixAccounts, ixDef } = decoded;
 
-    if (!ixAccounts || !decodedIxData || !ixDef) {
+    if (!isFullyDecodedAnchorInstruction(decoded)) {
         return (
             <InstructionCardView node={node} title={decoded.cardTitle} events={events}>
                 <ProgramField programId={node.programId} name={decoded.programName} />
@@ -36,6 +35,7 @@ export function AnchorDetailsCard({
         );
     }
 
+    const { decodedIxData, ixAccounts, ixDef } = decoded;
     return (
         <DecodedInstructionCard
             node={node}

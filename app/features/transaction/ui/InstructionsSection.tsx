@@ -1,5 +1,6 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
+import { InstructionIdlSelector } from '@components/instruction/InstructionIdlSelector';
 import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard';
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import { instructionDataOf, InstructionNodeCards, TxInstructionSurface } from '@entities/instruction-card';
@@ -45,6 +46,7 @@ export function InstructionsSection({ signature }: SignatureProps) {
                 result={result}
                 signature={signature}
                 Card={InstructionNodeCard}
+                HeaderButtons={InstructionIdlSelector}
                 instructionData={instructionData}
             >
                 <React.Suspense fallback={<LoadingCard message="Loading Instructions" />}>

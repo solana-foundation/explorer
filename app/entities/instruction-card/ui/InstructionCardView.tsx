@@ -28,6 +28,7 @@ export function InstructionCardView({
     children?: React.ReactNode;
 }) {
     const surface = useInstructionSurface();
+    const { HeaderButtons } = surface;
 
     return (
         <BaseInstructionCard
@@ -38,6 +39,7 @@ export function InstructionCardView({
             collapsible={collapsible || surface.collapsible}
             validateProgram={surface.validateProgram}
             events={events}
+            headerButtons={HeaderButtons && <HeaderButtons node={node} />}
         >
             {children}
         </BaseInstructionCard>

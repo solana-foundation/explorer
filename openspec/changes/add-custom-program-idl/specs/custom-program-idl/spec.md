@@ -33,3 +33,13 @@ While the custom IDL of a program is selected and the Explorer can read the sele
 
 - **WHEN** the Squads program or the verify program has a selected custom IDL
 - **THEN** the Program Multisig card and the verified-build check MUST decode with the on-chain IDL of that program
+
+### Requirement: A selected custom IDL decodes before every instruction card
+
+`InstructionNodeCard` MUST render the card of a selected custom IDL before every card that its router order lists, the PMP card included. An instruction that the selected custom IDL cannot fully decode MUST show `The custom IDL could not decode this instruction.` and MUST NOT show the decode of another card. Until the store reads the stored selection, `InstructionNodeCard` MUST render the loading card of a raw instruction.
+
+#### Scenario: Custom selected for a program with an Explorer card
+
+- **WHEN** the custom IDL of the Compute Budget program is selected and does not declare `SetComputeUnitLimit`
+- **THEN** the card of a `SetComputeUnitLimit` instruction MUST show `The custom IDL could not decode this instruction.`
+- **AND** the card MUST NOT show `Set Compute Unit Limit`, also before the store reads the selection
