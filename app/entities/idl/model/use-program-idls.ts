@@ -14,7 +14,7 @@ import { type CustomIdlRecord } from './custom-idl/types';
 import { getOnChainIdls, getSelectedIdls, type OnChainIdl, type SourcedIdl } from './sourced-idl';
 
 export type ProgramIdls = {
-    /** `undefined` while the store loads, and while the on-chain IDLs load unless the custom IDL is selected. */
+    /** `undefined` while the store or the selected IDLs load. */
     idls: readonly SourcedIdl[] | undefined;
     /** Stays set while SWR retries, so `idls` can be `undefined` or `[]` with it. */
     error?: unknown;
