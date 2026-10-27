@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Header } from '@/app/components/Header';
-import { makeNftData } from '@/app/entities/nft/lib/__tests__/make-nft-data';
+import { makeNftData } from '@/app/entities/nft/__fixtures__/make-nft-data';
 import { useTokenMarketData } from '@/app/features/token-market-data';
 import type { Account, NFTData, TokenProgramData } from '@/app/providers/accounts';
 import { useMintAccountInfo } from '@/app/providers/accounts';
