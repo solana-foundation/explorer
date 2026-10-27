@@ -32,9 +32,9 @@ const sampleLookupTable: AddressLookupTableAccountInfo = {
     lastExtendedSlotStartIndex: 0,
 };
 
-export const WithEntries: Story = {
+export const WithEntries = {
     args: { parsedLookupTable: sampleLookupTable },
-};
+} satisfies Story;
 
 export const Empty: Story = {
     args: { parsedLookupTable: { ...sampleLookupTable, addresses: [] } },

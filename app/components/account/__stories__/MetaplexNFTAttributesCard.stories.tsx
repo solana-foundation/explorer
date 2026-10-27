@@ -37,10 +37,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithAttributes: Story = {
+export const WithAttributes = {
     args: { metadataUri: METADATA_URI },
     decorators: [makeFetchOverride(sampleAttributesJson)],
-};
+} satisfies Story;
 
 export const MalformedResponse: Story = {
     args: { metadataUri: METADATA_URI },

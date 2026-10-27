@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 
 const hash = (i: number) => `4xY${'k'.repeat(40)}${i}`;
 
-export const WithEntries: Story = {
+export const WithEntries = {
     args: {
         sysvarAccount: {
             info: [
@@ -46,7 +46,7 @@ export const WithEntries: Story = {
             type: 'slotHashes',
         } satisfies SysvarSlotHashesAccount,
     },
-};
+} satisfies Story;
 
 export const Empty: Story = {
     args: {

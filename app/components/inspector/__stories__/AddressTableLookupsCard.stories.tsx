@@ -72,10 +72,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithResolvedAddresses: Story = {
+export const WithResolvedAddresses = {
     args: { message: messageWithLookups },
     decorators: [withAccountsState(resolvedState)],
-};
+} satisfies Story;
 
 const messageNoLookups = mockVersionedMessage({
     ...messageWithLookups,

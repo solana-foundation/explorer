@@ -61,7 +61,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithRewardsList: Story = {
+export const WithRewardsList = {
     args: { address: ADDRESS },
     decorators: [withRewards],
-};
+} satisfies Story;

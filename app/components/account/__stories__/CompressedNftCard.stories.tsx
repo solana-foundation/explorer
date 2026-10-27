@@ -14,9 +14,9 @@ const meta: Meta<typeof CompressedNFTHeader> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const Default = {
     args: { compressedNft: compressedNft() },
-};
+} satisfies Story;
 
 export const Immutable: Story = {
     args: { compressedNft: compressedNft({ mutable: false }) },

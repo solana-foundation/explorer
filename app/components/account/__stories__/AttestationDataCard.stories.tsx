@@ -62,10 +62,10 @@ export const Schema: Story = {
 };
 
 // Schema in accounts cache → AttestationCard deserializes and renders the JSON viewer.
-export const AttestationWithSchema: Story = {
+export const AttestationWithSchema = {
     args: { account: attestationAccount, onNotFound },
     decorators: [withSchemaInCache],
-};
+} satisfies Story;
 
 // No schema in cache → AttestationCard falls back to raw base64 view.
 export const AttestationRawFallback: Story = {

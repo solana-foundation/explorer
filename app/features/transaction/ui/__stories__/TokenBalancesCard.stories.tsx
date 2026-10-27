@@ -47,13 +47,13 @@ const SAMPLE_ROWS = [
     },
 ];
 
-export const Inner_MultipleRows: StoryObj<typeof TokenBalancesCardInner> = {
+export const Inner_MultipleRows = {
     args: {
         rows: SAMPLE_ROWS,
     },
     decorators: [withClusterAndAccounts],
     render: args => <TokenBalancesCardInner {...args} />,
-};
+} satisfies StoryObj<typeof TokenBalancesCardInner>;
 
 export const Inner_PositiveDelta: StoryObj<typeof TokenBalancesCardInner> = {
     args: {

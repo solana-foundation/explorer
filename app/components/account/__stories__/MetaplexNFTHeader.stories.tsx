@@ -23,14 +23,14 @@ export const Default: Story = {
     },
 };
 
-export const MasterEdition: Story = {
+export const MasterEdition = {
     args: {
         nftData: makeNftData({
             ...BORED_APE,
             editionInfo: { masterEdition: { maxSupply: none(), supply: 1000n } as never },
         }),
     },
-};
+} satisfies Story;
 
 export const NumberedEdition: Story = {
     args: {

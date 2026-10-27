@@ -34,11 +34,11 @@ const blockWithRewards = (count: number) => ({
     rewards: Array.from({ length: count }, (_, index) => sampleReward(index)),
 });
 
-export const WithRewards: Story = {
+export const WithRewards = {
     args: {
         block: blockWithRewards(8),
     },
-};
+} satisfies Story;
 
 // More than one page (PAGE_SIZE = 10) so the "Load More" footer shows.
 export const WithManyRewards: Story = {

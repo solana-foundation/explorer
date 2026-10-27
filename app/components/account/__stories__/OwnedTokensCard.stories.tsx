@@ -82,10 +82,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithHoldings: Story = {
+export const WithHoldings = {
     args: { address: OWNER },
     decorators: [withTokens],
-};
+} satisfies Story;
 
 export const WithLogos: Story = {
     args: { address: OWNER },
