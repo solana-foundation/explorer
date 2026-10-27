@@ -1,11 +1,9 @@
 import { gen } from '@__fixtures__/gen';
+import { makeProgramAccountData, makeProgramDataInfo } from '@entities/account/__fixtures__/account';
 import { address } from '@solana/kit';
-import { PublicKey } from '@solana/web3.js';
 import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
-
-import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
 
 import { ProgramMultisigCard } from '../ProgramMultisigCard';
 import { withVaultLookup } from './program-multisig-decorators';
@@ -21,18 +19,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const args = {
-    data: {
-        parsed: {
-            info: { programData: PublicKey.default },
-            type: 'program',
-        },
-        program: 'bpf-upgradeable-loader',
-        programData: {
-            authority: PublicKey.default,
-            data: ['', 'base64'],
-            slot: 312_000_000,
-        },
-    } satisfies UpgradeableLoaderAccountData,
+    data: makeProgramAccountData(makeProgramDataInfo()),
 };
 
 export const Default: Story = {

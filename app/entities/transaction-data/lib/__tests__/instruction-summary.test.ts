@@ -1,3 +1,4 @@
+import { buildParsedTransaction } from '@entities/transaction-data/__fixtures__/parsed-transactions';
 import { fromMessageBytes, type RawInstruction } from '@explorer/parsers/transaction';
 import {
     address,
@@ -175,7 +176,7 @@ describe('getInstructionSummaries', () => {
                 programId: SystemProgram.programId,
             } as unknown as ParsedInstruction;
             const version = 1;
-            const results = getInstructionSummaries(Cluster.Mainnet, makeTxWithMeta([ix], version));
+            const results = getInstructionSummaries(Cluster.Mainnet, makeTx([ix], version));
 
             expect(results).toEqual([{ name: 'Transfer', programName: 'System Program' }]);
         });
@@ -302,34 +303,11 @@ describe('resolveNamesFromData', () => {
     });
 });
 
-function makeTx(instructions: (ParsedInstruction | PartiallyDecodedInstruction)[]): TransactionWithMeta {
-    return {
-        meta: null,
-        transaction: {
-            message: {
-                accountKeys: [],
-                instructions,
-            },
-            signatures: [],
-        },
-    } as unknown as TransactionWithMeta;
-}
-
-function makeTxWithMeta(
+function makeTx(
     instructions: (ParsedInstruction | PartiallyDecodedInstruction)[],
-    version: TransactionWithMeta['version'],
+    version?: TransactionWithMeta['version'],
 ): TransactionWithMeta {
-    return {
-        meta: null,
-        transaction: {
-            message: {
-                accountKeys: [],
-                instructions,
-            },
-            signatures: [],
-        },
-        version,
-    } as unknown as TransactionWithMeta;
+    return { ...buildParsedTransaction({ instructions, meta: null }), version };
 }
 
 describe('getInstructionSummaries with package instructions', () => {
