@@ -3,12 +3,11 @@ import { gen } from '@__fixtures__/gen';
 import { makeAccount } from '@entities/account/__fixtures__/account';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
-import { withClusterAndAccounts } from '@storybook-config/decorators';
+import { withAccountsState, withClusterAndAccounts } from '@storybook-config/decorators';
 import { expect, within } from 'storybook/test';
 
 import { FetchStatus } from '@/app/providers/cache';
-import { ClusterProvider } from '@/app/providers/cluster';
+import { MAINNET_BETA_URL } from '@/app/utils/cluster';
 
 import { AccountExpandedContent } from '../AccountExpandedContent';
 
@@ -87,20 +86,15 @@ export const WithAccountSize: Story = {
         enabled: true,
     },
     decorators: [
-        Story => (
-            <ClusterProvider>
-                <MockAccountsProvider
-                    accounts={{
-                        [SIZED_ADDRESS]: {
-                            data: makeAccount({ pubkey: new PublicKey(SIZED_ADDRESS), space: 1024 }),
-                            status: FetchStatus.Fetched,
-                        },
-                    }}
-                >
-                    <Story />
-                </MockAccountsProvider>
-            </ClusterProvider>
-        ),
+        withAccountsState({
+            entries: {
+                [SIZED_ADDRESS]: {
+                    data: makeAccount({ pubkey: new PublicKey(SIZED_ADDRESS), space: 1024 }),
+                    status: FetchStatus.Fetched,
+                },
+            },
+            url: MAINNET_BETA_URL,
+        }),
     ],
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
@@ -115,20 +109,15 @@ export const EmptyAccount: Story = {
         enabled: true,
     },
     decorators: [
-        Story => (
-            <ClusterProvider>
-                <MockAccountsProvider
-                    accounts={{
-                        [SIZED_ADDRESS]: {
-                            data: makeAccount({ pubkey: new PublicKey(SIZED_ADDRESS), space: 0 }),
-                            status: FetchStatus.Fetched,
-                        },
-                    }}
-                >
-                    <Story />
-                </MockAccountsProvider>
-            </ClusterProvider>
-        ),
+        withAccountsState({
+            entries: {
+                [SIZED_ADDRESS]: {
+                    data: makeAccount({ pubkey: new PublicKey(SIZED_ADDRESS), space: 0 }),
+                    status: FetchStatus.Fetched,
+                },
+            },
+            url: MAINNET_BETA_URL,
+        }),
     ],
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
