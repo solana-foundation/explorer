@@ -1,7 +1,6 @@
 import { ClusterProvider } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
-import { nextjsParameters } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { DEFAULT_SIGNATURE, MOCK_PARSED_TX, MOCK_STATUS, RECIPIENT, TOKEN_MINT } from '../__fixtures__/transaction';
@@ -13,9 +12,6 @@ const metaConnected: Meta<typeof TokenBalancesCard> = {
         signature: DEFAULT_SIGNATURE,
     },
     component: TokenBalancesCard,
-    parameters: {
-        ...nextjsParameters,
-    },
     tags: ['autodocs', 'test'],
     title: 'Features/Transaction/TokenBalancesCard',
 };

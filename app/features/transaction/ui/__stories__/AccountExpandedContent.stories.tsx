@@ -3,7 +3,7 @@ import { gen } from '@__fixtures__/gen';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
 import { expect, within } from 'storybook/test';
 
 import { FetchStatus } from '@/app/providers/cache';
@@ -22,9 +22,6 @@ const meta: Meta<typeof AccountExpandedContent> = {
     },
     component: AccountExpandedContent,
     decorators: [withClusterAndAccounts],
-    parameters: {
-        ...nextjsParameters,
-    },
     tags: ['autodocs', 'test'],
     title: 'Features/Transaction/AccountExpandedContent',
 };

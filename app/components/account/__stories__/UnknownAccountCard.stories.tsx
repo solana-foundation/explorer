@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { UnknownAccountCard } from '../UnknownAccountCard';
@@ -8,7 +8,6 @@ import { UnknownAccountCard } from '../UnknownAccountCard';
 const meta = {
     component: UnknownAccountCard,
     decorators: [withClusterAndAccounts],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Account/UnknownAccountCard',
 } satisfies Meta<typeof UnknownAccountCard>;

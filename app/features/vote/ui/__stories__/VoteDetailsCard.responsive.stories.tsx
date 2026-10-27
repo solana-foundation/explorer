@@ -1,11 +1,6 @@
 import { toInstructionNode } from '@entities/instruction-card';
-import {
-    nextjsParameters,
-    withMockTransactions,
-    withScrollAnchor,
-    withTxInstructionSurface,
-} from '@storybook-config/decorators';
-import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
+import { withMockTransactions, withScrollAnchor, withTxInstructionSurface } from '@storybook-config/decorators';
+import { withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { VoteDetailsCard } from '../instructions/VoteDetailsCard';
@@ -23,10 +18,6 @@ import {
 const meta = {
     component: VoteDetailsCard,
     decorators: [withViewportFromGlobal, withTxInstructionSurface, withMockTransactions, withScrollAnchor],
-    parameters: {
-        ...nextjsParameters,
-        viewport: { options: INITIAL_VIEWPORTS },
-    },
     tags: ['autodocs', 'test'],
     title: 'Features/Vote/VoteDetailsCard@Media',
 } satisfies Meta<typeof VoteDetailsCard>;

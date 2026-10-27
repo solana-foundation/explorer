@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
@@ -8,7 +8,6 @@ import { IntentSentence } from '../IntentSentence';
 const meta = {
     component: IntentSentence,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Entities/InstructionIntent/IntentSentence',
 } satisfies Meta<typeof IntentSentence>;

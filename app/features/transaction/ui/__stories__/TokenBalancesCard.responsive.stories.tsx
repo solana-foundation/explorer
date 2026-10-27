@@ -1,6 +1,6 @@
 import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters, withMockTransactions } from '@storybook-config/decorators';
-import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
+import { withMockTransactions } from '@storybook-config/decorators';
+import { withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { TokenBalancesCardInner, type TokenBalancesCardInnerProps } from '../TokenBalancesCard';
@@ -27,10 +27,6 @@ const sampleRows: TokenBalancesCardInnerProps['rows'] = [
 const meta: Meta<typeof TokenBalancesCardInner> = {
     component: TokenBalancesCardInner,
     decorators: [withMockTransactions, withViewportFromGlobal],
-    parameters: {
-        ...nextjsParameters,
-        viewport: { options: INITIAL_VIEWPORTS },
-    },
     tags: ['autodocs', 'test'],
     title: 'Components/Transaction/TokenBalancesCard@Media',
 };

@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
@@ -23,7 +23,6 @@ const meta = {
     args: { id: 'intent-panel', intent: { status: 'loading' } },
     component: InstructionIntentPanel,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Entities/InstructionIntent/InstructionIntentPanel',
 } satisfies Meta<typeof InstructionIntentPanel>;

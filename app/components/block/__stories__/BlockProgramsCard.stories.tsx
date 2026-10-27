@@ -1,7 +1,7 @@
 import type { BlockData, BlockTransaction } from '@entities/block-data';
 import { fromCompiledMessage } from '@explorer/parsers/transaction';
 import { address, blockhash, lamports } from '@solana/kit';
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { BlockProgramsCard } from '../BlockProgramsCard';
@@ -9,7 +9,6 @@ import { BlockProgramsCard } from '../BlockProgramsCard';
 const meta: Meta<typeof BlockProgramsCard> = {
     component: BlockProgramsCard,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Block/BlockProgramsCard',
 };

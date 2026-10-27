@@ -1,8 +1,8 @@
 import { DEFAULT_SLOT, gen } from '@__fixtures__/gen';
 import { address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
-import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
+import { withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
@@ -19,10 +19,6 @@ const meta = {
         withViewportFromGlobal,
         withClusterAndAccounts,
     ],
-    parameters: {
-        ...nextjsParameters,
-        viewport: { options: INITIAL_VIEWPORTS },
-    },
     play: async ({ canvasElement }) => {
         expect(within(canvasElement).getByText('Multisig Account')).toBeInTheDocument();
     },

@@ -1,7 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import { address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
@@ -13,7 +13,6 @@ import { withVaultLookup } from './program-multisig-decorators';
 const meta = {
     component: ProgramMultisigCard,
     decorators: [withClusterAndAccounts],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Account/ProgramMultisigCard',
 } satisfies Meta<typeof ProgramMultisigCard>;
