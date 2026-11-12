@@ -84,7 +84,7 @@ describe('useProgramIdls', () => {
             mocks.fetch.mockResolvedValue({ ok: false, status: 502 });
 
             const { result } = renderHook(
-                () => useProgramIdls(PROGRAM_ID, 'https://api.mainnet-beta.solana.com', Cluster.MainnetBeta),
+                () => useProgramIdls(PROGRAM_ID, 'https://api.mainnet-beta.solana.com', Cluster.Mainnet),
                 { wrapper },
             );
 
