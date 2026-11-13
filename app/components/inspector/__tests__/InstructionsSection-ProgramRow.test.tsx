@@ -14,7 +14,7 @@ import { ScrollAnchorProvider } from '@/app/providers/scroll-anchor';
 import { TransactionsProvider } from '@/app/providers/transactions';
 import { instructionParserDispatcher } from '@/app/tx/instruction-parser-dispatcher';
 
-import { InstructionsSection } from '../InstructionsSection';
+import { InstructionsSectionFixture } from './__fixtures__/decoded-instructions-section';
 
 vi.mock('swr', async () => (await import('@/app/__tests__/swr-idle')).idleSwrModule);
 
@@ -74,7 +74,7 @@ function renderSection(ix: TransactionInstruction) {
                 <TransactionsProvider>
                     <AccountsProvider>
                         <InstructionParserProvider dispatcher={instructionParserDispatcher}>
-                            <InstructionsSection message={compileV0Message(PAYER, ix)} />
+                            <InstructionsSectionFixture message={compileV0Message(PAYER, ix)} />
                         </InstructionParserProvider>
                     </AccountsProvider>
                 </TransactionsProvider>
