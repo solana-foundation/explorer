@@ -122,6 +122,15 @@ function FungibleTokenMintAccountCard({
                 </>
             ),
         },
+        tokenInfo?.website && {
+            label: 'Website',
+            value: (
+                <ExternalLink href={tokenInfo.website}>
+                    {tokenInfo.website}
+                    <ExternalLinkMark />
+                </ExternalLink>
+            ),
+        },
         mintInfo.mintAuthority && {
             label: 'Mint Authority',
             value: <Address pubkey={mintInfo.mintAuthority} link />,
