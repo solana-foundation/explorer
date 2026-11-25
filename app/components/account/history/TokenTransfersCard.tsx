@@ -5,7 +5,11 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
 import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { type TransactionWithMeta } from '@entities/transaction-data';
-import { useFetchAccountHistory } from '@features/transaction-history/model/use-fetch-account-history';
+import {
+    useEnableTransactionFetches,
+    useFetchAccountHistory,
+    useRetryFailedTransactions,
+} from '@features/transaction-history/model/use-fetch-account-history';
 import { isTokenProgramData, useAccountHistory } from '@providers/accounts';
 import { toScaledUiAmountString, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { FetchStatus } from '@providers/cache';
@@ -25,6 +29,9 @@ import { getTransactionRows } from '../HistoryCardComponents';
 import { BaseTokenTransfersCard, type TokenTransferRowView } from './BaseTokenTransfersCard';
 import { extractMintDetails, MintDetails } from './common';
 
+// A page of transactions must fit in the getTransaction budget of one rate limit window.
+const PAGE_SIZE = 10;
+
 type IndexedTransfer = {
     index: number;
     childIndex?: number;
@@ -39,7 +46,9 @@ export function TokenTransfersCard({ address }: { address: string }) {
     const { cluster, url } = useCluster();
     const pubkey = useMemo(() => new PublicKey(address), [address]);
     const history = useAccountHistory(address);
-    const fetchAccountHistory = useFetchAccountHistory();
+    const fetchAccountHistory = useFetchAccountHistory(PAGE_SIZE);
+    const retryFailedTransactions = useRetryFailedTransactions();
+    useEnableTransactionFetches(toAddress(address));
     const refresh = () => fetchAccountHistory(toAddress(address), true, true);
     const loadMore = () => fetchAccountHistory(toAddress(address), true);
     const swrKey = useMemo(() => getTokenInfoSwrKey(address, cluster, url), [address, cluster, url]);
@@ -54,8 +63,14 @@ export function TokenTransfersCard({ address }: { address: string }) {
     }, [history]);
 
     React.useEffect(() => {
+        // A fetch that the last unmount skipped left rows without a transaction.
+        const hasSkipped = transactionRows.some(
+            ({ signature }) => history?.data?.missingTransactions?.get(signature) === 'skipped',
+        );
         if (!history || !history.data?.transactionMap?.size) {
             refresh();
+        } else if (hasSkipped) {
+            retryFailedTransactions(toAddress(address));
         }
     }, [address]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -165,6 +180,8 @@ export function TokenTransfersCard({ address }: { address: string }) {
     }
 
     const fetching = history.status === FetchStatus.Fetching;
+    const { missingTransactions } = history.data;
+    const failedCount = transactionRows.filter(({ signature }) => missingTransactions?.has(signature)).length;
 
     if (fetching && rows.length === 0) {
         return <LoadingCard message="Loading token transfers" />;
@@ -178,6 +195,9 @@ export function TokenTransfersCard({ address }: { address: string }) {
             foundOldest={history.data.foundOldest}
             onRefresh={refresh}
             onLoadMore={loadMore}
+            failedCount={failedCount}
+            transactionCount={transactionRows.length}
+            onRetry={() => retryFailedTransactions(toAddress(address))}
         />
     );
 }

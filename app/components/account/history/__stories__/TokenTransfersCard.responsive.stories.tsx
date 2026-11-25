@@ -7,11 +7,14 @@ import { TRANSFER_ROWS } from './TokenTransfersCard.fixtures';
 
 const meta = {
     args: {
+        failedCount: 0,
         fetching: false,
         foundOldest: false,
         onLoadMore: () => {},
         onRefresh: () => {},
+        onRetry: () => {},
         rows: TRANSFER_ROWS,
+        transactionCount: 0,
     },
     component: BaseTokenTransfersCard,
     decorators: [withCluster, withTokenInfoBatch, withViewportFromGlobal],
