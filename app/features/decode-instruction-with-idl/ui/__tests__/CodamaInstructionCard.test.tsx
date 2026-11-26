@@ -42,6 +42,9 @@ vi.mock('@entities/instruction-card', async importOriginal => ({
 
 vi.mock('@/app/components/common/Address', () => import('@/app/__tests__/address-stub'));
 
+// log-based events need the transaction providers; this card's tests cover the decoded instruction only
+vi.mock('../../model/use-codama-events', () => ({ useCodamaEvents: () => [] }));
+
 const PROGRAM = gen.publicKey(0);
 const AUTHORITY = gen.address(1);
 const VAULT = gen.address(2);
