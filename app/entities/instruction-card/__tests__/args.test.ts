@@ -26,6 +26,16 @@ describe('parseCodamaArgs', () => {
         });
     });
 
+    // r4391480602: two enum variants with the same payload fields must not render identically.
+    it('should surface the selected enum variant so two variants with the same fields differ', () => {
+        const deposit = parseCodamaArgs({ action: { __kind: 'Deposit', value: 2n } });
+        const withdraw = parseCodamaArgs({ action: { __kind: 'Withdraw', value: 2n } });
+
+        expect(deposit).toMatchObject([{ kind: 'group', name: 'action', variant: 'Deposit' }]);
+        expect(withdraw).toMatchObject([{ kind: 'group', name: 'action', variant: 'Withdraw' }]);
+        expect(deposit).not.toEqual(withdraw);
+    });
+
     it('should keep field order', () => {
         const data = Object.fromEntries([
             ['b', 1],
