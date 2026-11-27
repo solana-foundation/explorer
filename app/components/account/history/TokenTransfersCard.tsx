@@ -3,7 +3,7 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
-import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
+import { fetchTokenInfoFromApi, getTokenInfoSwrKey, toScaledUiAmount } from '@entities/token-info';
 import { type TransactionWithMeta } from '@entities/transaction-data';
 import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
 import {
@@ -13,7 +13,7 @@ import {
     useRetryFailedTransactions,
 } from '@features/transaction-history/model/use-fetch-account-history';
 import { isTokenProgramData, useAccountHistory } from '@providers/accounts';
-import { toScaledUiAmountString, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
+import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { address as toAddress } from '@solana/kit';
@@ -129,12 +129,12 @@ export function TokenTransfersCard({ address }: { address: string }) {
                 // `undefined` while the token info loads: the card holds the symbol's place until it arrives.
                 const units = tokenInfo?.symbol || (tokenInfoLoading ? undefined : 'Tokens');
                 let amountString = '';
+                let decimals = 0;
 
                 if ('tokenAmount' in transfer) {
                     amountString = transfer.tokenAmount.uiAmountString;
+                    decimals = transfer.tokenAmount.decimals;
                 } else {
-                    let decimals = 0;
-
                     if (tokenInfo?.decimals) {
                         decimals = tokenInfo.decimals;
                     } else if (mintMap.has(transfer.source.toBase58())) {
@@ -149,8 +149,15 @@ export function TokenTransfersCard({ address }: { address: string }) {
                     }).format(normalizeTokenAmount(transfer.amount, decimals));
                 }
 
+                const multiplier = getAmountMultiplier(scaledUiAmountMultiplier);
+                const rawAmount = 'tokenAmount' in transfer ? transfer.tokenAmount.amount : transfer.amount;
+
                 allTransfers.push({
-                    amount: toScaledUiAmountString(amountString, scaledUiAmountMultiplier),
+                    // The formatted amount can hold a thousands separator, so an amount with no multiplier keeps it.
+                    amount:
+                        multiplier === '1'
+                            ? amountString
+                            : toScaledUiAmount({ decimals, multiplier, rawAmount }).toFixed(),
                     blockTime: blockTime || undefined,
                     destination: transfer.destination,
                     key: `${signature}:${index}:${childIndex ?? '-'}`,
