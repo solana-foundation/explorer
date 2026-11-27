@@ -173,6 +173,35 @@ describe('parseCodamaArgs', () => {
         });
     });
 
+    // r4629324942: a bytes field decodes to a codama `[encoding, data]` pair; it must read as one bytes
+    // leaf, not `bump.#0` / `bump.#1`.
+    it('should render a bytes-typed field as one bytes leaf, not an [encoding, data] tuple', () => {
+        const types = new Map([
+            ['bump', 'bytes'],
+            ['padding', 'bytes'],
+        ]);
+
+        expect(parseCodamaArgs({ bump: ['base64', 'AQID'], padding: ['base64', 'AQID'] }, types)).toEqual([
+            { kind: 'leaf', name: 'bump', type: 'bytes', value: { kind: 'bytes', size: 3 } },
+            { kind: 'leaf', name: 'padding', type: 'bytes', value: { kind: 'bytes', size: 3 } },
+        ]);
+    });
+
+    it('should leave a two-element tuple untouched when the schema does not mark it bytes', () => {
+        const [pair] = parseCodamaArgs({ pair: ['base64', 'AQID'] });
+
+        expect(pair).toMatchObject({ kind: 'group', name: 'pair', type: 'Array[2]' });
+    });
+
+    // r4412166779: a fixed-size `[u8; N]` must collapse into one group (rendered as an ExpandableRow),
+    // not N flat rows.
+    it('should render a large fixed-size array as one group, not one row per element', () => {
+        const [arg] = parseCodamaArgs({ padding: Array.from({ length: 54 }, () => 0) });
+
+        expect(arg).toMatchObject({ kind: 'group', name: 'padding', type: 'Array[54]' });
+        expect(arg.kind === 'group' ? arg.children.length : 0).toBe(54);
+    });
+
     it('should parse a value with nothing to expand as an empty row', () => {
         expect(
             parseCodamaArgs({
