@@ -8,8 +8,8 @@ type IdentifyPath = ReturnType<typeof identifyAccountData | typeof identifyEvent
 // second case holds — a real decode failure the caller must surface, not a silent miss. A match on a
 // discriminator-less node is codama's single-candidate guess (e.g. SPL Memo), which stays a plain miss.
 //
-// TODO(https://github.com/codama-idl/codama/issues/NNNN): remove this re-identification once
-// dynamic-parsers distinguishes a decode throw from a discriminator miss. Drop the identify* re-run and
+// TODO: remove this re-identification once @codama/dynamic-parsers distinguishes a decode throw from a
+// discriminator miss (its parseData swallows both as `undefined`). Then drop the identify* re-run and
 // treat every miss plainly.
 export function isDecodeFailureMiss(path: IdentifyPath): boolean {
     if (!path) return false;
