@@ -22,12 +22,17 @@ export async function fetchProgramIdls(programId: string, cluster: Cluster): Pro
         const { idls } = await response.json();
         // The route omits absent IDLs from the payload entirely (never null), so plain optional access
         // already yields `undefined` for missing sources.
-        return {
+        const pair = {
             anchorIdl: idls?.anchor as SupportedIdl | undefined,
             anchorIdlAddress: idls?.anchorAddress as string | undefined,
             programMetadataIdl: idls?.programMetadata as SupportedIdl | undefined,
             programMetadataIdlAddress: idls?.programMetadataAddress as string | undefined,
         };
+        // Normalize once at the fetch boundary so the SWR cache stores the Codama-converted pair.
+        // `convertToCodama`'s nodes-from-anchor weight loads via this dynamic import() only when a
+        // program IDL is actually fetched, keeping it out of the First Load JS on /address and /tx.
+        const { normalizeProgramIdlPair } = await import('../model/normalize-program-idls');
+        return normalizeProgramIdlPair(pair, programId);
     } catch (error) {
         Logger.warn('[idl] Failed to fetch program IDLs', {
             cluster,

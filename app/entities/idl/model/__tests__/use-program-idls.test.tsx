@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { swrWrapper, waitForHook } from '@/app/__tests__/swr-hook';
 import { Cluster } from '@/app/utils/cluster';
 
+import anchor029Devi from '../../mocks/anchor/anchor-0.29.0-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import { IdlVariant } from '../idl-variant';
 import { type ProgramIdls, useProgramIdls } from '../use-program-idls';
 
@@ -62,6 +63,29 @@ describe('useProgramIdls', () => {
             const requestedUrl = mocks.fetch.mock.calls[0]?.[0] as string;
             expect(requestedUrl).toContain('/api/idl-latest');
             expect(requestedUrl).toContain(`programAddress=${PROGRAM_ID}`);
+        });
+
+        // A real pre-0.30 Anchor IDL (no metadata.spec, top-level version) must be normalized to a Codama
+        // root at the fetch boundary — remove the normalization and this falls back to a raw Anchor tag.
+        it('should normalize a fetched legacy Anchor IDL into a Codama root node', async () => {
+            mocks.fetch.mockResolvedValue({
+                json: async () => ({ idls: { anchor: anchor029Devi } }),
+                ok: true,
+            });
+
+            const { result } = renderHook(
+                () => useProgramIdls(PROGRAM_ID, 'https://api.mainnet-beta.solana.com', Cluster.Mainnet),
+                { wrapper },
+            );
+
+            await waitForHook(() => expect(result.current.idls).toBeDefined());
+            expect(result.current.idls).toEqual([
+                expect.objectContaining({
+                    idl: expect.objectContaining({ kind: 'rootNode' }),
+                    source: IdlVariant.Anchor,
+                    standard: 'Codama',
+                }),
+            ]);
         });
 
         it('should fall back to empty IDLs on a non-OK response', async () => {
