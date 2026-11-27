@@ -1,5 +1,7 @@
 import { isAddress } from '@solana/kit';
 
+import { fromBase64 } from '@/app/shared/lib/bytes';
+
 import type { FieldValue } from './fields';
 
 export type InstructionArg =
@@ -44,6 +46,12 @@ function parseFields(
 }
 
 function parseArg(name: string, value: unknown, path: ArgPath, types?: ReadonlyMap<string, string>): InstructionArg {
+    // A bytes-typed field decodes to a codama `[encoding, data]` pair. Key off the schema node type (not
+    // the value shape, so a real `(string, string)` tuple is untouched) and render it as one bytes leaf
+    // instead of exploding into `#0`/`#1`.
+    if (types?.get(path.join('.')) === 'bytes') {
+        return { kind: 'leaf', name, type: 'bytes', value: { kind: 'bytes', size: byteSize(value) } };
+    }
     if (Array.isArray(value) || value instanceof Uint8Array) {
         return parseItems({ items: Array.from(value), name, path, type: argType(value) }, types);
     }
@@ -115,6 +123,17 @@ function groupType(value: Record<string, unknown>): string {
 }
 
 /** The Type column of a list or a scalar. */
+// Byte length of a decoded bytes field — a `Uint8Array` or codama's `[encoding, data]` pair.
+function byteSize(value: unknown): number {
+    if (value instanceof Uint8Array) return value.length;
+    if (Array.isArray(value) && value.length === 2 && typeof value[1] === 'string') {
+        const [encoding, data] = value as [unknown, string];
+        if (encoding === 'base64') return fromBase64(data).length;
+        if (encoding === 'base16' || encoding === 'hex') return Math.floor(data.length / 2);
+    }
+    return 0;
+}
+
 export function argType(value: unknown): string {
     if (Array.isArray(value) || value instanceof Uint8Array) {
         return `Array[${value.length}]`;

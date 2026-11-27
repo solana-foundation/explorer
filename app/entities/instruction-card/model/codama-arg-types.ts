@@ -20,6 +20,10 @@ function scalarTypeLabel(node: TypeNode): string | undefined {
             return 'bool';
         case 'stringTypeNode':
             return 'string';
+        // A bytes field decodes to a codama `[encoding, data]` pair; the 'bytes' label lets parseCodamaArgs
+        // collapse that pair into one `bytes` leaf instead of a two-element tuple (bump.#0, bump.#1).
+        case 'bytesTypeNode':
+            return 'bytes';
         default:
             return undefined;
     }
