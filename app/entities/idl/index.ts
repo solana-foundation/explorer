@@ -23,6 +23,7 @@ export { isIdlProgramIdMismatch, isInteractiveIdlSupported } from './model/inter
 export { IdlVariant } from './model/idl-variant';
 export { getIdlDeclaredAddress } from './lib/utils';
 export { programNameFromCodamaRoot, programNameFromIdls } from './lib/program-name';
+export { publishedIdl } from './lib/published-idl';
 
 // Per-program names built from each program's IDL — a display name plus an instruction-name resolver
 // matched by discriminator (no Borsh decode) — used to label transaction rows the RPC leaves as
