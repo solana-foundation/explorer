@@ -126,8 +126,8 @@ function row(mint: string, balance: string) {
         accountIndex: 0,
         decimals: 0,
         mint,
-        postAmount: balance,
-        preAmount: balance,
+        postAmount: BigInt(balance),
+        preAmount: BigInt(balance),
     };
 }
 

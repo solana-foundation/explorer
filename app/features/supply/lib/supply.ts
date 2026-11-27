@@ -1,5 +1,6 @@
 import { type Lamports, lamports } from '@solana/kit';
-import { assert, type Infer, refine, string, type } from 'superstruct';
+import { DigitString } from '@validators/number';
+import { assert, type Infer, type } from 'superstruct';
 
 export type Supply = Readonly<{
     circulating: Lamports;
@@ -42,15 +43,8 @@ export function parseSupplyPayload(body: unknown): Supply {
     return toSupply({ circulating: BigInt(body.circulating), total: BigInt(body.total) });
 }
 
-const DECIMAL_DIGITS = '0123456789';
-
-// Digits only: `BigInt` reads hex and binary quietly, and takes an empty string for zero.
-const LamportString = refine(string(), 'lamports', value => {
-    return value.length > 0 && [...value].every(character => DECIMAL_DIGITS.includes(character));
-});
-
 // Strings, because JSON cannot carry a bigint and a number would round these.
 const SupplyPayloadStruct = type({
-    circulating: LamportString,
-    total: LamportString,
+    circulating: DigitString,
+    total: DigitString,
 });

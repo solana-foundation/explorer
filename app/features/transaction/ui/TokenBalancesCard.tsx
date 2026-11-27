@@ -4,8 +4,8 @@ import ScaledUiAmountMultiplierTooltip from '@components/account/token-extension
 import { Address } from '@components/common/Address';
 import { BalanceDelta } from '@components/common/BalanceDelta';
 import { cn } from '@components/shared/utils';
-import { type RawTokenBalance } from '@entities/token-amount';
-import { fetchTokenInfosFromApi, getChainId, toScaledUiAmount } from '@entities/token-info';
+import { parseTokenBalance, toUiAmount, type TransactionTokenBalance } from '@entities/token-amount';
+import { fetchTokenInfosFromApi, getChainId } from '@entities/token-info';
 import { useTransactionDetails } from '@providers/transactions';
 import { invariant } from '@shared/lib/invariant';
 import { ParsedMessageAccount, PublicKey } from '@solana/web3.js';
@@ -22,8 +22,8 @@ type TokenBalanceRow = {
     account: PublicKey;
     owner?: string;
     mint: string;
-    preAmount: string;
-    postAmount: string;
+    preAmount: bigint;
+    postAmount: bigint;
     decimals: number;
     accountIndex: number;
 };
@@ -44,7 +44,11 @@ export function TokenBalancesCard({ signature }: SignatureProps) {
         return null;
     }
 
-    const rows = generateTokenBalanceRows(preTokenBalances, postTokenBalances, accountKeys);
+    const rows = generateTokenBalanceRows(
+        preTokenBalances.map(parseTokenBalance),
+        postTokenBalances.map(parseTokenBalance),
+        accountKeys,
+    );
 
     if (rows.length < 1) {
         return null;
@@ -115,8 +119,8 @@ function TokenBalanceRow({
 }: {
     account: PublicKey;
     owner?: string;
-    preAmount: string;
-    postAmount: string;
+    preAmount: bigint;
+    postAmount: bigint;
     decimals: number;
     mint: string;
     units: string;
@@ -124,8 +128,8 @@ function TokenBalanceRow({
 }) {
     const scaledUiAmountMultiplier = useScaledUiAmountMultiplier(mint);
     const multiplier = getAmountMultiplier(scaledUiAmountMultiplier);
-    const scaledBalance = toScaledUiAmount({ decimals, multiplier, rawAmount: postAmount });
-    const scaledDelta = scaledBalance.minus(toScaledUiAmount({ decimals, multiplier, rawAmount: preAmount }));
+    const scaledBalance = toUiAmount({ amount: postAmount, decimals, multiplier });
+    const scaledDelta = scaledBalance.minus(toUiAmount({ amount: preAmount, decimals, multiplier }));
     const mintPubkey = new PublicKey(mint);
     const ownerPubkey = owner ? new PublicKey(owner) : undefined;
 
@@ -154,7 +158,7 @@ function TokenBalanceRow({
                     <span>
                         {scaledBalance.toFixed()} {units}
                         <ScaledUiAmountMultiplierTooltip
-                            rawAmount={toScaledUiAmount({ decimals, multiplier: '1', rawAmount: postAmount }).toFixed()}
+                            rawAmount={toUiAmount({ amount: postAmount, decimals, multiplier: '1' }).toFixed()}
                             scaledUiAmountMultiplier={scaledUiAmountMultiplier}
                         />
                     </span>
@@ -165,12 +169,12 @@ function TokenBalanceRow({
 }
 
 export function generateTokenBalanceRows(
-    preTokenBalances: RawTokenBalance[],
-    postTokenBalances: RawTokenBalance[],
+    preTokenBalances: TransactionTokenBalance[],
+    postTokenBalances: TransactionTokenBalance[],
     accounts: ParsedMessageAccount[],
 ): TokenBalanceRow[] {
-    const preBalanceMap = new Map<number, RawTokenBalance>();
-    const postBalanceMap = new Map<number, RawTokenBalance>();
+    const preBalanceMap = new Map<number, TransactionTokenBalance>();
+    const postBalanceMap = new Map<number, TransactionTokenBalance>();
 
     preTokenBalances.forEach(balance => preBalanceMap.set(balance.accountIndex, balance));
     postTokenBalances.forEach(balance => postBalanceMap.set(balance.accountIndex, balance));
@@ -183,33 +187,33 @@ export function generateTokenBalanceRows(
             postBalanceMap.set(index, {
                 accountIndex: index,
                 mint: preBalance.mint,
-                uiTokenAmount: { amount: '0', decimals: preBalance.uiTokenAmount.decimals },
+                tokenAmount: { amount: 0n, decimals: preBalance.tokenAmount.decimals },
             });
         }
     }
 
     const rows: TokenBalanceRow[] = [];
 
-    for (const { uiTokenAmount, accountIndex, mint, owner } of postBalanceMap.values()) {
+    for (const { tokenAmount, accountIndex, mint, owner } of postBalanceMap.values()) {
         const preBalance = preBalanceMap.get(accountIndex);
         const account = accounts.at(accountIndex)?.pubkey;
         invariant(account, `account index ${accountIndex} out of range`);
 
-        const { amount: postAmount, decimals } = uiTokenAmount;
+        const { amount: postAmount, decimals } = tokenAmount;
 
         // case where mint changes
         if (preBalance && preBalance.mint !== mint) {
             rows.push({
                 account,
                 accountIndex,
-                decimals: preBalance.uiTokenAmount.decimals,
+                decimals: preBalance.tokenAmount.decimals,
                 mint: preBalance.mint,
                 owner,
-                postAmount: '0',
-                preAmount: preBalance.uiTokenAmount.amount,
+                postAmount: 0n,
+                preAmount: preBalance.tokenAmount.amount,
             });
 
-            rows.push({ account, accountIndex, decimals, mint, owner, postAmount, preAmount: '0' });
+            rows.push({ account, accountIndex, decimals, mint, owner, postAmount, preAmount: 0n });
             continue;
         }
 
@@ -220,7 +224,7 @@ export function generateTokenBalanceRows(
             mint,
             owner,
             postAmount,
-            preAmount: preBalance?.uiTokenAmount.amount ?? '0',
+            preAmount: preBalance?.tokenAmount.amount ?? 0n,
         });
     }
 

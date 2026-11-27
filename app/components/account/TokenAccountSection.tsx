@@ -6,7 +6,8 @@ import { Address } from '@components/common/Address';
 import { Copyable } from '@components/common/Copyable';
 import { useRefreshAccount } from '@entities/account';
 import { isMetaplexNFT } from '@entities/nft';
-import { fetchTokenInfoFromApi, getTokenInfoSwrKey, toScaledUiAmount } from '@entities/token-info';
+import { parseTokenAmount, toUiAmount } from '@entities/token-amount';
+import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { AccountCard } from '@features/account';
 import { isSome } from '@metaplex-foundation/umi';
 import { Account, NFTData } from '@providers/accounts';
@@ -121,6 +122,7 @@ function FungibleTokenMintAccountCard({
     const mintExtensions = mintInfo.extensions?.slice();
     mintExtensions?.sort(cmpExtension);
     const scaledUiAmountMultiplier = getCurrentTokenScaledUiAmountMultiplier(mintExtensions);
+    const supply = parseTokenAmount(mintInfo.supply, mintInfo.decimals);
 
     const rows: KeyValueRowInput[] = [
         { label: 'Address', value: <Address pubkey={account.pubkey} raw /> },
@@ -128,15 +130,9 @@ function FungibleTokenMintAccountCard({
             label: mintInfo.mintAuthority === null ? 'Fixed Supply' : 'Current Supply',
             value: (
                 <>
-                    <span>
-                        {toScaledUiAmount({
-                            decimals: mintInfo.decimals,
-                            multiplier: scaledUiAmountMultiplier,
-                            rawAmount: mintInfo.supply,
-                        }).toFormat()}
-                    </span>
+                    <span>{toUiAmount({ ...supply, multiplier: scaledUiAmountMultiplier }).toFormat()}</span>
                     <ScaledUiAmountMultiplierTooltip
-                        rawAmount={normalizeTokenAmount(Number(mintInfo.supply), mintInfo.decimals).toString()}
+                        rawAmount={toUiAmount({ ...supply, multiplier: '1' }).toFormat()}
                         scaledUiAmountMultiplier={{ multiplier: scaledUiAmountMultiplier, status: 'known' }}
                     />
                 </>

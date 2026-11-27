@@ -1,13 +1,11 @@
 export type TokenAmount = {
-    amount: bigint | number;
+    amount: bigint;
     decimals: number;
 };
 
-// An account read adjusts `uiAmountString` for the mint extensions and a transaction does not, so
-// a balance holds the raw amount only.
-export type RawTokenBalance = {
+export type TransactionTokenBalance = {
     accountIndex: number;
     mint: string;
     owner?: string;
-    uiTokenAmount: { amount: string; decimals: number };
+    tokenAmount: TokenAmount;
 };

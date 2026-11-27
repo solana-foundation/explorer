@@ -1,5 +1,6 @@
-import { type ParsedMessageAccount, PublicKey, type TokenBalance } from '@solana/web3.js';
-import { render } from '@testing-library/react';
+import { type TransactionTokenBalance } from '@entities/token-amount';
+import { type ParsedMessageAccount, PublicKey } from '@solana/web3.js';
+import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 
 import { generateTokenBalanceRows, TokenBalancesCardInner } from '../TokenBalancesCard';
@@ -16,46 +17,46 @@ vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
     useScaledUiAmountMultiplier: () => ({ multiplier: mocks.multiplier, status: 'known' }),
 }));
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
-vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', () => ({ default: () => null }));
+vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', () => ({
+    default: ({ rawAmount }: { rawAmount?: string }) => (
+        <span data-raw-amount={rawAmount} data-testid="scaled-tooltip" />
+    ),
+}));
 
 describe('generateTokenBalanceRows', () => {
-    // A simulation reads the pre balance from an account, where the RPC scales `uiAmountString`.
-    it('should read the raw amounts, not the UI amounts', () => {
-        const rows = generateTokenBalanceRows(
-            [tokenBalance(MINT, '100', '1.01')],
-            [tokenBalance(MINT, '150', '1.5')],
-            ACCOUNTS,
-        );
+    it('should pair the pre and post raw amounts of one account', () => {
+        const rows = generateTokenBalanceRows([tokenBalance(MINT, 100n)], [tokenBalance(MINT, 150n)], ACCOUNTS);
 
-        expect(rows).toMatchObject([{ decimals: 2, mint: MINT, postAmount: '150', preAmount: '100' }]);
+        expect(rows).toMatchObject([{ decimals: 2, mint: MINT, postAmount: 150n, preAmount: 100n }]);
     });
 
     it('should zero the post amount of an account that has no post balance', () => {
-        const rows = generateTokenBalanceRows([tokenBalance(MINT, '100', '1')], [], ACCOUNTS);
+        const rows = generateTokenBalanceRows([tokenBalance(MINT, 100n)], [], ACCOUNTS);
 
-        expect(rows).toMatchObject([{ mint: MINT, postAmount: '0', preAmount: '100' }]);
+        expect(rows).toMatchObject([{ decimals: 2, mint: MINT, postAmount: 0n, preAmount: 100n }]);
+    });
+
+    it('should zero the pre amount of an account that has no pre balance', () => {
+        const rows = generateTokenBalanceRows([], [tokenBalance(MINT, 150n)], ACCOUNTS);
+
+        expect(rows).toMatchObject([{ decimals: 2, mint: MINT, postAmount: 150n, preAmount: 0n }]);
     });
 
     it('should return one row for each mint when the mint of an account changes', () => {
-        const rows = generateTokenBalanceRows(
-            [tokenBalance(MINT, '100', '1')],
-            [tokenBalance(OTHER_MINT, '7', '0.07')],
-            ACCOUNTS,
-        );
+        const rows = generateTokenBalanceRows([tokenBalance(MINT, 100n)], [tokenBalance(OTHER_MINT, 7n, 9)], ACCOUNTS);
 
         expect(rows).toMatchObject([
-            { mint: MINT, postAmount: '0', preAmount: '100' },
-            { mint: OTHER_MINT, postAmount: '7', preAmount: '0' },
+            { decimals: 2, mint: MINT, postAmount: 0n, preAmount: 100n },
+            { decimals: 9, mint: OTHER_MINT, postAmount: 7n, preAmount: 0n },
         ]);
     });
 });
 
 describe('TokenBalancesCard amounts', () => {
-    // Balances of a mainnet token account. Scaling the raw change gives -0.06047959.
     it('should show the change as the difference of the scaled balances', () => {
         mocks.multiplier = '1.007474126658766';
 
-        const { container } = renderRow({ decimals: 8, postAmount: '3372093639', preAmount: '3378096731' });
+        const { container } = renderRow({ decimals: 8, postAmount: 3372093639n, preAmount: 3378096731n });
 
         expect(container.textContent).toContain('-0.0604796');
         expect(container.textContent).toContain('33.97297093 tokens');
@@ -64,17 +65,25 @@ describe('TokenBalancesCard amounts', () => {
     it('should not show a small balance in exponential notation', () => {
         mocks.multiplier = '1';
 
-        const { container } = renderRow({ decimals: 8, postAmount: '5', preAmount: '5' });
+        const { container } = renderRow({ decimals: 8, postAmount: 5n, preAmount: 5n });
 
         expect(container.textContent).toContain('0.00000005 tokens');
     });
+
+    it('should show the unscaled balance in the multiplier tooltip', () => {
+        mocks.multiplier = '1.007474126658766';
+
+        renderRow({ decimals: 8, postAmount: 3372093639n, preAmount: 3378096731n });
+
+        expect(screen.getByTestId('scaled-tooltip')).toHaveAttribute('data-raw-amount', '33.72093639');
+    });
 });
 
-function tokenBalance(mint: string, amount: string, uiAmountString: string): TokenBalance {
-    return { accountIndex: 0, mint, uiTokenAmount: { amount, decimals: 2, uiAmount: null, uiAmountString } };
+function tokenBalance(mint: string, amount: bigint, decimals = 2): TransactionTokenBalance {
+    return { accountIndex: 0, mint, tokenAmount: { amount, decimals } };
 }
 
-function renderRow(amounts: { decimals: number; postAmount: string; preAmount: string }) {
+function renderRow(amounts: { decimals: number; postAmount: bigint; preAmount: bigint }) {
     return render(
         <TokenBalancesCardInner rows={[{ account: new PublicKey(MINT), accountIndex: 0, mint: MINT, ...amounts }]} />,
     );

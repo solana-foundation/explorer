@@ -3,7 +3,8 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
-import { fetchTokenInfoFromApi, getTokenInfoSwrKey, toScaledUiAmount } from '@entities/token-info';
+import { parseTokenAmount, type TokenAmount, toUiAmount } from '@entities/token-amount';
+import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { type TransactionWithMeta } from '@entities/transaction-data';
 import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
 import {
@@ -19,7 +20,6 @@ import { useCluster } from '@providers/cluster';
 import { address as toAddress } from '@solana/kit';
 import { ParsedInstruction, PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { normalizeTokenAmount } from '@utils/index';
 import { InstructionContainer } from '@utils/instruction';
 import React, { useMemo } from 'react';
 import { create } from 'superstruct';
@@ -128,40 +128,19 @@ export function TokenTransfersCard({ address }: { address: string }) {
             transfers.forEach(({ transfer, index, childIndex }) => {
                 // `undefined` while the token info loads: the card holds the symbol's place until it arrives.
                 const units = tokenInfo?.symbol || (tokenInfoLoading ? undefined : 'Tokens');
-                let amountString = '';
-                let decimals = 0;
-
-                if ('tokenAmount' in transfer) {
-                    amountString = transfer.tokenAmount.uiAmountString;
-                    decimals = transfer.tokenAmount.decimals;
-                } else {
-                    if (tokenInfo?.decimals) {
-                        decimals = tokenInfo.decimals;
-                    } else if (mintMap.has(transfer.source.toBase58())) {
-                        decimals = mintMap.get(transfer.source.toBase58())?.decimals || 0;
-                    } else if (mintMap.has(transfer.destination.toBase58())) {
-                        decimals = mintMap.get(transfer.destination.toBase58())?.decimals || 0;
-                    }
-
-                    amountString = new Intl.NumberFormat('en-US', {
-                        maximumFractionDigits: decimals,
-                        minimumFractionDigits: decimals,
-                    }).format(normalizeTokenAmount(transfer.amount, decimals));
-                }
-
                 const multiplier = getAmountMultiplier(scaledUiAmountMultiplier);
-                const rawAmount = 'tokenAmount' in transfer ? transfer.tokenAmount.amount : transfer.amount;
+                const tokenAmount = getTokenAmount({
+                    mintMap,
+                    tokenInfoDecimals: tokenInfo?.decimals,
+                    transfer,
+                });
 
                 allTransfers.push({
-                    // The formatted amount can hold a thousands separator, so an amount with no multiplier keeps it.
-                    amount:
-                        multiplier === '1'
-                            ? amountString
-                            : toScaledUiAmount({ decimals, multiplier, rawAmount }).toFixed(),
+                    amount: toUiAmount({ ...tokenAmount, multiplier }).toFormat(),
                     blockTime: blockTime || undefined,
                     destination: transfer.destination,
                     key: `${signature}:${index}:${childIndex ?? '-'}`,
-                    rawAmount: amountString,
+                    rawAmount: toUiAmount({ ...tokenAmount, multiplier: '1' }).toFormat(),
                     scaledUiAmountMultiplier,
                     signature,
                     source: transfer.source,
@@ -206,6 +185,26 @@ export function TokenTransfersCard({ address }: { address: string }) {
             onRetry={() => retryFailedTransactions(toAddress(address))}
         />
     );
+}
+
+function getTokenAmount({
+    transfer,
+    tokenInfoDecimals,
+    mintMap,
+}: {
+    transfer: Transfer | TransferChecked;
+    tokenInfoDecimals: number | null | undefined;
+    mintMap: Map<string, MintDetails>;
+}): TokenAmount {
+    if ('tokenAmount' in transfer) {
+        return parseTokenAmount(transfer.tokenAmount.amount, transfer.tokenAmount.decimals);
+    }
+    const decimals =
+        tokenInfoDecimals ||
+        mintMap.get(transfer.source.toBase58())?.decimals ||
+        mintMap.get(transfer.destination.toBase58())?.decimals ||
+        0;
+    return parseTokenAmount(transfer.amount, decimals);
 }
 
 function getTransfer(

@@ -11,16 +11,16 @@ const sampleRows: TokenBalancesCardInnerProps['rows'] = [
         accountIndex: 0,
         decimals: 6,
         mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-        postAmount: '1234000',
-        preAmount: '0',
+        postAmount: 1234000n,
+        preAmount: 0n,
     },
     {
         account: new PublicKey('SysvarRent111111111111111111111111111111111'),
         accountIndex: 1,
         decimals: 9,
         mint: 'So11111111111111111111111111111111111111112',
-        postAmount: '42000000000',
-        preAmount: '42500000000',
+        postAmount: 42000000000n,
+        preAmount: 42500000000n,
     },
 ];
 

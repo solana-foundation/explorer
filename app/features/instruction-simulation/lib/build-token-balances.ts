@@ -1,4 +1,4 @@
-import type { RawTokenBalance } from '@entities/token-amount';
+import { parseTokenAmount, type TransactionTokenBalance } from '@entities/token-amount';
 import { isTokenProgramId } from '@providers/accounts/tokens';
 import { getOwn } from '@shared/lib/object';
 import type {
@@ -21,8 +21,8 @@ import { toParsedData } from './token-program';
 import type { MintDecimalsMap } from './types';
 
 export type TokenBalanceData = {
-    preTokenBalances: RawTokenBalance[];
-    postTokenBalances: RawTokenBalance[];
+    preTokenBalances: TransactionTokenBalance[];
+    postTokenBalances: TransactionTokenBalance[];
     /**
      * Parallel array of every account key in the transaction.
      * `generateTokenBalanceRows` joins token balances to addresses via `accountIndex`.
@@ -43,8 +43,8 @@ export function buildTokenBalances(
     simulatedAccounts: (SimulatedTransactionAccountInfo | undefined)[],
     mintToDecimals: MintDecimalsMap,
 ): TokenBalanceData {
-    const preTokenBalances: RawTokenBalance[] = [];
-    const postTokenBalances: RawTokenBalance[] = [];
+    const preTokenBalances: TransactionTokenBalance[] = [];
+    const postTokenBalances: TransactionTokenBalance[] = [];
     const messageAccounts: ParsedMessageAccount[] = [];
 
     for (const [index, pubkey] of accountKeys.entries()) {
@@ -64,7 +64,7 @@ export function buildTokenBalances(
 function extractPreTokenBalance(
     accountIndex: number,
     account: AccountInfo<ParsedAccountData | Buffer> | undefined,
-): RawTokenBalance | undefined {
+): TransactionTokenBalance | undefined {
     if (!account || !isTokenProgramId(account.owner)) return undefined;
 
     const parsed = toParsedData(account.data);
@@ -75,7 +75,7 @@ function extractPreTokenBalance(
         accountIndex,
         mint,
         owner,
-        uiTokenAmount: { amount: tokenAmount.amount, decimals: tokenAmount.decimals },
+        tokenAmount: parseTokenAmount(tokenAmount.amount, tokenAmount.decimals),
     };
 }
 
@@ -83,7 +83,7 @@ function extractPostTokenBalance(
     accountIndex: number,
     accountInfo: SimulatedTransactionAccountInfo | undefined,
     mintToDecimals: MintDecimalsMap,
-): RawTokenBalance | undefined {
+): TransactionTokenBalance | undefined {
     if (!accountInfo) return undefined;
 
     const dataBase64 = accountInfo.data[0];
@@ -114,6 +114,6 @@ function extractPostTokenBalance(
         accountIndex,
         mint,
         owner: tokenOwner,
-        uiTokenAmount: { amount: amount.toString(), decimals },
+        tokenAmount: { amount, decimals },
     };
 }
