@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 
 import { useBuildClusterPath } from '@/app/utils/url';
 
+import { SEARCH_QUERY_PARAM } from '../lib/search-query-param';
 import type { SearchItem } from '../lib/types';
 
 export function useSearchNavigation(): (option: SearchItem) => void {
@@ -37,7 +38,7 @@ export function useSearchNavigation(): (option: SearchItem) => void {
                 }
             } else {
                 const nextSearchParams = new URLSearchParams(searchParams?.toString());
-                nextSearchParams.delete('q');
+                nextSearchParams.delete(SEARCH_QUERY_PARAM);
                 const nextQueryString = nextSearchParams.toString();
                 router.push(`${pathname}${nextQueryString ? `?${nextQueryString}` : ''}`);
             }

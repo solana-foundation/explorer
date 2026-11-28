@@ -7,10 +7,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSearchNavigation } from '../use-search-navigation';
 
 const pushMock = vi.fn();
+let searchParamsString = 'cluster=devnet&q=token';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: pushMock }),
-    useSearchParams: () => new URLSearchParams('cluster=devnet&q=token'),
+    useSearchParams: () => new URLSearchParams(searchParamsString),
 }));
 
 vi.mock('@providers/cluster', () => ({
@@ -19,6 +20,7 @@ vi.mock('@providers/cluster', () => ({
 
 beforeEach(() => {
     pushMock.mockClear();
+    searchParamsString = 'cluster=devnet&q=token';
 });
 
 describe('useSearchNavigation', () => {
@@ -28,6 +30,38 @@ describe('useSearchNavigation', () => {
         result.current({ label: 'Account', pathname: '/address/abc', value: ['abc'] });
 
         expect(pushMock).toHaveBeenCalledWith('/address/abc?cluster=devnet');
+    });
+
+    it('should drop q when it is the only URL param', () => {
+        searchParamsString = 'q=token';
+        const { result } = renderHook(() => useSearchNavigation());
+
+        result.current({ label: 'Account', pathname: '/address/abc', value: ['abc'] });
+
+        expect(pushMock).toHaveBeenCalledWith('/address/abc');
+    });
+
+    it('should strip q but keep other URL params', () => {
+        searchParamsString = 'cluster=devnet&q=token&foo=bar';
+        const { result } = renderHook(() => useSearchNavigation());
+
+        result.current({ label: 'Account', pathname: '/address/abc', value: ['abc'] });
+
+        expect(pushMock).toHaveBeenCalledWith('/address/abc?cluster=devnet&foo=bar');
+    });
+
+    it('should not carry the URL-bar q into a result that has its own query string', () => {
+        searchParamsString = 'cluster=devnet&q=token';
+        const { result } = renderHook(() => useSearchNavigation());
+
+        result.current({ label: 'Inspector', pathname: '/tx/inspector?message=abc', value: ['abc'] });
+
+        const pushed = pushMock.mock.calls[0][0] as string;
+        const url = new URL(pushed, 'http://localhost');
+        expect(url.pathname).toBe('/tx/inspector');
+        expect(url.searchParams.get('message')).toBe('abc');
+        expect(url.searchParams.get('cluster')).toBe('devnet');
+        expect(url.searchParams.has('q')).toBe(false);
     });
 
     it('should merge cluster into pathname query string and preserve existing params when pathname contains ?', () => {
