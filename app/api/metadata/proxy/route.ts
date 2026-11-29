@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     // The kernel never sees a hostname that wasn't pre-validated.
     try {
         const [error, resource] = await fetchResource(parsedUri.href, {
-            headers: new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'User-Agent': USER_AGENT }),
+            headers: new Headers({ 'User-Agent': USER_AGENT }),
             size: MAX_SIZE,
             timeout: TIMEOUT,
         });
