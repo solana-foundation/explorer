@@ -188,3 +188,37 @@ export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
         meta: { ...BASE_TX.meta, logMessages: null } as unknown as TransactionWithMeta['meta'],
     },
 });
+
+/** A v1 transaction that declares no resource limits at all. */
+export const MOCK_V1_NO_CONFIG_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        meta: {
+            ...BASE_TX.meta,
+            computeUnitsConsumed: 0,
+            costUnits: 0,
+            err: { InstructionError: [0, 'ComputationalBudgetExceeded'] },
+        },
+        version: 1,
+    } as unknown as ParsedTransactionWithMeta,
+});
+
+export const MOCK_RAW_V1_NO_CONFIG_TX = mockRawTransactionDetails({
+    raw: createV1RawTransaction(createV1TransactionBytes({})),
+});
+
+export const MOCK_V1_TX = mockParsedTransactionDetails({
+    transactionWithMeta: { ...BASE_TX, version: 1 } as unknown as ParsedTransactionWithMeta,
+});
+
+/** A v1 transaction declaring every resource limit with a distinct value, so a value in the wrong row shows. */
+export const MOCK_RAW_V1_TX = mockRawTransactionDetails({
+    raw: createV1RawTransaction(
+        createV1TransactionBytes({
+            computeUnitLimit: 8442,
+            heapSize: 262_144,
+            loadedAccountsDataSizeLimit: 75_013,
+            priorityFeeLamports: 10_000n,
+        }),
+    ),
+});

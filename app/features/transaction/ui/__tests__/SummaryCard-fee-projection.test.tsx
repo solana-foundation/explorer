@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import { AutoRefresh } from '@/app/shared/lib/use-auto-refresh';
 
+import { byLabelText } from '../__fixtures__/byLabelText';
 import {
     DEFAULT_SIGNATURE,
     MOCK_PARSED_TX,
@@ -16,16 +17,6 @@ import { withTransactionProviders } from '../__fixtures__/withTransactionProvide
 import { SummaryCard } from '../SummaryCard';
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
-
-// `InfoTooltip` pins the label's last word to its help icon inside a nested `nowrap` span, so a
-// label like "Fee under SIMD-0553" is split across elements. Match on the innermost element whose
-// full text equals the label rather than on a single text node.
-function byLabelText(label: string) {
-    return (_content: string, element: Element | null): boolean => {
-        if (element?.textContent !== label) return false;
-        return Array.from(element.children).every(child => child.textContent !== label);
-    };
-}
 
 function renderSummary(raw = MOCK_RAW_TX, parsed = MOCK_PARSED_TX) {
     const Wrapper = withTransactionProviders(
