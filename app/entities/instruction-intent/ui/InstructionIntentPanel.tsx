@@ -9,7 +9,7 @@ import { IntentSentence } from './IntentSentence';
 
 type PanelIntent = Exclude<InstructionIntentResult, { status: 'idle' }>;
 
-const panelVariants = cva('flex flex-col gap-2 whitespace-normal px-6 py-4 text-left', {
+const panelVariants = cva('flex flex-col gap-2 whitespace-normal p-3 text-left', {
     defaultVariants: { tone: 'default' },
     variants: { tone: { danger: 'bg-dk-danger/5', default: 'bg-dark-background' } },
 });
