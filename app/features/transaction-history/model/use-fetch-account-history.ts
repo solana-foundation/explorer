@@ -25,6 +25,7 @@ import {
     SignaturesOnlyContext,
     StateContext,
 } from './history-provider';
+import { useResetAccountHistory } from './use-account-history';
 
 export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {}) {
     const { cluster, url } = useCluster();
@@ -38,6 +39,7 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
         throw new Error(`useFetchAccountHistory must be used within a HistoryProvider`);
     }
     const { markUnsupported } = methodSupport;
+    const resetHistory = useResetAccountHistory();
 
     // Destructure into primitives so the callback identity tracks filter changes.
     const { slot, blockTime, status } = filters;
@@ -53,7 +55,7 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
                 slot: { gte: slotGte, lte: slotLte },
                 status,
             };
-            const isCurrent = snapshotGeneration(generations, address);
+            const filtered = hasActiveFilters(activeFilters);
 
             // Latch entries are keyed by endpoint as well as address. Index coverage is a
             // property of the endpoint, and a request still in flight when the cluster changes
@@ -68,13 +70,16 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
             // that can answer it — reverting to the signatures path would render unfiltered
             // rows while the UI still shows the filter as applied. (The statically disabled
             // addresses are handled inside fetchHistoryPage, which is not filter-dependent.)
-            const forceSignatures = signaturesOnly.has(latchKey) && !hasActiveFilters(activeFilters);
+            const forceSignatures = signaturesOnly.has(latchKey) && !filtered;
 
             const cached = getOwn(state.entries, address);
+            const cachedHistory = Boolean(cached?.data?.filtered) === filtered ? cached?.data : undefined;
+            if (cached?.data && !cachedHistory) resetHistory(address);
+            const isCurrent = snapshotGeneration(generations, address);
 
             const common = {
                 address,
-                cachedHistory: cached?.data,
+                cachedHistory,
                 cluster,
                 dispatch,
                 filters: activeFilters,
@@ -90,19 +95,19 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
                 url,
             };
 
-            const isLoadMore = !refresh && Boolean(cached?.data?.fetched?.length);
-            if (isLoadMore && cached?.data) {
-                if (cached.data.foundOldest) return;
+            const isLoadMore = !refresh && Boolean(cachedHistory?.fetched.length);
+            if (isLoadMore && cachedHistory) {
+                if (cachedHistory.foundOldest) return;
 
                 // Cursor for the next page: paginationToken drives getTransactionsForAddress,
                 // the trailing signature drives the getSignaturesForAddress fallback.
-                const oldest = cached.data.fetched[cached.data.fetched.length - 1].signature;
+                const oldest = cachedHistory.fetched[cachedHistory.fetched.length - 1].signature;
                 fetchOnce(address, inFlight, () =>
                     fetchAccountHistory({
                         ...common,
                         append: true,
                         before: oldest,
-                        paginationToken: cached.data?.paginationToken,
+                        paginationToken: cachedHistory.paginationToken,
                     }),
                 ).catch(e => Logger.error(e));
             } else {
@@ -126,6 +131,7 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
             generations,
             signaturesOnly,
             markUnsupported,
+            resetHistory,
         ],
     );
 }

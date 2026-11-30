@@ -131,6 +131,7 @@ function renderHistory(filters: HistoryFilters = {}) {
         () => ({
             fetch: useFetchAccountHistory(25, filters),
             fetchUnfetched: useFetchUnfetchedTransactions(),
+            fetchWithoutFilters: useFetchAccountHistory(25),
             history: useAccountHistory(ADDRESS),
             reset: useResetAccountHistory(),
             retry: useRetryFailedTransactions(),
@@ -425,6 +426,24 @@ describe('useFetchAccountHistory with transactions', () => {
             expect(fetchParsedTransactions.mock.calls.map(([options]) => options.signatures)).toEqual(expected);
         },
     );
+
+    it('should replace, not extend, a filtered list on a fetch without filters', async () => {
+        mockResult([sig('failed-a', 3)], 'filtered-token');
+        const { result } = renderHistory({ status: 'failed' });
+        act(() => result.current.fetch(toAddress(ADDRESS), true));
+        await waitForHook(() => expect(result.current.history?.status).toBe(FetchStatus.Fetched));
+
+        mockResult([sig('succeeded-c', 5), sig('failed-a', 3), sig('succeeded-b', 2)], null);
+        act(() => result.current.fetchWithoutFilters(toAddress(ADDRESS), true));
+
+        await waitForHook(() =>
+            expect(result.current.history?.data?.fetched.map(({ signature }) => signature)).toEqual([
+                'succeeded-c',
+                'failed-a',
+                'succeeded-b',
+            ]),
+        );
+    });
 
     it('should run the queued transaction fetches only while a card that shows the address is mounted', async () => {
         mockResult([sig('a', 2)], null);

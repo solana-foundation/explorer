@@ -15,6 +15,7 @@ export type AccountHistory = {
     fetched: HistoryRow[];
     transactionMap?: TransactionMap;
     failedTransactionSignatures?: FailedTransactionSignatures;
+    filtered?: boolean;
     foundOldest: boolean;
     // Opaque cursor returned by the RPC; threaded back to load the next page. Absent once
     // the stream ends — the wire's `null` is normalised away at the api boundary.

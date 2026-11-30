@@ -76,6 +76,7 @@ export async function fetchHistoryPage({
 
     const history: AccountHistory = {
         fetched: result.data,
+        filtered: hasActiveFilters(filters),
         // An absent paginationToken is the canonical end-of-stream signal; a short page
         // is not, since the server may still hand back a token for more.
         foundOldest: !result.paginationToken,

@@ -33,6 +33,7 @@ export function reconcile(
     return {
         failedTransactionSignatures: history?.failedTransactionSignatures,
         fetched: combined,
+        filtered: update.history.filtered,
         foundOldest: tailFromUpdate ? update.history.foundOldest : (history?.foundOldest ?? false),
         paginationToken: tailFromUpdate ? update.history.paginationToken : history?.paginationToken,
         transactionMap: history?.transactionMap,

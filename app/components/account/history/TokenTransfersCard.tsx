@@ -64,13 +64,14 @@ export function TokenTransfersCard({ address }: { address: string }) {
         return [];
     }, [history]);
 
+    const filtered = Boolean(history?.data?.filtered);
     React.useEffect(() => {
-        if (history?.data) {
+        if (history?.data && !filtered) {
             fetchUnfetchedTransactions(toAddress(address));
         } else {
             refresh();
         }
-    }, [address]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [address, filtered]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const rows = React.useMemo(() => {
         const detailedHistoryMap = history?.data?.transactionMap || new Map<string, TransactionWithMeta>();

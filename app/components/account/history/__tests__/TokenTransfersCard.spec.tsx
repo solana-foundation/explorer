@@ -7,6 +7,7 @@ import { MockClusterProvider } from '@storybook-config/__mocks__/MockClusterProv
 import { MockHistoryProvider } from '@storybook-config/__mocks__/MockHistoryProvider';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TokenTransfersCard } from '../TokenTransfersCard';
@@ -55,6 +56,16 @@ describe('TokenTransfersCard', () => {
         expect(fetchAccountHistory).not.toHaveBeenCalled();
     });
 
+    it('should refresh, without fetching transactions, once a filtered list is cached', () => {
+        const { rerender } = renderCard({ fetched: [mockConfirmedSignatureInfo()] });
+        vi.clearAllMocks();
+
+        rerender({ fetched: [mockConfirmedSignatureInfo()], filtered: true });
+
+        expect(fetchAccountHistory.mock.calls).toEqual([[ADDRESS, true]]);
+        expect(fetchUnfetchedTransactions).not.toHaveBeenCalled();
+    });
+
     it('should refresh on mount when no history is cached', () => {
         renderCard();
 
@@ -77,17 +88,24 @@ describe('TokenTransfersCard', () => {
     });
 });
 
-function renderCard(history?: Partial<AccountHistory> & { status?: FetchStatus }): void {
+type CachedHistory = Partial<AccountHistory> & { status?: FetchStatus };
+
+function renderCard(history?: CachedHistory): { rerender: (next: CachedHistory) => void } {
+    const { rerender } = render(cardWithHistory(history));
+    return { rerender: next => rerender(cardWithHistory(next)) };
+}
+
+function cardWithHistory(history: CachedHistory | undefined): ReactElement {
     const entries: Record<string, CacheEntry<AccountHistory>> = history
         ? { [ADDRESS]: { ...mockAccountHistory(history), status: history.status ?? FetchStatus.Fetched } }
         : {};
-    render(
+    return (
         <MockClusterProvider>
             <MockAccountsProvider>
                 <MockHistoryProvider history={entries}>
                     <TokenTransfersCard address={ADDRESS} />
                 </MockHistoryProvider>
             </MockAccountsProvider>
-        </MockClusterProvider>,
+        </MockClusterProvider>
     );
 }
