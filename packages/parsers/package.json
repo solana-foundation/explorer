@@ -34,6 +34,11 @@
             "import": "./dist/programs/compute-budget/index.js",
             "default": "./dist/programs/compute-budget/index.js"
         },
+        "./programs/zk-elgamal-proof": {
+            "types": "./dist/programs/zk-elgamal-proof/index.d.ts",
+            "import": "./dist/programs/zk-elgamal-proof/index.js",
+            "default": "./dist/programs/zk-elgamal-proof/index.js"
+        },
         "./token-batch": {
             "types": "./dist/token-batch/index.d.ts",
             "import": "./dist/token-batch/index.js",

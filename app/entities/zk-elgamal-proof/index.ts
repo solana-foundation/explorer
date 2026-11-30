@@ -1,1 +1,1 @@
-export { getZkElGamalProofInstructionName, isZkElGamalProofProgram } from './lib/instruction';
+export { getZkElGamalProofInstructionName } from './lib/instruction';

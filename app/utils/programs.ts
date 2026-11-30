@@ -11,6 +11,7 @@ import {
     SERUM_DEX_V3_PROGRAM_IDS,
     SERUM_DEX_V3_PROGRAM_LABEL,
 } from '@explorer/decoder-serum/detection';
+import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@explorer/parsers/programs/zk-elgamal-proof';
 import { getOwn } from '@shared/lib/object';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
@@ -104,8 +105,6 @@ export type ProgramInfo = {
     name: string;
     deployments: Cluster[];
 };
-
-export const ZK_ELGAMAL_PROOF_PROGRAM_ID = 'ZkE1Gama1Proof11111111111111111111111111111';
 
 export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
     '11111111111111111111111111111111': {
@@ -300,7 +299,7 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: [Cluster.Mainnet],
         name: PROGRAM_NAMES.WORMHOLE,
     },
-    [ZK_ELGAMAL_PROOF_PROGRAM_ID]: {
+    [ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS]: {
         deployments: ALL_CLUSTERS,
         name: PROGRAM_NAMES.ZK_ELGAMAL_PROOF,
     },
