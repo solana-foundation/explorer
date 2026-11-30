@@ -53,8 +53,8 @@ export function CodamaAccountCard({ account, idls }: { account: Account; idls: r
     useEffect(() => {
         if (decoded?.kind === 'failed' && decoded.errors.length > 0) {
             Logger.error(new Error('[account:codama] Failed to decode account data', { cause: decoded.errors[0] }), {
-                programAddress: account.owner.toString(),
                 sentry: true,
+                sentryExtras: { programAddress: account.owner.toString() },
             });
         }
     }, [decoded, account.owner]);
