@@ -17,7 +17,7 @@ export function toIntentListEntries({
 
     return parsedInstructions.map((instruction, index) => {
         const programId = instruction.programId.toBase58();
-        return { ixFetchResult: toFetchResult(rawInstructions?.[index], programId, rawFetchStatus), programId };
+        return { ixFetchResult: toFetchResult(rawInstructions?.at(index), programId, rawFetchStatus), programId };
     });
 }
 
