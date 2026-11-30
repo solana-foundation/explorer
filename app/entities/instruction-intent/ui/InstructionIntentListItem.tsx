@@ -24,7 +24,10 @@ export function InstructionIntentListItem({
     const { cluster, url } = useCluster();
     const { idls } = useProgramIdls(programId, url, cluster);
     const intent = useInstructionIntent({ enabled, ixFetchResult, programId });
-    const idlNames = useMemo(() => buildProgramIdlNames(idls?.map(({ idl }) => idl) ?? []), [idls]);
+    const idlNames = useMemo(
+        () => buildProgramIdlNames(idls?.map(({ idl }) => idl) ?? [], programId),
+        [idls, programId],
+    );
     const programName =
         programLabel(programId, cluster) ??
         idlNames?.programName ??
