@@ -2,7 +2,7 @@ import { ErrorCard } from '@components/common/ErrorCard';
 import { ArgRows, codamaScalarTypeLabels, parseCodamaArgs } from '@entities/instruction-card';
 import { IdlStandard } from '@explorer/idl-decode';
 import { decodeAccountWithIdl } from '@explorer/idl-decode/codama';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { capitalizeFirstLetter } from '@utils/index';
 import type { RootNode } from 'codama';
 import { useEffect, useMemo } from 'react';
@@ -53,8 +53,8 @@ export function CodamaAccountCard({ account, idls }: { account: Account; idls: r
     useEffect(() => {
         if (decoded?.kind === 'failed' && decoded.errors.length > 0) {
             Logger.error(new Error('[account:codama] Failed to decode account data', { cause: decoded.errors[0] }), {
-                programAddress: account.owner.toString(),
                 sentry: true,
+                sentryExtras: { programAddress: account.owner.toString() },
             });
         }
     }, [decoded, account.owner]);
