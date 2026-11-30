@@ -69,6 +69,8 @@ function toComputeUnits({
     const ran = invocation !== undefined || execution === 'completed';
     if (!ran) return undefined;
 
+    // A migrated builtin logs a figure after its migration. Truncated logs can end before that figure.
+    // So a migrated builtin gets no figure here, even when it ran before its migration and had a fixed cost.
     return logsTruncated ? getNonMigratingBuiltinComputeUnits(programId) : getDefaultComputeUnits(programId, data);
 }
 
