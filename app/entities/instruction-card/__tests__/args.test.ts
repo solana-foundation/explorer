@@ -175,16 +175,29 @@ describe('parseCodamaArgs', () => {
 
     // r4629324942: a bytes field decodes to a codama `[encoding, data]` pair; it must read as one bytes
     // leaf, not `bump.#0` / `bump.#1`.
-    it('should render a bytes-typed field as one bytes leaf, not an [encoding, data] tuple', () => {
+    it('should render a bytes-typed field as one copyable leaf, not an [encoding, data] tuple', () => {
         const types = new Map([
             ['bump', 'bytes'],
             ['padding', 'bytes'],
         ]);
 
         expect(parseCodamaArgs({ bump: ['base64', 'AQID'], padding: ['base64', 'AQID'] }, types)).toEqual([
-            { kind: 'leaf', name: 'bump', type: 'bytes', value: { kind: 'bytes', size: 3 } },
-            { kind: 'leaf', name: 'padding', type: 'bytes', value: { kind: 'bytes', size: 3 } },
+            { kind: 'leaf', name: 'bump', type: 'bytes', value: { kind: 'string', value: 'AQID' } },
+            { kind: 'leaf', name: 'padding', type: 'bytes', value: { kind: 'string', value: 'AQID' } },
         ]);
+    });
+
+    it('should unwrap a Some option before reading a bytes field, keeping the value', () => {
+        const types = new Map([['blob', 'bytes']]);
+
+        const [blob] = parseCodamaArgs({ blob: { __option: 'Some', value: ['base64', 'AQID'] } }, types);
+
+        // the option unwraps to a single bytes leaf carrying the copyable value, not a zero-length byte count
+        expect(blob).toMatchObject({
+            children: [{ kind: 'leaf', type: 'bytes', value: { kind: 'string', value: 'AQID' } }],
+            kind: 'group',
+            name: 'blob',
+        });
     });
 
     it('should leave a two-element tuple untouched when the schema does not mark it bytes', () => {
@@ -199,7 +212,7 @@ describe('parseCodamaArgs', () => {
         const [arg] = parseCodamaArgs({ padding: Array.from({ length: 54 }, () => 0) });
 
         expect(arg).toMatchObject({ kind: 'group', name: 'padding', type: 'Array[54]' });
-        expect(arg.kind === 'group' ? arg.children.length : 0).toBe(54);
+        expect(arg?.kind === 'group' ? arg.children.length : 0).toBe(54);
     });
 
     it('should parse a value with nothing to expand as an empty row', () => {

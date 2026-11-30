@@ -31,7 +31,9 @@ export function normalizeAnchorIdl(idl: unknown, programAddress?: string): Suppo
         programAddress && !root.program.publicKey ? { ...root.program, publicKey: programAddress } : root.program;
     const normalized: CodamaIdl = {
         ...root,
-        legacyAnchorIdl: withAddress as AnchorIdl,
+        // Keep the IDL exactly as published on-chain so Download/RAW round-trip it; the address-injected
+        // copy is only for conversion (and the root already carries the address on `program.publicKey`).
+        legacyAnchorIdl: idl as AnchorIdl,
         program,
         ...(legacyConstants?.length ? { legacyConstants } : {}),
         ...(legacyEvents?.length ? { legacyEvents } : {}),

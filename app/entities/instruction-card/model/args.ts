@@ -1,6 +1,6 @@
 import { isAddress } from '@solana/kit';
 
-import { fromBase64 } from '@/app/shared/lib/bytes';
+import { toBase64 } from '@/app/shared/lib/bytes';
 
 import type { FieldValue } from './fields';
 
@@ -46,11 +46,12 @@ function parseFields(
 }
 
 function parseArg(name: string, value: unknown, path: ArgPath, types?: ReadonlyMap<string, string>): InstructionArg {
-    // A bytes-typed field decodes to a codama `[encoding, data]` pair. Key off the schema node type (not
-    // the value shape, so a real `(string, string)` tuple is untouched) and render it as one bytes leaf
-    // instead of exploding into `#0`/`#1`.
-    if (types?.get(path.join('.')) === 'bytes') {
-        return { kind: 'leaf', name, type: 'bytes', value: { kind: 'bytes', size: byteSize(value) } };
+    // A bytes-typed field decodes to a codama `[encoding, data]` pair (or a Uint8Array). Key off the
+    // schema node type (not the value shape, so a real `(string, string)` tuple is untouched) and render
+    // it as one copyable leaf instead of exploding into `#0`/`#1`. Skip an option wrapper so `option(bytes)`
+    // is unwrapped to its inner value below, then re-enters this branch.
+    if (types?.get(path.join('.')) === 'bytes' && !isOptionWrapper(value)) {
+        return { kind: 'leaf', name, type: 'bytes', value: { kind: 'string', value: bytesToText(value) } };
     }
     if (Array.isArray(value) || value instanceof Uint8Array) {
         return parseItems({ items: Array.from(value), name, path, type: argType(value) }, types);
@@ -64,16 +65,16 @@ function parseArg(name: string, value: unknown, path: ArgPath, types?: ReadonlyM
         // inner value at the option's own path (see getDecodedEntries). Keep the option transparent to the
         // type overlay — render the value child but let it inherit `path`, not `[...path, 'value']`, so its
         // nested leaves still match the schema map (otherwise e.g. an `option(u64)` falls back to `bignum`).
-        if (value.__option === 'Some' && 'value' in value) {
-            return group({ children: [parseArg('value', value.value, path, types)], name, type: groupType(value) });
+        if (value['__option'] === 'Some' && 'value' in value) {
+            return group({ children: [parseArg('value', value['value'], path, types)], name, type: groupType(value) });
         }
         const children = parseFields(value, path, types);
         // An enum variant without a payload is a plain value.
         if (typeof value['__kind'] === 'string' && children.length === 0) {
             return { kind: 'leaf', name, type: 'enum', value: { kind: 'text', value: value['__kind'] } };
         }
-        const variant = typeof value.__kind === 'string' ? value.__kind : undefined;
-        return group({ children, name, type: groupType(value), variant });
+        const variant = typeof value['__kind'] === 'string' ? value['__kind'] : undefined;
+        return group({ children, name, type: groupType(value), ...(variant !== undefined ? { variant } : {}) });
     }
     if (typeof value === 'string') {
         return isAddress(value)
@@ -124,14 +125,16 @@ function groupType(value: Record<string, unknown>): string {
 
 /** The Type column of a list or a scalar. */
 // Byte length of a decoded bytes field — a `Uint8Array` or codama's `[encoding, data]` pair.
-function byteSize(value: unknown): number {
-    if (value instanceof Uint8Array) return value.length;
-    if (Array.isArray(value) && value.length === 2 && typeof value[1] === 'string') {
-        const [encoding, data] = value as [unknown, string];
-        if (encoding === 'base64') return fromBase64(data).length;
-        if (encoding === 'base16' || encoding === 'hex') return Math.floor(data.length / 2);
-    }
-    return 0;
+function isOptionWrapper(value: unknown): boolean {
+    return isStruct(value) && '__option' in value;
+}
+
+// A bytes field's copyable text: the encoded `data` from a codama `[encoding, data]` pair, or base64 of
+// a raw Uint8Array — so the value is still readable/copyable instead of collapsed to a byte count.
+function bytesToText(value: unknown): string {
+    if (value instanceof Uint8Array) return toBase64(value);
+    if (Array.isArray(value) && value.length === 2 && typeof value[1] === 'string') return value[1];
+    return String(value);
 }
 
 export function argType(value: unknown): string {
