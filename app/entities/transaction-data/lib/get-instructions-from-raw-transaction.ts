@@ -3,8 +3,6 @@ import { toAccountRole, toKitInstruction } from '@explorer/parsers/compat';
 import type { RawInstruction } from '@explorer/parsers/transaction';
 import { PublicKey } from '@solana/web3.js';
 
-import { bridgeV1MessageBytes } from '@/app/shared/lib/v1-message-bridge';
-
 import type { RawTransaction } from '../model/types';
 import { resolveInnerInstructions } from './resolve-inner-instructions';
 
@@ -25,7 +23,7 @@ export function getInnerInstructionsFromRawTransaction(
     const innerInstructions = raw.meta?.innerInstructions;
     if (!innerInstructions) return new Map();
 
-    const message = raw.version === 1 ? bridgeV1MessageBytes(raw.messageBytes).message : raw.message;
+    const { message } = raw;
     const loaded = raw.meta?.loadedAddresses;
     const accountKeysFromLookups = loaded && {
         readonly: loaded.readonly.map(address => new PublicKey(address)),

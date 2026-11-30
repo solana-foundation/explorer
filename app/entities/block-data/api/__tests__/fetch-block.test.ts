@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { createV0TransactionBytes } from '@__fixtures__/transaction-message';
+import { createUnsignedTransactionBytes } from '@__fixtures__/transaction-message';
 import { type BlockData, type BlockTransaction, isBlockTransaction } from '@entities/block-data';
 import { InvalidTransactionConfigError } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address } from '@solana/kit';
@@ -37,7 +37,7 @@ const V0_EXTRA_LOADED_ADDRESS = address(gen.address(15));
 const V1_CONFIG_MASK_BYTE_OFFSET = 4;
 const UNKNOWN_CONFIG_MASK_BIT = 0x20;
 
-const V0_TRANSACTION_BYTES = createV0TransactionBytes(V0_FEE_PAYER, {
+const V0_TRANSACTION_BYTES = createUnsignedTransactionBytes(0, V0_FEE_PAYER, {
     accounts: [
         {
             address: V0_LOADED_ADDRESS,

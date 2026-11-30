@@ -5,19 +5,20 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { SolBalance } from '@components/common/SolBalance';
 import { InstructionIntentList } from '@entities/instruction-intent';
 import { SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
+import {
+    fromMessageBytes,
+    getV1ResourceLimits,
+    isV1MessageBytes,
+    LAMPORTS_PER_SIGNATURE,
+    transactionSizeLimit,
+    transactionWireSize,
+} from '@explorer/parsers/transaction';
 import { usePrevious } from '@mantine/hooks';
 import { useFetchAccountInfo } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { useFetchRawTransaction, useRawTransactionDetails } from '@providers/transactions/raw';
-import { getBase58Decoder, getBase58Encoder, V1_TRANSACTION_SIZE_LIMIT, type V1TransactionConfig } from '@solana/kit';
-import {
-    type CompiledInnerInstruction,
-    Connection,
-    MessageV0,
-    PACKET_DATA_SIZE,
-    PublicKey,
-    VersionedMessage,
-} from '@solana/web3.js';
+import { getBase58Decoder, getBase58Encoder } from '@solana/kit';
+import { type CompiledInnerInstruction, Connection, MessageV0, PublicKey, VersionedMessage } from '@solana/web3.js';
 // Type-only imports are erased at build, so they don't pull `@sqds/multisig` into the bundle.
 import type { generated } from '@sqds/multisig';
 import { ClusterStatus } from '@utils/cluster';
@@ -27,14 +28,14 @@ import useSWR from 'swr';
 
 import { Badge } from '@/app/components/shared/ui/badge';
 import { Button } from '@/app/components/shared/ui/button';
-import { trustedInnerInstructions } from '@/app/entities/transaction-data';
+import { formatTransactionVersion, trustedInnerInstructions } from '@/app/entities/transaction-data';
 import { useSimulation } from '@/app/features/instruction-simulation/model/use-simulation';
 import { generateTokenBalanceRows, TokenBalancesCardInner } from '@/app/features/transaction';
 import { useCluster } from '@/app/providers/cluster';
 import { DownloadDropdown } from '@/app/shared/components/DownloadDropdown';
 import { toBase64 } from '@/app/shared/lib/bytes';
+import { Logger } from '@/app/shared/lib/logger';
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
-import { bridgeV1MessageBytes, isV1MessageBytes } from '@/app/shared/lib/v1-message-bridge';
 import { type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
@@ -56,7 +57,7 @@ const BASE58_DECODER = getBase58Decoder();
 
 // Convert a Squads VaultTransactionMessage (shared by VaultTransaction and the inner
 // transactions of a Batch) into a web3.js VersionedMessage the inspector can render.
-export function vaultMessageToVersionedMessage(message: generated.VaultTransactionMessage): VersionedMessage {
+export function vaultMessageToVersionedMessage(message: generated.VaultTransactionMessage): MessageV0 {
     return new MessageV0({
         addressTableLookups: message.addressTableLookups.map(x => ({
             ...x,
@@ -80,15 +81,9 @@ export function vaultMessageToVersionedMessage(message: generated.VaultTransacti
 }
 
 export type TransactionData = {
-    rawMessage: Uint8Array;
+    /** web3.js view of `rawMessage` for the cards. Kit types replace it once the inspector drops web3.js. */
     message: VersionedMessage;
-    /**
-     * Set when `rawMessage` holds a v1 message. `message` is then a bridged view whose
-     * `version` getter still reports 0, so version-dependent rendering must read this field.
-     */
-    version?: 1;
-    /** Message-level resource limits; v1 only, and only when the message sets at least one. */
-    transactionConfig?: V1TransactionConfig | undefined;
+    rawMessage: Uint8Array;
     signatures?: readonly (string | undefined)[] | undefined;
     accountBalances?:
         | {
@@ -210,17 +205,7 @@ function decodeUrlParams(
             throw new Error('message buffer is too short');
         }
 
-        if (isV1MessageBytes(buffer)) {
-            const { message, transactionConfig } = bridgeV1MessageBytes(buffer);
-            return [{ message, rawMessage: buffer, signatures, transactionConfig, version: 1 }, params, refreshUrl];
-        }
-
-        const message = VersionedMessage.deserialize(buffer);
-        const data = {
-            message,
-            rawMessage: buffer,
-            signatures,
-        };
+        const data: TransactionData = { message: VersionedMessage.deserialize(buffer), rawMessage: buffer, signatures };
         return [data, params, refreshUrl];
     } catch (_err) {
         params.delete('message');
@@ -238,7 +223,7 @@ function SquadsProposalInspectorCard({ account, onClear }: { account: string; on
         setSelected(0);
     }, [account]);
 
-    const fetcher = React.useCallback(async (): Promise<(VersionedMessage | undefined)[]> => {
+    const fetcher = React.useCallback(async (): Promise<(MessageV0 | undefined)[]> => {
         const connection = new Connection(url);
         const pubkey = new PublicKey(account);
 
@@ -504,21 +489,6 @@ export function PermalinkView({
         }
     }, [transaction, fetchConfirmedTx, status]);
 
-    // The inspector renders a web3.js `VersionedMessage`; a v1 message gets there through a
-    // bridged view over the wire bytes, which also carries the message's resource limits so
-    // every entry path derives them from the same decode. The view is memoized because its
-    // identity keys the downstream account-fetching effects and memos.
-    const bridged = React.useMemo(() => {
-        if (!transaction || transaction.message || transaction.version !== 1) {
-            return undefined;
-        }
-        try {
-            return bridgeV1MessageBytes(transaction.messageBytes);
-        } catch {
-            return undefined;
-        }
-    }, [transaction]);
-
     if (!details || details.status === FetchStatus.Fetching) {
         return <LoadingCard />;
     } else if (details.status === FetchStatus.FetchFailed) {
@@ -527,29 +497,18 @@ export function PermalinkView({
         return <ErrorCard text="Transaction was not found" retry={reset} retryText="Reset" />;
     }
 
-    const { message, messageBytes, meta, parsedTransaction } = transaction;
-    const resolvedMessage = message ?? bridged?.message;
-    if (!resolvedMessage) {
-        return (
-            <ErrorCard
-                text={`The inspector does not support v${transaction.version} transactions`}
-                retry={reset}
-                retryText="Reset"
-            />
-        );
-    }
-
+    const { messageBytes, meta, parsedTransaction } = transaction;
     const tx: TransactionData = {
         accountBalances: meta,
         compiledInnerInstructions: trustedInnerInstructions(meta?.innerInstructions, {
             cluster,
             slot: transaction.slot,
         }),
-        message: resolvedMessage,
+        message: transaction.message,
         rawMessage: messageBytes,
         signatures: parsedTransaction.signatures,
-        ...(bridged ? { transactionConfig: bridged.transactionConfig, version: 1 as const } : undefined),
     };
+
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
 }
 
@@ -599,8 +558,7 @@ function LoadedView({
     // mirroring the TX details page's Tokens card.
     showTokenBalanceChanges: boolean;
 }) {
-    const { message, rawMessage, signatures, accountBalances, compiledInnerInstructions, version, transactionConfig } =
-        transaction;
+    const { message, rawMessage, signatures, accountBalances, compiledInnerInstructions } = transaction;
     const { isXxl } = useBreakpoint();
     const decodedMessage = useDecodedMessage(message, compiledInnerInstructions);
 
@@ -611,7 +569,7 @@ function LoadedView({
         }
     }, [message, fetchAccountInfo]);
 
-    const simulation = useSimulation(message, accountBalances);
+    const simulation = useSimulation(rawMessage, accountBalances);
     const simDone = simulation.status === 'done';
 
     // Token-balance rows come from the simulation result, so they exist only after a successful run that
@@ -650,14 +608,7 @@ function LoadedView({
 
     return (
         <>
-            <InspectorOverviewCard
-                message={message}
-                decodedMessage={decodedMessage}
-                raw={rawMessage}
-                onClear={onClear}
-                isV1={version === 1}
-                transactionConfig={transactionConfig}
-            />
+            <InspectorOverviewCard message={message} decodedMessage={decodedMessage} raw={rawMessage} onClear={onClear} />
             <BaseNavigationTabs
                 scrollSpy
                 tabs={tabs}
@@ -679,10 +630,7 @@ function LoadedView({
                     `#tokens` section anchor; it renders only once a run has produced token rows (matching
                     the gated Tokens tab above). */}
             {tokenBalanceRows && tokenBalanceRows.length > 0 && <TokenBalancesCardInner rows={tokenBalanceRows} />}
-            {/* Renders (with its own `#address-lookups` anchor) only when the message references lookup
-                    tables — otherwise it returns null, matching the gated tab above. A v1 message carries
-                    static accounts only, so there are no lookups to render. */}
-            {version !== 1 && <AddressTableLookupsCard message={message} />}
+            {hasLookups && <AddressTableLookupsCard message={message} />}
             {/* Programs & Logs — the two-column row copied from the TX details page. At xxl it goes
                     full-bleed to the viewport: Instructions (Programs) on the left, and the Simulation
                     control + Logs + CU profiling in the sticky right column. */}
@@ -691,16 +639,12 @@ function LoadedView({
                     <InstructionsSection decodedMessage={decodedMessage} />
                 </div>
                 <div className="scrollbar-hide xxl:sticky xxl:top-[70px] xxl:max-h-[calc(100vh-90px)] xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-y-auto xxl:rounded-b-lg">
-                    <InspectorSimulationPanel simulation={simulation} message={message} />
+                    <InspectorSimulationPanel simulation={simulation} />
                 </div>
             </div>
         </>
     );
 }
-
-const DEFAULT_FEES = {
-    lamportsPerSignature: 5000,
-};
 
 function InspectorOverviewCard({
     message,
@@ -708,26 +652,28 @@ function InspectorOverviewCard({
     raw,
     onClear,
     signature,
-    isV1,
-    transactionConfig,
 }: {
     message: VersionedMessage;
     decodedMessage: DecodedMessageResult;
     raw: Uint8Array;
     onClear: () => void;
     signature?: string;
-    isV1?: boolean;
-    transactionConfig?: V1TransactionConfig | undefined;
 }) {
-    const fee = message.header.numRequiredSignatures * DEFAULT_FEES.lamportsPerSignature;
+    const fee = message.header.numRequiredSignatures * Number(LAMPORTS_PER_SIGNATURE);
     const feePayerValidator = createFeePayerValidator(fee);
 
-    // The v1 wire envelope has no signature-count byte — the count is read from the message header.
-    const size = React.useMemo(() => {
-        const sigBytes = (isV1 ? 0 : 1) + 64 * message.header.numRequiredSignatures;
-        return sigBytes + raw.length;
-    }, [message, raw, isV1]);
-    const sizeLimit = isV1 ? V1_TRANSACTION_SIZE_LIMIT : PACKET_DATA_SIZE;
+    const size = React.useMemo(() => transactionWireSize(raw), [raw]);
+    const sizeLimit = transactionSizeLimit(raw);
+    const v1ResourceLimits = React.useMemo(() => {
+        if (!isV1MessageBytes(raw)) return undefined;
+        try {
+            return getV1ResourceLimits(fromMessageBytes(raw));
+        } catch (cause) {
+            Logger.warn('[inspector] Failed to read v1 resource limits', { cause });
+            return undefined;
+        }
+    }, [raw]);
+
     const intentEntries = React.useMemo(() => toIntentListEntries(message, decodedMessage), [message, decodedMessage]);
 
     const rows: KeyValueRowInput[] = [
@@ -740,22 +686,26 @@ function InspectorOverviewCard({
             ),
         },
         { label: 'Fees', value: <SolBalance lamports={fee} /> },
-        isV1 && { label: 'Transaction Version', value: <span className="uppercase">v1</span> },
-        transactionConfig?.computeUnitLimit !== undefined && {
+        {
+            label: 'Transaction Version',
+            value: formatTransactionVersion(message.version),
+            valueClassName: 'font-mono uppercase',
+        },
+        v1ResourceLimits && {
             label: 'Compute unit limit',
-            value: transactionConfig.computeUnitLimit.toLocaleString('en-US'),
+            value: v1ResourceLimits.computeUnitLimit.toLocaleString('en-US'),
         },
-        transactionConfig?.priorityFeeLamports !== undefined && {
+        v1ResourceLimits && {
             label: 'Priority fee (total)',
-            value: <SolBalance lamports={transactionConfig.priorityFeeLamports} />,
+            value: <SolBalance lamports={v1ResourceLimits.priorityFeeLamports} />,
         },
-        transactionConfig?.loadedAccountsDataSizeLimit !== undefined && {
+        v1ResourceLimits && {
             label: 'Loaded accounts data size limit',
-            value: transactionConfig.loadedAccountsDataSizeLimit.toLocaleString('en-US'),
+            value: v1ResourceLimits.loadedAccountsDataSizeLimitBytes.toLocaleString('en-US'),
         },
-        transactionConfig?.heapSize !== undefined && {
+        v1ResourceLimits && {
             label: 'Heap size',
-            value: transactionConfig.heapSize.toLocaleString('en-US'),
+            value: v1ResourceLimits.heapSizeBytes.toLocaleString('en-US'),
         },
         {
             label: 'Fee payer',

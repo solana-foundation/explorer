@@ -1,47 +1,51 @@
 import type { SolanaRpc } from '@entities/cluster';
 import type { TransactionOutcome } from '@entities/compute-unit';
 import { type ParsedProgramLogs, parseProgramLogs } from '@entities/program-logs';
-import type { Address, Base64EncodedWireTransaction } from '@solana/kit';
+import { type CompiledMessage, parseMessageWithLookupTables } from '@entities/transaction-data';
+import type { ParsedTransaction, RawInstruction, TransactionVersion } from '@explorer/parsers/transaction';
+import {
+    type Address,
+    type Base64EncodedWireTransaction,
+    getCompiledTransactionMessageEncoder,
+    getTransactionEncoder,
+    type SignaturesMap,
+    type TransactionMessageBytes,
+} from '@solana/kit';
 import type {
     AccountInfo,
     ParsedAccountData,
     SimulatedTransactionAccountInfo,
     TransactionError,
-    VersionedMessage,
 } from '@solana/web3.js';
-import { PublicKey, VersionedTransaction } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { getTransactionInstructionError, type ProgramError } from '@utils/program-err';
 
 import { withNumbersInsteadOfBigInts } from '@/app/shared/lib/bigint-to-number';
 import { toBase64 } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
-import { UnsignedV1WireTransaction, V1MessageView } from '@/app/shared/lib/v1-message-bridge';
 import { toKitAddress, toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 
 import { buildTokenBalances, type TokenBalanceData } from './build-token-balances';
 import { computeSolBalanceChanges } from './compute-sol-balance-changes';
 import { getMintDecimals } from './get-mint-decimals';
-import { resolveAddressLookupTables } from './resolve-address-lookup-tables';
 import { ENABLE_TX_V1_FEATURE, isTxV1Active } from './tx-v1-feature';
 import type { SolBalanceChange } from './types';
 
 export type SimulationResult = {
-    // Every account key the message references, lookup tables resolved, in the order
-    // `compiledInstructions` indexes into. Callers that need an instruction's program id must read it
-    // from here: `message.staticAccountKeys` is missing any key sourced from a lookup table.
-    accountKeys: readonly PublicKey[];
     logs: ParsedProgramLogs | undefined;
     instructionError: ProgramError | undefined;
     error: string | undefined;
     outcome: TransactionOutcome;
     solBalanceChanges: SolBalanceChange[] | undefined;
     tokenBalanceData: TokenBalanceData | undefined;
+    /** Parsed from the simulated bytes with lookup tables resolved, so every view of the result describes them. */
+    transaction: ParsedTransaction<RawInstruction>;
     unitsConsumed: number | undefined;
 };
 
 type SimulateOptions = {
     rpc: SolanaRpc;
-    message: VersionedMessage;
+    messageBytes: Uint8Array;
     accountBalances?: { preBalances: number[]; postBalances: number[] } | undefined;
 };
 
@@ -51,27 +55,34 @@ type SimulateOptions = {
  */
 export async function simulateTransaction({
     rpc,
-    message,
+    messageBytes,
     accountBalances,
 }: SimulateOptions): Promise<SimulationResult> {
+    const { compiled, transaction } = await parseMessageWithLookupTables(rpc, messageBytes);
+
     let raw;
     try {
-        raw = await runSimulation(rpc, message);
+        raw = await runSimulation(rpc, compiled, transaction);
     } catch (cause) {
-        throw (await inactiveV1GateError(rpc, message, cause)) ?? cause;
+        throw (await inactiveV1GateError(rpc, transaction.version, cause)) ?? cause;
     }
 
-    const result = interpretSimulation(raw, accountBalances);
+    const result: SimulationResult = { ...interpretSimulation(raw, accountBalances), transaction };
 
     if (raw.simResult.err === UNSUPPORTED_VERSION) {
-        const gate = await inactiveV1GateError(rpc, message);
+        const gate = await inactiveV1GateError(rpc, transaction.version);
         if (gate) {
             return { ...result, error: gate.message };
         }
     }
 
-    if (raw.simResult.err === MAX_LOADED_ACCOUNTS_DATA_SIZE_EXCEEDED && message instanceof V1MessageView) {
-        const explained = await explainLoadedAccountsDataSize(rpc, message, raw.accountKeys, raw.parsedAccountsPre);
+    if (raw.simResult.err === MAX_LOADED_ACCOUNTS_DATA_SIZE_EXCEEDED && transaction.version === 1) {
+        const explained = await explainLoadedAccountsDataSize(
+            rpc,
+            transaction.config.loadedAccountsDataSizeLimit,
+            raw.accountKeys,
+            raw.parsedAccountsPre,
+        );
         return explained ? { ...result, error: explained } : result;
     }
 
@@ -96,10 +107,10 @@ const UNSUPPORTED_VERSION = 'UnsupportedVersion';
  */
 async function inactiveV1GateError(
     rpc: SolanaRpc,
-    message: VersionedMessage,
+    version: TransactionVersion,
     cause?: unknown,
 ): Promise<Error | undefined> {
-    if (!(message instanceof V1MessageView)) {
+    if (version !== 1) {
         return undefined;
     }
 
@@ -130,22 +141,24 @@ type RawSimulation = {
 };
 
 /**
- * Execute the RPC calls: resolve lookup tables, fetch pre-simulation account
- * state, and run the simulation. Returns raw data for interpretation.
+ * Execute the RPC calls: fetch pre-simulation account state and run the simulation.
+ * Returns raw data for interpretation.
  */
-async function runSimulation(rpc: SolanaRpc, message: VersionedMessage): Promise<RawSimulation> {
-    const lookupTables = await resolveAddressLookupTables(rpc, message);
-    const accountKeys = message.getAccountKeys({ addressLookupTableAccounts: lookupTables }).keySegments().flat();
-    const addresses = accountKeys.map(key => toKitAddress(key));
+async function runSimulation(
+    rpc: SolanaRpc,
+    compiled: CompiledMessage,
+    transaction: ParsedTransaction,
+): Promise<RawSimulation> {
+    const addresses = transaction.accounts.map(account => account.address);
+    const accountKeys = addresses.map(address => toLegacyPublicKey(address));
 
     const parsedAccountsPre = await getMultipleParsedAccounts(rpc, addresses);
 
-    // A v1 message must be sent in the v1 wire envelope (message first); the stock
-    // VersionedTransaction envelope is signatures-first and nodes reject it for v1.
-    const transaction =
-        message instanceof V1MessageView ? new UnsignedV1WireTransaction(message) : new VersionedTransaction(message);
+    // The decoder ignores bytes past the end of the message, and a node rejects them. Re-encoding drops them.
+    const messageBytes = getCompiledTransactionMessageEncoder().encode(compiled) as TransactionMessageBytes;
+    const wireTransaction = encodeUnsignedTransaction(messageBytes, transaction);
     const { value: simResult } = await rpc
-        .simulateTransaction(toBase64(transaction.serialize()) as Base64EncodedWireTransaction, {
+        .simulateTransaction(toBase64(wireTransaction) as Base64EncodedWireTransaction, {
             accounts: {
                 addresses,
                 encoding: 'base64',
@@ -181,6 +194,17 @@ async function runSimulation(rpc: SolanaRpc, message: VersionedMessage): Promise
                     : undefined,
         },
     };
+}
+
+/** kit's encoder picks the envelope from the message's version byte, so legacy, v0 and v1 need no branch here. */
+function encodeUnsignedTransaction(messageBytes: TransactionMessageBytes, transaction: ParsedTransaction): Uint8Array {
+    const signers = transaction.accounts.slice(0, transaction.numSignerAccounts);
+    const signatures: SignaturesMap = Object.fromEntries(
+        // eslint-disable-next-line unicorn/no-null -- kit encodes a null signature as a zero-filled slot
+        signers.map(signer => [signer.address, null]),
+    );
+
+    return new Uint8Array(getTransactionEncoder().encode({ messageBytes, signatures }));
 }
 
 type KitParsedAccount = {
@@ -248,7 +272,7 @@ function toLegacySimulatedAccountInfo(account: KitSimulatedAccount): SimulatedTr
 function interpretSimulation(
     { accountKeys, parsedAccountsPre, simResult }: RawSimulation,
     accountBalances?: { preBalances: number[]; postBalances: number[] },
-): SimulationResult {
+): Omit<SimulationResult, 'transaction'> {
     // Token balance data (raw — UI layer is responsible for generating display rows)
     const mintToDecimals = getMintDecimals(accountKeys, parsedAccountsPre, simResult.accounts);
     const tokenData = buildTokenBalances(accountKeys, parsedAccountsPre, simResult.accounts, mintToDecimals);
@@ -265,7 +289,6 @@ function interpretSimulation(
     const instructionError = getTransactionInstructionError(simResult.err);
 
     return {
-        accountKeys,
         error,
         instructionError,
         logs,
@@ -311,7 +334,7 @@ const UPGRADEABLE_LOADER_ID = new PublicKey('BPFLoaderUpgradeab1e111111111111111
  */
 async function explainLoadedAccountsDataSize(
     rpc: SolanaRpc,
-    message: V1MessageView,
+    limit: number | undefined,
     accountKeys: PublicKey[],
     parsedAccountsPre: (AccountInfo<ParsedAccountData | Buffer> | undefined)[],
 ): Promise<string | undefined> {
@@ -329,7 +352,6 @@ async function explainLoadedAccountsDataSize(
     const loadedAccounts = [...messageAccounts, ...programDataAccounts];
     const dataSize = loadedAccounts.reduce((total, account) => total + accountDataSize(account), 0);
     const loadedSize = dataSize + loadedAccounts.length * ACCOUNT_METADATA_SIZE;
-    const limit = message.transactionConfig?.loadedAccountsDataSizeLimit;
 
     const accountCount = `${loadedAccounts.length} account${loadedAccounts.length === 1 ? '' : 's'}`;
     const fitsUnderLimit = limit !== undefined && loadedSize <= limit;

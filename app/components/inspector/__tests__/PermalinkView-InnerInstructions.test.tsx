@@ -75,7 +75,6 @@ function rawTransaction(slot: number): RawTransaction {
         serializedSize: 0,
         slot,
         transaction: TransactionMessage.decompile(message),
-        version: 0,
     };
 }
 

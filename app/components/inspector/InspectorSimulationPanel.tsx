@@ -7,7 +7,6 @@
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import { cn } from '@components/shared/utils';
 import { ProgramLogs } from '@entities/program-logs';
-import type { VersionedMessage } from '@solana/web3.js';
 import React from 'react';
 
 import { Badge } from '@/app/components/shared/ui/badge';
@@ -51,24 +50,12 @@ function SimEmptyHint({ children, simulation }: { children: React.ReactNode; sim
     );
 }
 
-export function InspectorSimulationPanel({
-    simulation,
-    message,
-}: {
-    simulation: SimulationState;
-    message: VersionedMessage;
-}) {
+export function InspectorSimulationPanel({ simulation }: { simulation: SimulationState }) {
     const result = simulation.status === 'done' ? simulation.result : undefined;
     const failureMessage = simulationFailureMessage(simulation);
 
-    // Lookup-table-resolved keys only exist once the simulation has run, so naming waits for them.
-    const instructionNames = useSimulationInstructionNames({
-        accountKeys: result?.accountKeys,
-        message,
-    });
-    const { instructions: namedInstructions, unresolvable } = instructionNames;
-
-    const logRows = useSimulationLogRows(result, instructionNames);
+    const namedInstructions = useSimulationInstructionNames(result?.transaction);
+    const logRows = useSimulationLogRows(result, namedInstructions);
 
     return (
         <div className="flex flex-col space-y-9 lg:space-y-12">
@@ -132,21 +119,13 @@ export function InspectorSimulationPanel({
                         title={<SimulatedTitle>CU profiling</SimulatedTitle>}
                         className={OUTLINE_ONLY_CARD}
                     >
-                        {unresolvable ? (
-                            // Logs exist, so this owes the user a card. Every CU figure would land on the wrong
-                            // instruction, so saying why beats drawing it.
-                            <div className="text-xs text-muted">
-                                Unavailable: an instruction referenced an account this message does not resolve.
-                            </div>
-                        ) : (
-                            <BaseSimulatorCUProfilingCard
-                                instructions={namedInstructions}
-                                logs={result.logs}
-                                outcome={result.outcome}
-                                unitsConsumed={result.unitsConsumed}
-                                headerless
-                            />
-                        )}
+                        <BaseSimulatorCUProfilingCard
+                            instructions={namedInstructions}
+                            logs={result.logs}
+                            outcome={result.outcome}
+                            unitsConsumed={result.unitsConsumed}
+                            headerless
+                        />
                     </CollapsibleSection>
                 ) : (
                     <CollapsibleSection title="CU profiling" className={cn(OUTLINE_ONLY_CARD, 'group')}>

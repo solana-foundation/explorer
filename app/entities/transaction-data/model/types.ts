@@ -1,6 +1,5 @@
 import type { TransactionTokenBalance } from '@entities/token-amount/@x/transaction-data';
 import type { ParsedTransaction, RawInstruction } from '@explorer/parsers/transaction';
-import type { TransactionVersion } from '@solana/kit';
 import type {
     CompiledInnerInstruction,
     ParsedTransactionMeta,
@@ -12,17 +11,16 @@ import type {
 /**
  * A parsed transaction in the shape the transaction detail page consumes.
  *
- * Matches web3.js `ParsedTransactionWithMeta` except for two fields. The version covers v1, which
- * web3.js `TransactionVersion` cannot describe. The token balances hold exact amounts.
+ * Matches web3.js `ParsedTransactionWithMeta` except for the token balances, which hold exact amounts.
+ * The web3.js type stays until the detail page reads kit types (HOO-1174).
  */
-export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'meta' | 'version'> & {
+export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'meta'> & {
     meta:
         | (Omit<ParsedTransactionMeta, 'postTokenBalances' | 'preTokenBalances'> & {
               postTokenBalances?: TransactionTokenBalance[];
               preTokenBalances?: TransactionTokenBalance[];
           })
         | null;
-    version?: TransactionVersion | undefined;
 };
 
 type RawTransactionBase = {
@@ -53,11 +51,8 @@ type RawTransactionBase = {
 
 /**
  * A transaction's wire bytes and the parts of its metadata the inspector needs.
- *
- * `message` and `transaction` are the web3.js views of the bytes, which web3.js can only build for legacy and v0.
  */
-export type RawTransaction = RawTransactionBase &
-    (
-        | { version: 'legacy' | 0; message: VersionedMessage; transaction: TransactionMessage }
-        | { version: 1; message?: undefined; transaction?: undefined }
-    );
+export type RawTransaction = RawTransactionBase & {
+    message: VersionedMessage;
+    transaction: TransactionMessage;
+};

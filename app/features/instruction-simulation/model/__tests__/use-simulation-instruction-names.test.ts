@@ -1,245 +1,112 @@
 // @vitest-environment jsdom
 
-import { ComputeBudgetProgram, PublicKey, type VersionedMessage } from '@solana/web3.js';
+import { gen } from '@__fixtures__/gen';
+import { createV0MessageBytes } from '@__fixtures__/transaction-message';
+import { fromMessageBytes } from '@explorer/parsers/transaction';
+import { address, type Instruction } from '@solana/kit';
 import { renderHook } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
-import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { Logger } from '@/app/shared/lib/logger';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { useProgramIdlNames } = vi.hoisted(() => ({ useProgramIdlNames: vi.fn() }));
-// The `@x` path: `useResolvedInstructionNames` reaches the fetch through the cross-entity API.
 vi.mock('@entities/idl/@x/transaction-data', () => ({ useProgramIdlNames }));
 vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Mainnet, url: MAINNET_URL }) }));
 
 import { useSimulationInstructionNames } from '../use-simulation-instruction-names';
 
 const MAINNET_URL = 'https://api.mainnet-beta.solana.com';
-const TOKEN_PROGRAM = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
-const JUPITER_PROGRAM = new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
+const FEE_PAYER = address(gen.address(1));
+const TOKEN_PROGRAM = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+const COMPUTE_BUDGET_PROGRAM = address('ComputeBudget111111111111111111111111111111');
+const JUPITER_PROGRAM = address('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4');
 
-// transferChecked; Jupiter route; setComputeUnitPrice.
 const TRANSFER_CHECKED = new Uint8Array([12, 0, 0, 0, 0, 0, 0, 0, 0, 6]);
 const JUPITER_ROUTE = new Uint8Array([229, 23, 203, 151, 122, 227, 173, 42]);
 const SET_CU_PRICE = new Uint8Array([3, 0x90, 0x06, 0, 0, 0, 0, 0, 0]);
 
-// No IDLs by default; the tests that need them override this.
+const JUPITER_IDL_NAMES = new Map([
+    [JUPITER_PROGRAM, { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
+]);
+
 beforeEach(() => useProgramIdlNames.mockReturnValue(new Map()));
 afterEach(() => vi.clearAllMocks());
 
 describe('useSimulationInstructionNames', () => {
-    describe('names resolvable without an IDL', () => {
-        it('should name a Token instruction from its discriminator', () => {
-            const { result } = renderNames({
-                accountKeys: [TOKEN_PROGRAM],
-                instructions: [{ data: TRANSFER_CHECKED, programIdIndex: 0 }],
-            });
+    it('should produce no rows before the simulation runs', () => {
+        const { result } = renderHook(() => useSimulationInstructionNames(undefined));
 
-            expect(result.current.instructions[0]).toMatchObject({
-                name: 'Transfer Checked',
-                programName: 'Token Program',
-            });
-        });
+        expect(result.current).toEqual([]);
+    });
 
-        it('should name a Compute Budget instruction', () => {
-            const { result } = renderNames({
-                accountKeys: [ComputeBudgetProgram.programId],
-                instructions: [{ data: SET_CU_PRICE, programIdIndex: 0 }],
-            });
+    it('should name a Token instruction from its discriminator', () => {
+        const { result } = renderNames([{ data: TRANSFER_CHECKED, programAddress: TOKEN_PROGRAM }]);
 
-            expect(result.current.instructions[0]).toMatchObject({
-                name: 'Set Compute Unit Price',
-                programName: 'Compute Budget Program',
-            });
+        expect(result.current[0]).toMatchObject({ name: 'Transfer Checked', programName: 'Token Program' });
+    });
+
+    it('should name a Compute Budget instruction', () => {
+        const { result } = renderNames([{ data: SET_CU_PRICE, programAddress: COMPUTE_BUDGET_PROGRAM }]);
+
+        expect(result.current[0]).toMatchObject({
+            name: 'Set Compute Unit Price',
+            programName: 'Compute Budget Program',
         });
     });
 
-    /**
-     * The reason `accountKeys` exists on SimulationResult at all. A program id sourced from an address
-     * lookup table sits past the end of `staticAccountKeys`, so reading the program from the message
-     * alone would name a different program or crash.
-     */
-    describe('lookup-table-resolved program ids', () => {
-        it('should read the program from an index past the static keys', () => {
-            const { result } = renderNames({
-                // Index 2 exists only in the resolved keys; staticAccountKeys holds the first two.
-                accountKeys: [PublicKey.default, PublicKey.default, TOKEN_PROGRAM],
-                instructions: [{ data: TRANSFER_CHECKED, programIdIndex: 2 }],
-                staticAccountKeys: [PublicKey.default, PublicKey.default],
-            });
+    it('should apply an IDL name once the fetch lands', () => {
+        useProgramIdlNames.mockReturnValue(JUPITER_IDL_NAMES);
 
-            expect(result.current.instructions[0]).toMatchObject({
-                name: 'Transfer Checked',
-                programName: 'Token Program',
-            });
-        });
+        const { result } = renderNames([{ data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM }]);
 
-        it('should produce no rows until the simulation resolves the keys', () => {
-            const { result } = renderNames({
-                accountKeys: undefined,
-                instructions: [{ data: TRANSFER_CHECKED, programIdIndex: 0 }],
-            });
-
-            expect(result.current.instructions).toEqual([]);
-        });
-
-        // The keys simply have not arrived. The card must stay silent rather than blame a fine message.
-        it('should not call a message unresolvable before the simulation runs', () => {
-            const { result } = renderNames({
-                accountKeys: undefined,
-                instructions: [{ data: TRANSFER_CHECKED, programIdIndex: 0 }],
-            });
-
-            expect(result.current.unresolvable).toBe(false);
-        });
-
-        it('should discard every row when one program index is out of range', () => {
-            const { result } = renderNames({
-                accountKeys: [TOKEN_PROGRAM, ComputeBudgetProgram.programId],
-                instructions: [
-                    { data: TRANSFER_CHECKED, programIdIndex: 0 },
-                    { data: TRANSFER_CHECKED, programIdIndex: 7 },
-                    { data: SET_CU_PRICE, programIdIndex: 1 },
-                ],
-            });
-
-            expect(result.current.instructions).toEqual([]);
-        });
-
-        // Empty rows alone read the same as "not simulated yet", so the caller needs this flag to know it
-        // owes the user a reason.
-        it('should mark the message unresolvable when it bails', () => {
-            const { result } = renderNames({
-                accountKeys: [TOKEN_PROGRAM],
-                instructions: [{ data: TRANSFER_CHECKED, programIdIndex: 7 }],
-            });
-
-            expect(result.current.unresolvable).toBe(true);
-        });
-
-        // A real Error, not a string: Logger.error replaces a non-Error with a sentinel titled
-        // "Unrecognized error", and context outside sentryExtras never reaches Sentry — so a string here
-        // would report an event with no message and no data.
-        it('should report the mismatch to Sentry with both indexes attached', () => {
-            renderNames({
-                accountKeys: [TOKEN_PROGRAM],
-                instructions: [{ data: TRANSFER_CHECKED, programIdIndex: 7 }],
-            });
-
-            expect(vi.mocked(Logger.error)).toHaveBeenCalledTimes(1);
-            expect(vi.mocked(Logger.error)).toHaveBeenCalledWith(
-                expect.any(Error),
-                expect.objectContaining({
-                    sentry: true,
-                    sentryExtras: { accountKeyCount: 1, programIdIndex: 7 },
-                }),
-            );
-        });
+        expect(result.current[0]).toMatchObject({ name: 'Route V2', programName: 'Jupiter' });
     });
 
-    describe('names resolvable only from an IDL', () => {
-        it('should apply an IDL name once the fetch lands', () => {
-            useProgramIdlNames.mockReturnValue(
-                new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
-                ]),
-            );
+    it('should leave the name unset while the IDL fetch is in flight', () => {
+        const { result } = renderNames([{ data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM }]);
 
-            const { result } = renderNames({
-                accountKeys: [JUPITER_PROGRAM],
-                instructions: [{ data: JUPITER_ROUTE, programIdIndex: 0 }],
-            });
+        expect(result.current[0]?.name).toBeUndefined();
+    });
 
-            expect(result.current.instructions[0]).toMatchObject({ name: 'Route V2', programName: 'Jupiter' });
-        });
+    it('should look up every program, leaving the fetch filter to the IDL hook', () => {
+        renderNames([
+            { data: SET_CU_PRICE, programAddress: COMPUTE_BUDGET_PROGRAM },
+            { data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM },
+            { data: TRANSFER_CHECKED, programAddress: TOKEN_PROGRAM },
+        ]);
 
-        it('should leave the name unset while the IDL fetch is in flight', () => {
-            const { result } = renderNames({
-                accountKeys: [JUPITER_PROGRAM],
-                instructions: [{ data: JUPITER_ROUTE, programIdIndex: 0 }],
-            });
+        expect(useProgramIdlNames).toHaveBeenCalledWith(
+            [COMPUTE_BUDGET_PROGRAM, JUPITER_PROGRAM, TOKEN_PROGRAM],
+            Cluster.Mainnet,
+            MAINNET_URL,
+        );
+    });
 
-            const [instruction] = result.current.instructions;
-            assert.isDefined(instruction);
-            expect(instruction.name).toBeUndefined();
-        });
+    it('should fill in names across a rerender without disturbing row order', () => {
+        const { result, rerender } = renderNames([
+            { data: TRANSFER_CHECKED, programAddress: TOKEN_PROGRAM },
+            { data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM },
+        ]);
 
-        // NAME_SOURCES runs after this list is built, so every row is looked up;
-        // `NON_ANCHOR_PROGRAMS` is what stops these becoming fetches.
-        it('should look up every program, leaving the fetch filter to the IDL hook', () => {
-            renderNames({
-                accountKeys: [ComputeBudgetProgram.programId, JUPITER_PROGRAM, TOKEN_PROGRAM],
-                instructions: [
-                    { data: SET_CU_PRICE, programIdIndex: 0 },
-                    { data: JUPITER_ROUTE, programIdIndex: 1 },
-                    { data: TRANSFER_CHECKED, programIdIndex: 2 },
-                ],
-            });
+        expect(result.current.map(row => row.name)).toEqual(['Transfer Checked', undefined]);
 
-            expect(useProgramIdlNames).toHaveBeenCalledWith(
-                [ComputeBudgetProgram.programId.toBase58(), JUPITER_PROGRAM.toBase58(), TOKEN_PROGRAM.toBase58()],
-                Cluster.Mainnet,
-                MAINNET_URL,
-            );
-        });
+        useProgramIdlNames.mockReturnValue(JUPITER_IDL_NAMES);
+        rerender();
 
-        it('should fill in names across a rerender without disturbing row order', () => {
-            const { result, rerender } = renderNames({
-                accountKeys: [TOKEN_PROGRAM, JUPITER_PROGRAM],
-                instructions: [
-                    { data: TRANSFER_CHECKED, programIdIndex: 0 },
-                    { data: JUPITER_ROUTE, programIdIndex: 1 },
-                ],
-            });
+        expect(result.current.map(row => row.name)).toEqual(['Transfer Checked', 'Route V2']);
+        expect(result.current.map(row => row.programId.toBase58())).toEqual([TOKEN_PROGRAM, JUPITER_PROGRAM]);
+    });
 
-            expect(result.current.instructions.map(row => row.name)).toEqual(['Transfer Checked', undefined]);
+    it('should not carry the lookup through to a resolved row', () => {
+        useProgramIdlNames.mockReturnValue(JUPITER_IDL_NAMES);
 
-            useProgramIdlNames.mockReturnValue(
-                new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
-                ]),
-            );
-            rerender();
+        const { result } = renderNames([{ data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM }]);
 
-            expect(result.current.instructions.map(row => row.name)).toEqual(['Transfer Checked', 'Route V2']);
-            expect(result.current.instructions.map(row => row.programId.toBase58())).toEqual([
-                TOKEN_PROGRAM.toBase58(),
-                JUPITER_PROGRAM.toBase58(),
-            ]);
-        });
-
-        // nameLookup is consumed by resolution, so a resolved row must not carry one — a consumer that
-        // re-resolved it would flip a real name back to the sentinel on a slow or failed fetch.
-        it('should not carry the lookup through to a resolved row', () => {
-            useProgramIdlNames.mockReturnValue(
-                new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
-                ]),
-            );
-
-            const { result } = renderNames({
-                accountKeys: [JUPITER_PROGRAM],
-                instructions: [{ data: JUPITER_ROUTE, programIdIndex: 0 }],
-            });
-
-            expect(result.current.instructions[0]).not.toHaveProperty('nameLookup');
-        });
+        expect(result.current[0]).not.toHaveProperty('nameLookup');
     });
 });
 
-function renderNames({
-    instructions,
-    accountKeys,
-    staticAccountKeys,
-}: {
-    instructions: { data: Uint8Array; programIdIndex: number }[];
-    accountKeys: PublicKey[] | undefined;
-    staticAccountKeys?: PublicKey[];
-}) {
-    const message = {
-        compiledInstructions: instructions.map(ix => ({ accountKeyIndexes: [], ...ix })),
-        staticAccountKeys: staticAccountKeys ?? accountKeys ?? [],
-    } as unknown as VersionedMessage;
+function renderNames(instructions: Instruction[]) {
+    const transaction = fromMessageBytes(createV0MessageBytes(FEE_PAYER, instructions));
 
-    return renderHook(() => useSimulationInstructionNames({ accountKeys, message }));
+    return renderHook(() => useSimulationInstructionNames(transaction));
 }

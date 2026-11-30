@@ -4,7 +4,7 @@ import type { NamedInstruction } from '@entities/transaction-data';
 import { useMemo } from 'react';
 
 type BaseSimulatorCUProfilingCardProps = {
-    /** One row per instruction, in `compiledInstructions` order — see useSimulationInstructionNames. */
+    /** One row per instruction, in transaction order. See useSimulationInstructionNames. */
     instructions: NamedInstruction[];
     logs: ParsedProgramLogs;
     outcome: TransactionOutcome;

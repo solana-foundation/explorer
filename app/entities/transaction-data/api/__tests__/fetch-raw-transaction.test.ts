@@ -18,6 +18,7 @@ import {
     createV1TransactionBytes,
     createWeb3TransactionBytes,
     FEE_PAYER,
+    PROGRAM,
     RECIPIENT,
 } from '../../__fixtures__/wire-transactions';
 import { fetchRawTransaction } from '../fetch-raw-transaction';
@@ -92,30 +93,59 @@ describe('fetchRawTransaction', () => {
         await expect(fetchRawTransaction(URL, SIGNATURE)).resolves.toBeNull();
     });
 
-    it('should expose a v1 transaction as bytes without a web3.js view', async () => {
+    it('should expose the message bytes of a v1 transaction', async () => {
         const bytes = createV1TransactionBytes({});
         respondWith(transactionResult(bytes));
 
         const raw = await fetchRawTransaction(URL, SIGNATURE);
 
-        expect(raw?.version).toBe(1);
-        expect(raw?.message).toBeUndefined();
-        expect(raw?.transaction).toBeUndefined();
         expect(bytes.subarray(0, raw?.messageBytes.length)).toEqual(raw?.messageBytes);
     });
 
-    it.each(['legacy' as const, 0 as const])(
+    it.each(['legacy' as const, 0 as const, 1 as const])(
         'should decode a %s transaction into the web3.js views the inspector renders',
         async version => {
-            respondWith(transactionResult(createWeb3TransactionBytes(version), null, version));
+            const bytes = version === 1 ? createV1TransactionBytes({}) : createWeb3TransactionBytes(version);
+            respondWith(transactionResult(bytes, null, version));
 
             const raw = await fetchRawTransaction(URL, SIGNATURE);
 
-            expect(raw?.version).toBe(version);
-            expect(raw?.message?.staticAccountKeys[0]?.toBase58()).toBe(FEE_PAYER);
-            expect(raw?.transaction?.instructions).toHaveLength(1);
+            expect(raw?.message.version).toBe(version);
+            expect(raw?.message.staticAccountKeys[0]?.toBase58()).toBe(FEE_PAYER);
+            expect(raw?.transaction.instructions).toHaveLength(1);
         },
     );
+
+    it('should decode the program, accounts and data of a v1 instruction for the Raw view', async () => {
+        respondWith(transactionResult(createV1TransactionBytes({})));
+
+        const raw = await fetchRawTransaction(URL, SIGNATURE);
+        const [instruction] = raw?.transaction.instructions ?? [];
+
+        expect(instruction?.programId.toBase58()).toBe(PROGRAM);
+        expect(
+            instruction?.keys.map(({ isSigner, isWritable, pubkey }) => ({
+                isSigner,
+                isWritable,
+                pubkey: pubkey.toBase58(),
+            })),
+        ).toEqual([{ isSigner: false, isWritable: true, pubkey: RECIPIENT }]);
+        expect(Uint8Array.from(instruction?.data ?? [])).toEqual(new Uint8Array([1]));
+    });
+
+    it('should decode a v1 transaction whose response reports empty loaded addresses', async () => {
+        respondWith(
+            transactionResult(createV1TransactionBytes({}), {
+                loadedAddresses: { readonly: [], writable: [] },
+                postBalances: [],
+                preBalances: [],
+            }),
+        );
+
+        const raw = await fetchRawTransaction(URL, SIGNATURE);
+
+        expect(raw?.transaction.instructions).toHaveLength(1);
+    });
 
     it.each(['legacy' as const, 0 as const, 1 as const])(
         'should report the wire size of a %s transaction, signatures included',

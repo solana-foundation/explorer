@@ -126,22 +126,21 @@ export const MOCK_FAILED_TX = mockParsedTransactionDetails({
 
 // Built from real wire bytes rather than hand-picked numbers, so the size and the compute unit limit the
 // summary renders are the ones these bytes actually carry.
-function createLegacyRawTransaction(bytes: Uint8Array): RawTransaction {
+function createRawTransaction(bytes: Uint8Array): RawTransaction {
     const messageBytes = parseTransactionBytes(bytes).messageBytes;
     const message = VersionedMessage.deserialize(messageBytes);
 
     return {
         message,
         messageBytes,
-        parsedTransaction: fromRpcTransaction({ transaction: [toBase64(bytes), 'base64'], version: 'legacy' }),
+        parsedTransaction: fromRpcTransaction({ transaction: [toBase64(bytes), 'base64'] }),
         serializedSize: bytes.length,
         slot: 372_654_321,
         transaction: TransactionMessage.decompile(message),
-        version: 'legacy',
     };
 }
 
-const RAW_TX = createLegacyRawTransaction(createWeb3TransactionBytes('legacy'));
+const RAW_TX = createRawTransaction(createWeb3TransactionBytes('legacy'));
 
 export const MOCK_RAW_TX = mockRawTransactionDetails({ raw: { ...RAW_TX, blockTime: 1_716_000_000 } });
 
@@ -149,7 +148,7 @@ export const MOCK_RAW_TX_NO_BLOCK_TIME = mockRawTransactionDetails({ raw: RAW_TX
 
 /** Accurately budgeted: requests 1,000 compute units for a transfer that consumes 150 of them. */
 export const MOCK_RAW_TIGHT_BUDGET_TX = mockRawTransactionDetails({
-    raw: createLegacyRawTransaction(createWeb3TransactionBytes('legacy', { computeUnitLimit: 1_000 })),
+    raw: createRawTransaction(createWeb3TransactionBytes('legacy', { computeUnitLimit: 1_000 })),
 });
 
 /**
@@ -158,22 +157,12 @@ export const MOCK_RAW_TIGHT_BUDGET_TX = mockRawTransactionDetails({
  * on, blows up.
  */
 export const MOCK_RAW_LOOSE_BUDGET_TX = mockRawTransactionDetails({
-    raw: createLegacyRawTransaction(createWeb3TransactionBytes('legacy', { computeUnitLimit: 200_000 })),
+    raw: createRawTransaction(createWeb3TransactionBytes('legacy', { computeUnitLimit: 200_000 })),
 });
-
-function createV1RawTransaction(bytes: Uint8Array): RawTransaction {
-    return {
-        messageBytes: parseTransactionBytes(bytes).messageBytes,
-        parsedTransaction: fromRpcTransaction({ transaction: [toBase64(bytes), 'base64'], version: 1 }),
-        serializedSize: bytes.length,
-        slot: 372_654_321,
-        version: 1,
-    };
-}
 
 /** A v1 transaction whose message declares no resource limits. */
 export const MOCK_RAW_V1_NO_LIMIT_TX = mockRawTransactionDetails({
-    raw: createV1RawTransaction(createV1TransactionBytes({})),
+    raw: createRawTransaction(createV1TransactionBytes({})),
 });
 
 /**
@@ -201,7 +190,7 @@ export const MOCK_PARSED_V1_TX = mockParsedTransactionDetails({
 
 /** A v1 transaction declaring every resource limit with a distinct value, so a value in the wrong row shows. */
 export const MOCK_RAW_V1_TX = mockRawTransactionDetails({
-    raw: createV1RawTransaction(
+    raw: createRawTransaction(
         createV1TransactionBytes({
             computeUnitLimit: 8442,
             heapSize: 262_144,
