@@ -34,10 +34,15 @@ export async function resolveProgramIdlsClient({
         createSolanaRpc(url),
         address(programId),
     );
-    return {
-        anchorIdl: anchorIdl as SupportedIdl | undefined,
-        anchorIdlAddress,
-        programMetadataIdl: programMetadataIdl as SupportedIdl | undefined,
-        programMetadataIdlAddress,
-    };
+    // Normalize once here, mirroring the server path, so the SWR cache stores the Codama-converted pair.
+    const { normalizeProgramIdlPair } = await import('../model/normalize-program-idls');
+    return normalizeProgramIdlPair(
+        {
+            anchorIdl: anchorIdl as SupportedIdl | undefined,
+            anchorIdlAddress,
+            programMetadataIdl: programMetadataIdl as SupportedIdl | undefined,
+            programMetadataIdlAddress,
+        },
+        programId,
+    );
 }

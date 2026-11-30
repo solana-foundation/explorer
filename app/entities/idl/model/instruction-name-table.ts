@@ -1,5 +1,8 @@
 import {
     type Encoder,
+    getBase16Encoder,
+    getBase58Encoder,
+    getBase64Encoder,
     getI8Encoder,
     getI16Encoder,
     getI32Encoder,
@@ -13,8 +16,8 @@ import { arrayOrEmpty } from '@/app/shared/lib/array';
 import { startsWith } from '@/app/shared/lib/bytes';
 
 import { type AnchorIdl, type CodamaIdl, type SupportedIdl } from '../lib/types';
-import { formatSerdeIdl } from './formatters/format-serde-idl';
 import { getIdlStandard, getIdlVersion } from './idl-version';
+import { normalizeAnchorIdl } from './normalize-anchor-idl';
 
 export type InstructionNameEntry = {
     discriminator: Uint8Array;
@@ -57,11 +60,9 @@ export function buildProgramIdlNames(
 function convertIfLegacy(idl: SupportedIdl, programAddress: string): SupportedIdl {
     if (getIdlVersion(idl) !== 'Legacy') return idl;
     if (arrayOrEmpty((idl as AnchorIdl).instructions).some(ix => ix.discriminator)) return idl;
-    try {
-        return formatSerdeIdl(idl, programAddress);
-    } catch {
-        return idl;
-    }
+    // A pre-0.30 legacy IDL carries no discriminators; convert it to a Codama root so its instruction
+    // discriminators (and program name) can be read. Falls back to the raw IDL if conversion fails.
+    return normalizeAnchorIdl(idl, programAddress) ?? idl;
 }
 
 /**
@@ -151,6 +152,14 @@ const DISCRIMINATOR_ENCODERS: Record<string, Encoder<number | bigint>> = {
     u8: getU8Encoder(),
 };
 
+// Decodes a codama `bytesValueNode` (the 8-byte anchor discriminator nodes-from-anchor carries as a
+// constant bytes default) back to bytes, by its declared string encoding.
+const BYTES_ENCODERS: Record<string, Encoder<string>> = {
+    base16: getBase16Encoder(),
+    base58: getBase58Encoder(),
+    base64: getBase64Encoder(),
+};
+
 function buildCodamaTable(idl: CodamaIdl): InstructionNameEntry[] {
     return arrayOrEmpty(idl.program?.instructions).flatMap(ix => {
         const discriminator = codamaDiscriminator(ix);
@@ -166,9 +175,16 @@ function codamaDiscriminator(ix: InstructionNode): Uint8Array | undefined {
         return undefined;
     }
     const arg = arrayOrEmpty(ix.arguments).find(arg => arg.name === field.name);
-    if (!arg || !isNode(arg.type, 'numberTypeNode') || !isNode(arg.defaultValue, 'numberValueNode')) {
-        return undefined;
+    if (!arg) return undefined;
+    // program-metadata style: a constant int field.
+    if (isNode(arg.type, 'numberTypeNode') && isNode(arg.defaultValue, 'numberValueNode')) {
+        const bytes = DISCRIMINATOR_ENCODERS[arg.type.format]?.encode(arg.defaultValue.number);
+        return bytes && Uint8Array.from(bytes);
     }
-    const bytes = DISCRIMINATOR_ENCODERS[arg.type.format]?.encode(arg.defaultValue.number);
-    return bytes && Uint8Array.from(bytes);
+    // anchor style (via nodes-from-anchor): a fixed-size bytes field with a constant bytes default.
+    if (isNode(arg.defaultValue, 'bytesValueNode')) {
+        const bytes = BYTES_ENCODERS[arg.defaultValue.encoding]?.encode(arg.defaultValue.data);
+        return bytes && Uint8Array.from(bytes);
+    }
+    return undefined;
 }

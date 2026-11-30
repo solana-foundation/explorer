@@ -12,7 +12,7 @@ import { Dropdown, DropdownMenu, DropdownToggle } from '@components/shared/ui/dr
 import { Input } from '@components/shared/ui/input';
 import { Label } from '@components/shared/ui/label';
 import { Switch } from '@components/shared/ui/switch';
-import { type IdlVariant, type SupportedIdl } from '@entities/idl';
+import { type IdlVariant, publishedIdl, type SupportedIdl } from '@entities/idl';
 import { useMemo, useState } from 'react';
 import { AlertCircle, Code, Download, ExternalLink, Search } from 'react-feather';
 
@@ -47,9 +47,13 @@ export function IdlSection({
     const [isRawIdlView, setIsRawIdlView] = useState(false);
     const [isCastawayDialogOpen, setIsCastawayDialogOpen] = useState(false);
 
+    // Download and RAW expose the IDL as published on-chain — the original pre-0.30 JSON for a converted
+    // legacy IDL, not the generated Codama root (see publishedIdl). The parsed view keeps the root.
+    const published = publishedIdl(idl);
+
     const idlBase64 = useMemo(() => {
-        return toBase64(fromUtf8(JSON.stringify(idl, null, 2)));
-    }, [idl]);
+        return toBase64(fromUtf8(JSON.stringify(published, null, 2)));
+    }, [published]);
     const castawayUrl = useMemo(() => {
         const params = new URLSearchParams({ idlSource, network, program: programId });
         return `https://www.castaway.lol/?${params.toString()}`;
@@ -149,7 +153,7 @@ export function IdlSection({
             <div className="mt-4 min-h-48">
                 <WalletProvider>
                     <IdlRenderer
-                        idl={idl}
+                        idl={isRawIdlView ? published : idl}
                         collapsed={!isExpanded}
                         raw={isRawIdlView}
                         searchStr={searchStr}

@@ -22,7 +22,18 @@ describe('parseCodamaArgs', () => {
             kind: 'group',
             name: 'data',
             type: 'Lamports',
+            variant: 'Lamports',
         });
+    });
+
+    // r4391480602: two enum variants with the same payload fields must not render identically.
+    it('should surface the selected enum variant so two variants with the same fields differ', () => {
+        const deposit = parseCodamaArgs({ action: { __kind: 'Deposit', value: 2n } });
+        const withdraw = parseCodamaArgs({ action: { __kind: 'Withdraw', value: 2n } });
+
+        expect(deposit).toMatchObject([{ kind: 'group', name: 'action', variant: 'Deposit' }]);
+        expect(withdraw).toMatchObject([{ kind: 'group', name: 'action', variant: 'Withdraw' }]);
+        expect(deposit).not.toEqual(withdraw);
     });
 
     it('should keep field order', () => {
@@ -70,6 +81,55 @@ describe('parseCodamaArgs', () => {
         ]);
     });
 
+    it('should overlay precise scalar types from the path-keyed map and fall back on a miss', () => {
+        const types = new Map([
+            ['amount', 'u64'],
+            ['tick', 'i32'],
+            ['flag', 'bool'],
+            ['rewards.0', 'u128'],
+        ]);
+
+        expect(parseCodamaArgs({ amount: 7n, flag: true, other: 3, tick: -5 }, types)).toEqual([
+            textLeaf('amount', 'u64', '7'),
+            textLeaf('flag', 'bool', 'true'),
+            textLeaf('other', 'number', '3'),
+            textLeaf('tick', 'i32', '-5'),
+        ]);
+
+        // nested array leaves are keyed by their index path (`rewards.0`), the container keeps its label
+        const [rewards] = parseCodamaArgs({ rewards: [9n] }, types);
+        expect(rewards).toMatchObject({ children: [textLeaf('#0', 'u128', '9')], type: 'Array[1]' });
+    });
+
+    it('should keep a Some option transparent so its inner leaves match the type map', () => {
+        // the schema unwraps options, so the map keys omit the kit `value` segment: `opt`, not `opt.value`
+        const types = new Map([
+            ['opt', 'u64'],
+            ['pair.0', 'u64'],
+            ['pair.1', 'u64'],
+        ]);
+
+        const [opt, pair] = parseCodamaArgs(
+            { opt: { __option: 'Some', value: 7n }, pair: { __option: 'Some', value: [1n, 2n] } },
+            types,
+        );
+
+        // option(u64): the inner scalar resolves precisely instead of falling back to bignum
+        expect(opt).toMatchObject({ children: [textLeaf('value', 'u64', '7')], kind: 'group', type: 'Option(Some)' });
+        // option(tuple): the array container keeps its label, its elements resolve to u64
+        expect(pair).toMatchObject({
+            children: [
+                {
+                    children: [textLeaf('#0', 'u64', '1'), textLeaf('#1', 'u64', '2')],
+                    name: 'value',
+                    type: 'Array[2]',
+                },
+            ],
+            kind: 'group',
+            type: 'Option(Some)',
+        });
+    });
+
     it('should label an enum by its variant, an option by its state and a plain struct as object', () => {
         const [option, struct, variant] = parseCodamaArgs({
             option: some(1),
@@ -98,7 +158,9 @@ describe('parseCodamaArgs', () => {
         const [bytes, list] = parseCodamaArgs({ bytes: new Uint8Array([7, 8]), list: [{ __kind: 'A', value: 1 }] });
 
         expect(list).toEqual({
-            children: [{ children: [textLeaf('value', 'number', '1')], kind: 'group', name: '#0', type: 'A' }],
+            children: [
+                { children: [textLeaf('value', 'number', '1')], kind: 'group', name: '#0', type: 'A', variant: 'A' },
+            ],
             kind: 'group',
             name: 'list',
             type: 'Array[1]',
@@ -109,6 +171,48 @@ describe('parseCodamaArgs', () => {
             name: 'bytes',
             type: 'Array[2]',
         });
+    });
+
+    // r4629324942: a bytes field decodes to a codama `[encoding, data]` pair; it must read as one bytes
+    // leaf, not `bump.#0` / `bump.#1`.
+    it('should render a bytes-typed field as one copyable leaf, not an [encoding, data] tuple', () => {
+        const types = new Map([
+            ['bump', 'bytes'],
+            ['padding', 'bytes'],
+        ]);
+
+        expect(parseCodamaArgs({ bump: ['base64', 'AQID'], padding: ['base64', 'AQID'] }, types)).toEqual([
+            { kind: 'leaf', name: 'bump', type: 'bytes', value: { kind: 'string', value: 'AQID' } },
+            { kind: 'leaf', name: 'padding', type: 'bytes', value: { kind: 'string', value: 'AQID' } },
+        ]);
+    });
+
+    it('should unwrap a Some option before reading a bytes field, keeping the value', () => {
+        const types = new Map([['blob', 'bytes']]);
+
+        const [blob] = parseCodamaArgs({ blob: { __option: 'Some', value: ['base64', 'AQID'] } }, types);
+
+        // the option unwraps to a single bytes leaf carrying the copyable value, not a zero-length byte count
+        expect(blob).toMatchObject({
+            children: [{ kind: 'leaf', type: 'bytes', value: { kind: 'string', value: 'AQID' } }],
+            kind: 'group',
+            name: 'blob',
+        });
+    });
+
+    it('should leave a two-element tuple untouched when the schema does not mark it bytes', () => {
+        const [pair] = parseCodamaArgs({ pair: ['base64', 'AQID'] });
+
+        expect(pair).toMatchObject({ kind: 'group', name: 'pair', type: 'Array[2]' });
+    });
+
+    // r4412166779: a fixed-size `[u8; N]` must collapse into one group (rendered as an ExpandableRow),
+    // not N flat rows.
+    it('should render a large fixed-size array as one group, not one row per element', () => {
+        const [arg] = parseCodamaArgs({ padding: Array.from({ length: 54 }, () => 0) });
+
+        expect(arg).toMatchObject({ kind: 'group', name: 'padding', type: 'Array[54]' });
+        expect(arg.kind === 'group' ? arg.children.length : 0).toBe(54);
     });
 
     it('should parse a value with nothing to expand as an empty row', () => {

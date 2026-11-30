@@ -5,6 +5,7 @@ import { Epoch } from '@components/common/Epoch';
 import { SolarizedJsonViewer } from '@components/common/JsonViewer';
 import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
+import { cn } from '@components/shared/utils';
 import React from 'react';
 
 import { Timestamp } from '@/app/components/shared/ui/timestamp';
@@ -15,13 +16,27 @@ import { InstructionAddress } from './InstructionAddress';
 
 export function ValueCell({ value, colSpan }: { value: FieldValue; colSpan?: number }) {
     return (
-        <BaseTable.Cell colSpan={colSpan}>
-            <Value value={value} />
+        <BaseTable.Cell className={cn('text-right', CELL_CLASS[value.kind])} colSpan={colSpan}>
+            <FieldValueView value={value} />
         </BaseTable.Cell>
     );
 }
 
-function Value({ value }: { value: FieldValue }): React.ReactElement {
+const CELL_CLASS: Record<FieldValue['kind'], string | undefined> = {
+    address: undefined,
+    addresses: undefined,
+    bytes: undefined,
+    epoch: undefined,
+    json: undefined,
+    preformatted: undefined,
+    slot: undefined,
+    sol: undefined,
+    string: undefined,
+    text: undefined,
+    timestamp: 'font-mono',
+};
+
+export function FieldValueView({ value }: { value: FieldValue }): React.ReactElement {
     switch (value.kind) {
         case 'address':
             return <InstructionAddress address={value.address} tokenLabel={value.tokenLabel} />;

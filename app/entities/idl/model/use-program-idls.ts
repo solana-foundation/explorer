@@ -59,9 +59,12 @@ export function useProgramIdls(
     const onChainIdls = isCustom ? customIdls : serverIdls;
     const isOnChainLoading = isCustom ? customLoading : serverLoading;
 
+    // The fetchers already normalized both slots (legacy pre-0.30 Anchor IDLs → Codama root nodes), so
+    // the SWR cache holds the converted pair and this just sources it — no per-caller re-conversion.
     const idls = useMemo(() => {
         if (isOnChainLoading) return undefined;
-        return onChainIdls ? getOnChainIdls(onChainIdls) : [];
+        if (!onChainIdls) return [];
+        return getOnChainIdls(onChainIdls);
     }, [isOnChainLoading, onChainIdls]);
 
     return { idls };

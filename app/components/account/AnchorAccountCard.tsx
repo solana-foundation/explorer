@@ -2,7 +2,13 @@ import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { BorshAccountsCoder, Idl } from '@coral-xyz/anchor';
 import { IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
-import { getAnchorIdls, getAnchorIdlsWithAccounts, useAnchorProgram, useProgramIdls } from '@entities/idl';
+import {
+    getAnchorIdls,
+    getAnchorIdlsWithAccounts,
+    getCodamaIdlsWithAccounts,
+    useAnchorProgram,
+    useProgramIdls,
+} from '@entities/idl';
 import { ArgRows } from '@entities/instruction-card';
 import { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
@@ -13,6 +19,8 @@ import { equals, toBuffer } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 import { Card, CardHeader, CardTitle } from '@/app/shared/ui/Card';
 import { BaseTable } from '@/app/shared/ui/Table';
+
+import { CodamaAccountCard } from './CodamaAccountCard';
 
 export function AnchorAccountCard({ account }: { account: Account }) {
     const { lamports } = account;
@@ -56,10 +64,15 @@ export function AnchorAccountCard({ account }: { account: Account }) {
         };
     }, [idl, rawData]);
 
+    const codamaIdls = useMemo(() => (idls ? getCodamaIdlsWithAccounts(idls) : []), [idls]);
+
     if (lamports === undefined) return null;
     if (!idls) return <LoadingCard message="Loading program IDL" />;
-    if (getAnchorIdls(idls).length === 0) return <ErrorCard text="No Anchor IDL found" />;
+
     if (!idl || !decodedAccountData || !accountDef) {
+        // Anchor decode missed; try the remaining sources (e.g. legacy IDLs converted to Codama) before erroring.
+        if (codamaIdls.length > 0) return <CodamaAccountCard account={account} idls={codamaIdls} />;
+        if (getAnchorIdls(idls).length === 0) return <ErrorCard text="No Anchor IDL found" />;
         return <ErrorCard text="Failed to decode account data according to the public Anchor interface" />;
     }
 
