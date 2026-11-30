@@ -51,5 +51,7 @@ export function SystemDetailsCard({ node, parsed }: DetailsProps) {
             return <TransferWithSeedDetailsCard info={parsed.info} node={node} />;
         case 'upgradeNonce':
             return <UpgradeNonceDetailsCard info={parsed.info} node={node} />;
+        default:
+            return parsed satisfies never;
     }
 }
