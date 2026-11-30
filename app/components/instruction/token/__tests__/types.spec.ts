@@ -68,3 +68,166 @@ describe('token instruction types: Token-2022 extension instructions', () => {
         }
     });
 });
+
+describe('token instruction types: RPC info', () => {
+    const [mint, account, authority, source, destination, sysvar, permissionedBurnAuthority] = Array.from(
+        { length: 7 },
+        randomAddress,
+    );
+    const ciphertext = 'fn3cU1eeI9SHFrhLkTSfeWvjl6OMGuJWQm1u4vruzPjfAh08';
+    const elGamalPubkey = 'rs7f33odvbnJ439sl+ODlqY+Io6Oedic3QnKmrc52xE=';
+    const tokenAmount = { amount: '150', decimals: 2, uiAmount: 1.5, uiAmountString: '1.5' };
+    const proofsInSysvar = {
+        ciphertextValidityProofInstructionOffset: 2,
+        equalityProofInstructionOffset: 1,
+        instructionsSysvar: sysvar,
+        rangeProofInstructionOffset: 3,
+    };
+    const proofsInContextStates = {
+        ciphertextValidityProofContextStateAccount: randomAddress(),
+        ciphertextValidityProofInstructionOffset: 0,
+        equalityProofContextStateAccount: randomAddress(),
+        equalityProofInstructionOffset: 0,
+        rangeProofContextStateAccount: randomAddress(),
+        rangeProofInstructionOffset: 0,
+    };
+
+    it.each<[keyof typeof IX_STRUCTS, Record<string, unknown>]>([
+        ['applyPendingBurn', { mint, owner: authority }],
+        [
+            'confidentialBurn',
+            { ...proofsInSysvar, destination, mint, newDecryptableAvailableBalance: ciphertext, owner: authority },
+        ],
+        [
+            'confidentialMint',
+            { ...proofsInContextStates, destination, mint, newDecryptableSupply: ciphertext, owner: authority },
+        ],
+        ['disableConfidentialTransferFeeHarvestToMint', { account, owner: authority }],
+        ['enableConfidentialTransferFeeHarvestToMint', { account, multisigOwner: authority, signers: [source] }],
+        ['harvestWithheldConfidentialTransferTokensToMint', { mint, sourceAccounts: [source, destination] }],
+        [
+            'initializeConfidentialMintBurnMint',
+            { decryptableSupply: ciphertext, mint, supplyElGamalPubkey: elGamalPubkey },
+        ],
+        [
+            'initializeConfidentialTransferFeeConfig',
+            { authority, mint, withdrawWithheldAuthorityElGamalPubkey: elGamalPubkey },
+        ],
+        ['initializeMultisig2', { m: 2, multisig: account, signers: [source, destination] }],
+        ['initializePermissionedBurnConfig', { authority, mint }],
+        ['permissionedBurn', { account, amount: '150', authority, mint, permissionedBurnAuthority }],
+        ['permissionedBurnChecked', { account, authority, mint, permissionedBurnAuthority, tokenAmount }],
+        [
+            'permissionedConfidentialBurn',
+            {
+                ...proofsInContextStates,
+                account,
+                authority,
+                mint,
+                newDecryptableAvailableBalance: ciphertext,
+                permissionedBurnAuthority,
+            },
+        ],
+        [
+            'rotateConfidentialMintBurnSupplyElGamalPubkey',
+            {
+                instructionsSysvar: sysvar,
+                mint,
+                newSupplyElGamalPubkey: elGamalPubkey,
+                owner: authority,
+                proofInstructionOffset: 1,
+            },
+        ],
+        ['transferCheckedWithFee', { authority, destination, feeAmount: tokenAmount, mint, source, tokenAmount }],
+        ['unwrapLamports', { authority, destination, source }],
+        ['updateConfidentialMintBurnDecryptableSupply', { mint, newDecryptableSupply: ciphertext, owner: authority }],
+        ['updateTokenGroupAuthority', { group: account, newAuthority: null, updateAuthority: authority }],
+        [
+            'withdrawWithheldConfidentialTransferTokensFromAccounts',
+            {
+                feeRecipient: destination,
+                mint,
+                newDecryptableAvailableBalance: ciphertext,
+                proofContextStateAccount: randomAddress(),
+                proofInstructionOffset: 0,
+                sourceAccounts: [source],
+                withdrawWithheldAuthority: authority,
+            },
+        ],
+        [
+            'withdrawWithheldConfidentialTransferTokensFromMint',
+            {
+                feeRecipient: destination,
+                instructionsSysvar: sysvar,
+                mint,
+                multisigWithdrawWithheldAuthority: authority,
+                newDecryptableAvailableBalance: ciphertext,
+                proofInstructionOffset: 1,
+                signers: [source],
+            },
+        ],
+    ])('should accept the RPC info of %s', (type, info) => {
+        expect(() => IX_STRUCTS[type].create(info)).not.toThrow();
+    });
+
+    it.each<[keyof typeof IX_STRUCTS, Record<string, unknown>, string[]]>([
+        [
+            'confidentialMint',
+            {
+                ...proofsInSysvar,
+                ciphertextValidityProofRecordAccount: randomAddress(),
+                destination,
+                equalityProofRecordAccount: randomAddress(),
+                mint,
+                newDecryptableSupply: ciphertext,
+                owner: authority,
+                rangeProofRecordAccount: randomAddress(),
+            },
+            ['ciphertextValidityProofRecordAccount', 'equalityProofRecordAccount', 'rangeProofRecordAccount'],
+        ],
+        [
+            'rotateConfidentialMintBurnSupplyElGamalPubkey',
+            {
+                mint,
+                newSupplyElGamalPubkey: elGamalPubkey,
+                owner: authority,
+                proofAccount: randomAddress(),
+                proofInstructionOffset: 0,
+            },
+            ['proofAccount'],
+        ],
+        [
+            'withdrawWithheldConfidentialTransferTokensFromAccounts',
+            {
+                feeRecipient: destination,
+                instructionsSysvar: sysvar,
+                mint,
+                newDecryptableAvailableBalance: ciphertext,
+                proofAccount: randomAddress(),
+                proofInstructionOffset: 1,
+                sourceAccounts: [source],
+                withdrawWithheldAuthority: authority,
+            },
+            ['proofAccount'],
+        ],
+        [
+            'withdrawWithheldConfidentialTransferTokensFromMint',
+            {
+                feeRecipient: destination,
+                instructionsSysvar: sysvar,
+                mint,
+                newDecryptableAvailableBalance: ciphertext,
+                proofInstructionOffset: 1,
+                recordAccount: randomAddress(),
+                withdrawWithheldAuthority: authority,
+            },
+            ['recordAccount'],
+        ],
+    ])('should parse the proof accounts that an older RPC sends for %s as addresses', (type, info, fields) => {
+        const parsed: Record<string, unknown> = IX_STRUCTS[type].create(info);
+
+        for (const field of fields) {
+            expect(parsed[field]).toBeInstanceOf(PublicKey);
+        }
+    });
+});

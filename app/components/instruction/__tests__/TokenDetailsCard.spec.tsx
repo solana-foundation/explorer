@@ -98,6 +98,36 @@ describe('TokenDetailsCard', () => {
         expect(screen.getByText('Token Program: Transfer (Checked)')).toBeInTheDocument();
     });
 
+    it('should show the fee of a Transfer With Fee as an amount', async () => {
+        renderTxCard(
+            card(
+                'transferCheckedWithFee',
+                {
+                    authority: AUTHORITY.toBase58(),
+                    destination: DESTINATION.toBase58(),
+                    feeAmount: { amount: '15000', decimals: 6, uiAmount: 0.015, uiAmountString: '0.015' },
+                    mint: MINT.toBase58(),
+                    source: SOURCE.toBase58(),
+                    tokenAmount: { amount: '1500000', decimals: 6, uiAmount: 1.5, uiAmountString: '1.5' },
+                },
+                TOKEN_2022_PROGRAM_ID,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(readCardRows()).toEqual([
+                PROGRAM_2022_ROW,
+                ['Authority', AUTHORITY.toBase58()],
+                ['Destination', DESTINATION.toBase58()],
+                ['FeeAmount', '0.015000'],
+                ['Mint', MINT.toBase58()],
+                ['Source', SOURCE.toBase58()],
+                ['Amount', '1.500000'],
+            ]);
+        });
+        expect(screen.getByText('Token-2022 Program: Transfer With Fee (Checked)')).toBeInTheDocument();
+    });
+
     it('should show the amount with the decimals and symbol of the mint behind the source account', async () => {
         vi.mocked(useTokenAccountInfo).mockImplementation(account =>
             account === SOURCE.toBase58() ? ({ mint: MINT } as ReturnType<typeof useTokenAccountInfo>) : undefined,
@@ -122,6 +152,29 @@ describe('TokenDetailsCard', () => {
             ]);
         });
         expect(useTokenAccountInfo).toHaveBeenCalledWith(SOURCE.toBase58());
+    });
+
+    it('should show no token row for an Unwrap Lamports without an amount', async () => {
+        vi.mocked(useTokenAccountInfo).mockImplementation(account =>
+            account === SOURCE.toBase58() ? ({ mint: MINT } as ReturnType<typeof useTokenAccountInfo>) : undefined,
+        );
+
+        renderTxCard(
+            card(
+                'unwrapLamports',
+                { authority: AUTHORITY.toBase58(), destination: DESTINATION.toBase58(), source: SOURCE.toBase58() },
+                TOKEN_2022_PROGRAM_ID,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(readCardRows()).toEqual([
+                PROGRAM_2022_ROW,
+                ['Authority', AUTHORITY.toBase58()],
+                ['Destination', DESTINATION.toBase58()],
+                ['Source', SOURCE.toBase58()],
+            ]);
+        });
     });
 
     it('should show the raw amount while the mint decimals are unknown', async () => {
@@ -282,7 +335,7 @@ describe('TokenDetailsCard', () => {
         expect(document.querySelector('pre')?.textContent).toBe('transferFeeAmount\nmemoTransfer');
     });
 
-    it('should throw on an instruction type it does not know, for the section to show the unknown card', () => {
+    it('should throw on an instruction type it does not know', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         expect(() => renderTxCard(card('notAnInstruction', {}))).toThrow();
