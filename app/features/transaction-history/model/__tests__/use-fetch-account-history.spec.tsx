@@ -41,6 +41,7 @@ import { useAccountHistory, useHistoryFiltersSupported, useResetAccountHistory }
 import {
     useEnableTransactionFetches,
     useFetchAccountHistory,
+    useFetchUnfetchedTransactions,
     useRetryFailedTransactions,
 } from '../use-fetch-account-history';
 
@@ -105,24 +106,38 @@ async function renderSettledHistory() {
         options.onSettled('skipped', { status: 'skipped' });
     });
     const view = renderHistory();
-    act(() => view.result.current.fetch(toAddress(ADDRESS), true));
+    act(() => view.result.current.fetch(toAddress(ADDRESS)));
     await waitForHook(() => expect(view.result.current.history?.status).toBe(FetchStatus.Fetched));
     return view;
 }
 
 function renderHistory(filters: HistoryFilters = {}) {
-    return renderHook(
-        () => {
-            useEnableTransactionFetches(toAddress(ADDRESS));
-            return {
-                fetch: useFetchAccountHistory(25, filters),
-                history: useAccountHistory(ADDRESS),
-                reset: useResetAccountHistory(),
-                retry: useRetryFailedTransactions(),
-            };
-        },
-        { wrapper },
+    let setTransfersOpen!: (open: boolean) => void;
+    function TransfersCard() {
+        useEnableTransactionFetches(toAddress(ADDRESS));
+        return null;
+    }
+    function Tabs({ children }: { children: React.ReactNode }) {
+        const [transfersOpen, setOpen] = React.useState(true);
+        setTransfersOpen = setOpen;
+        return (
+            <HistoryProvider>
+                {children}
+                {transfersOpen && <TransfersCard />}
+            </HistoryProvider>
+        );
+    }
+    const view = renderHook(
+        () => ({
+            fetch: useFetchAccountHistory(25, filters),
+            fetchUnfetched: useFetchUnfetchedTransactions(),
+            history: useAccountHistory(ADDRESS),
+            reset: useResetAccountHistory(),
+            retry: useRetryFailedTransactions(),
+        }),
+        { wrapper: Tabs },
     );
+    return { ...view, setTransfersOpen: (open: boolean) => act(() => setTransfersOpen(open)) };
 }
 
 beforeEach(() => {
@@ -292,7 +307,7 @@ describe('useFetchAccountHistory with transactions', () => {
         });
         const { result } = renderHistory();
 
-        act(() => result.current.fetch(toAddress(ADDRESS), true));
+        act(() => result.current.fetch(toAddress(ADDRESS)));
         await waitForHook(() => expect(result.current.history?.data?.fetched).toHaveLength(2));
         expect(result.current.history?.status).toBe(FetchStatus.Fetching);
         expect(fetchParsedTransactions.mock.calls[0][0].signatures).toEqual(['a', 'b']);
@@ -302,7 +317,7 @@ describe('useFetchAccountHistory with transactions', () => {
             onSettled('b', { status: 'failed' });
         });
         expect(result.current.history?.data?.transactionMap?.get('a')).toBe(TRANSACTION);
-        expect([...(result.current.history?.data?.missingTransactions ?? [])]).toEqual([['b', 'failed']]);
+        expect([...(result.current.history?.data?.failedTransactionSignatures ?? [])]).toEqual(['b']);
 
         await act(async () => settled.resolve());
         expect(result.current.history?.status).toBe(FetchStatus.Fetched);
@@ -323,7 +338,7 @@ describe('useFetchAccountHistory with transactions', () => {
 
             mockResult(page, 'token');
             fetchParsedTransactions.mockResolvedValueOnce(undefined);
-            act(() => result.current.fetch(toAddress(ADDRESS), true, true));
+            act(() => result.current.fetch(toAddress(ADDRESS), true));
             await waitForHook(() => expect(fetchParsedTransactions).toHaveBeenCalledTimes(2));
 
             expect(fetchParsedTransactions.mock.calls[1][0].signatures).toEqual(expected);
@@ -335,7 +350,7 @@ describe('useFetchAccountHistory with transactions', () => {
 
         mockResult([sig('untried-tail', 1), sig('older', 0)], null);
         fetchParsedTransactions.mockResolvedValueOnce(undefined);
-        act(() => result.current.fetch(toAddress(ADDRESS), true));
+        act(() => result.current.fetch(toAddress(ADDRESS)));
         await waitForHook(() => expect(fetchParsedTransactions).toHaveBeenCalledTimes(2));
 
         expect(fetchParsedTransactions.mock.calls[1][0].signatures).toEqual([
@@ -352,7 +367,7 @@ describe('useFetchAccountHistory with transactions', () => {
         fetchParsedTransactions.mockImplementationOnce(async options => {
             options.onSettled('replacement', { status: 'failed' });
         });
-        act(() => result.current.fetch(toAddress(ADDRESS), true, true));
+        act(() => result.current.fetch(toAddress(ADDRESS), true));
         await waitForHook(() => expect(result.current.history?.status).toBe(FetchStatus.Fetched));
 
         fetchParsedTransactions.mockResolvedValueOnce(undefined);
@@ -362,10 +377,10 @@ describe('useFetchAccountHistory with transactions', () => {
         expect(fetchParsedTransactions.mock.calls[2][0].signatures).toEqual(['replacement']);
     });
 
-    it('should fetch on Retry the cached rows whose fetch failed or was skipped, without a page and with the page status kept', async () => {
+    it('should fetch on Retry the listed rows whose fetch failed, without a page and with the page status kept', async () => {
         const { result } = await renderSettledHistory();
         mockRpcError(-32000, 'boom');
-        act(() => result.current.fetch(toAddress(ADDRESS), true, true));
+        act(() => result.current.fetch(toAddress(ADDRESS), true));
         await waitForHook(() => expect(result.current.history?.status).toBe(FetchStatus.FetchFailed));
         fetchMock.mockClear();
 
@@ -374,9 +389,42 @@ describe('useFetchAccountHistory with transactions', () => {
         await waitForHook(() => expect(fetchParsedTransactions).toHaveBeenCalledTimes(2));
         await waitForHook(() => expect(result.current.history?.status).toBe(FetchStatus.FetchFailed));
 
-        expect(fetchParsedTransactions.mock.calls[1][0].signatures).toEqual(['failed', 'skipped']);
+        expect(fetchParsedTransactions.mock.calls[1][0].signatures).toEqual(['failed']);
         expect(fetchMock).not.toHaveBeenCalled();
     });
+
+    it('should fetch, without a page, the listed rows that have no transaction and did not fail', async () => {
+        const { result } = await renderSettledHistory();
+        fetchMock.mockClear();
+
+        fetchParsedTransactions.mockResolvedValueOnce(undefined);
+        act(() => result.current.fetchUnfetched(toAddress(ADDRESS)));
+        await waitForHook(() => expect(fetchParsedTransactions).toHaveBeenCalledTimes(2));
+
+        expect(fetchParsedTransactions.mock.calls[1][0].signatures).toEqual(['skipped', 'untried', 'untried-tail']);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, string, boolean, string[][]]>([
+        ['fetch', 'opens', true, [['a']]],
+        ['not fetch', 'closes', false, []],
+    ])(
+        'should %s the transactions of a page when the transfers card %s while the page loads',
+        async (_, __, openWhenPageLands, expected) => {
+            const page = deferred<ReturnType<typeof envelope>>();
+            fetchMock.mockReturnValueOnce(page.promise);
+            const { result, setTransfersOpen } = renderHistory();
+            setTransfersOpen(!openWhenPageLands);
+            act(() => result.current.fetch(toAddress(ADDRESS), true));
+            await waitForHook(() => expect(fetchMock).toHaveBeenCalledOnce());
+
+            setTransfersOpen(openWhenPageLands);
+            await act(async () => page.resolve(envelope([sig('a', 1)], null)));
+            await waitForHook(() => expect(result.current.history?.status).toBe(FetchStatus.Fetched));
+
+            expect(fetchParsedTransactions.mock.calls.map(([options]) => options.signatures)).toEqual(expected);
+        },
+    );
 
     it('should run the queued transaction fetches only while a card that shows the address is mounted', async () => {
         mockResult([sig('a', 2)], null);
@@ -386,7 +434,7 @@ describe('useFetchAccountHistory with transactions', () => {
             return new Promise(() => {});
         });
         const { result, unmount } = renderHistory();
-        act(() => result.current.fetch(toAddress(ADDRESS), true));
+        act(() => result.current.fetch(toAddress(ADDRESS)));
         await waitForHook(() => expect(fetchParsedTransactions).toHaveBeenCalledOnce());
         expect(shouldRun()).toBe(true);
 
@@ -404,7 +452,7 @@ describe('useFetchAccountHistory with transactions', () => {
                 mockResult([sig('a', 2)], null);
                 fetchParsedTransactions.mockReturnValueOnce(transactions);
                 const view = renderHistory();
-                act(() => view.result.current.fetch(toAddress(ADDRESS), true));
+                act(() => view.result.current.fetch(toAddress(ADDRESS)));
                 await waitForHook(() => expect(fetchParsedTransactions).toHaveBeenCalledOnce());
                 return view;
             },
@@ -428,7 +476,7 @@ describe('useFetchAccountHistory with transactions', () => {
         fetchParsedTransactions.mockReturnValueOnce(new Promise(() => {}));
         act(() => {
             result.current.reset(ADDRESS);
-            result.current.fetch(toAddress(ADDRESS), true, true);
+            result.current.fetch(toAddress(ADDRESS), true);
         });
         await waitForHook(() => expect(result.current.history?.data?.fetched?.[0]?.signature).toBe('b'));
 
@@ -466,7 +514,7 @@ describe('useResetAccountHistory', () => {
         mockResult([sig('filtered', 200)], null);
         act(() => {
             result.current.reset(ADDRESS);
-            result.current.fetch(toAddress(ADDRESS), false, true);
+            result.current.fetch(toAddress(ADDRESS), true);
         });
 
         await waitForHook(() => expect(result.current.history?.data?.fetched?.[0]?.signature).toBe('filtered'));

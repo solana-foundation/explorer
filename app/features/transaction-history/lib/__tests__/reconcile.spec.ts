@@ -42,12 +42,12 @@ describe('reconcile', () => {
         expect(result?.foundOldest).toBe(true);
     });
 
-    it('should keep the transactions and the missing reasons through a refresh page', () => {
+    it('should keep the transactions and the failed signatures through a refresh page', () => {
         const transaction = {} as TransactionWithMeta;
         const history = {
+            failedTransactionSignatures: new Set(['a']),
             fetched: [sig('a'), sig('c')],
             foundOldest: false,
-            missingTransactions: new Map([['a', 'failed' as const]]),
             transactionMap: new Map([['c', transaction]]),
         };
 
@@ -56,24 +56,32 @@ describe('reconcile', () => {
             history: { fetched: [sig('b'), sig('a')], foundOldest: false },
         });
 
-        expect([...(result?.missingTransactions ?? [])]).toEqual([['a', 'failed']]);
+        expect([...(result?.failedTransactionSignatures ?? [])]).toEqual(['a']);
         expect(result?.transactionMap?.get('c')).toBe(transaction);
     });
 
-    it('should remove the missing reason of a signature when a later result loads its transaction', () => {
+    it('should remove a failed signature when a later result loads its transaction', () => {
         const transaction = {} as TransactionWithMeta;
         const history = {
+            failedTransactionSignatures: new Set(['a', 'b']),
             fetched: [sig('a'), sig('b')],
             foundOldest: false,
-            missingTransactions: new Map([
-                ['a', 'failed' as const],
-                ['b', 'failed' as const],
-            ]),
         };
 
         const result = reconcile(history, { result: { status: 'loaded', transaction }, signature: 'a' });
 
-        expect([...(result?.missingTransactions ?? [])]).toEqual([['b', 'failed']]);
+        expect([...(result?.failedTransactionSignatures ?? [])]).toEqual(['b']);
         expect(result?.transactionMap?.get('a')).toBe(transaction);
+    });
+
+    it('should leave a failed or unfetched signature as it is when the queue skips its fetch', () => {
+        const history = {
+            failedTransactionSignatures: new Set(['a']),
+            fetched: [sig('a'), sig('b')],
+            foundOldest: false,
+        };
+
+        expect(reconcile(history, { result: { status: 'skipped' }, signature: 'a' })).toBe(history);
+        expect(reconcile(history, { result: { status: 'skipped' }, signature: 'b' })).toBe(history);
     });
 });

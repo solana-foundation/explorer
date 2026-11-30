@@ -99,7 +99,7 @@ function TokenHistoryTable({ tokens }: { tokens: TokenInfoWithPubkey[] }) {
     const fetchHistories = React.useCallback(
         (refresh?: boolean) => {
             tokensToFetch.forEach(token => {
-                fetchAccountHistory(toKitAddress(token.pubkey), false, refresh);
+                fetchAccountHistory(toKitAddress(token.pubkey), refresh);
             });
         },
         [tokensToFetch, fetchAccountHistory],
@@ -114,7 +114,7 @@ function TokenHistoryTable({ tokens }: { tokens: TokenInfoWithPubkey[] }) {
             newTokens.forEach(token => {
                 const address = token.pubkey.toBase58();
                 if (!getOwn(accountHistories, address)) {
-                    fetchAccountHistory(toKitAddress(token.pubkey), false, true);
+                    fetchAccountHistory(toKitAddress(token.pubkey), true);
                 }
             });
             prevTokensToFetchCount.current = tokensToFetchCount;

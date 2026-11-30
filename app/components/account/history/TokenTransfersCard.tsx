@@ -8,6 +8,7 @@ import { type TransactionWithMeta } from '@entities/transaction-data';
 import {
     useEnableTransactionFetches,
     useFetchAccountHistory,
+    useFetchUnfetchedTransactions,
     useRetryFailedTransactions,
 } from '@features/transaction-history/model/use-fetch-account-history';
 import { isTokenProgramData, useAccountHistory } from '@providers/accounts';
@@ -47,10 +48,11 @@ export function TokenTransfersCard({ address }: { address: string }) {
     const pubkey = useMemo(() => new PublicKey(address), [address]);
     const history = useAccountHistory(address);
     const fetchAccountHistory = useFetchAccountHistory(PAGE_SIZE);
+    const fetchUnfetchedTransactions = useFetchUnfetchedTransactions();
     const retryFailedTransactions = useRetryFailedTransactions();
     useEnableTransactionFetches(toAddress(address));
-    const refresh = () => fetchAccountHistory(toAddress(address), true, true);
-    const loadMore = () => fetchAccountHistory(toAddress(address), true);
+    const refresh = () => fetchAccountHistory(toAddress(address), true);
+    const loadMore = () => fetchAccountHistory(toAddress(address));
     const swrKey = useMemo(() => getTokenInfoSwrKey(address, cluster, url), [address, cluster, url]);
     const { data: tokenInfo, isLoading: tokenInfoLoading } = useSWR(swrKey, fetchTokenInfo);
     const scaledUiAmountMultiplier = useScaledUiAmountMultiplier(address);
@@ -63,13 +65,10 @@ export function TokenTransfersCard({ address }: { address: string }) {
     }, [history]);
 
     React.useEffect(() => {
-        const hasSkipped = transactionRows.some(
-            ({ signature }) => history?.data?.missingTransactions?.get(signature) === 'skipped',
-        );
-        if (!history || !history.data?.transactionMap?.size) {
+        if (history?.data) {
+            fetchUnfetchedTransactions(toAddress(address));
+        } else {
             refresh();
-        } else if (hasSkipped) {
-            retryFailedTransactions(toAddress(address));
         }
     }, [address]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -179,8 +178,8 @@ export function TokenTransfersCard({ address }: { address: string }) {
     }
 
     const fetching = history.status === FetchStatus.Fetching;
-    const { missingTransactions } = history.data;
-    const failedCount = transactionRows.filter(({ signature }) => missingTransactions?.has(signature)).length;
+    const { failedTransactionSignatures } = history.data;
+    const failedCount = transactionRows.filter(({ signature }) => failedTransactionSignatures?.has(signature)).length;
 
     if (fetching && rows.length === 0) {
         return <LoadingCard message="Loading token transfers" />;

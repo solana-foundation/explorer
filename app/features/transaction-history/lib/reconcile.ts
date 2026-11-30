@@ -31,9 +31,9 @@ export function reconcile(
     const tailFromUpdate = append || replaced;
 
     return {
+        failedTransactionSignatures: history?.failedTransactionSignatures,
         fetched: combined,
         foundOldest: tailFromUpdate ? update.history.foundOldest : (history?.foundOldest ?? false),
-        missingTransactions: history?.missingTransactions,
         paginationToken: tailFromUpdate ? update.history.paginationToken : history?.paginationToken,
         transactionMap: history?.transactionMap,
     };
@@ -48,14 +48,15 @@ function withTransactionResult({
     signature: string;
     result: ParsedTransactionResult;
 }): AccountHistory {
-    const missingTransactions = new Map(history.missingTransactions);
-    if (result.status !== 'loaded') {
-        missingTransactions.set(signature, result.status);
-        return { ...history, missingTransactions };
+    if (result.status === 'skipped') return history;
+    const failedTransactionSignatures = new Set(history.failedTransactionSignatures);
+    if (result.status === 'failed') {
+        failedTransactionSignatures.add(signature);
+        return { ...history, failedTransactionSignatures };
     }
-    missingTransactions.delete(signature);
+    failedTransactionSignatures.delete(signature);
     const transactionMap = mergeTransactionMap(history.transactionMap, new Map([[signature, result.transaction]]));
-    return { ...history, missingTransactions, transactionMap };
+    return { ...history, failedTransactionSignatures, transactionMap };
 }
 
 export function combineFetched(
