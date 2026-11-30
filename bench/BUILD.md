@@ -64,6 +64,6 @@
 | Static | `/opengraph-image.png` | — | — |
 | Dynamic | `/robots.txt` | — | — |
 | Static | `/tos` | 10 kB | 320 kB |
-| Dynamic | `/tx/[signature]` | 540 kB | 850 kB |
+| Dynamic | `/tx/[signature]` | 560 kB | 870 kB |
 | Dynamic | `/tx/[signature]/inspect` | 520 kB | 820 kB |
 | Static | `/tx/inspector` | 520 kB | 820 kB |
