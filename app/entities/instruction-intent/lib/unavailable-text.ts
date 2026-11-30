@@ -1,3 +1,5 @@
+import { getOwn } from '@shared/lib/object';
+
 import type { IntentUnavailableReason } from './intent';
 
 // Apart from lib/intent.ts so the intent row does not bundle the Codama parser wherever card code is bundled
@@ -9,5 +11,5 @@ const UNAVAILABLE_TEXT: Record<IntentUnavailableReason, string> = {
 };
 
 export function getIntentUnavailableText(reason: IntentUnavailableReason): string {
-    return UNAVAILABLE_TEXT[reason];
+    return getOwn(UNAVAILABLE_TEXT, reason);
 }
