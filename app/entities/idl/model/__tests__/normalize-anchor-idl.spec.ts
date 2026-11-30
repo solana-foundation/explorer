@@ -81,13 +81,25 @@ describe('normalizeAnchorIdl', () => {
             expect(root?.legacyEvents).toBeUndefined();
         });
 
-        it('should return undefined when conversion fails', () => {
+        it('should keep the raw IDL when conversion fails, so RAW/Download still work', () => {
             const broken = {
                 instructions: [{ accounts: [], args: [{ name: 'x', type: 'not-a-real-type' }], name: 'boom' }],
                 name: 'broken',
                 version: '0.1.0',
             };
-            expect(normalizeAnchorIdl(broken, PROGRAM_ADDRESS)).toBeUndefined();
+            // conversion fails, but the published document survives as the raw Anchor IDL (not undefined)
+            expect(normalizeAnchorIdl(broken, PROGRAM_ADDRESS)).toBe(broken);
+        });
+
+        it('should keep a legacy event that declares no fields', () => {
+            const withEmptyEvent = {
+                events: [{ fields: [], name: 'Pinged' }],
+                instructions: [],
+                name: 'pinger',
+                version: '0.1.0',
+            };
+            const root = normalizeAnchorIdl(withEmptyEvent, PROGRAM_ADDRESS) as CodamaIdl | undefined;
+            expect(root?.legacyEvents?.map(event => event.name)).toEqual(['Pinged']);
         });
     });
 
