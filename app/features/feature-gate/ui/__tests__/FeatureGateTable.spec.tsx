@@ -1,6 +1,6 @@
 import { address } from '@solana/kit';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { Cluster } from '@/app/utils/cluster';
 
@@ -68,6 +68,7 @@ describe('FeatureGateTable', () => {
         renderTable();
 
         const [, row] = screen.getAllByRole('row');
+        assert.isDefined(row);
         // Title and description share one cell: the description sits under the title, with nothing to expand.
         expect(within(row).getByRole('cell', { name: `${FEATURE.title} ${FEATURE.description}` })).toBeInTheDocument();
         expect(within(row).getByRole('cell', { name: '727' })).toBeInTheDocument();

@@ -80,23 +80,26 @@ async function refreshAllEpochs(features: FeatureGateDraft[], mode: RefreshMode)
             ? { devnet: everyFeature, mainnet: everyFeature, testnet: everyFeature }
             : { devnet: stillPending, mainnet: liveButNotOnMainnet, testnet: stillPending };
 
-    const passes = [
-        { field: 'devnet_activation_epoch', isEligible: eligibility.devnet, rpcUrl: DEVNET_RPC_URL },
-        { field: 'testnet_activation_epoch', isEligible: eligibility.testnet, rpcUrl: TESTNET_RPC_URL },
-        { field: 'mainnet_activation_epoch', isEligible: eligibility.mainnet, rpcUrl: MAINNET_RPC_URL },
-    ] as const;
+    const [devnet, testnet, mainnet] = await Promise.all([
+        refreshEpochs(features, 'devnet_activation_epoch', DEVNET_RPC_URL, eligibility.devnet, mode),
+        refreshEpochs(features, 'testnet_activation_epoch', TESTNET_RPC_URL, eligibility.testnet, mode),
+        refreshEpochs(features, 'mainnet_activation_epoch', MAINNET_RPC_URL, eligibility.mainnet, mode),
+    ]);
 
-    const epochsByField = await Promise.all(
-        passes.map(pass => refreshEpochs(features, pass.field, pass.rpcUrl, pass.isEligible, mode)),
-    );
-
-    const [devnet, testnet, mainnet] = epochsByField;
-    return features.map((feature, index) => ({
-        ...feature,
-        devnet_activation_epoch: devnet[index],
-        mainnet_activation_epoch: mainnet[index],
-        testnet_activation_epoch: testnet[index],
-    }));
+    return features.map((feature, index) => {
+        const devnetEpoch = devnet[index];
+        const mainnetEpoch = mainnet[index];
+        const testnetEpoch = testnet[index];
+        if (devnetEpoch === undefined || mainnetEpoch === undefined || testnetEpoch === undefined) {
+            throw new Error('Refreshed epochs do not match the features');
+        }
+        return {
+            ...feature,
+            devnet_activation_epoch: devnetEpoch,
+            mainnet_activation_epoch: mainnetEpoch,
+            testnet_activation_epoch: testnetEpoch,
+        };
+    });
 }
 
 /**
@@ -158,9 +161,10 @@ async function enrichDescriptions(features: FeatureGateDraft[]): Promise<Feature
     const summaries = new Map<string, string>();
     for (let cursor = 0; cursor < targets.length; cursor += DESCRIPTION_FETCH_CONCURRENCY) {
         const chunk = targets.slice(cursor, cursor + DESCRIPTION_FETCH_CONCURRENCY);
-        const results = await Promise.all(chunk.map(feature => fetchSimdSummary(feature.simd_link)));
-        for (const [chunkIndex, summary] of results.entries()) {
-            const feature = chunk[chunkIndex];
+        const results = await Promise.all(
+            chunk.map(async feature => ({ feature, summary: await fetchSimdSummary(feature.simd_link) })),
+        );
+        for (const { feature, summary } of results) {
             if (summary !== undefined) {
                 summaries.set(feature.key, summary);
                 console.log(`  + ${feature.title || feature.key}: ${summary.slice(0, 80)}…`);

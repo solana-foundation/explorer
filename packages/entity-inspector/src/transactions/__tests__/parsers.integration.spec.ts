@@ -1,5 +1,5 @@
 import { getBase58Decoder } from '@solana/kit';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import type { InspectorLogger } from '../../logger.js';
@@ -49,6 +49,7 @@ describe('@explorer/parsers integration', () => {
             decoded: { program: 'system', type: 'transfer' },
             source: 'bundled',
         });
+        assert.isDefined(entries[0]);
         const info = entries[0].decoded?.info;
         expect(info).toMatchObject({ lamports: 42 });
         expect(String((info as { source: unknown }).source)).toBe(SOURCE);

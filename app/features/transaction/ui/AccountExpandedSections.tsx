@@ -155,7 +155,7 @@ export function VoteAccountSection({ account }: { account: VoteAccount }) {
             <AddressRow label="Node Pubkey" value={info.nodePubkey} />
             <AddressRow label="Authorized Withdrawer" value={info.authorizedWithdrawer} />
             <DetailRow label="Commission">{info.commission}%</DetailRow>
-            {info.authorizedVoters.length > 0 && (
+            {info.authorizedVoters[0] && (
                 <AddressRow label="Authorized Voter" value={info.authorizedVoters[0].authorizedVoter} />
             )}
         </>

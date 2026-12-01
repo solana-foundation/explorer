@@ -310,7 +310,7 @@ describe('dedupeAndSortBuilds', () => {
             makeBuild({ build_id: 'b' }), // same identity, different build_id -> dropped
         ]);
         expect(result).toHaveLength(1);
-        expect(result[0].build_id).toBe('a');
+        expect(result[0]?.build_id).toBe('a');
     });
 
     it('should keep distinct trusted and untrusted rows for the same build', () => {
@@ -320,8 +320,8 @@ describe('dedupeAndSortBuilds', () => {
         ]);
         expect(result).toHaveLength(2);
         // trusted sorts first
-        expect(result[0].build_id).toBe('trusted');
-        expect(result[1].build_id).toBe('untrusted');
+        expect(result[0]?.build_id).toBe('trusted');
+        expect(result[1]?.build_id).toBe('untrusted');
     });
 
     it('should order by trusted, then matches_deployed, then most recent completed_at', () => {
@@ -362,11 +362,11 @@ describe('dedupeAndSortBuilds', () => {
         // Newest survives whether the older or the newer run appears first in the response.
         const olderFirst = dedupeAndSortBuilds([older, newer]);
         expect(olderFirst).toHaveLength(1);
-        expect(olderFirst[0].build_id).toBe('newer');
+        expect(olderFirst[0]?.build_id).toBe('newer');
 
         const newerFirst = dedupeAndSortBuilds([newer, older]);
         expect(newerFirst).toHaveLength(1);
-        expect(newerFirst[0].build_id).toBe('newer');
+        expect(newerFirst[0]?.build_id).toBe('newer');
     });
 
     it('should return an empty array unchanged', () => {

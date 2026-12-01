@@ -17,7 +17,7 @@ export function decompileStubInstruction(stub: string, index: number, { programI
     const instruction = TransactionMessage.decompile(message, {
         addressLookupTableAccounts: resolveAddressLookupTables(message.addressTableLookups),
     }).instructions[index];
-    expect(instruction.programId.toBase58()).toBe(programId);
+    expect(instruction?.programId.toBase58()).toBe(programId);
     return { instruction, message };
 }
 

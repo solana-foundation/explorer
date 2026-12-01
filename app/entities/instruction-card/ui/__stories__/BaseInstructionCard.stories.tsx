@@ -167,5 +167,7 @@ function lineCount(element: HTMLElement): number {
 function firstLine(element: HTMLElement): DOMRect {
     const range = document.createRange();
     range.selectNodeContents(element);
-    return range.getClientRects()[0];
+    const rect = range.getClientRects()[0];
+    if (!rect) throw new Error('Element has no client rects');
+    return rect;
 }

@@ -50,15 +50,12 @@ export function TokenInfoBatchProvider({ children }: { children: React.ReactNode
         const requests = Array.from(pending.current.values());
         pending.current.clear();
 
-        const groups = new Map<string, BatchRequest[]>();
+        const groups = new Map<string, [BatchRequest, ...BatchRequest[]]>();
         for (const req of requests) {
             const key = batchKey(req.cluster, req.genesisHash);
-            let group = groups.get(key);
-            if (!group) {
-                group = [];
-                groups.set(key, group);
-            }
-            group.push(req);
+            const group = groups.get(key);
+            if (group) group.push(req);
+            else groups.set(key, [req]);
         }
 
         for (const batch of groups.values()) {

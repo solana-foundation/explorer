@@ -89,6 +89,7 @@ describe('FeatureAccountSection', () => {
 
     it('should show a feature not activated yet as a chip, with a dash for its activation epoch', () => {
         const gate = FEATURE_GATES[0];
+        assert.isDefined(gate);
         // An account the feature program doesn't own reads as a known feature that hasn't been activated.
         render(
             <FeatureAccountSection

@@ -55,7 +55,8 @@ export const MultipleAuthorizedVoters: Story = {
         account: accountFixture(),
         voteAccount: (() => {
             const voteAccount = voteAccountFixture(votes);
-            const voter = voteAccount.info.authorizedVoters[0].authorizedVoter;
+            const voter = voteAccount.info.authorizedVoters[0]?.authorizedVoter;
+            if (!voter) throw new Error('fixture has no authorized voter');
             voteAccount.info.authorizedVoters = [700, 701, 702].map(epoch => ({ authorizedVoter: voter, epoch }));
             return voteAccount;
         })(),

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, assert, beforeEach, vi } from 'vitest';
 
 /**
  * Serves JSON-RPC responses to the real kit client through a stubbed global `fetch`.
@@ -23,7 +23,9 @@ export function stubRpcFetch() {
     }
 
     function requestBody() {
-        return JSON.parse(fetchMock.mock.calls[0][1].body);
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        return JSON.parse(call[1].body);
     }
 
     return { fetchMock, requestBody, respondWith };

@@ -11,7 +11,7 @@ const UNKNOWN_ID = 'So11111111111111111111111111111111111111112';
 
 describe('getProgramName', () => {
     it('should resolve a known program from PROGRAM_INFO_BY_ID', () => {
-        const expected = PROGRAM_INFO_BY_ID[SYSTEM_PROGRAM_ID].name;
+        const expected = PROGRAM_INFO_BY_ID[SYSTEM_PROGRAM_ID]?.name;
 
         expect(expected).toBeDefined();
         expect(getProgramName(new PublicKey(SYSTEM_PROGRAM_ID))).toBe(expected);

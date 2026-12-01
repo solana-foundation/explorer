@@ -102,7 +102,8 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
 
                 // Cursor for the next page: paginationToken drives getTransactionsForAddress,
                 // the trailing signature drives the getSignaturesForAddress fallback.
-                const oldest = cachedHistory.fetched[cachedHistory.fetched.length - 1].signature;
+                const oldest = cachedHistory.fetched.at(-1)?.signature;
+                if (oldest === undefined) return;
                 fetchOnce(address, inFlight, () =>
                     fetchAccountHistory({
                         ...common,

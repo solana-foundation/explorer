@@ -24,7 +24,7 @@ import {
     SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
     SolanaError,
 } from '@solana/kit';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import { codamaProvider } from '../../codama/index';
@@ -198,6 +198,7 @@ const FNDN_AUTHORITY = IDL_FALLBACK_PMP_AUTHORITIES[0];
 
 /** The fndn fallback lookup — the PDA seeded with the Foundation's authority. */
 async function pmpFallbackIdlAddress(program: Address): Promise<Address> {
+    assert.isDefined(FNDN_AUTHORITY);
     const [metadataAddress] = await findMetadataPda({ authority: FNDN_AUTHORITY, program, seed: 'idl' });
     return metadataAddress;
 }

@@ -29,10 +29,10 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('TokenTransfersCard', () => {
     it('should count the rows whose fetch failed, and retry their transactions without a refresh on Retry', async () => {
-        const rows = [mockConfirmedSignatureInfo(), mockConfirmedSignatureInfo(), mockConfirmedSignatureInfo()];
+        const failed = [mockConfirmedSignatureInfo(), mockConfirmedSignatureInfo()];
         renderCard({
-            failedTransactionSignatures: new Set([rows[0].signature, rows[1].signature]),
-            fetched: rows,
+            failedTransactionSignatures: new Set(failed.map(row => row.signature)),
+            fetched: [...failed, mockConfirmedSignatureInfo()],
         });
 
         expect(screen.getByText('Failed to load 2 of 3 transactions')).toBeInTheDocument();

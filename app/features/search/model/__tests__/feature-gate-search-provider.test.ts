@@ -44,6 +44,7 @@ function titlesFor(query: string): string[] {
 describe('featureGateSearchProvider', () => {
     it('should match a title substring', () => {
         const [gate] = FEATURE_GATES;
+        assert.isDefined(gate);
         expect(titlesFor(gate.title)).toContain(gate.title);
     });
 

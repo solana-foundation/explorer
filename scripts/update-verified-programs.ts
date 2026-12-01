@@ -158,10 +158,10 @@ async function fetchStatuses(addresses: string[]): Promise<Map<string, OSecStatu
     const chunks = chunkArray(addresses, STATUS_CONCURRENCY);
     let failures = 0;
 
-    for (let i = 0; i < chunks.length; i++) {
+    for (const [i, chunk] of chunks.entries()) {
         if (i > 0) await sleep(CHUNK_DELAY_MS);
         const settled = await Promise.allSettled(
-            chunks[i].map(async addr => {
+            chunk.map(async addr => {
                 const status = await fetchJsonWithRetry<OSecStatus>(`${OSEC_BASE}/status/${addr}`, STATUS_RETRIES);
                 return { addr, status };
             }),
@@ -206,10 +206,10 @@ async function fetchIdlNames(addresses: string[]): Promise<Map<string, string>> 
     const rpc = createSolanaRpc(RPC_URL as string & { '~solana/rpc-api': unknown });
 
     const chunks = chunkArray(addresses, IDL_CONCURRENCY);
-    for (let i = 0; i < chunks.length; i++) {
+    for (const [i, chunk] of chunks.entries()) {
         if (i > 0) await sleep(CHUNK_DELAY_MS);
         const settled = await Promise.allSettled(
-            chunks[i].map(async addr => {
+            chunk.map(async addr => {
                 const idl = await fetchIdl(rpc, address(addr));
                 return { addr, name: idl ? extractIdlName(idl) : undefined };
             }),

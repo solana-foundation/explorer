@@ -51,7 +51,7 @@ describe('formatAnchorIdl', () => {
         const formatted = formatAnchorIdl(minimalIdl as any);
 
         expect(formatted.instructions).toHaveLength(1);
-        expect(formatted.instructions?.[0].name).toBe('initialize');
+        expect(formatted.instructions?.[0]?.name).toBe('initialize');
     });
 
     it('should format instruction names using camelCase', () => {
@@ -72,8 +72,8 @@ describe('formatAnchorIdl', () => {
 
         const formatted = formatAnchorIdl(idl as any);
 
-        expect(formatted.instructions?.[0].name).toBe('initializeAccount');
-        expect(formatted.instructions?.[1].name).toBe('updateState');
+        expect(formatted.instructions?.[0]?.name).toBe('initializeAccount');
+        expect(formatted.instructions?.[1]?.name).toBe('updateState');
     });
 
     it('should correctly format instruction accounts', () => {
@@ -92,7 +92,7 @@ describe('formatAnchorIdl', () => {
 
         const formatted = formatAnchorIdl(idl as any);
 
-        const accounts = formatted.instructions?.[0].accounts;
+        const accounts = formatted.instructions?.[0]?.accounts;
         expect(accounts).toHaveLength(2);
         expect(accounts?.[0]).toMatchObject({
             docs: [],
@@ -125,7 +125,7 @@ describe('formatAnchorIdl', () => {
 
         const formatted = formatAnchorIdl(idl as any);
 
-        const accounts = formatted.instructions?.[0].accounts;
+        const accounts = formatted.instructions?.[0]?.accounts;
         expect(accounts).toHaveLength(1);
         expect(accounts?.[0]).toHaveProperty('accounts');
         expect((accounts?.[0] as NestedInstructionAccountsData).accounts).toHaveLength(2);
@@ -164,7 +164,7 @@ describe('formatAnchorIdl', () => {
 
         const formatted = formatAnchorIdl(idl as any);
 
-        const args = formatted.instructions?.[0].args;
+        const args = formatted.instructions?.[0]?.args;
         expect(args).toHaveLength(2);
         expect(args?.[0]).toMatchObject({
             name: 'amount',
@@ -200,11 +200,11 @@ describe('formatAnchorIdl', () => {
 
         const accounts = formatted.accounts;
         expect(accounts).toHaveLength(1);
-        expect(accounts?.[0].name).toBe('UserAccount');
-        expect(accounts?.[0].fieldType?.kind).toBe('struct');
-        expect((accounts?.[0].fieldType as StructFieldType).fields).toHaveLength(4);
-        (accounts?.[0].fieldType as StructFieldType).fields?.forEach((field, i) => {
-            expect(field.name).toEqual(idl.types[0].type.fields[i].name);
+        expect(accounts?.[0]?.name).toBe('UserAccount');
+        expect(accounts?.[0]?.fieldType?.kind).toBe('struct');
+        expect((accounts?.[0]?.fieldType as StructFieldType).fields).toHaveLength(4);
+        (accounts?.[0]?.fieldType as StructFieldType).fields?.forEach((field, i) => {
+            expect(field.name).toEqual(idl.types[0]?.type.fields[i]?.name);
             expect(field).toHaveProperty('type');
         });
     });
@@ -240,15 +240,15 @@ describe('formatAnchorIdl', () => {
 
         const types = formatted.types;
         expect(types).toHaveLength(2);
-        expect(types?.[0].fieldType?.kind).toBe('struct');
-        const fields = (types?.[0].fieldType as StructFieldType).fields;
-        expect(fields?.[0].name).toBe('name');
-        expect(fields?.[0].type).toBe('string');
-        expect(fields?.[1].name).toBe('active');
-        expect(fields?.[1].type).toBe('bool');
+        expect(types?.[0]?.fieldType?.kind).toBe('struct');
+        const fields = (types?.[0]?.fieldType as StructFieldType).fields;
+        expect(fields?.[0]?.name).toBe('name');
+        expect(fields?.[0]?.type).toBe('string');
+        expect(fields?.[1]?.name).toBe('active');
+        expect(fields?.[1]?.type).toBe('bool');
 
-        expect(types?.[1].fieldType?.kind).toBe('unknown');
-        expect((types?.[1].fieldType as UnknownFieldType)?.type).toBe(
+        expect(types?.[1]?.fieldType?.kind).toBe('unknown');
+        expect((types?.[1]?.fieldType as UnknownFieldType)?.type).toBe(
             '{"data":[{"name":"test","type":"u64"},{"name":"active","type":"bool"}],"kind":"test"}',
         );
     });
@@ -270,8 +270,8 @@ describe('formatAnchorIdl', () => {
         const formatted = formatAnchorIdl(idl as any);
 
         const types = formatted.types;
-        expect(types?.[0].fieldType?.kind).toBe('enum');
-        const variants = (types?.[0].fieldType as EnumFieldType).variants;
+        expect(types?.[0]?.fieldType?.kind).toBe('enum');
+        const variants = (types?.[0]?.fieldType as EnumFieldType).variants;
         expect(variants).toEqual(['Active', 'Pending', 'Closed']);
     });
 
@@ -301,7 +301,7 @@ describe('formatAnchorIdl', () => {
         const formatted = formatAnchorIdl(idl as any);
 
         const types = formatted.types;
-        const variants = (types?.[0].fieldType as EnumFieldType).variants;
+        const variants = (types?.[0]?.fieldType as EnumFieldType).variants;
         expect(variants[0]).toContain('Transfer');
         expect(variants[0]).toContain('{"amount":"u64","destination":"publicKey"}');
         expect(variants[1]).toBe('Close');
@@ -330,7 +330,7 @@ describe('formatAnchorIdl', () => {
         const formatted = formatAnchorIdl(idl as any);
 
         const types = formatted.types;
-        const variants = (types?.[0].fieldType as any).variants;
+        const variants = (types?.[0]?.fieldType as any).variants;
         expect(variants[0]).toBe('Data [u64, bool]');
         expect(variants[1]).toBe('Empty');
     });
@@ -381,7 +381,7 @@ describe('formatAnchorIdl', () => {
 
         const formatted = formatAnchorIdl(idl as any);
 
-        const fields = (formatted.types?.[0].fieldType as any).fields;
+        const fields = (formatted.types?.[0]?.fieldType as any).fields;
         expect(fields[0].name).toBe('optionalValue');
         expect(fields[0].type).toBe('option(u64)');
 
@@ -430,13 +430,13 @@ describe('formatAnchorIdl', () => {
 
         const pdas = formatted.pdas;
         expect(pdas).toHaveLength(1);
-        expect(pdas?.[0].name).toBe('userAccount');
-        expect(pdas?.[0].seeds).toHaveLength(2);
-        expect(pdas?.[0].seeds[0].kind).toBe('type');
-        expect((pdas?.[0].seeds[0] as TypeFieldType).type).toBe('seed');
-        expect((pdas?.[0].seeds[0] as TypeFieldType).name).toBe(bytesToHex(Uint8Array.from([...seedConstBuff])));
-        expect((pdas?.[0].seeds[1] as TypeFieldType).name).toBe('authority');
-        expect((pdas?.[0].seeds[1] as TypeFieldType).type).toBe('pubkey');
+        expect(pdas?.[0]?.name).toBe('userAccount');
+        expect(pdas?.[0]?.seeds).toHaveLength(2);
+        expect(pdas?.[0]?.seeds[0]?.kind).toBe('type');
+        expect((pdas?.[0]?.seeds[0] as TypeFieldType).type).toBe('seed');
+        expect((pdas?.[0]?.seeds[0] as TypeFieldType).name).toBe(bytesToHex(Uint8Array.from([...seedConstBuff])));
+        expect((pdas?.[0]?.seeds[1] as TypeFieldType).name).toBe('authority');
+        expect((pdas?.[0]?.seeds[1] as TypeFieldType).type).toBe('pubkey');
     });
 
     it('should deduplicate PDAs that appear in multiple instructions', () => {
@@ -473,7 +473,7 @@ describe('formatAnchorIdl', () => {
 
         const pdas = formatted.pdas;
         expect(pdas).toHaveLength(1);
-        expect(pdas?.[0].name).toBe('userAccount');
+        expect(pdas?.[0]?.name).toBe('userAccount');
     });
 
     it('should handle errors section correctly', () => {
@@ -549,12 +549,12 @@ describe('formatAnchorIdl', () => {
 
         const events = formatted.events;
         expect(events).toHaveLength(1);
-        expect(events?.[0].name).toBe('UserCreated');
-        expect(events?.[0].fieldType?.kind).toBe('struct');
-        expect((events?.[0].fieldType as StructFieldType)?.fields?.[0].name).toBe('userId');
-        expect((events?.[0].fieldType as StructFieldType)?.fields?.[0].type).toBe('u64');
-        expect((events?.[0].fieldType as StructFieldType)?.fields?.[1].name).toBe('authority');
-        expect((events?.[0].fieldType as StructFieldType)?.fields?.[1].type).toBe('publicKey');
+        expect(events?.[0]?.name).toBe('UserCreated');
+        expect(events?.[0]?.fieldType?.kind).toBe('struct');
+        expect((events?.[0]?.fieldType as StructFieldType)?.fields?.[0]?.name).toBe('userId');
+        expect((events?.[0]?.fieldType as StructFieldType)?.fields?.[0]?.type).toBe('u64');
+        expect((events?.[0]?.fieldType as StructFieldType)?.fields?.[1]?.name).toBe('authority');
+        expect((events?.[0]?.fieldType as StructFieldType)?.fields?.[1]?.type).toBe('publicKey');
     });
 
     it('should filter out types that are used as accounts or events', () => {
@@ -573,7 +573,7 @@ describe('formatAnchorIdl', () => {
 
         const types = formatted.types;
         expect(types).toHaveLength(1);
-        expect(types?.[0].name).toBe('UniqueTy');
+        expect(types?.[0]?.name).toBe('UniqueTy');
         expect(formatted.accounts).toHaveLength(1);
         expect(formatted.events).toHaveLength(1);
     });

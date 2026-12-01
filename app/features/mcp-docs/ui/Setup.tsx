@@ -12,8 +12,9 @@ import { BandIntro } from './NumberedBand';
 const MCP_README = 'https://github.com/solana-foundation/explorer/blob/master/app/mcp/README.md';
 
 export function Setup({ isRestricted, origin }: { isRestricted: boolean; origin: string }) {
-    const [client, setClient] = useState(SETUP_CLIENTS[0].id);
+    const [client, setClient] = useState(SETUP_CLIENTS[0]?.id);
     const active = SETUP_CLIENTS.find(candidate => candidate.id === client) ?? SETUP_CLIENTS[0];
+    if (!active) return undefined;
 
     return (
         <>
@@ -43,7 +44,7 @@ export function Setup({ isRestricted, origin }: { isRestricted: boolean; origin:
             </p>
             <CodeCard
                 code={active.snippet(origin, isRestricted)}
-                header={<CardTabs items={SETUP_CLIENTS} onChange={setClient} value={client} />}
+                header={<CardTabs items={SETUP_CLIENTS} onChange={setClient} value={active.id} />}
             />
             <p className="m-0 flex w-full items-start gap-2.5 text-sm leading-5 text-heavy-metal-300">
                 <Check size={14} aria-hidden className="mt-1 shrink-0 text-dark-accent" />

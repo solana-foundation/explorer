@@ -33,9 +33,9 @@ export async function createTokenTransferReceipt(
     getTokenInfo: GetTokenInfo,
 ): Promise<TokenReceiptOutcome> {
     const located = getTokenTransferInstructions(transaction);
-    if (located.length === 0) return { kind: 'not-applicable' };
-
     const primary = located[0];
+    if (!primary) return { kind: 'not-applicable' };
+
     const raw = extractTokenTransferPayload(transaction, primary.instruction);
 
     const [err, validated] = validate(raw, TokenTransferPayload, { coerce: true });

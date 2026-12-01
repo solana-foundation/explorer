@@ -119,7 +119,7 @@ function findConfigForMetadataAcc(decoded: DecodedPmpInstruction[], target: stri
 
     // `collectPmpInstructions` maps an unresolvable key index to an empty string rather than throwing, so a
     // malformed instruction arrives as `''` and has to be rejected explicitly.
-    const metadata = copies[0].accountKeys.at(PMP_METADATA_ACCOUNT_INDEX);
+    const metadata = copies[0]?.accountKeys.at(PMP_METADATA_ACCOUNT_INDEX);
     if (!metadata) return undefined;
 
     // Counting EVERY write to the destination rather than only the copies.

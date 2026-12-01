@@ -52,9 +52,9 @@ describe('revealAnswer', () => {
         const shown = revealAnswer(BLOCKS, answerCost(BLOCKS));
         expect(shown).toHaveLength(BLOCKS.length);
         expect(shown.every(entry => !entry.partial)).toBe(true);
-        expect(shown[0].text).toBe('abcdefghij');
-        expect(shown[1].rows).toBe(3);
-        expect(shown[2].text).toBe('tail');
+        expect(shown[0]?.text).toBe('abcdefghij');
+        expect(shown[1]?.rows).toBe(3);
+        expect(shown[2]?.text).toBe('tail');
     });
 
     test('should grow monotonically — text never shrinks, rows never go backwards', () => {

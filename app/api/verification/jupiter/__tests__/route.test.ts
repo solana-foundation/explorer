@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { vi } from 'vitest';
+import { assert, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -32,7 +32,9 @@ describe('Jupiter API Route', () => {
         mockFetchResponse(200, [{ id: VALID_MINT, isVerified: true }]);
         const response = await callRoute(VALID_MINT);
 
-        const [url, options] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, options] = call;
         expect(url).toBe(`https://api.jup.ag/tokens/v2/search?query=${VALID_MINT}`);
         expect((options?.headers as Record<string, string>)?.['x-api-key']).toBe('test-key');
         expect(response.status).toBe(200);

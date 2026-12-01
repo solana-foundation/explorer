@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { createProgramClient, type ProgramMethodBuilder } from '@codama/dynamic-client';
+import { createProgramClient, type ProgramClient, type ProgramMethodBuilder } from '@codama/dynamic-client';
 import { parseInstruction } from '@codama/dynamic-parsers';
 import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard';
 import {
@@ -103,7 +103,9 @@ const COUNTER_IDL = rootNode(
     }),
 );
 
-const client = createProgramClient(COUNTER_IDL);
+const client = createProgramClient<{
+    methods: Record<'configure' | 'increment' | 'reset' | 'setMode', ProgramClient['methods'][string]>;
+}>(COUNTER_IDL);
 
 describe('CodamaInstructionCard', () => {
     it('should render a titled card with the IDL account names, role badges and argument rows', async () => {

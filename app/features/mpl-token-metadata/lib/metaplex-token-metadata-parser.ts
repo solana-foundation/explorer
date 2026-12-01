@@ -340,11 +340,11 @@ const INSTRUCTIONS: Record<number, Entry> = {
 };
 
 function lookupDef(data: Uint8Array): InstructionDef | undefined {
-    if (data.length === 0) return undefined;
+    if (data[0] === undefined) return undefined;
     const entry = INSTRUCTIONS[data[0]];
     if (!entry) return undefined;
     if ('sub' in entry) {
-        if (data.length < 2) return undefined;
+        if (data[1] === undefined) return undefined;
         return entry.sub[data[1]];
     }
     return entry;

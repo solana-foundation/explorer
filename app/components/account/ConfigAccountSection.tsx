@@ -77,7 +77,7 @@ function ValidatorInfoCard({ account, configAccount }: { account: Account; confi
             value: configAccount.info.configData['details'],
         },
         configAccount.info.keys &&
-            configAccount.info.keys.length > 1 && {
+            configAccount.info.keys[1] && {
                 label: 'Signer',
                 value: <Address pubkey={new PublicKey(configAccount.info.keys[1].pubkey)} link />,
             },

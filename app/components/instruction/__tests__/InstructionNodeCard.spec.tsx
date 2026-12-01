@@ -21,7 +21,7 @@ import {
 import { getAllocateInstructionDataEncoder } from '@solana-program/program-metadata';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderTxCard, renderWithProviders } from '@/app/__tests__/card-harness';
 import { Logger } from '@/app/shared/lib/logger';
@@ -112,7 +112,7 @@ describe('InstructionNodeCard', () => {
         renderCard(toInstructionNode({ index: 0, ix: unknown }));
 
         expect(screen.getByText('IDL card')).toBeInTheDocument();
-        expect(vi.mocked(IdlInstructionCard).mock.calls[0][0]).toEqual({
+        expect(vi.mocked(IdlInstructionCard).mock.calls[0]?.[0]).toEqual({
             decoded: { kind: 'anchor' },
             node: expect.objectContaining({ programId: SystemProgram.programId, raw: unknown }),
         });
@@ -148,7 +148,9 @@ describe('InstructionNodeCard', () => {
             votePubkey: FOREIGN_PROGRAM,
         });
 
-        renderCard(toInstructionNode({ index: 0, ix: delegate.instructions[0] }));
+        const [ix] = delegate.instructions;
+        assert.isDefined(ix);
+        renderCard(toInstructionNode({ index: 0, ix }));
 
         expect(screen.getByText('IDL card')).toBeInTheDocument();
     });

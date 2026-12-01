@@ -159,6 +159,7 @@ const ALLOW_PREFUND_CASES: Array<{ name: string; info: Record<string, unknown>; 
 
 describe('instruction::SystemDetailsCard', () => {
     it.each(CASES)('should render $title', async ({ fixture: { instruction }, rows, title }) => {
+        assert.isDefined(instruction);
         const parsedIx = dispatcher.fromTransactionInstruction(instruction);
         if (!isParsedInstruction(parsedIx)) throw new Error('System slice did not recognise fixture');
 

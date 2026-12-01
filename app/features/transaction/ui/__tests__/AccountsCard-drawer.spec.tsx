@@ -77,7 +77,9 @@ function renderCard() {
 }
 
 async function tapFeePayer() {
-    await userEvent.click(screen.getAllByText(FEE_PAYER.toBase58())[0]);
+    const [feePayer] = screen.getAllByText(FEE_PAYER.toBase58());
+    assert.isDefined(feePayer);
+    await userEvent.click(feePayer);
 }
 
 function mockViewport() {
@@ -115,6 +117,6 @@ function resizeTo(width: number) {
 
 function matchesQuery(query: string) {
     // eslint-disable-next-line no-restricted-syntax -- need regex to parse CSS media query string from matchMedia
-    const minWidth = query.match(/\(min-width:\s*(\d+)px\)/);
-    return minWidth ? viewportWidth >= parseInt(minWidth[1], 10) : false;
+    const minWidth = query.match(/\(min-width:\s*(\d+)px\)/)?.[1];
+    return minWidth ? viewportWidth >= parseInt(minWidth, 10) : false;
 }

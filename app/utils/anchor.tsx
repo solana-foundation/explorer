@@ -287,11 +287,11 @@ export function getAnchorAccountsFromInstruction(
 ): FlattenedIdlAccount[] | null {
     if (decodedIx) {
         // get ix accounts
-        const idlInstructions = program.idl.instructions.filter(ix => ix.name === decodedIx.name);
-        if (idlInstructions.length === 0) {
+        const idlInstruction = program.idl.instructions.find(ix => ix.name === decodedIx.name);
+        if (!idlInstruction) {
             return null;
         }
-        const accounts = idlInstructions[0].accounts as IdlAccountItem[];
+        const accounts = idlInstruction.accounts as IdlAccountItem[];
         // Flatten nested account structures while preserving hierarchy
         return flattenIdlAccounts(accounts);
     }
@@ -442,6 +442,9 @@ function definedArg({
     }
     if (fieldType.type.kind === 'enum') {
         const enumVariantName = Object.keys(value)[0];
+        if (enumVariantName === undefined) {
+            throw new Error('Enum value has no variant');
+        }
         const variant = fieldType.type.variants.find(
             val => val.name.toLocaleLowerCase() === enumVariantName.toLocaleLowerCase(),
         );

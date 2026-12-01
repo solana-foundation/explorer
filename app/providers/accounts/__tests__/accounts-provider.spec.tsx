@@ -3,7 +3,7 @@ import { PublicKey } from '@solana/web3.js';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { Cluster, clusterSelection, clusterUrl } from '@utils/cluster';
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rpcStub } from '@/app/__tests__/mock-rpc';
 import { Logger } from '@/app/shared/lib/logger';
@@ -186,7 +186,9 @@ describe('AccountsProvider: fetch and mount', () => {
 
         expect(getRpc).toHaveBeenCalledWith(DEVNET_ENDPOINT);
         expect(getMultipleAccounts).toHaveBeenCalledTimes(1);
-        const [addresses, config] = getMultipleAccounts.mock.calls[0];
+        const call = getMultipleAccounts.mock.calls[0];
+        assert.isDefined(call);
+        const [addresses, config] = call;
         expect(addresses).toEqual([TEST_PUBKEY.toBase58()]);
         // 'skip' mode must never download account data.
         expect(config).toEqual({ commitment: 'confirmed', dataSlice: { length: 0, offset: 0 }, encoding: 'base64' });

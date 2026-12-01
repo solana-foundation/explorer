@@ -106,9 +106,9 @@ describe('parseTokenBatchInstruction', () => {
         );
 
         expect(subs).toHaveLength(1);
-        expect(subs[0].parsed.instructionType).toBe(TokenInstruction.Transfer);
-        expect(subs[0].parsed.data).toMatchObject({ amount: 5n });
-        expect(subs[0].extraAccounts).toEqual([]);
+        expect(subs[0]?.parsed.instructionType).toBe(TokenInstruction.Transfer);
+        expect(subs[0]?.parsed.data).toMatchObject({ amount: 5n });
+        expect(subs[0]?.extraAccounts).toEqual([]);
     });
 
     it('should slice extra co-signer accounts per sub using accumulated offsets', () => {
@@ -135,9 +135,9 @@ describe('parseTokenBatchInstruction', () => {
         );
 
         expect(subs).toHaveLength(2);
-        expect(subs[0].extraAccounts).toEqual([accounts[3], accounts[4]]);
-        expect(subs[1].parsed.instructionType).toBe(TokenInstruction.Approve);
-        expect(subs[1].extraAccounts).toEqual([accounts[8]]);
+        expect(subs[0]?.extraAccounts).toEqual([accounts[3], accounts[4]]);
+        expect(subs[1]?.parsed.instructionType).toBe(TokenInstruction.Approve);
+        expect(subs[1]?.extraAccounts).toEqual([accounts[8]]);
     });
 
     it('should treat a nested batch sub-instruction as having no named accounts', () => {
@@ -158,10 +158,10 @@ describe('parseTokenBatchInstruction', () => {
         );
 
         expect(subs).toHaveLength(2);
-        expect(subs[0].parsed.instructionType).toBe(TokenInstruction.Batch);
-        expect(subs[0].extraAccounts).toEqual([]);
-        expect(subs[1].parsed.instructionType).toBe(TokenInstruction.Transfer);
-        expect(subs[1].extraAccounts).toEqual([]);
+        expect(subs[0]?.parsed.instructionType).toBe(TokenInstruction.Batch);
+        expect(subs[0]?.extraAccounts).toEqual([]);
+        expect(subs[1]?.parsed.instructionType).toBe(TokenInstruction.Transfer);
+        expect(subs[1]?.extraAccounts).toEqual([]);
     });
 
     it('should return an empty list for an empty batch', () => {

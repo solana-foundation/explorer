@@ -1,7 +1,7 @@
 import { generateKeyPairSigner, getBase58Decoder, type ReadonlyUint8Array, signBytes } from '@solana/kit';
 import { PublicKey, TransactionInstruction, TransactionMessage } from '@solana/web3.js';
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { TransactionSignatures } from '../SignaturesCard';
 
@@ -40,7 +40,8 @@ describe('TransactionSignatures', () => {
         // GridTable's `mobile="stack"` renders the desktop grid and the mobile stack in the DOM at once,
         // so each value appears twice; scope the assertions to the first (desktop) table.
         await screen.findAllByText('Valid');
-        const table = screen.getAllByRole('table')[0];
+        const [table] = screen.getAllByRole('table');
+        assert.isDefined(table);
         expect(within(table).getByText('Valid')).toBeInTheDocument();
         expect(within(table).getByText('Fee Payer')).toBeInTheDocument();
     });
@@ -52,7 +53,8 @@ describe('TransactionSignatures', () => {
         render(<TransactionSignatures signatures={[await signature()]} message={message} rawMessage={rawMessage} />);
 
         await screen.findAllByText('Invalid');
-        const table = screen.getAllByRole('table')[0];
+        const [table] = screen.getAllByRole('table');
+        assert.isDefined(table);
         expect(within(table).getByText('Invalid')).toBeInTheDocument();
     });
 
@@ -60,7 +62,8 @@ describe('TransactionSignatures', () => {
         render(<TransactionSignatures signatures={[undefined]} message={message} rawMessage={rawMessage} />);
 
         await screen.findAllByText('Missing Signature');
-        const table = screen.getAllByRole('table')[0];
+        const [table] = screen.getAllByRole('table');
+        assert.isDefined(table);
         expect(within(table).getByText('Missing Signature')).toBeInTheDocument();
         expect(within(table).getByText('N/A')).toBeInTheDocument();
     });

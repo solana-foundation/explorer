@@ -1,4 +1,5 @@
 import type { ArgField, InstructionAccountData, InstructionData, NestedInstructionAccountsData } from '@entities/idl';
+import { getOwn } from '@shared/lib/object';
 import { type Path, type SubmitHandler, useForm, type UseFormSetValue } from 'react-hook-form';
 
 import { isRequiredArg } from '../lib/instruction-args';
@@ -114,10 +115,12 @@ function createDefaultValues(instruction: InstructionData): InstructionFormData 
             (acc, arg) => {
                 // Instruction names come from an untrusted on-chain IDL; an own-property check keeps
                 // `__proto__` or `constructor` from writing argument defaults onto shared prototypes.
-                if (!Object.hasOwn(acc, instruction.name)) {
-                    acc[instruction.name] = {};
+                let instructionArgs = getOwn(acc, instruction.name);
+                if (!instructionArgs) {
+                    instructionArgs = {};
+                    acc[instruction.name] = instructionArgs;
                 }
-                acc[instruction.name][arg.name] = findDefaultValueForArgumentType(arg.rawType || arg.type);
+                instructionArgs[arg.name] = findDefaultValueForArgumentType(arg.rawType || arg.type);
                 return acc;
             },
             {} as Record<string, Record<string, string>>,

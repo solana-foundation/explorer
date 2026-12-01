@@ -152,8 +152,10 @@ export const WithOnTabClick: Story = {
         const canvas = within(canvasElement);
         const tablist = canvas.getByRole('tablist', { hidden: true });
         const tabs = within(tablist).getAllByRole('tab', { hidden: true });
+        const secondTab = tabs[1];
+        if (!secondTab) throw new Error('Missing second tab');
 
-        await userEvent.click(tabs[1]);
+        await userEvent.click(secondTab);
 
         expect(args.onTabClick).toHaveBeenCalledOnce();
         expect(args.onTabClick).toHaveBeenCalledWith('rewards', expect.any(Object));

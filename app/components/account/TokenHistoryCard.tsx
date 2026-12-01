@@ -143,7 +143,8 @@ function TokenHistoryTable({ tokens }: { tokens: TokenInfoWithPubkey[] }) {
         tokensToFetch.forEach(token => {
             const history = accountHistories[token.pubkey.toBase58()];
             if (history?.data?.foundOldest === false) {
-                const earliest = history.data.fetched[history.data.fetched.length - 1].slot;
+                const earliest = history.data.fetched[history.data.fetched.length - 1]?.slot;
+                if (earliest === undefined) return;
                 if (!oldestSlot) oldestSlot = earliest;
                 oldestSlot = Math.max(oldestSlot, earliest);
             }

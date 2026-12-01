@@ -19,7 +19,7 @@ const EXTRA_RECEIVERS = [
     'UUZTYF8DRm3zfGAX1CqMgGKjyVjP9vnPYNENprKKHpU',
     'UVVydGP1WgMd5BfpNnrWzun5S6zHgmNvbNfmZVCUhSZ',
     'UWSh7BEp8QXTkG3oXrYW1NnNev1SZGALRC7MktiShPY',
-];
+] as const;
 
 const raw = {
     date: 1737100062,

@@ -52,9 +52,12 @@ vi.mock('@entities/token-info', async importOriginal => ({
     fetchTokenInfoFromApi: vi.fn(),
 }));
 
-const [SOURCE, DESTINATION, AUTHORITY, MINT, SIGNER_1, SIGNER_2] = Array.from({ length: 6 }, (_, n) =>
-    gen.publicKey(n + 1),
-);
+const SOURCE = gen.publicKey(1);
+const DESTINATION = gen.publicKey(2);
+const AUTHORITY = gen.publicKey(3);
+const MINT = gen.publicKey(4);
+const SIGNER_1 = gen.publicKey(5);
+const SIGNER_2 = gen.publicKey(6);
 const PROGRAM_ROW: CardRow = ['Program', TOKEN_PROGRAM_ID.toBase58()];
 const PROGRAM_2022_ROW: CardRow = ['Program', TOKEN_2022_PROGRAM_ID.toBase58()];
 const ACCOUNT_HEADER = ['Account Name', 'Address'];

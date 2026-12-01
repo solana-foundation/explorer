@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import { useBreakpoint } from '../use-breakpoint';
 
@@ -18,7 +18,7 @@ function mockMatchMedia(width: number, isLandscape = false) {
         } else {
             // eslint-disable-next-line no-restricted-syntax -- need regex to parse CSS media query string from matchMedia
             const m = query.match(/\(min-width:\s*(\d+)px\)/);
-            const minWidth = m ? parseInt(m[1], 10) : 0;
+            const minWidth = m?.[1] ? parseInt(m[1], 10) : 0;
             matches = width >= minWidth;
         }
         return {
@@ -78,8 +78,10 @@ describe('useBreakpoint', () => {
         expect(result.current.isXs).toBe(false);
 
         // isXs is the first useMediaQuery call in the hook
+        const onIsXsChange = changeHandlers[0];
+        assert.isDefined(onIsXsChange);
         act(() => {
-            changeHandlers[0]({ matches: true } as MediaQueryListEvent);
+            onIsXsChange({ matches: true } as MediaQueryListEvent);
         });
 
         expect(result.current.isXs).toBe(true);

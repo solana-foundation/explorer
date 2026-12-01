@@ -55,11 +55,11 @@ const ArrayArgumentInput = forwardRef<HTMLInputElement, ArrayArgumentInputProps>
             const pastedText = e.clipboardData.getData('text');
             const pastedValues = parseCommaSeparatedValues(pastedText).filter(v => v !== '');
 
-            if (pastedValues.length === 0) return;
+            const [firstValue, ...remainingValues] = pastedValues;
+            if (firstValue === undefined) return;
 
-            const newValues = values.map((item, i) => (i === index ? pastedValues[0] : item));
+            const newValues = values.map((item, i) => (i === index ? firstValue : item));
 
-            const remainingValues = pastedValues.slice(1);
             const availableSlots = Math.max(0, maxLength - newValues.length);
             const valuesToAdd = remainingValues.slice(0, availableSlots);
 
@@ -227,7 +227,7 @@ function useAutoFocus(
         if (lengthDiff > 0) {
             // Item was added - focus the last item
             const lastItemId = stableIds[stableIds.length - 1];
-            getInputRef(lastItemId)?.focus();
+            if (lastItemId !== undefined) getInputRef(lastItemId)?.focus();
             previousLengthRef.current = values.length;
             return;
         }

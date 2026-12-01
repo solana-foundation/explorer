@@ -1,6 +1,6 @@
 import { PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TokenInfoHttpError, TokenInfoInvalidResponseError } from '../../lib/errors';
 import type { TokenInfo } from '../../lib/types';
@@ -109,7 +109,9 @@ describe('getTokenInfos', () => {
         const result = await getTokenInfos([mockToken.address], Cluster.Mainnet, undefined, { onError });
 
         expect(onError).toHaveBeenCalledTimes(1);
-        const error = onError.mock.calls[0][0];
+        const call = onError.mock.calls[0];
+        assert.isDefined(call);
+        const error = call[0];
         expect(error).toBeInstanceOf(TokenInfoHttpError);
         expect(error.status).toBe(500);
         expect(error.statusText).toBe('Internal Server Error');
@@ -130,7 +132,7 @@ describe('getTokenInfos', () => {
         const result = await getTokenInfos([mockToken.address], Cluster.Mainnet, undefined, { onError });
 
         expect(onError).toHaveBeenCalledTimes(1);
-        expect(onError.mock.calls[0][0]).toBeInstanceOf(TokenInfoInvalidResponseError);
+        expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(TokenInfoInvalidResponseError);
         expect(result).toEqual([]);
     });
 
@@ -149,7 +151,7 @@ describe('getTokenInfos', () => {
 
         expect(result).toEqual([mockToken]);
         expect(onError).toHaveBeenCalledTimes(1);
-        expect(onError.mock.calls[0][0]).toBeInstanceOf(TokenInfoInvalidResponseError);
+        expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(TokenInfoInvalidResponseError);
     });
 
     // UTL omits these keys rather than sending null for some tokens. Requiring them would drop the

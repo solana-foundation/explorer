@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '@/app/__fixtures__/gen';
 import { TokenInfoHttpError, TokenInfoInvalidResponseError } from '@/app/entities/token-info';
@@ -255,7 +255,9 @@ describe('POST /api/token-info', () => {
         const { POST } = await importRoute();
         await POST(createRequest({ addresses: [MINT_A], cluster: Cluster.Mainnet }));
 
-        const config = mocks.getTokenInfos.mock.calls[0][3];
+        const call = mocks.getTokenInfos.mock.calls[0];
+        assert.isDefined(call);
+        const config = call[3];
         expect(config.signal).toBeInstanceOf(AbortSignal);
     });
 

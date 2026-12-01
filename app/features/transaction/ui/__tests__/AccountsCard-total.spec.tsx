@@ -85,7 +85,9 @@ function renderCard() {
 
 async function sizesAnswered() {
     await vi.waitFor(() => expect(mockGetMultipleAccounts).toHaveBeenCalledTimes(1));
-    await act(() => Promise.allSettled([mockGetMultipleAccounts.mock.results[0].value]));
+    const result = mockGetMultipleAccounts.mock.results[0];
+    assert.isDefined(result);
+    await act(() => Promise.allSettled([result.value]));
 }
 
 function sizedAccounts(addresses: readonly unknown[]) {

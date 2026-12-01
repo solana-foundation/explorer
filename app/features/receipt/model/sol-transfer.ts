@@ -19,9 +19,9 @@ import type { ReceiptSol, Transfer } from './types';
 
 export function createSolTransferReceipt(transaction: TransactionWithMeta): ReceiptSol | undefined {
     const located = getSolTransferInstructions(transaction);
-    if (located.length === 0) return undefined;
-
     const primary = located[0];
+    if (!primary) return undefined;
+
     const raw = extractSolTransferPayload(transaction, primary.instruction);
 
     const [err, validated] = validate(raw, SolTransferPayload, { coerce: true });

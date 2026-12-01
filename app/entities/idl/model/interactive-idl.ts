@@ -25,6 +25,7 @@ export function isInteractiveIdlSupported(idl: SupportedIdl): boolean {
     if (!match) return false;
 
     const [, major, minor, patch] = match.map(Number);
+    if (major === undefined || minor === undefined || patch === undefined) return false;
     // >= 0.1.0
     if (major > 0) return true;
     if (major === 0 && minor > 1) return true;

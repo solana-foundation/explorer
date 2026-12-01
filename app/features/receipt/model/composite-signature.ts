@@ -12,19 +12,21 @@ export function parseCompositeSignature(composite: string): CompositeSignature {
     // Format: {signature} or {signature}-{version} or {signature}-{version}-{clusterId}
     // Signature is base58, doesn't contain '-'
     const parts = composite.split('-');
+    const signature = parts[0];
+    if (signature === undefined) throw new Error('split returned no parts');
 
     if (parts.length === 1) {
-        return { signature: parts[0] };
+        return { signature };
     }
 
     if (parts.length === 2) {
-        return { signature: parts[0], version: parts[1] };
+        return { signature, version: parts[1] };
     }
 
     // 3+ parts: signature-version-clusterId
     return {
         cluster: parseClusterId(parts[2]),
-        signature: parts[0],
+        signature,
         version: parts[1],
     };
 }

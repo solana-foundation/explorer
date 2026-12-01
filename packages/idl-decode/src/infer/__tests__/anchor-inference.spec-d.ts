@@ -73,6 +73,6 @@ describe('sample: Anchor >= 0.30 with generated types (simple program)', () => {
         const client = createIdlClient(widened);
 
         expectTypeOf(client).toEqualTypeOf<IdlClient<AnchorIdl>>();
-        expectTypeOf(client.idl.instructions[0].name).toEqualTypeOf<string>();
+        expectTypeOf(client.idl.instructions).items.toHaveProperty('name').toEqualTypeOf<string>();
     });
 });

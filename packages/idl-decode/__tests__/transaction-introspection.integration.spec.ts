@@ -16,7 +16,7 @@ import {
     setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit';
 import { getInstructionsFromCompiledTransactionMessage, walkInstructions } from '@solana/transaction-introspection';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import { depositIx } from '../src/__tests__/fixtures';
 import { DEFAULT_ADDRESS } from './codama-helpers';
@@ -47,6 +47,7 @@ describe('README flows: interop with transaction introspection', () => {
         // getInstructionsFromCompiledTransactionMessage resolves the outer instructions as kit
         // Instructions — no transaction meta, no RPC
         const [instruction] = getInstructionsFromCompiledTransactionMessage(compiledMessage);
+        assert.isDefined(instruction);
 
         // it drops straight into decodeInstructionData; inference is unchanged from a direct instruction
         const [, data] = client.decodeInstructionData(instruction);
@@ -64,6 +65,7 @@ describe('README flows: interop with transaction introspection', () => {
         // the suite calls no getTransaction.
         const meta = { innerInstructions: [] } as unknown as Parameters<typeof walkInstructions>[0]['meta'];
         const [outer] = walkInstructions({ compiledMessage, loadedAddresses: { readonly: [], writable: [] }, meta });
+        assert.isDefined(outer);
 
         expect(outer.trace).toEqual({ index: 0, kind: 'outer' });
 

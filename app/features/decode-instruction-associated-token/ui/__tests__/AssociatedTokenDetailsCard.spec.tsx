@@ -65,10 +65,11 @@ describe('AssociatedTokenDetailsCard', () => {
     it.each(CASES.flatMap(c => SURFACES.map(s => ({ ...c, ...s }))))(
         'should render the $name card in $surface',
         async ({ index, labels, programs, render, stub, title }) => {
-            render(
-                decompileStubInstruction(stub, index, { programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS }).instruction,
-                index,
-            );
+            const { instruction } = decompileStubInstruction(stub, index, {
+                programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
+            });
+            assert.isDefined(instruction);
+            render(instruction, index);
 
             await waitFor(() => {
                 expect(screen.getByText(title)).toBeInTheDocument();
@@ -86,6 +87,7 @@ describe('AssociatedTokenDetailsCard', () => {
         const { instruction } = decompileStubInstruction(stubs.aTokenCreateIdempotentMsgWithInnerCards, index, {
             programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
         });
+        assert.isDefined(instruction);
 
         renderInspectorCard(instruction, index);
 

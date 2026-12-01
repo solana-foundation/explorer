@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
+import { assert, vi } from 'vitest';
 
 import { JsonView } from '../JsonView';
 
@@ -58,6 +58,8 @@ describe('JsonView', () => {
 
         // The first button sits on the opening bracket's row, the second on the closing one; both copy the object.
         const [opening, closing] = screen.getAllByRole('button', { name: 'Copy collection' });
+        assert.isDefined(opening);
+        assert.isDefined(closing);
         fireEvent.click(opening);
         expect(writeText).toHaveBeenLastCalledWith(JSON.stringify({ key: 'abc', verified: true }, null, 2));
         fireEvent.click(closing);

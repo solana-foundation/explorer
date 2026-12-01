@@ -56,11 +56,13 @@ export type CardRow = [label: string, value: string];
 /** The first table's own rows in render order; rows of a nested table are left out. */
 export function readCardRows(): CardRow[] {
     const card = screen.getAllByRole('table')[0];
+    assert.isDefined(card);
     return within(card)
         .getAllByRole('row')
         .filter(row => row.closest('table') === card)
         .map(row => {
             const cells = within(row).getAllByRole('cell');
+            assert.isDefined(cells[0]);
             return [cells[0].textContent ?? '', readAddress(cells[1]) ?? cells[1]?.textContent ?? ''];
         });
 }

@@ -18,18 +18,18 @@ describe('base64TxSearchProvider', () => {
         const results = await base64TxSearchProvider.search(b64, ctx);
 
         expect(results).toHaveLength(1);
-        expect(results[0].label).toBe('Transaction Inspector');
-        expect(results[0].options[0].label).toBe('Inspect Decoded Transaction');
-        expect(results[0].options[0].pathname).toContain('/tx/inspector?');
-        expect(results[0].options[0].pathname).toContain('message=');
-        expect(results[0].options[0].value).toEqual([b64]);
+        expect(results[0]?.label).toBe('Transaction Inspector');
+        expect(results[0]?.options[0]?.label).toBe('Inspect Decoded Transaction');
+        expect(results[0]?.options[0]?.pathname).toContain('/tx/inspector?');
+        expect(results[0]?.options[0]?.pathname).toContain('message=');
+        expect(results[0]?.options[0]?.value).toEqual([b64]);
     });
 
     it('should produce a message param that round-trips to the original message bytes', async () => {
         const messageBytes = createMessageBytes();
         const b64 = Buffer.from(messageBytes).toString('base64');
         const results = await base64TxSearchProvider.search(b64, ctx);
-        const params = extractParams(results[0].options[0].pathname);
+        const params = extractParams(results[0]?.options[0]?.pathname);
         const messageParam = params.get('message');
         invariant(messageParam, 'expected message param in inspector URL');
         const decodedMessage = new Uint8Array(Buffer.from(messageParam, 'base64'));
@@ -40,7 +40,7 @@ describe('base64TxSearchProvider', () => {
     it('should include signatures as a JSON array of strings', async () => {
         const b64 = createBase64Transaction({ sign: true });
         const results = await base64TxSearchProvider.search(b64, ctx);
-        const params = extractParams(results[0].options[0].pathname);
+        const params = extractParams(results[0]?.options[0]?.pathname);
         const raw = params.get('signatures');
         if (!raw) throw new Error('Expected signatures param to be present');
         const signatures: string[] = JSON.parse(raw);
@@ -53,7 +53,7 @@ describe('base64TxSearchProvider', () => {
     it('should omit signatures param for unsigned transactions', async () => {
         const b64 = createBase64Transaction();
         const results = await base64TxSearchProvider.search(b64, ctx);
-        const params = extractParams(results[0].options[0].pathname);
+        const params = extractParams(results[0]?.options[0]?.pathname);
 
         expect(params.has('signatures')).toBe(false);
     });
@@ -66,7 +66,7 @@ describe('base64TxSearchProvider', () => {
         const results = await base64TxSearchProvider.search(unpadded, ctx);
 
         expect(results).toHaveLength(1);
-        expect(results[0].options[0].pathname).toContain('/tx/inspector?');
+        expect(results[0]?.options[0]?.pathname).toContain('/tx/inspector?');
     });
 
     it('should return an inspector link for a bare message (no signatures)', async () => {
@@ -75,7 +75,7 @@ describe('base64TxSearchProvider', () => {
         const results = await base64TxSearchProvider.search(b64, ctx);
 
         expect(results).toHaveLength(1);
-        const params = extractParams(results[0].options[0].pathname);
+        const params = extractParams(results[0]?.options[0]?.pathname);
         expect(params.has('message')).toBe(true);
         expect(params.has('signatures')).toBe(false);
     });
@@ -83,7 +83,7 @@ describe('base64TxSearchProvider', () => {
     it('should not double-encode the message param', async () => {
         const b64 = createBase64Transaction();
         const results = await base64TxSearchProvider.search(b64, ctx);
-        const params = extractParams(results[0].options[0].pathname);
+        const params = extractParams(results[0]?.options[0]?.pathname);
         const message = params.get('message');
         invariant(message, 'expected message param in inspector URL');
 
@@ -132,7 +132,8 @@ describe('base64TxSearchProvider', () => {
     });
 });
 
-function extractParams(pathname: string): URLSearchParams {
+function extractParams(pathname: string | undefined): URLSearchParams {
+    assert.isDefined(pathname);
     return new URLSearchParams(pathname.split('?')[1]);
 }
 

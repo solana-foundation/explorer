@@ -69,7 +69,7 @@ const MAX_COMPUTE_UNITS = 1_400_000;
  * Compute unit reserve configurations by epoch
  * Add new configurations here as features are activated
  */
-const COMPUTE_UNIT_RESERVE_CONFIGS: readonly ComputeUnitReserveConfig[] = [
+const COMPUTE_UNIT_RESERVE_CONFIGS: readonly [ComputeUnitReserveConfig, ...ComputeUnitReserveConfig[]] = [
     {
         activations: {
             [Cluster.Mainnet]: 0,
@@ -115,7 +115,7 @@ export function getReservedComputeUnits({
 }): number {
     if (cluster === Cluster.Custom) {
         // For custom clusters, use the most recent configuration
-        const latestConfig = COMPUTE_UNIT_RESERVE_CONFIGS[COMPUTE_UNIT_RESERVE_CONFIGS.length - 1];
+        const latestConfig = COMPUTE_UNIT_RESERVE_CONFIGS.at(-1) ?? COMPUTE_UNIT_RESERVE_CONFIGS[0];
         return latestConfig.getReservedUnits(programId);
     }
 
@@ -187,6 +187,7 @@ export function estimateRequestedComputeUnits(
     let totalReservedUnits = 0;
     for (const instruction of getBlockTransactionInstructions(tx.message)) {
         const programAddress = tx.message.staticAccounts[instruction.programAddressIndex];
+        if (!programAddress) continue;
         const requestedUnits = extractComputeUnitsFromInstruction({
             data: instruction.data,
             programAddress,

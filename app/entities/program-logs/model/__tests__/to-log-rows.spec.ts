@@ -13,8 +13,8 @@ describe('toInstructionLogRows', () => {
     it('should indent the lines of an inner invocation', () => {
         const [row] = toRows({ lines: baseLogs, programAddresses: [VOTING] });
 
-        expect(row.status).toBe('success');
-        expect(row.lines.map(line => `${line.prefix}${line.text} [${line.style}]`)).toEqual([
+        expect(row?.status).toBe('success');
+        expect(row?.lines.map(line => `${line.prefix}${line.text} [${line.style}]`)).toEqual([
             '> Program logged: "Instruction: InitializePoll" [muted]',
             '> Program invoked: System Program [info]',
             '  > Program returned success [success]',
@@ -26,8 +26,8 @@ describe('toInstructionLogRows', () => {
     it('should mark a row failed when an inner invocation failed', () => {
         const [row] = toRows({ lines: errorLogs, programAddresses: [VOTING] });
 
-        expect(row.status).toBe('failed');
-        expect(row.lines.filter(line => line.style === 'warning').map(line => line.text)).toEqual([
+        expect(row?.status).toBe('failed');
+        expect(row?.lines.filter(line => line.style === 'warning').map(line => line.text)).toEqual([
             'Program returned error: "custom program error: 0x0"',
             'Program returned error: "custom program error: 0x0"',
         ]);
@@ -36,14 +36,14 @@ describe('toInstructionLogRows', () => {
     it('should mark a row failed when the logs end after the failure of an inner invocation', () => {
         const [row] = toRows({ lines: errorLogs.slice(0, 5), programAddresses: [VOTING] });
 
-        expect(row.status).toBe('failed');
+        expect(row?.status).toBe('failed');
     });
 
     it('should show a row with no lines for an instruction that logged nothing', () => {
         const rows = toRows({ lines: baseLogs, programAddresses: [ED25519, VOTING] });
 
         expect(rows[0]).toEqual({ lines: [], status: 'none' });
-        expect(rows[1].status).toBe('success');
+        expect(rows[1]?.status).toBe('success');
     });
 
     it('should show the transaction error on the instruction it names when the logs have no failure', () => {
@@ -54,7 +54,7 @@ describe('toInstructionLogRows', () => {
         });
 
         expect(rows.map(row => row.status)).toEqual(['none', 'success', 'failed']);
-        expect(rows[2].lines).toEqual([
+        expect(rows[2]?.lines).toEqual([
             { prefix: '> ', style: 'warning', text: 'Runtime error: insufficient funds for instruction' },
         ]);
     });
@@ -66,7 +66,7 @@ describe('toInstructionLogRows', () => {
             programAddresses: [VOTING],
         });
 
-        expect(row.lines.some(line => line.text.startsWith('Runtime error'))).toBe(false);
+        expect(row?.lines.some(line => line.text.startsWith('Runtime error'))).toBe(false);
     });
 
     it('should mark a row failed when the runtime logs an error with no status line', () => {

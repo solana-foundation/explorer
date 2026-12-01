@@ -38,7 +38,7 @@ export function useBuildClusterPath() {
     );
 }
 
-function extractPathnameHash(pathname: string) {
+function extractPathnameHash(pathname: string): [pathnameWithoutHash: string, hash: string] {
     const hashIndex = pathname.indexOf('#');
     const pathnameWithoutHash = hashIndex === -1 ? pathname : pathname.slice(0, hashIndex);
     const hash = hashIndex === -1 ? '' : pathname.slice(hashIndex + 1);

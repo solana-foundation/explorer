@@ -149,6 +149,27 @@ describe('parseSystemInstruction', () => {
             expect(result).toBeUndefined();
         });
 
+        it.each([
+            ['no accounts', []],
+            ['only the source account', [{ isSigner: true, isWritable: true, pubkey: payer }]],
+        ])('should return undefined when CreateAccountWithSeed has %s', (_case, keys) => {
+            const instruction = new TransactionInstruction({
+                data: createCreateAccountWithSeedData({
+                    base: baseAccount,
+                    lamports,
+                    programId: tokenProgram,
+                    seed,
+                    space,
+                }),
+                keys,
+                programId: SystemProgram.programId,
+            });
+
+            const result = parseSystemInstruction(toKitInstruction(instruction));
+
+            expect(result).toBeUndefined();
+        });
+
         it('should return undefined for unrecognised System Program instructions', () => {
             const instruction = new TransactionInstruction({
                 data: Buffer.from([255, 255, 255, 255]),

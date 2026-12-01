@@ -41,7 +41,11 @@ async function fetchAsBase64(url: string): Promise<string> {
     const blob = await res.blob();
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve((reader.result as string).split(',', 2)[1]);
+        reader.onload = () => {
+            const payload = (reader.result as string).split(',', 2)[1];
+            if (payload === undefined) reject(new Error('data URL has no payload'));
+            else resolve(payload);
+        };
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(blob);
     });

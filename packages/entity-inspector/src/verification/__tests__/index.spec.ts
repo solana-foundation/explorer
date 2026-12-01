@@ -30,7 +30,7 @@ describe('orderVerifiedEntries', () => {
         const ordered = orderVerifiedEntries([entry({ on_chain_hash: 'other-hash' })], AUTHORITY, LOCAL_HASH);
 
         expect(ordered).toHaveLength(1);
-        expect(ordered[0].is_verified).toBe(false);
+        expect(ordered[0]?.is_verified).toBe(false);
     });
 
     it('should drop entries from untrusted signers', () => {

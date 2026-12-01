@@ -51,7 +51,7 @@ describe('parseProgramLogs', () => {
         ]);
 
         expect(logs.invocations.map(invocation => invocation.programAddress)).toEqual([SYSTEM, A]);
-        expect(logs.invocations[1].entries).toEqual([{ kind: 'failed', text: 'custom program error: 0x0' }]);
+        expect(logs.invocations[1]?.entries).toEqual([{ kind: 'failed', text: 'custom program error: 0x0' }]);
     });
 
     it.each(['Program return: B successsuccess', 'Program log: request failed', 'Program data: success'])(
@@ -60,7 +60,7 @@ describe('parseProgramLogs', () => {
             const logs = parseProgramLogs([`Program ${A} invoke [1]`, line, 'Program data: AAAAAAAAAAAA']);
 
             expect(logs.invocations).toHaveLength(1);
-            expect(logs.invocations[0].entries).toHaveLength(2);
+            expect(logs.invocations[0]?.entries).toHaveLength(2);
         },
     );
 
@@ -85,7 +85,7 @@ describe('parseProgramLogs', () => {
         ]);
 
         expect(logs.invocations).toHaveLength(1);
-        expect(logs.invocations[0].entries.at(-1)).toEqual({
+        expect(logs.invocations[0]?.entries.at(-1)).toEqual({
             kind: 'error',
             text: 'failed to verify account 3TXjgWcgdGa7XcmEku4tnYxqXSSEEKTz6eDyekksh8pH: instruction modified data',
         });

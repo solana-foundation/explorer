@@ -35,13 +35,13 @@ describe('resolveMissingSimdLinks', () => {
     it('should back-fill simd_link when an entry is the empty string', () => {
         const input = [feature({ simd_link: [''], simds: ['337'] })];
         const [result] = resolveMissingSimdLinks(input, PROPOSALS);
-        expect(result.simd_link).toEqual(['https://github.com/sf/simd/blob/main/proposals/0337-y.md']);
+        expect(result?.simd_link).toEqual(['https://github.com/sf/simd/blob/main/proposals/0337-y.md']);
     });
 
     it('should back-fill when simd_link is shorter than simds', () => {
         const input = [feature({ simd_link: [], simds: ['148', '337'] })];
         const [result] = resolveMissingSimdLinks(input, PROPOSALS);
-        expect(result.simd_link).toEqual([
+        expect(result?.simd_link).toEqual([
             'https://github.com/sf/simd/blob/main/proposals/0148-x.md',
             'https://github.com/sf/simd/blob/main/proposals/0337-y.md',
         ]);
@@ -50,7 +50,7 @@ describe('resolveMissingSimdLinks', () => {
     it('should preserve existing non-empty entries when only some slots are empty', () => {
         const input = [feature({ simd_link: ['https://existing/148', ''], simds: ['148', '337'] })];
         const [result] = resolveMissingSimdLinks(input, PROPOSALS);
-        expect(result.simd_link).toEqual([
+        expect(result?.simd_link).toEqual([
             'https://existing/148',
             'https://github.com/sf/simd/blob/main/proposals/0337-y.md',
         ]);

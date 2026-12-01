@@ -3,7 +3,7 @@ import { createStore, Provider } from 'jotai';
 import { createElement, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import { Cluster } from '../../lib/cluster';
 import { approvedOriginsAtom } from '../approved-origins';
@@ -161,7 +161,9 @@ describe('useClusterUrl', () => {
             expect(result.current.pendingCustomUrl).toBeUndefined();
             expect(result.current.selection.endpoint?.href).toBe(DEFAULT_CUSTOM_URL);
             expect(onReplaceSearchParams).toHaveBeenCalledTimes(1);
-            const stripped = onReplaceSearchParams.mock.calls[0][0] as URLSearchParams;
+            const call = onReplaceSearchParams.mock.calls[0];
+            assert.isDefined(call);
+            const stripped = call[0] as URLSearchParams;
             expect(stripped.has('customUrl')).toBe(false);
             expect(stripped.get('cluster')).toBe('custom');
         });
@@ -177,7 +179,9 @@ describe('useClusterUrl', () => {
             expect(result.current.pendingCustomUrl).toBeUndefined();
             expect(result.current.url).not.toContain('my-node.example');
             expect(onReplaceSearchParams).toHaveBeenCalledTimes(1);
-            const stripped = onReplaceSearchParams.mock.calls[0][0] as URLSearchParams;
+            const call = onReplaceSearchParams.mock.calls[0];
+            assert.isDefined(call);
+            const stripped = call[0] as URLSearchParams;
             expect(stripped.has('customUrl')).toBe(false);
             expect(stripped.get('cluster')).toBe('devnet');
         });
@@ -242,7 +246,9 @@ describe('useClusterUrl', () => {
             rerender({ search: `cluster=devnet&customUrl=${REMOTE_URL}` });
 
             expect(onReplaceSearchParams).toHaveBeenCalledTimes(1);
-            const stripped = onReplaceSearchParams.mock.calls[0][0] as URLSearchParams;
+            const call = onReplaceSearchParams.mock.calls[0];
+            assert.isDefined(call);
+            const stripped = call[0] as URLSearchParams;
             expect(stripped.has('customUrl')).toBe(false);
         });
 

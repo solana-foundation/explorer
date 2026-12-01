@@ -48,7 +48,7 @@ describe('getWhitelistedRpcHostnames', () => {
             'rpc.example.net',
         ]);
         expect(warn).toHaveBeenCalledTimes(1);
-        expect(warn.mock.calls[0][1]).toHaveProperty('entry', 'https://rpc.example.org');
+        expect(warn.mock.calls[0]?.[1]).toHaveProperty('entry', 'https://rpc.example.org');
     });
 
     it('should log every entry it skips', () => {
