@@ -5,6 +5,7 @@ import { Badge } from '@components/shared/ui/badge';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Skeleton } from '@components/shared/ui/skeleton';
 import { Timestamp } from '@components/shared/ui/timestamp';
+import { RetryButton } from '@features/transaction-history/ui/RetryButton';
 import type { ScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { HistoryCardFooterContent } from '@shared/ui/HistoryCard';
 import type { PublicKey } from '@solana/web3.js';
@@ -41,6 +42,9 @@ export type BaseTokenTransfersCardProps = {
     foundOldest: boolean;
     onRefresh: () => void;
     onLoadMore: () => void;
+    failedCount: number;
+    transactionCount: number;
+    onRetry: () => void;
 };
 
 // Column track: the signature takes the slack, Source and Destination split what's left (Address
@@ -60,9 +64,13 @@ export function BaseTokenTransfersCard({
     foundOldest,
     onRefresh,
     onLoadMore,
+    failedCount,
+    transactionCount,
+    onRetry,
 }: BaseTokenTransfersCardProps) {
     const hasTimestamps = rows.some(row => row.blockTime);
     const isEmpty = rows.length === 0;
+    const showFailedCount = failedCount > 0 && !fetching;
 
     const columns: GridTableColumn<TokenTransferRowView>[] = [
         {
@@ -130,12 +138,18 @@ export function BaseTokenTransfersCard({
             getRowKey={row => row.key}
             gridTemplate={hasTimestamps ? GRID_TEMPLATE : GRID_TEMPLATE_NO_TIME}
             mobile="stack"
-            empty="No transfers found"
+            empty={failedCount > 0 ? 'No transfers loaded' : 'No transfers found'}
             footer={
                 // Keep "Load More" while older pages remain, even with no rows: a fetched page can hold mint
                 // transactions that carry no matching transfers, so an empty list isn't the end of history.
-                isEmpty && foundOldest ? undefined : (
+                isEmpty && foundOldest && !showFailedCount ? undefined : (
                     <div className="mt-2 w-full">
+                        {showFailedCount && (
+                            <div className="mb-2 flex items-center justify-center gap-2 text-dk-gray-700">
+                                Failed to load {failedCount} of {transactionCount} transactions
+                                <RetryButton label="Retry the failed transactions" onRetry={onRetry} />
+                            </div>
+                        )}
                         <HistoryCardFooterContent fetching={fetching} foundOldest={foundOldest} loadMore={onLoadMore} />
                     </div>
                 )

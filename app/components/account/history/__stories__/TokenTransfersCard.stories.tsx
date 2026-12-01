@@ -6,10 +6,13 @@ import { TRANSFER_ROWS, transferRow } from './TokenTransfersCard.fixtures';
 
 const meta = {
     args: {
+        failedCount: 0,
         fetching: false,
         foundOldest: false,
         onLoadMore: () => {},
         onRefresh: () => {},
+        onRetry: () => {},
+        transactionCount: 0,
     },
     component: BaseTokenTransfersCard,
     decorators: [withCluster, withTokenInfoBatch],
@@ -34,6 +37,7 @@ const meta = {
                     "- [Skeleton](?path=/docs/components-shared-skeleton--docs) — holds the token symbol's place while the token info loads.",
                     '- ScaledUiAmountMultiplierTooltip (no story) — the info icon after the amount when the mint has a scaled UI amount multiplier; built on [Tooltip](?path=/docs/components-shared-tooltip--docs).',
                     '- [HistoryCardFooterContent](?path=/docs/components-account-historycardcomponents--docs) — the footer: Load More, or "Fetched full history" once the oldest page is loaded.',
+                    '- RetryButton (no story) — the footer action that retries the transactions that failed to load.',
                     '- [LoadingCard](?path=/docs/components-common-loadingcard--docs) / [ErrorCard](?path=/docs/components-common-errorcard--docs) — not part of this card; `TokenTransfersCard` renders them before the history arrives.',
                 ].join('\n'),
             },
@@ -79,6 +83,10 @@ export const FullHistory: Story = {
 
 export const EmptyHistory: Story = {
     args: { foundOldest: true, rows: [] },
+};
+
+export const FailedTransactions: Story = {
+    args: { failedCount: 2, rows: TRANSFER_ROWS, transactionCount: 6 },
 };
 
 export const Fetching: Story = {

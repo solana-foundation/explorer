@@ -26,6 +26,7 @@ export function mockAccountHistory(overrides: AccountHistoryOverrides = {}): Cac
         data: {
             failedTransactionSignatures: overrides.failedTransactionSignatures,
             fetched: overrides.fetched ?? [],
+            filtered: overrides.filtered,
             foundOldest: overrides.foundOldest ?? true,
             transactionMap: overrides.transactionMap,
         },

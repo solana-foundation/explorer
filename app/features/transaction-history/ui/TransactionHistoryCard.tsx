@@ -56,14 +56,8 @@ export function TransactionHistoryCard({ address }: { address: string }) {
 
     // Signatures only. Each row fetches its own transaction once it is visible, one at a time, so the page
     // never sends a burst of calls that the RPC rate limits.
-    const refresh = useCallback(
-        () => fetchAccountHistory(historyAddress, false, true),
-        [fetchAccountHistory, historyAddress],
-    );
-    const loadMore = useCallback(
-        () => fetchAccountHistory(historyAddress, false),
-        [fetchAccountHistory, historyAddress],
-    );
+    const refresh = useCallback(() => fetchAccountHistory(historyAddress, true), [fetchAccountHistory, historyAddress]);
+    const loadMore = useCallback(() => fetchAccountHistory(historyAddress), [fetchAccountHistory, historyAddress]);
 
     const rows: TransactionHistoryRowView[] = history?.data?.fetched
         ? getTransactionRows(history.data.fetched).map(row => ({

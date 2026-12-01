@@ -1,102 +1,102 @@
-import { gen } from '@__fixtures__/gen';
-import { screen, within } from '@testing-library/react';
-import { displayTimestampAbsolute, unixTimestampToMs } from '@utils/date';
-import { describe, expect, it, vi } from 'vitest';
+import type { AccountHistory } from '@features/transaction-history/lib/types';
+import { type CacheEntry, FetchStatus } from '@providers/cache';
+import { mockAccountHistory, mockConfirmedSignatureInfo } from '@storybook-config/__fixtures__/account-history';
+import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
+import { MockClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
+import { MockHistoryProvider } from '@storybook-config/__mocks__/MockHistoryProvider';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithProviders } from '@/app/__tests__/card-harness';
+import { TokenTransfersCard } from '../TokenTransfersCard';
 
-import { BaseTokenTransfersCard, type TokenTransferRowView } from '../BaseTokenTransfersCard';
+const enableTransactionFetches = vi.hoisted(() => vi.fn());
+const fetchAccountHistory = vi.hoisted(() => vi.fn());
+const fetchUnfetchedTransactions = vi.hoisted(() => vi.fn());
+const retryFailedTransactions = vi.hoisted(() => vi.fn());
+vi.mock('@features/transaction-history/model/use-fetch-account-history', () => ({
+    useEnableTransactionFetches: enableTransactionFetches,
+    useFetchAccountHistory: () => fetchAccountHistory,
+    useFetchUnfetchedTransactions: () => fetchUnfetchedTransactions,
+    useRetryFailedTransactions: () => retryFailedTransactions,
+}));
+vi.mock('@entities/token-info', () => ({ fetchTokenInfoFromApi: vi.fn(), getTokenInfoSwrKey: () => undefined }));
 
-vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
+const ADDRESS = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 
-// GridTable renders the grid and the mobile stack as two trees (one is CSS-hidden per breakpoint), so
-// row content appears twice in the DOM. Scope assertions to the first (desktop grid) table to count once.
-function desktopTable() {
-    return screen.getAllByRole('table', { name: 'Token transfers' })[0];
-}
+beforeEach(() => vi.clearAllMocks());
 
-describe('BaseTokenTransfersCard', () => {
-    it('should show the empty state once the full history holds no transfers', () => {
-        renderCard({ foundOldest: true, rows: [] });
-
-        expect(within(desktopTable()).getByText('No transfers found')).toBeInTheDocument();
-        // No Load More / "Fetched full history" footer in the empty card.
-        expect(screen.queryByText('Fetched full history')).not.toBeInTheDocument();
-        expect(screen.queryByText('Load More')).not.toBeInTheDocument();
-    });
-
-    it('should keep Load More when a fetched page holds no transfers but older history remains', () => {
-        renderCard({ foundOldest: false, rows: [] });
-
-        expect(within(desktopTable()).getByText('No transfers found')).toBeInTheDocument();
-        expect(screen.getByText('Load More')).toBeInTheDocument();
-    });
-
-    it('should show a dash in the Time cell of a row without a block time', () => {
+describe('TokenTransfersCard', () => {
+    it('should count the rows whose fetch failed, and retry their transactions without a refresh on Retry', async () => {
+        const rows = [mockConfirmedSignatureInfo(), mockConfirmedSignatureInfo(), mockConfirmedSignatureInfo()];
         renderCard({
-            rows: [row({ blockTime: BLOCK_TIME, key: 'timed' }), row({ blockTime: undefined, key: 'untimed' })],
+            failedTransactionSignatures: new Set([rows[0].signature, rows[1].signature]),
+            fetched: rows,
         });
 
-        const table = within(desktopTable());
-        expect(table.getByText('Time')).toBeInTheDocument();
-        expect(table.getByText(BLOCK_TIME_UTC)).toBeInTheDocument();
-        expect(table.getByText('---')).toBeInTheDocument();
+        expect(screen.getByText('Failed to load 2 of 3 transactions')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Retry the failed transactions' }));
+
+        expect(retryFailedTransactions.mock.calls).toEqual([[ADDRESS]]);
+        expect(fetchAccountHistory).not.toHaveBeenCalled();
     });
 
-    it('should leave out the Time column when no row has a block time', () => {
-        renderCard({ rows: [row({ blockTime: undefined })] });
+    it('should enable the transaction fetches of its address', () => {
+        renderCard({ fetched: [mockConfirmedSignatureInfo()] });
 
-        const table = within(desktopTable());
-        expect(table.queryByText('Time')).not.toBeInTheDocument();
-        expect(table.queryByText('---')).not.toBeInTheDocument();
+        expect(enableTransactionFetches).toHaveBeenCalledWith(ADDRESS);
     });
 
-    it('should mark a failed transfer with a Failed badge', () => {
-        renderCard({ rows: [row({ status: 'failed' })] });
+    it('should fetch on mount, without a refresh, the unfetched transactions of a cached history', () => {
+        renderCard({ fetched: [mockConfirmedSignatureInfo()] });
 
-        const table = within(desktopTable());
-        expect(table.getByText('Failed')).toBeInTheDocument();
-        expect(table.queryByText('Success')).not.toBeInTheDocument();
+        expect(fetchUnfetchedTransactions.mock.calls).toEqual([[ADDRESS]]);
+        expect(fetchAccountHistory).not.toHaveBeenCalled();
     });
 
-    it('should show the amount without a symbol while the token info loads', () => {
-        renderCard({ rows: [row({ amount: '12.5', units: undefined })] });
+    it('should refresh, without fetching transactions, once a filtered list is cached', () => {
+        const { rerender } = renderCard({ fetched: [mockConfirmedSignatureInfo()] });
+        vi.clearAllMocks();
 
-        const table = within(desktopTable());
-        expect(table.getByText('12.5')).toBeInTheDocument();
-        expect(table.queryByText('USDC')).not.toBeInTheDocument();
-        expect(table.queryByText('Tokens')).not.toBeInTheDocument();
+        rerender({ fetched: [mockConfirmedSignatureInfo()], filtered: true });
+
+        expect(fetchAccountHistory.mock.calls).toEqual([[ADDRESS, true]]);
+        expect(fetchUnfetchedTransactions).not.toHaveBeenCalled();
+    });
+
+    it('should refresh on mount when no history is cached', () => {
+        renderCard();
+
+        expect(fetchAccountHistory.mock.calls).toEqual([[ADDRESS, true]]);
+        expect(fetchUnfetchedTransactions).not.toHaveBeenCalled();
+    });
+
+    it('should show the loading text while the transactions load', () => {
+        renderCard({ fetched: [mockConfirmedSignatureInfo()], status: FetchStatus.Fetching });
+
+        expect(screen.getAllByText('Loading token transfers')).not.toHaveLength(0);
     });
 });
 
-const BLOCK_TIME = 1_718_000_000;
-const BLOCK_TIME_UTC = displayTimestampAbsolute(unixTimestampToMs(BLOCK_TIME), true);
+type CachedHistory = Partial<AccountHistory> & { status?: FetchStatus };
 
-function renderCard({ rows, foundOldest = false }: { rows: TokenTransferRowView[]; foundOldest?: boolean }) {
-    return renderWithProviders(
-        <BaseTokenTransfersCard
-            rows={rows}
-            fetching={false}
-            foundOldest={foundOldest}
-            onRefresh={() => {}}
-            onLoadMore={() => {}}
-        />,
-        { transactions: false },
-    );
+function renderCard(history?: CachedHistory): { rerender: (next: CachedHistory) => void } {
+    const { rerender } = render(cardWithHistory(history));
+    return { rerender: next => rerender(cardWithHistory(next)) };
 }
 
-function row(overrides: Partial<TokenTransferRowView> = {}): TokenTransferRowView {
-    return {
-        amount: '1.000000',
-        blockTime: undefined,
-        destination: gen.publicKey(2),
-        key: 'row',
-        rawAmount: '1.000000',
-        scaledUiAmountMultiplier: { multiplier: '1', status: 'known' },
-        signature: gen.signature(1),
-        source: gen.publicKey(1),
-        status: 'success',
-        units: 'USDC',
-        ...overrides,
-    };
+function cardWithHistory(history: CachedHistory | undefined): ReactElement {
+    const entries: Record<string, CacheEntry<AccountHistory>> = history
+        ? { [ADDRESS]: { ...mockAccountHistory(history), status: history.status ?? FetchStatus.Fetched } }
+        : {};
+    return (
+        <MockClusterProvider>
+            <MockAccountsProvider>
+                <MockHistoryProvider history={entries}>
+                    <TokenTransfersCard address={ADDRESS} />
+                </MockHistoryProvider>
+            </MockAccountsProvider>
+        </MockClusterProvider>
+    );
 }
