@@ -8,7 +8,6 @@ const QUEUE_OPTIONS = { budget: 12, rateLimitRetries: 2, windowMs: 10_000 };
 
 const queues = new Map<string, RateLimitedQueue>();
 
-// Row fetches and parsed-transaction fetches share one queue per url, so their calls count against one budget.
 export function getTransactionQueue(url: string): RateLimitedQueue {
     let queue = queues.get(url);
     if (!queue) {
