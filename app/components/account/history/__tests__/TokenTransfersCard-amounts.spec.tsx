@@ -51,7 +51,7 @@ describe('TokenTransfersCard amounts', () => {
 
         render(<TokenTransfersCard address={MINT} />);
 
-        expect(await screen.findAllByText('1,243.72680936')).not.toHaveLength(0);
+        expect(await screen.findAllByText('1243.72680936')).not.toHaveLength(0);
     });
 
     it('should scale the raw amount of a transferChecked, not the UI amount', async () => {
@@ -80,7 +80,7 @@ describe('TokenTransfersCard amounts', () => {
         render(<TokenTransfersCard address={MINT} />);
 
         const tooltips = await screen.findAllByTestId('scaled-tooltip');
-        expect(tooltips[0]).toHaveAttribute('data-raw-amount', '1,234.5');
+        expect(tooltips[0]).toHaveAttribute('data-raw-amount', '1234.5');
     });
 });
 

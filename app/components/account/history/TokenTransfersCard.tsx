@@ -3,7 +3,7 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
-import { parseTokenAmount, type TokenAmount, toUiAmount } from '@entities/token-amount';
+import { formatTokenAmount, parseTokenAmount, type TokenAmount, toUiAmount } from '@entities/token-amount';
 import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { type TransactionWithMeta } from '@entities/transaction-data';
 import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
@@ -136,11 +136,11 @@ export function TokenTransfersCard({ address }: { address: string }) {
                 });
 
                 allTransfers.push({
-                    amount: toUiAmount({ ...tokenAmount, multiplier }).toFormat(),
+                    amount: toUiAmount({ ...tokenAmount, multiplier }).toFixed(),
                     blockTime: blockTime || undefined,
                     destination: transfer.destination,
                     key: `${signature}:${index}:${childIndex ?? '-'}`,
-                    rawAmount: toUiAmount({ ...tokenAmount, multiplier: '1' }).toFormat(),
+                    rawAmount: formatTokenAmount(tokenAmount),
                     scaledUiAmountMultiplier,
                     signature,
                     source: transfer.source,

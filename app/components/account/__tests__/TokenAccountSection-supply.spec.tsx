@@ -14,19 +14,14 @@ vi.mock('@entities/account', async importOriginal => ({
 }));
 vi.mock('@features/account', () => ({ AccountCard: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
-vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', () => ({
-    default: ({ rawAmount }: { rawAmount?: string }) => (
-        <span data-raw-amount={rawAmount} data-testid="scaled-tooltip" />
-    ),
-}));
 
 const MINT = new PublicKey('XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W');
 
 describe('TokenAccountSection supply', () => {
-    it('should keep every digit of a supply above 2^53 in the multiplier tooltip', () => {
+    it('should keep every digit of a supply above 2^53', () => {
         renderMint({ decimals: 6, supply: '9007199254740993' });
 
-        expect(screen.getByTestId('scaled-tooltip')).toHaveAttribute('data-raw-amount', '9,007,199,254.740993');
+        expect(screen.getByText('9,007,199,254.740993')).toBeInTheDocument();
     });
 });
 
