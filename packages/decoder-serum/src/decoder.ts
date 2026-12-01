@@ -7,7 +7,7 @@ import type {
     InstructionWithData,
     ReadonlyUint8Array,
 } from '@solana/kit';
-import { bigint, enums, type Infer, mask, number, object } from 'superstruct';
+import { bigint, type Describe, enums, type Infer, mask, number, object } from 'superstruct';
 
 import { decodeInstruction } from './instruction-layout';
 
@@ -16,14 +16,18 @@ export type SerumInstruction = Instruction<string> &
     InstructionWithAccounts<readonly AccountMeta[]> &
     InstructionWithData<ReadonlyUint8Array>;
 
-export type Side = Infer<typeof Side>;
-export const Side = enums(['buy', 'sell']);
+export type Side = 'buy' | 'sell';
+export const Side: Describe<Side> = enums(['buy', 'sell']);
 
-export type OrderType = Infer<typeof OrderType>;
-export const OrderType = enums(['limit', 'ioc', 'postOnly']);
+export type OrderType = 'limit' | 'ioc' | 'postOnly';
+export const OrderType: Describe<OrderType> = enums(['limit', 'ioc', 'postOnly']);
 
-export type SelfTradeBehavior = Infer<typeof SelfTradeBehavior>;
-export const SelfTradeBehavior = enums(['decrementTake', 'cancelProvide', 'abortTransaction']);
+export type SelfTradeBehavior = 'decrementTake' | 'cancelProvide' | 'abortTransaction';
+export const SelfTradeBehavior: Describe<SelfTradeBehavior> = enums([
+    'decrementTake',
+    'cancelProvide',
+    'abortTransaction',
+]);
 
 function getOptionalKey(accounts: readonly AccountMeta[], index: number): Address | undefined {
     return accounts[index]?.address;
@@ -49,13 +53,19 @@ export type InitializeMarket = {
         quoteVault: Address;
         baseMint: Address;
         quoteMint: Address;
-        openOrdersMarketAuthority?: Address;
-        pruneAuthority?: Address;
-        crankAuthority?: Address;
+        openOrdersMarketAuthority?: Address | undefined;
+        pruneAuthority?: Address | undefined;
+        crankAuthority?: Address | undefined;
     };
 };
 
-export const InitializeMarketInstruction = object({
+export const InitializeMarketInstruction: Describe<{
+    baseLotSize: bigint;
+    quoteLotSize: bigint;
+    feeRateBps: number;
+    vaultSignerNonce: bigint;
+    quoteDustThreshold: bigint;
+}> = object({
     baseLotSize: bigint(),
     quoteLotSize: bigint(),
     feeRateBps: number(),
@@ -93,11 +103,17 @@ export type NewOrder = {
         openOrdersOwner: Address;
         baseVault: Address;
         quoteVault: Address;
-        feeDiscountPubkey?: Address;
+        feeDiscountPubkey?: Address | undefined;
     };
 };
 
-export const NewOrderInstruction = object({
+export const NewOrderInstruction: Describe<{
+    side: Side;
+    limitPrice: bigint;
+    maxQuantity: bigint;
+    orderType: OrderType;
+    clientId: bigint;
+}> = object({
     side: Side,
     limitPrice: bigint(),
     maxQuantity: bigint(),
@@ -132,7 +148,7 @@ export type MatchOrders = {
     };
 };
 
-export const MatchOrdersInstruction = object({
+export const MatchOrdersInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
@@ -158,7 +174,7 @@ export type ConsumeEvents = {
     };
 };
 
-export const ConsumeEventsInstruction = object({
+export const ConsumeEventsInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
@@ -183,7 +199,7 @@ export type CancelOrder = {
     };
 };
 
-export const CancelOrderInstruction = object({
+export const CancelOrderInstruction: Describe<{ side: Side; orderId: bigint; openOrdersSlot: number }> = object({
     side: Side,
     orderId: bigint(),
     openOrdersSlot: number(),
@@ -211,7 +227,7 @@ export type SettleFunds = {
         baseWallet: Address;
         quoteWallet: Address;
         vaultSigner: Address;
-        referrerQuoteWallet?: Address;
+        referrerQuoteWallet?: Address | undefined;
     };
 };
 
@@ -241,7 +257,7 @@ export type CancelOrderByClientId = {
     };
 };
 
-export const CancelOrderByClientIdInstruction = object({
+export const CancelOrderByClientIdInstruction: Describe<{ clientId: bigint }> = object({
     clientId: bigint(),
 });
 
@@ -270,11 +286,20 @@ export type NewOrderV3 = {
         openOrdersOwner: Address;
         baseVault: Address;
         quoteVault: Address;
-        feeDiscountPubkey?: Address;
+        feeDiscountPubkey?: Address | undefined;
     };
 };
 
-export const NewOrderV3Instruction = object({
+export const NewOrderV3Instruction: Describe<{
+    side: Side;
+    limitPrice: bigint;
+    maxBaseQuantity: bigint;
+    maxQuoteQuantity: bigint;
+    selfTradeBehavior: SelfTradeBehavior;
+    orderType: OrderType;
+    clientId: bigint;
+    limit: number;
+}> = object({
     side: Side,
     limitPrice: bigint(),
     maxBaseQuantity: bigint(),
@@ -316,7 +341,7 @@ export type CancelOrderV2 = {
     };
 };
 
-export const CancelOrderV2Instruction = object({
+export const CancelOrderV2Instruction: Describe<{ side: Side; orderId: bigint }> = object({
     side: Side,
     orderId: bigint(),
 });
@@ -347,7 +372,7 @@ export type CancelOrderByClientIdV2 = {
     };
 };
 
-export const CancelOrderByClientIdV2Instruction = object({
+export const CancelOrderByClientIdV2Instruction: Describe<{ clientId: bigint }> = object({
     clientId: bigint(),
 });
 
@@ -390,7 +415,7 @@ export type InitOpenOrders = {
         openOrders: Address;
         openOrdersOwner: Address;
         market: Address;
-        openOrdersMarketAuthority?: Address;
+        openOrdersMarketAuthority?: Address | undefined;
     };
 };
 
@@ -418,7 +443,7 @@ export type Prune = {
     };
 };
 
-export const PruneInstruction = object({
+export const PruneInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
@@ -447,7 +472,7 @@ export type ConsumeEventsPermissioned = {
     };
 };
 
-export const ConsumeEventsPermissionedInstruction = object({
+export const ConsumeEventsPermissionedInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 

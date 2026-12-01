@@ -1,20 +1,23 @@
-import { AccountRole, type Address, address } from '@solana/kit';
+import { type AccountMeta, AccountRole, type Address, address } from '@solana/kit';
 
 import type { PythInstruction } from '../decoder';
 import { PYTH_INSTRUCTION_VERSION, PYTH_INSTRUCTIONS, type PythInstructionType } from '../instructions';
 import { PYTH_ORACLE_PROGRAM_IDS } from '../program-ids';
 
-export const PYTH_PROGRAM = PYTH_ORACLE_PROGRAM_IDS.mainnet;
+export const PYTH_PROGRAM: Address = PYTH_ORACLE_PROGRAM_IDS.mainnet;
 
-export const ACCOUNTS = {
+export const ACCOUNTS: Record<'first' | 'second' | 'third', Address> = {
     first: address('FagABcRBhZH27JDtu6A1Jo9woXyoznP28QujLkxkN9Hj'),
     second: address('7txXZZD6Um59YoLMF7XUNimbMjsqsWhc7g2EniiTrmp1'),
     third: address('GgU1RSCbCTNfjPqBGnR7NBDZoLQwB7oEjnHqzGtcCLBH'),
-} as const;
+};
 
-export const KEYS = Object.values(ACCOUNTS).map(account => ({ address: account, role: AccountRole.READONLY }));
+export const KEYS: AccountMeta[] = Object.values(ACCOUNTS).map(account => ({
+    address: account,
+    role: AccountRole.READONLY,
+}));
 
-export const PUBLISHER = address('4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi');
+export const PUBLISHER: Address = address('4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi');
 
 export function u32(value: number): number[] {
     const bytes = new Uint8Array(4);

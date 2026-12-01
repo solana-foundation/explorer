@@ -127,7 +127,7 @@ type UpgradeableAccountOverrides = {
 /** A normalized upgradeable-program account awaiting its programData enrichment. */
 export function upgradeableProgramAccount(overrides: UpgradeableAccountOverrides = {}): NormalizedAccountInfo {
     const base = {
-        address: overrides.address,
+        ...(overrides.address !== undefined ? { address: overrides.address } : {}),
         owner: BPF_UPGRADEABLE_LOADER_PROGRAM_ID,
         parsedData: {
             info: { programData: 'ProgramData111111111111111111111111111111111' },
