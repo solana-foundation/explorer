@@ -1,4 +1,3 @@
-import type { TransactionWithMeta } from '@entities/transaction-data';
 import type { AccountHistory } from '@features/transaction-history/lib/types';
 import { type CacheEntry, FetchStatus } from '@providers/cache';
 import { mockAccountHistory, mockConfirmedSignatureInfo } from '@storybook-config/__fixtures__/account-history';
@@ -73,18 +72,10 @@ describe('TokenTransfersCard', () => {
         expect(fetchUnfetchedTransactions).not.toHaveBeenCalled();
     });
 
-    it('should show the loading text, and no failed count, while the transactions load', () => {
-        const rows = [mockConfirmedSignatureInfo()];
-
-        renderCard({
-            failedTransactionSignatures: new Set([rows[0].signature]),
-            fetched: rows,
-            status: FetchStatus.Fetching,
-            transactionMap: new Map([['other', {} as TransactionWithMeta]]),
-        });
+    it('should show the loading text while the transactions load', () => {
+        renderCard({ fetched: [mockConfirmedSignatureInfo()], status: FetchStatus.Fetching });
 
         expect(screen.getAllByText('Loading token transfers')).not.toHaveLength(0);
-        expect(screen.queryByText('Failed to load', { exact: false })).not.toBeInTheDocument();
     });
 });
 

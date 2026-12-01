@@ -85,7 +85,6 @@ export const EmptyHistory: Story = {
     args: { foundOldest: true, rows: [] },
 };
 
-// Two of the six listed transactions failed to load, so the footer counts them and offers a retry.
 export const FailedTransactions: Story = {
     args: { failedCount: 2, rows: TRANSFER_ROWS, transactionCount: 6 },
 };

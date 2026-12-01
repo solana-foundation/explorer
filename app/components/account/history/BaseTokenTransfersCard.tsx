@@ -138,7 +138,7 @@ export function BaseTokenTransfersCard({
             getRowKey={row => row.key}
             gridTemplate={hasTimestamps ? GRID_TEMPLATE : GRID_TEMPLATE_NO_TIME}
             mobile="stack"
-            empty="No transfers found"
+            empty={failedCount > 0 ? 'No transfers loaded' : 'No transfers found'}
             footer={
                 // Keep "Load More" while older pages remain, even with no rows: a fetched page can hold mint
                 // transactions that carry no matching transfers, so an empty list isn't the end of history.

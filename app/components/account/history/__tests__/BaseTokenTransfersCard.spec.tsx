@@ -59,6 +59,19 @@ describe('BaseTokenTransfersCard', () => {
         expect(table.queryByText('Success')).not.toBeInTheDocument();
     });
 
+    it('should hide the failed count while a fetch runs over loaded transfers', () => {
+        renderCard({ failedCount: 1, fetching: true, rows: [row()], transactionCount: 2 });
+
+        expect(screen.queryByText('Failed to load', { exact: false })).not.toBeInTheDocument();
+    });
+
+    it('should not say that no transfers exist when a transaction failed to load', () => {
+        renderCard({ failedCount: 1, rows: [], transactionCount: 1 });
+
+        expect(within(desktopTable()).getByText('No transfers loaded')).toBeInTheDocument();
+        expect(screen.queryByText('No transfers found')).not.toBeInTheDocument();
+    });
+
     it('should show the amount without a symbol while the token info loads', () => {
         renderCard({ rows: [row({ amount: '12.5', units: undefined })] });
 
@@ -72,16 +85,28 @@ describe('BaseTokenTransfersCard', () => {
 const BLOCK_TIME = 1_718_000_000;
 const BLOCK_TIME_UTC = displayTimestampAbsolute(unixTimestampToMs(BLOCK_TIME), true);
 
-function renderCard({ rows, foundOldest = false }: { rows: TokenTransferRowView[]; foundOldest?: boolean }) {
+function renderCard({
+    rows,
+    foundOldest = false,
+    fetching = false,
+    failedCount = 0,
+    transactionCount = 0,
+}: {
+    rows: TokenTransferRowView[];
+    foundOldest?: boolean;
+    fetching?: boolean;
+    failedCount?: number;
+    transactionCount?: number;
+}) {
     return renderWithProviders(
         <BaseTokenTransfersCard
             rows={rows}
-            fetching={false}
+            fetching={fetching}
             foundOldest={foundOldest}
             onRefresh={() => {}}
             onLoadMore={() => {}}
-            failedCount={0}
-            transactionCount={0}
+            failedCount={failedCount}
+            transactionCount={transactionCount}
             onRetry={() => {}}
         />,
         { transactions: false },
