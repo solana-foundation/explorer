@@ -37,7 +37,22 @@ import {
     WithdrawNonceInfo,
 } from './validators.js';
 
-const INFO_BY_TYPE = {
+const INFO_BY_TYPE: {
+    advanceNonce: typeof AdvanceNonceInfo;
+    allocate: typeof AllocateInfo;
+    allocateWithSeed: typeof AllocateWithSeedInfo;
+    assign: typeof AssignInfo;
+    assignWithSeed: typeof AssignWithSeedInfo;
+    authorizeNonce: typeof AuthorizeNonceInfo;
+    createAccount: typeof CreateAccountInfo;
+    createAccountAllowPrefund: typeof CreateAccountAllowPrefundInfo;
+    createAccountWithSeed: typeof CreateAccountWithSeedInfo;
+    initializeNonce: typeof InitializeNonceInfo;
+    transfer: typeof TransferInfo;
+    transferWithSeed: typeof TransferWithSeedInfo;
+    upgradeNonce: typeof UpgradeNonceInfo;
+    withdrawFromNonce: typeof WithdrawNonceInfo;
+} = {
     advanceNonce: AdvanceNonceInfo,
     allocate: AllocateInfo,
     allocateWithSeed: AllocateWithSeedInfo,

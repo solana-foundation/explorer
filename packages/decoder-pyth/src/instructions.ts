@@ -33,7 +33,7 @@ export const PYTH_INSTRUCTIONS = {
     UpdatePriceNoFailOnError: { index: 13, name: 'Update Price (No Fail On Error)' },
     UpdateProduct: { index: 3, name: 'Update Product' },
     UpdateTest: { index: 11, name: 'Update Test' },
-} as const satisfies Record<PythInstructionType, { index: number; name: string }>;
+} as const;
 
 /** The only header version the oracle has ever shipped; anything else is not a Pyth instruction. */
 export const PYTH_INSTRUCTION_VERSION = 2;

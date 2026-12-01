@@ -63,7 +63,9 @@ describe('README flows: interop with transaction introspection', () => {
         // walkInstructions is the fuller entry: outer instructions followed by their inner CPI results,
         // each tagged with its position. deposit makes no CPIs, so an empty meta suffices — hand-built so
         // the suite calls no getTransaction.
-        const meta = { innerInstructions: [] } as unknown as Parameters<typeof walkInstructions>[0]['meta'];
+        const meta = { innerInstructions: [] } as unknown as NonNullable<
+            Parameters<typeof walkInstructions>[0]['meta']
+        >;
         const [outer] = walkInstructions({ compiledMessage, loadedAddresses: { readonly: [], writable: [] }, meta });
         assert.isDefined(outer);
 

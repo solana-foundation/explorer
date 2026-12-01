@@ -7,7 +7,7 @@ import {
     type ReadonlyUint8Array,
 } from '@solana/kit';
 
-import type { SerumInstruction } from '../decoder';
+import type { SerumInstruction, SerumInstructionKey } from '../decoder';
 import {
     OPEN_BOOK_PROGRAM_IDS,
     SERUM_DEX_V1_PROGRAM_IDS,
@@ -18,18 +18,18 @@ import {
 
 const hex = (value: string) => getBase16Codec().encode(value);
 
-export const SERUM_PROGRAM_IDS_BY_NAME = {
+export const SERUM_PROGRAM_IDS_BY_NAME: Record<'dexV1' | 'dexV1b' | 'dexV2' | 'dexV3' | 'openBook', Address> = {
     dexV1: address(SERUM_DEX_V1_PROGRAM_IDS.mainnet),
     dexV1b: address(SERUM_DEX_V1B_PROGRAM_IDS.mainnet),
     dexV2: address(SERUM_DEX_V2_PROGRAM_IDS.mainnet),
     dexV3: address(SERUM_DEX_V3_PROGRAM_IDS.mainnet),
     openBook: address(OPEN_BOOK_PROGRAM_IDS.mainnet),
-} as const;
+};
 
 // Bytes produced by @project-serum/serum 0.13.61 `encodeInstruction`, frozen so the vendored layout is checked
 // against the original encoder rather than against itself. Variants 7/8/9/13 have no layout — use
 // makeRawInstructionData for those.
-export const ENCODED_INSTRUCTIONS = {
+export const ENCODED_INSTRUCTIONS: Record<SerumInstructionKey, ReadonlyUint8Array> = {
     cancelOrder: hex(
         '000400000001000000ffffffffffffffffffffffffffffff7f000000000000000000000000000000000000000000000000000000000000000003',
     ),
@@ -48,7 +48,7 @@ export const ENCODED_INSTRUCTIONS = {
     ),
     prune: hex('00100000001900'),
     settleFunds: hex('0005000000'),
-} as const;
+};
 
 // Version byte 0 + u32 LE code only — for the variants encodeInstruction can't build (7/8/9/13).
 export function makeRawInstructionData(code: number): Uint8Array {

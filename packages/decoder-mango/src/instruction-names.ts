@@ -1,5 +1,5 @@
 // Mango v3 instruction index → name (frozen protocol), hardcoded so parseMangoInstructionTitle stays free of @blockworks-foundation/mango-client.
-export const MANGO_INSTRUCTION_NAMES = new Map<number, string>([
+export const MANGO_INSTRUCTION_NAMES: Map<number, string> = new Map([
     [0, 'InitMangoGroup'],
     [1, 'InitMangoAccount'],
     [2, 'Deposit'],

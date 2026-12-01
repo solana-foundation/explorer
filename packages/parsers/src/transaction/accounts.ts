@@ -11,9 +11,9 @@ type MessageHeader = {
 };
 
 export type AccountResolutionParams = {
-    addressTableLookups?: readonly AddressTableLookup[];
+    addressTableLookups?: readonly AddressTableLookup[] | undefined;
     header: MessageHeader;
-    loadedAddresses?: { readonly: readonly Address[]; writable: readonly Address[] } | null;
+    loadedAddresses?: { readonly: readonly Address[]; writable: readonly Address[] } | null | undefined;
     staticKeys: readonly Address[];
     version: TransactionVersion;
 };
