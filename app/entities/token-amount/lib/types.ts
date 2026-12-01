@@ -6,6 +6,6 @@ export type TokenAmount = {
 export type TransactionTokenBalance = {
     accountIndex: number;
     mint: string;
-    owner?: string;
+    owner: string | undefined;
     tokenAmount: TokenAmount;
 };

@@ -1,4 +1,4 @@
-import { parseTokenAmount, type TransactionTokenBalance } from '@entities/token-amount';
+import { parseTokenBalance, type TransactionTokenBalance } from '@entities/token-amount';
 import { isTokenProgramId } from '@providers/accounts/tokens';
 import { getOwn } from '@shared/lib/object';
 import type {
@@ -71,12 +71,7 @@ function extractPreTokenBalance(
     if (!parsed || parsed.parsed.type !== 'account') return undefined;
 
     const { mint, owner, tokenAmount } = parsed.parsed.info;
-    return {
-        accountIndex,
-        mint,
-        owner,
-        tokenAmount: parseTokenAmount(tokenAmount.amount, tokenAmount.decimals),
-    };
+    return parseTokenBalance({ accountIndex, mint, owner, uiTokenAmount: tokenAmount });
 }
 
 function extractPostTokenBalance(

@@ -51,7 +51,7 @@ describe('TokenTransfersCard amounts', () => {
 
         render(<TokenTransfersCard address={MINT} />);
 
-        expect(await screen.findAllByText('1243.72680936')).not.toHaveLength(0);
+        await screen.findAllByText('1243.72680936');
     });
 
     it('should scale the raw amount of a transferChecked, not the UI amount', async () => {
@@ -69,7 +69,7 @@ describe('TokenTransfersCard amounts', () => {
 
         render(<TokenTransfersCard address={MINT} />);
 
-        expect(await screen.findAllByText('2.51868531')).not.toHaveLength(0);
+        await screen.findAllByText('2.51868531');
     });
 
     it('should show the unscaled amount in the multiplier tooltip', async () => {

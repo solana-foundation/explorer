@@ -80,7 +80,7 @@ describe('TokenBalancesCard amounts', () => {
 });
 
 function tokenBalance(mint: string, amount: bigint, decimals = 2): TransactionTokenBalance {
-    return { accountIndex: 0, mint, tokenAmount: { amount, decimals } };
+    return { accountIndex: 0, mint, owner: undefined, tokenAmount: { amount, decimals } };
 }
 
 function renderRow(amounts: { decimals: number; postAmount: bigint; preAmount: bigint }) {

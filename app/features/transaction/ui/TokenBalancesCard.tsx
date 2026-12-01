@@ -187,6 +187,7 @@ export function generateTokenBalanceRows(
             postBalanceMap.set(index, {
                 accountIndex: index,
                 mint: preBalance.mint,
+                owner: undefined,
                 tokenAmount: { amount: 0n, decimals: preBalance.tokenAmount.decimals },
             });
         }
