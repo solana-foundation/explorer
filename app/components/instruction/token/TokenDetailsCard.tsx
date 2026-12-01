@@ -145,8 +145,10 @@ function splitAccounts(
 
     const args = [...rows];
     const accountNames = keys.map(({ pubkey }) => {
-        const index = args.findIndex(({ value }) => value.kind === 'address' && value.address === pubkey.toBase58());
-        return index === -1 ? '' : args.splice(index, 1)[0].name;
+        const row = args.find(({ value }) => value.kind === 'address' && value.address === pubkey.toBase58());
+        if (!row) return '';
+        args.splice(args.indexOf(row), 1);
+        return row.name;
     });
     return { accountNames, args };
 }

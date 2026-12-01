@@ -11,7 +11,9 @@ import { parseAssociatedTokenInstruction } from '../lib/associated-token-parser'
 
 function parseFixture(stub: string, index: number, v0 = false) {
     const message = v0 ? mock.deserializeMessageV0(stub) : mock.deserializeMessage(stub);
-    const instruction = intoTransactionInstructionFromVersionedMessage(message.compiledInstructions[index], message);
+    const compiled = message.compiledInstructions[index];
+    invariant(compiled, `expected a compiled instruction at index ${index}`);
+    const instruction = intoTransactionInstructionFromVersionedMessage(compiled, message);
     return parseAssociatedTokenInstruction(toKitInstruction(instruction));
 }
 
@@ -83,10 +85,9 @@ describe('parseAssociatedTokenInstruction', () => {
         // canonical discriminator and MUST treat it as create, not Unknown.
         const index = 2;
         const message = mock.deserializeMessage(stubs.aTokenCreateMsgWithInnerCards);
-        const instruction = intoTransactionInstructionFromVersionedMessage(
-            message.compiledInstructions[index],
-            message,
-        );
+        const compiled = message.compiledInstructions[index];
+        invariant(compiled, `expected a compiled instruction at index ${index}`);
+        const instruction = intoTransactionInstructionFromVersionedMessage(compiled, message);
         const emptyDataIx = { ...toKitInstruction(instruction), data: new Uint8Array(0) };
 
         const result = parseAssociatedTokenInstruction(emptyDataIx);
@@ -98,10 +99,9 @@ describe('parseAssociatedTokenInstruction', () => {
     test('should not mutate the input instruction.data when reconstructing the create discriminator', () => {
         const index = 2;
         const message = mock.deserializeMessage(stubs.aTokenCreateMsgWithInnerCards);
-        const instruction = intoTransactionInstructionFromVersionedMessage(
-            message.compiledInstructions[index],
-            message,
-        );
+        const compiled = message.compiledInstructions[index];
+        invariant(compiled, `expected a compiled instruction at index ${index}`);
+        const instruction = intoTransactionInstructionFromVersionedMessage(compiled, message);
         const originalData = instruction.data;
         const originalLength = originalData.length;
         const originalBytes = Array.from(originalData);

@@ -4,11 +4,12 @@ const BASE58_DECODER = getBase58Decoder();
 
 /** Deterministic 32-byte address for test fixtures: the same seed always gives the same address. */
 export function addressFromSeed(seed: number): Address {
+    const byteAt = (i: number) => (seed * 19 + i * 23 + 5) & 0xff;
     const bytes = new Uint8Array(32);
-    for (let i = 0; i < bytes.length; i++) bytes[i] = (seed * 19 + i * 23 + 5) & 0xff;
+    for (let i = 0; i < bytes.length; i++) bytes[i] = byteAt(i);
     // Every byte above is taken mod 256, so `seed` and `seed + 256` would collide.
     // Folding the high bits into byte 1 pushes the repeat out to 65536 and leaves seeds under 256 unchanged.
-    bytes[1] = (bytes[1] + (seed >>> 8)) & 0xff;
+    bytes[1] = (byteAt(1) + (seed >>> 8)) & 0xff;
     return address(BASE58_DECODER.decode(bytes));
 }
 

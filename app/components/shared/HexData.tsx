@@ -174,7 +174,7 @@ function WrapContent({
         if (!el) return;
         const measure = () => {
             const groups = el.querySelectorAll<HTMLElement>('[data-hex-group]');
-            if (groups.length === 0) return;
+            if (groups[0] === undefined) return;
             const firstTop = groups[0].offsetTop;
             let count = 0;
             for (const g of groups) {

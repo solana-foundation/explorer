@@ -1,7 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '@/app/__tests__/card-harness';
 
@@ -41,7 +41,10 @@ describe('InstructionFields', () => {
             </InstructionSurfaceProvider>,
         );
 
-        const valueCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[1];
+        const row = screen.getAllByRole('row')[1];
+        assert.isDefined(row);
+        const valueCell = within(row).getAllByRole('cell')[1];
+        assert.isDefined(valueCell);
         // eslint-disable-next-line testing-library/no-node-access -- the copy icon has no role or label
         const copyIcon = valueCell.querySelector('svg');
         expect(copyIcon).not.toBeNull();
@@ -67,7 +70,9 @@ describe('InstructionFields', () => {
             </InstructionSurfaceProvider>,
         );
 
-        const labelCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[0];
+        const row = screen.getAllByRole('row')[1];
+        assert.isDefined(row);
+        const labelCell = within(row).getAllByRole('cell')[0];
         expect(labelCell).toHaveTextContent(['Source', ...badges].join(''));
     });
 

@@ -18,7 +18,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const renderFtx = () => FLAGGED_ACCOUNTS_WARNING['22Y43yTVxuUkoRKdm9thyRhQ3SdgQS7c7kB6UNCiaczD'];
+const renderFtx = () => {
+    const warning = FLAGGED_ACCOUNTS_WARNING['22Y43yTVxuUkoRKdm9thyRhQ3SdgQS7c7kB6UNCiaczD'];
+    if (!warning) throw new Error('No flagged account warning for the FTX address');
+    return warning;
+};
 
 export const Mobile: Story = {
     globals: { viewport: { value: 'iphonex' } },

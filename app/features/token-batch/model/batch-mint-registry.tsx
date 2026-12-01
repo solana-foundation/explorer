@@ -24,8 +24,9 @@ export function BatchMintRegistryProvider({ children }: { children: ReactNode })
     }, []);
 
     const getUniqueMint = useCallback((): MintInfo | undefined => {
-        if (mints.size !== 1) return undefined;
-        const [mint, decimals] = [...mints.entries()][0];
+        const entry = [...mints.entries()][0];
+        if (mints.size !== 1 || !entry) return undefined;
+        const [mint, decimals] = entry;
         return { decimals, mint };
     }, [mints]);
 

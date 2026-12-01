@@ -11,7 +11,7 @@ import {
     type TransactionVersion as KitTransactionVersion,
     type V0CompiledTransactionMessage,
 } from '@solana/kit';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import type { ResolvedAccount } from '../types.js';
 import type { TransactionVersion } from '../types.js';
@@ -35,7 +35,9 @@ function toResolvedAccount(meta: AccountMeta | AccountLookupMeta): ResolvedAccou
 function instructionAccounts(message: {
     instructions: readonly { accounts?: readonly (AccountLookupMeta | AccountMeta)[] }[];
 }): readonly (AccountLookupMeta | AccountMeta)[] {
-    return message.instructions[0].accounts ?? [];
+    const [instruction] = message.instructions;
+    assert.isDefined(instruction);
+    return instruction.accounts ?? [];
 }
 
 // The account-resolver mirrors kit's account-meta ordering because kit keeps it internal
@@ -73,8 +75,8 @@ describe('resolveV0Accounts — kit decompileTransactionMessage as the oracle', 
         const staticAccounts = [testAddress(1), testAddress(2), testAddress(3)];
         const lookupTableA = testAddress(10);
         const lookupTableB = testAddress(11);
-        const tableAContents = [testAddress(21), testAddress(22), testAddress(23)];
-        const tableBContents = [testAddress(31), testAddress(32), testAddress(33)];
+        const tableAContents: [Address, Address, Address] = [testAddress(21), testAddress(22), testAddress(23)];
+        const tableBContents: [Address, Address, Address] = [testAddress(31), testAddress(32), testAddress(33)];
         const compiled: CompiledTransactionMessageWithLifetime & V0CompiledTransactionMessage = {
             addressTableLookups: [
                 { lookupTableAddress: lookupTableA, readonlyIndexes: [1], writableIndexes: [0, 2] },

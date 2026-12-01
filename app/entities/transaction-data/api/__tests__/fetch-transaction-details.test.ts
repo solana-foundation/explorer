@@ -76,7 +76,7 @@ describe('fetchTransactionDetails', () => {
             expect(result?.version).toBe(version);
             expect(result?.slot).toBe(372_654_321);
             expect(result?.meta?.fee).toBe(5000);
-            expect(result?.transaction.message.accountKeys[0].pubkey.toBase58()).toBe(FEE_PAYER);
+            expect(result?.transaction.message.accountKeys[0]?.pubkey.toBase58()).toBe(FEE_PAYER);
         },
     );
 

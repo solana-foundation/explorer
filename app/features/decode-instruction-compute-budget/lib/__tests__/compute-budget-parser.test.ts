@@ -1,5 +1,5 @@
 import { AccountRole } from '@solana/kit';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import * as stubs from '@/app/__tests__/mock-stubs';
 import * as mock from '@/app/__tests__/mocks';
@@ -10,7 +10,9 @@ import { COMPUTE_BUDGET_PROGRAM_ADDRESS, parseComputeBudgetKitInstruction } from
 
 function parseFixture(index: number) {
     const message = mock.deserializeMessageV0(stubs.computeBudgetMsg);
-    const instruction = intoTransactionInstructionFromVersionedMessage(message.compiledInstructions[index], message);
+    const compiled = message.compiledInstructions[index];
+    assert.isDefined(compiled);
+    const instruction = intoTransactionInstructionFromVersionedMessage(compiled, message);
     return parseComputeBudgetKitInstruction(toKitInstruction(instruction));
 }
 

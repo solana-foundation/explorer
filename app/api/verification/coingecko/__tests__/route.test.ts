@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -34,7 +34,9 @@ describe('CoinGecko verification route (gt_verified)', () => {
         mockFetch(200, { data: { attributes: { gt_verified: true } } });
         const r = await callRoute(VALID_ADDRESS);
         expect(r.status).toBe(200);
-        const [url, options] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, options] = call;
         expect(url).toBe(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${VALID_ADDRESS}/info`);
         expect((options?.headers as Record<string, string>)?.['x-cg-pro-api-key']).toBeUndefined();
         expect(await r.json()).toEqual({ verified: true });
@@ -43,7 +45,9 @@ describe('CoinGecko verification route (gt_verified)', () => {
     it('should call the pro onchain /info endpoint with x-cg-pro-api-key', async () => {
         mockFetch(200, { data: { attributes: { gt_verified: true } } });
         await callRoute(VALID_ADDRESS);
-        const [url, options] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, options] = call;
         expect(url).toBe(`https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/${VALID_ADDRESS}/info`);
         expect((options?.headers as Record<string, string>)['x-cg-pro-api-key']).toBe('test-key');
     });

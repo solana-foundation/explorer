@@ -755,7 +755,7 @@ function InspectorOverviewCard({
         {
             label: 'Fee payer',
             value:
-                message.staticAccountKeys.length === 0 ? (
+                message.staticAccountKeys[0] === undefined ? (
                     'No Fee Payer'
                 ) : (
                     <AddressWithContext

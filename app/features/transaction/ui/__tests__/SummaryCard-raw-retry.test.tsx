@@ -55,7 +55,9 @@ describe('SummaryCard raw retry', () => {
     it('should retry the raw fetch from the not-found card', () => {
         renderSummary({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND, status: STATUS_NOT_FOUND });
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(fetchRaw).toHaveBeenCalledWith(DEFAULT_SIGNATURE);
     });
@@ -63,7 +65,9 @@ describe('SummaryCard raw retry', () => {
     it('should retry the raw fetch from the error card', () => {
         renderSummary({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND, status: STATUS_FAILED });
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(fetchRaw).toHaveBeenCalledWith(DEFAULT_SIGNATURE);
     });

@@ -20,6 +20,6 @@ export function splitAtFirstNonZeroDigit(formatted: string): {
     significantDigits: string;
 } {
     const match = formatted.match(LEADING_ZEROS_RE);
-    if (!match) return { leadingZeros: '', significantDigits: formatted };
+    if (match?.[1] === undefined || match[2] === undefined) return { leadingZeros: '', significantDigits: formatted };
     return { leadingZeros: match[1], significantDigits: match[2] };
 }

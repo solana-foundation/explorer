@@ -7,7 +7,7 @@ import { PublicKey } from '@solana/web3.js';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Cluster } from '@utils/cluster';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OwnedTokensCard } from '../OwnedTokensCard';
 
@@ -375,7 +375,9 @@ function listTokens(...tokens: TokenInfo[]) {
 // at once, so every value appears twice in jsdom. Scope row/content assertions to the desktop table,
 // which renders first.
 function grid() {
-    return within(screen.getAllByRole('table')[0]);
+    const [table] = screen.getAllByRole('table');
+    assert.isDefined(table);
+    return within(table);
 }
 
 /**

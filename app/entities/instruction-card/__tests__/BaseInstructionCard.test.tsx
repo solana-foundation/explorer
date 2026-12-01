@@ -5,7 +5,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { vi } from 'vitest';
+import { assert, vi } from 'vitest';
 
 import { renderWithProviders } from '@/app/__tests__/card-harness';
 import * as stubs from '@/app/__tests__/mock-stubs';
@@ -23,6 +23,7 @@ describe('BaseInstructionCard', () => {
         const { instruction } = decompileStubInstruction(stubs.aTokenCreateIdempotentMsg, index, {
             programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
         });
+        assert.isDefined(instruction);
 
         renderCard({ node: toInstructionNode({ index, ix: instruction }), title: 'Program: Instruction' });
 

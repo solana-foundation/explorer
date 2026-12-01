@@ -105,7 +105,7 @@ interface ComputeUnitConfigEntry {
  * A list of SIMD configurations for compute units per block.
  * Add new configurations here as they are activated.
  */
-const COMPUTE_UNIT_CONFIGS: readonly ComputeUnitConfigEntry[] = [
+const COMPUTE_UNIT_CONFIGS: readonly [ComputeUnitConfigEntry, ...ComputeUnitConfigEntry[]] = [
     {
         activations: {
             [Cluster.Mainnet]: 0,

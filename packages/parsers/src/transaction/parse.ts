@@ -92,7 +92,13 @@ function parseCompiledMessage(
     );
     // kit account metas lack source and lookup table details. Reading by index keeps a repeated key's flags apart.
     const accountIndices = getInstructionAccountIndices(message);
-    const instructions = kitInstructions.map((ix, i) => toRawInstruction(ix, accountIndices[i], resolved.accounts));
+    const instructions = kitInstructions.map((ix, i) => {
+        const indices = accountIndices[i];
+        // Both lists come from the same message instructions, so this branch cannot run.
+        /* v8 ignore next -- @preserve */
+        if (!indices) throw new Error('Instruction has no account indexes');
+        return toRawInstruction(ix, indices, resolved.accounts);
+    });
 
     return buildTransaction({
         config: readTransactionConfig(message) ?? {},
@@ -290,7 +296,13 @@ function toRawInstruction(
     accounts: readonly TransactionAccount[],
 ): RawInstruction {
     return {
-        accounts: accountIndices.map(index => accounts[index]),
+        accounts: accountIndices.map(index => {
+            const account = accounts[index];
+            // kit has already rejected an out-of-range index, so this branch cannot run.
+            /* v8 ignore next -- @preserve */
+            if (!account) throw new Error('Instruction account index is out of range');
+            return account;
+        }),
         // Return consistent empty data, since kit omits it and json encodings keep it.
         data: new Uint8Array(ix.data ?? []),
         programAddress: ix.programAddress,

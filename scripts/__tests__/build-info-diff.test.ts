@@ -78,8 +78,8 @@ describe('diffBuildInfo', () => {
         const changes = diffBuildInfo(parseBuildInfoTable(BASE), parseBuildInfoTable(fresh));
         expect(changes).toHaveLength(1);
         expect(changes[0]).toMatchObject({ kind: 'changed', route: '/address/[address]' });
-        expect(changes[0].before?.size).toBe('500 kB');
-        expect(changes[0].after?.size).toBe('520 kB');
+        expect(changes[0]?.before?.size).toBe('500 kB');
+        expect(changes[0]?.after?.size).toBe('520 kB');
     });
 
     it('should report a Static/Dynamic flip as changed even when sizes match', () => {

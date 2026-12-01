@@ -106,6 +106,7 @@ describe('traverseInstructionAccounts', () => {
         traverseInstructionAccounts(instruction, callback);
 
         expect(callback).toHaveBeenCalledWith(account);
+        assert.isDefined(callback.mock.calls[0]);
         const receivedAccount = callback.mock.calls[0][0] as InstructionAccountData;
         expect(receivedAccount.docs).toEqual(['Account documentation']);
         expect(receivedAccount.name).toBe('tokenAccount');

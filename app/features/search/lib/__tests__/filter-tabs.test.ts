@@ -84,7 +84,7 @@ describe('computeFilterArgs', () => {
         it('should return only matching groups for a named filter', () => {
             const { filteredResults } = computeFilterArgs([tokens, programs, accounts], 'tokens');
             expect(filteredResults).toHaveLength(1);
-            expect(filteredResults[0].label).toBe('Tokens');
+            expect(filteredResults[0]?.label).toBe('Tokens');
         });
 
         it('should return empty array when filter has no matching groups', () => {
@@ -94,11 +94,11 @@ describe('computeFilterArgs', () => {
 
     describe('filteredResults — "all" tab reordering', () => {
         it('should place Tokens first when not already first', () => {
-            expect(computeFilterArgs([accounts, tokens, programs]).filteredResults[0].label).toBe('Tokens');
+            expect(computeFilterArgs([accounts, tokens, programs]).filteredResults[0]?.label).toBe('Tokens');
         });
 
         it('should leave Tokens in place when already first', () => {
-            expect(computeFilterArgs([tokens, accounts, programs]).filteredResults[0].label).toBe('Tokens');
+            expect(computeFilterArgs([tokens, accounts, programs]).filteredResults[0]?.label).toBe('Tokens');
         });
 
         it('should place Feature Gates last when not already last', () => {

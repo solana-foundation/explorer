@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import { createGa4Provider } from '../ga4.js';
 
@@ -13,7 +13,9 @@ function stubFetch() {
 }
 
 function sentParams(fetchMock: ReturnType<typeof vi.fn>, callIndex = 0) {
-    const [, init] = fetchMock.mock.calls[callIndex];
+    const call = fetchMock.mock.calls[callIndex];
+    assert.isDefined(call);
+    const [, init] = call;
     return JSON.parse(init.body).events[0].params;
 }
 
@@ -29,7 +31,9 @@ describe('createGa4Provider', () => {
         await provider.send(EVENT, CONTEXT);
 
         expect(provider.name).toBe('ga4');
-        const [url, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, init] = call;
         expect(url).toBe(
             'https://www.google-analytics.com/mp/collect?api_secret=secret%26value&measurement_id=G-TEST123',
         );

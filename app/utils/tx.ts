@@ -105,15 +105,19 @@ export function intoParsedTransaction(tx: Transaction): ParsedTransaction {
                 signer: tx.signatures.some(({ publicKey }) => publicKey.equals(key)),
                 writable: message.isAccountWritable(index),
             })),
-            instructions: message.instructions.map(ix => ({
-                accounts: ix.accounts.map(index => {
-                    const key = message.accountKeys.at(index);
-                    invariant(key, `compiled instruction references missing account key ${index}`);
-                    return key;
-                }),
-                data: ix.data,
-                programId: message.accountKeys[ix.programIdIndex],
-            })),
+            instructions: message.instructions.map(ix => {
+                const programId = message.accountKeys[ix.programIdIndex];
+                invariant(programId, `compiled instruction references missing program id ${ix.programIdIndex}`);
+                return {
+                    accounts: ix.accounts.map(index => {
+                        const key = message.accountKeys.at(index);
+                        invariant(key, `compiled instruction references missing account key ${index}`);
+                        return key;
+                    }),
+                    data: ix.data,
+                    programId,
+                };
+            }),
             recentBlockhash: message.recentBlockhash,
         },
         signatures: tx.signatures.map(value => BASE58_DECODER.decode(value.signature as Uint8Array)),

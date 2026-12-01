@@ -42,7 +42,7 @@ describe('getOnChainIdls', () => {
     it('should tag a Kinobi root as Codama', () => {
         const kinobiIdl = { ...codamaIdl, standard: 'kinobi' } as unknown as SupportedIdl;
 
-        expect(getOnChainIdls(pair({ programMetadataIdl: kinobiIdl }))[0].standard).toBe('Codama');
+        expect(getOnChainIdls(pair({ programMetadataIdl: kinobiIdl }))[0]?.standard).toBe('Codama');
     });
 
     it('should tag each IDL with its standard and the account it was read from', () => {

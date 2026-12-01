@@ -187,7 +187,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             : undefined;
 
     const isNonce = (() => {
-        if (!transaction || transaction.message.instructions.length < 1) return false;
+        if (!transaction || !transaction.message.instructions[0]) return false;
         const ix = intoTransactionInstruction(transaction, transaction.message.instructions[0]);
         return (
             ix &&

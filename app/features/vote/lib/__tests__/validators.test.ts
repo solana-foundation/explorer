@@ -11,6 +11,7 @@ describe('@features/vote', () => {
 
             expect(parsed.type).toBe('vote');
             expect(parsed.info.nodePubkey).toBeInstanceOf(PublicKey);
+            assert.isDefined(parsed.info.votes[0]);
             expect(parsed.info.votes[0].latency).toBeUndefined();
             expect(parsed.info.inflationRewardsCommissionBps).toBeUndefined();
         });
@@ -30,7 +31,7 @@ describe('@features/vote', () => {
 
             const parsed = create({ info, type: 'vote' }, VoteAccount);
 
-            expect(parsed.info.votes[0].latency).toBe(1);
+            expect(parsed.info.votes[0]?.latency).toBe(1);
             expect(parsed.info.inflationRewardsCommissionBps).toBe(500);
             expect(parsed.info.blockRevenueCollector).toBeInstanceOf(PublicKey);
             expect(parsed.info.pendingDelegatorRewards).toBe('0');

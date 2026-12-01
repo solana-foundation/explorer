@@ -22,6 +22,7 @@ import {
     type V0CompiledTransactionMessage,
 } from '@solana/kit';
 import { getSetComputeUnitLimitInstruction } from '@solana-program/compute-budget';
+import { assert } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import { fromCompiledMessage } from '../parse.js';
@@ -86,12 +87,16 @@ export function v0CompiledWithLookupTable(): MessageFixture & { loadedAddress: A
 export function compiledWithDuplicateFeePayer(version: TransactionVersion): CompiledMessageFixture {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
+    assert.isDefined(feePayer);
+    assert.isDefined(program);
     const header = { ...compiled.header, numReadonlyNonSignerAccounts: 2 };
     const staticAccounts = [feePayer, program, feePayer];
 
     if (compiled.version === 1) {
         const [instructionHeader] = compiled.instructionHeaders;
         const [instructionPayload] = compiled.instructionPayloads;
+        assert.isDefined(instructionHeader);
+        assert.isDefined(instructionPayload);
         return {
             ...compiled,
             header,
@@ -235,10 +240,12 @@ export function jsonResponse(version: TransactionVersion = 1): {
 } {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
+    assert.isDefined(feePayer);
+    assert.isDefined(program);
     const accounts =
         compiled.version === 1
-            ? [...compiled.instructionPayloads[0].instructionAccountIndices]
-            : [...(compiled.instructions[0].accountIndices ?? [])];
+            ? [...(compiled.instructionPayloads[0]?.instructionAccountIndices ?? [])]
+            : [...(compiled.instructions[0]?.accountIndices ?? [])];
 
     return {
         transaction: {
@@ -265,6 +272,8 @@ export function jsonParsedResponse(version: TransactionVersion = 1): {
 } {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
+    assert.isDefined(feePayer);
+    assert.isDefined(program);
 
     return {
         transaction: {

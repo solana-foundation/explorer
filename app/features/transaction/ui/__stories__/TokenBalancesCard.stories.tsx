@@ -87,7 +87,7 @@ export const Inner_MultipleRows: StoryObj<typeof TokenBalancesCardInner> = {
 
 export const Inner_PositiveDelta: StoryObj<typeof TokenBalancesCardInner> = {
     args: {
-        rows: [SAMPLE_ROWS[0]],
+        rows: SAMPLE_ROWS.slice(0, 1),
     },
     render: args => (
         <ClusterProvider>
@@ -100,7 +100,7 @@ export const Inner_PositiveDelta: StoryObj<typeof TokenBalancesCardInner> = {
 
 export const Inner_NegativeDelta: StoryObj<typeof TokenBalancesCardInner> = {
     args: {
-        rows: [SAMPLE_ROWS[1]],
+        rows: SAMPLE_ROWS.slice(1, 2),
     },
     render: args => (
         <ClusterProvider>

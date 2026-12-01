@@ -34,13 +34,17 @@ const PUBKEYS = [
     'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s',
 ];
 
-const sampleReward = (i: number): Reward => ({
-    commission: 5,
-    lamports: BigInt(1_500_000 + i * 1_000),
-    postBalance: lamports(BigInt(12_345_678_900 + i * 1_000_000)),
-    pubkey: address(PUBKEYS[i % PUBKEYS.length]),
-    rewardType: i % 2 === 0 ? 'Staking' : 'Voting',
-});
+const sampleReward = (i: number): Reward => {
+    const pubkey = PUBKEYS[i % PUBKEYS.length];
+    if (pubkey === undefined) throw new Error('PUBKEYS is empty');
+    return {
+        commission: 5,
+        lamports: BigInt(1_500_000 + i * 1_000),
+        postBalance: lamports(BigInt(12_345_678_900 + i * 1_000_000)),
+        pubkey: address(pubkey),
+        rewardType: i % 2 === 0 ? 'Staking' : 'Voting',
+    };
+};
 
 const blockWithRewards = (count: number): BlockData => ({
     blockTime: null,

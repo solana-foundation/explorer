@@ -68,7 +68,7 @@ describe('fetchNftokenMetadata', () => {
         deadline.abort();
 
         expect(timeout).toHaveBeenCalledWith(ROUTE_TIMEOUT_MS);
-        expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+        expect(fetchMock.mock.calls[0]?.[1].signal.aborted).toBe(true);
     });
 
     it('should parse a JSON object', async () => {

@@ -58,7 +58,9 @@ describe('SearchBar', () => {
 
         fireEvent.click(screen.getByText('Token A'));
 
-        expect(mockNavigate).toHaveBeenCalledWith(tokenResults[0].options[0]);
+        const option = tokenResults[0]?.options[0];
+        assert.isDefined(option);
+        expect(mockNavigate).toHaveBeenCalledWith(option);
         expect(searchAnalytics.trackResultSelected).toHaveBeenCalledWith('address', true);
         expect(input).toHaveValue('');
     });
@@ -69,7 +71,9 @@ describe('SearchBar', () => {
         typeAndSettle('token');
         fireEvent.click(screen.getByText('Token B'));
 
-        expect(mockNavigate).toHaveBeenCalledWith(tokenResults[0].options[1]);
+        const option = tokenResults[0]?.options[1];
+        assert.isDefined(option);
+        expect(mockNavigate).toHaveBeenCalledWith(option);
     });
 
     it('should fall back to "unknown" type when option has no type', () => {

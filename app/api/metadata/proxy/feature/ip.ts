@@ -79,7 +79,8 @@ function makePinnedLookup(addresses: LookupAddress[]): LookupFunction {
     return (_hostname, options, callback) => {
         const family = options.family;
         const candidates = family ? addresses.filter(a => a.family === family) : addresses;
-        if (candidates.length === 0) {
+        const pick = candidates[0];
+        if (!pick) {
             const err: NodeJS.ErrnoException = Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' });
             callback(err, '', 0);
             return;
@@ -91,7 +92,6 @@ function makePinnedLookup(addresses: LookupAddress[]): LookupFunction {
             callback(null, candidates);
             return;
         }
-        const pick = candidates[0];
         // eslint-disable-next-line unicorn/no-null
         callback(null, pick.address, pick.family);
     };

@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const replaceMock = vi.fn();
 let mockSearchString = '';
@@ -107,7 +107,9 @@ describe('HistoryFilterBar', () => {
         fireEvent.click(screen.getByRole('button', { name: /Clear slot ≥ filter/ }));
 
         expect(replaceMock).toHaveBeenCalledTimes(1);
-        const [href] = replaceMock.mock.calls[0];
+        const call = replaceMock.mock.calls[0];
+        assert.isDefined(call);
+        const [href] = call;
         expect(href).toBe('/address/testAddress?slot.lte=200');
     });
 
@@ -120,7 +122,9 @@ describe('HistoryFilterBar', () => {
         fireEvent.click(screen.getByRole('button', { name: /^Apply$/ }));
 
         expect(replaceMock).toHaveBeenCalledTimes(1);
-        const [href] = replaceMock.mock.calls[0];
+        const call = replaceMock.mock.calls[0];
+        assert.isDefined(call);
+        const [href] = call;
         expect(href).toMatch(/slot\.gte=100/);
         expect(href).toMatch(/slot\.lte=500/);
     });
@@ -131,7 +135,9 @@ describe('HistoryFilterBar', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /Clear slot ≥ filter/ }));
 
-        const [href] = replaceMock.mock.calls[0];
+        const call = replaceMock.mock.calls[0];
+        assert.isDefined(call);
+        const [href] = call;
         expect(href).toBe('/address/testAddress?cluster=devnet');
     });
 
@@ -157,7 +163,9 @@ describe('HistoryFilterBar', () => {
         fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'succeeded' } });
         fireEvent.click(screen.getByRole('button', { name: /^Apply$/ }));
 
-        const [href] = replaceMock.mock.calls[0];
+        const call = replaceMock.mock.calls[0];
+        assert.isDefined(call);
+        const [href] = call;
         expect(href).toMatch(/status=succeeded/);
     });
 
@@ -172,7 +180,9 @@ describe('HistoryFilterBar', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /Clear status filter/ }));
 
-        const [href] = replaceMock.mock.calls[0];
+        const call = replaceMock.mock.calls[0];
+        assert.isDefined(call);
+        const [href] = call;
         expect(href).toBe('/address/testAddress?slot.lte=200');
     });
 
@@ -183,7 +193,9 @@ describe('HistoryFilterBar', () => {
         fireEvent.click(screen.getByRole('button', { name: /Edit filters/ }));
         fireEvent.click(screen.getByRole('button', { name: /Clear all/ }));
 
-        const [href] = replaceMock.mock.calls[0];
+        const call = replaceMock.mock.calls[0];
+        assert.isDefined(call);
+        const [href] = call;
         expect(href).toBe('/address/testAddress');
     });
 });

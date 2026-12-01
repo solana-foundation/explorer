@@ -1,6 +1,6 @@
 import type * as SolanaKit from '@solana/kit';
 import { getBase58Encoder } from '@solana/kit';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The spec setup stubs `createSolanaRpc`, but these tests cover what kit does with a node's
 // answer, so this file uses the real one and fakes the transport instead.
@@ -54,7 +54,9 @@ describe('fetchAgGenesisCert', () => {
 
         await fetchAgGenesisCert(URL);
 
-        const [url, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, init] = call;
         expect(url).toBe(URL);
         expect(init.method).toBe('POST');
         expect(JSON.parse(init.body)).toMatchObject({ jsonrpc: '2.0', method: 'getAgGenesisCert', params: [] });
@@ -68,7 +70,7 @@ describe('fetchAgGenesisCert', () => {
         await fetchAgGenesisCert(URL);
 
         expect(timeout).toHaveBeenCalledWith(UPSTREAM_TIMEOUT_MS);
-        expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+        expect(fetchMock.mock.calls[0]?.[1].signal).toBeInstanceOf(AbortSignal);
         timeout.mockRestore();
     });
 

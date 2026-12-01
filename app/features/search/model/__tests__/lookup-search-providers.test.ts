@@ -30,7 +30,7 @@ describe.each(lookupProviders)('$name search provider', (provider, matchQuery, g
     it('should return results for matching input', async () => {
         const results = await provider.search(matchQuery, ctx);
         expect(results.length).toBeGreaterThan(0);
-        expect(results[0].label).toBe(groupLabel);
+        expect(results[0]?.label).toBe(groupLabel);
     });
 
     it('should return empty for non-matching input', async () => {

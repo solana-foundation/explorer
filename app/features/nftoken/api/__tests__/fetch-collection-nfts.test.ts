@@ -32,7 +32,9 @@ describe('fetchCollectionNfts', () => {
 
         await fetchCollectionNfts(URL, COLLECTION);
 
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        expect(JSON.parse(call[1].body)).toMatchObject({
             method: 'getProgramAccounts',
             params: [
                 NFTOKEN_PROGRAM,

@@ -42,7 +42,11 @@ export class InstructionContainer {
 
         if (transactionWithMeta.meta?.innerInstructions) {
             for (const inner of transactionWithMeta.meta.innerInstructions) {
-                this.instructions[inner.index].inner.push(...inner.instructions);
+                const outer = this.instructions[inner.index];
+                if (!outer) {
+                    throw new Error('Unexpected inner instruction index');
+                }
+                outer.inner.push(...inner.instructions);
             }
         }
     }

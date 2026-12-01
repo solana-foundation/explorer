@@ -16,6 +16,7 @@ export function useStickyHeaderHeight(ref: RefObject<HTMLElement | null>, enable
 
         const resizeObserver = new ResizeObserver(entries => {
             const entry = entries[0];
+            if (!entry) return;
             // borderBoxSize avoids a forced reflow; fall back to contentRect for older browsers
             const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
             document.documentElement.style.setProperty('--sticky-header-height', `${height}px`);

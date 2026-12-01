@@ -265,8 +265,8 @@ function buildTransactionBytes(messageBytes: Uint8Array, signatureCount: number)
     const signatures = Array.from({ length: signatureCount }, () => crypto.getRandomValues(new Uint8Array(64)));
     const tx = new Uint8Array(1 + signatureCount * 64 + messageBytes.length);
     tx[0] = signatureCount;
-    for (let i = 0; i < signatureCount; i++) {
-        tx.set(signatures[i], 1 + i * 64);
+    for (const [i, signature] of signatures.entries()) {
+        tx.set(signature, 1 + i * 64);
     }
     tx.set(messageBytes, 1 + signatureCount * 64);
     return tx;

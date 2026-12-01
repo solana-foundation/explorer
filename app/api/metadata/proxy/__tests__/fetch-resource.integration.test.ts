@@ -82,7 +82,8 @@ beforeEach(() => {
     // private-IP guard is bypassed, and return a pinned lookup matching the
     // shape the production helper produces so undici can connect to loopback.
     vi.mocked(lookupHostnameSafely).mockReset();
-    const addresses = [{ address: '127.0.0.1', family: 4 }];
+    const loopback = { address: '127.0.0.1', family: 4 };
+    const addresses = [loopback];
     vi.mocked(lookupHostnameSafely).mockResolvedValue({
         addresses,
         kind: 'public',
@@ -90,7 +91,7 @@ beforeEach(() => {
             // Undici calls lookup with `{ all: true }`; honour both shapes
             // so this mock matches the production helper.
             if (options.all) cb(null, addresses);
-            else cb(null, addresses[0].address, addresses[0].family);
+            else cb(null, loopback.address, loopback.family);
         },
     });
 });

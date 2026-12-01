@@ -105,12 +105,12 @@ describe('generateMultiTransferPdf', () => {
 
         const allText = collectText();
 
-        for (let i = 0; i < 16; i++) {
-            expect(allText).toContain(transfers[i].sender.address);
+        for (const transfer of transfers.slice(0, 16)) {
+            expect(allText).toContain(transfer.sender.address);
         }
         // 17th onward should not be rendered
-        for (let i = 16; i < 20; i++) {
-            expect(allText).not.toContain(transfers[i].sender.address);
+        for (const transfer of transfers.slice(16)) {
+            expect(allText).not.toContain(transfer.sender.address);
         }
         expect(allText).toContain('Only the 16 largest transfers are shown here');
         expect(allText).toContain('full list of 20 transfers');
@@ -139,12 +139,12 @@ describe('generateMultiTransferPdf', () => {
         const allText = collectText();
 
         // The 16 largest are indices 4..19 — all must be present
-        for (let i = 4; i < 20; i++) {
-            expect(allText).toContain(transfers[i].sender.address);
+        for (const transfer of transfers.slice(4)) {
+            expect(allText).toContain(transfer.sender.address);
         }
         // The 4 smallest (indices 0..3) must be excluded
-        for (let i = 0; i < 4; i++) {
-            expect(allText).not.toContain(transfers[i].sender.address);
+        for (const transfer of transfers.slice(0, 4)) {
+            expect(allText).not.toContain(transfer.sender.address);
         }
     });
 

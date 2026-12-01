@@ -147,7 +147,9 @@ export function populateArguments(args: Record<string, string>, instructionName:
  */
 function populateValue(data: Record<string, unknown>, key: string, instructionName: string) {
     const [name, field] = key.split('.');
-    if (name !== instructionName) throw new Error(`Could not populate data for ${instructionName}`);
+    if (name !== instructionName || field === undefined) {
+        throw new Error(`Could not populate data for ${instructionName}`);
+    }
 
     return { field, value: getOwn(data, key) };
 }

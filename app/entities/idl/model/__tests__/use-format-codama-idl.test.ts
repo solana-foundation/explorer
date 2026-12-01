@@ -39,15 +39,15 @@ describe('formatCodamaIdl', () => {
 
         const ixs = formatted.instructions;
         expect(ixs).toHaveLength(1);
-        expect(ixs?.[0].name).toBe('initialize');
-        expect(ixs?.[0].args).toHaveLength(1);
-        expect(ixs?.[0].accounts).toHaveLength(2);
+        expect(ixs?.[0]?.name).toBe('initialize');
+        expect(ixs?.[0]?.args).toHaveLength(1);
+        expect(ixs?.[0]?.accounts).toHaveLength(2);
     });
 
     it('should correctly format instruction accounts', () => {
         const formatted = formatCodamaIdl(minimalMock as any);
 
-        const accounts = formatted.instructions?.[0].accounts;
+        const accounts = formatted.instructions?.[0]?.accounts;
         expect(accounts).toHaveLength(2);
         expect(accounts?.[0]).toMatchObject({
             docs: [],
@@ -70,7 +70,7 @@ describe('formatCodamaIdl', () => {
     it('should correctly format instruction args', () => {
         const formatted = formatCodamaIdl(minimalMock as any);
 
-        const args = formatted.instructions?.[0].args;
+        const args = formatted.instructions?.[0]?.args;
         expect(args).toHaveLength(1);
         expect(args?.[0]).toMatchObject({
             name: 'seed',
@@ -146,9 +146,10 @@ describe('formatCodamaIdl', () => {
         invariant(types, 'expected formatted IDL to contain types');
 
         const type1 = types[0];
+        assert.isDefined(type1);
 
-        expect(type1.name).toEqual('whirlpoolRewardInfo');
-        expect(type1.fieldType?.kind).toEqual('struct');
+        expect(type1?.name).toEqual('whirlpoolRewardInfo');
+        expect(type1?.fieldType?.kind).toEqual('struct');
         expect((type1.fieldType as StructFieldType).fields?.length).toEqual(5);
 
         const type1Field1 = (type1.fieldType as StructFieldType).fields?.[0];
@@ -172,9 +173,10 @@ describe('formatCodamaIdl', () => {
         expect(type1Field5?.type).toEqual('u128');
 
         const type2 = types[1];
+        assert.isDefined(type2);
 
-        expect(type2.name).toEqual('remainingAccountsInfo');
-        expect(type2.fieldType?.kind).toEqual('struct');
+        expect(type2?.name).toEqual('remainingAccountsInfo');
+        expect(type2?.fieldType?.kind).toEqual('struct');
         expect((type2.fieldType as StructFieldType).fields?.length).toEqual(2);
 
         const type2Field1 = (type2.fieldType as StructFieldType).fields?.[0];
@@ -186,9 +188,10 @@ describe('formatCodamaIdl', () => {
         expect(type2Field2?.type).toEqual('option(array(bool, 3))');
 
         const type3 = types[2];
+        assert.isDefined(type3);
 
-        expect(type3.name).toEqual('accountsType');
-        expect(type3.fieldType?.kind).toEqual('enum');
+        expect(type3?.name).toEqual('accountsType');
+        expect(type3?.fieldType?.kind).toEqual('enum');
         expect((type3.fieldType as EnumFieldType).variants?.length).toEqual(2);
         expect((type3.fieldType as EnumFieldType).variants).toEqual(['TokenTransferHooks', 'TokenExtraAccountMetas']);
     });
@@ -499,7 +502,7 @@ describe('getUniqPdaNodesFromIxs — conditional branches', () => {
         expect(() => getUniqPdaNodesFromIxs([ix])).not.toThrow();
         const result = getUniqPdaNodesFromIxs([ix]);
         expect(result).toHaveLength(1);
-        expect(result[0].pda.name).toBe('poll');
+        expect(result[0]?.pda.name).toBe('poll');
     });
 
     it('should not throw when only ifFalse is a PdaValueNode', () => {
@@ -507,7 +510,7 @@ describe('getUniqPdaNodesFromIxs — conditional branches', () => {
         expect(() => getUniqPdaNodesFromIxs([ix])).not.toThrow();
         const result = getUniqPdaNodesFromIxs([ix]);
         expect(result).toHaveLength(1);
-        expect(result[0].pda.name).toBe('otherPda');
+        expect(result[0]?.pda.name).toBe('otherPda');
     });
 
     it('should collect both PdaValueNode branches when both are PDAs', () => {

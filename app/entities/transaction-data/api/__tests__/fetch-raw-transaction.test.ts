@@ -140,7 +140,7 @@ describe('fetchRawTransaction', () => {
             const raw = await fetchRawTransaction(URL, SIGNATURE);
 
             expect(raw?.version).toBe(version);
-            expect(raw?.message?.staticAccountKeys[0].toBase58()).toBe(FEE_PAYER);
+            expect(raw?.message?.staticAccountKeys[0]?.toBase58()).toBe(FEE_PAYER);
             expect(raw?.transaction?.instructions).toHaveLength(1);
             // Only v1 carries message-level limits.
             expect(raw?.transactionConfig).toBeUndefined();

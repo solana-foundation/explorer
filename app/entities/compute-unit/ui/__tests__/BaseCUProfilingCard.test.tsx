@@ -70,7 +70,7 @@ describe('BaseCUProfilingCard', () => {
         it('should carry the positional label when nothing named the instruction', () => {
             render(<BaseCUProfilingCard instructions={[cuData({ computeUnits: 150 })]} />);
 
-            expect(datasets()[0].label).toBe('Instruction #1');
+            expect(datasets()[0]?.label).toBe('Instruction #1');
         });
     });
 

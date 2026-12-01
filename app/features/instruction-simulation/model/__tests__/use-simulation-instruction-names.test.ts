@@ -3,7 +3,7 @@
 import { ComputeBudgetProgram, PublicKey, type VersionedMessage } from '@solana/web3.js';
 import { renderHook } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -159,7 +159,9 @@ describe('useSimulationInstructionNames', () => {
                 instructions: [{ data: JUPITER_ROUTE, programIdIndex: 0 }],
             });
 
-            expect(result.current.instructions[0].name).toBeUndefined();
+            const [instruction] = result.current.instructions;
+            assert.isDefined(instruction);
+            expect(instruction.name).toBeUndefined();
         });
 
         // NAME_SOURCES runs after this list is built, so every row is looked up;

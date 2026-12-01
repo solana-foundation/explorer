@@ -6,8 +6,8 @@ describe('toInstructionCUDisplay', () => {
         it('should prefix a resolved name with the position in the legend and use the bare name in the chart', () => {
             const [display] = toInstructionCUDisplay([cuData({ name: 'Transfer Checked' })]);
 
-            expect(display.legendLabel).toBe('#1 Transfer Checked');
-            expect(display.label).toBe('Transfer Checked');
+            expect(display?.legendLabel).toBe('#1 Transfer Checked');
+            expect(display?.label).toBe('Transfer Checked');
         });
 
         // The legend keeps the position prefix and names the row; the tooltip shows one row at a time,
@@ -16,8 +16,8 @@ describe('toInstructionCUDisplay', () => {
         it('should name an unresolved row in the legend and identify it by position in the chart', () => {
             const display = toInstructionCUDisplay([cuData({}), cuData({}), cuData({})]);
 
-            expect(display[2].legendLabel).toBe('#3 Unknown Instruction');
-            expect(display[2].label).toBe('Instruction #3');
+            expect(display[2]?.legendLabel).toBe('#3 Unknown Instruction');
+            expect(display[2]?.label).toBe('Instruction #3');
         });
 
         // Every legend row carries `#N `, named or not. An unnamed row that dropped the prefix broke the
@@ -41,29 +41,29 @@ describe('toInstructionCUDisplay', () => {
         it('should show a measured CU figure with thousands separators', () => {
             const [display] = toInstructionCUDisplay([cuData({ computeUnits: 159483 })]);
 
-            expect(display.displayValue).toBe('159,483');
-            expect(display.displayCU).toBe(159483);
+            expect(display?.displayValue).toBe('159,483');
+            expect(display?.displayCU).toBe(159483);
         });
 
         it('should show 0 for an instruction that consumed nothing', () => {
             const [display] = toInstructionCUDisplay([cuData({ computeUnits: 0 })]);
 
-            expect(display.displayValue).toBe('0');
-            expect(display.displayCU).toBe(0);
+            expect(display?.displayValue).toBe('0');
+            expect(display?.displayCU).toBe(0);
         });
 
         it('should show Unknown and size no bar for an instruction with no figure', () => {
             const [display] = toInstructionCUDisplay([cuData({ computeUnits: undefined })]);
 
-            expect(display.displayValue).toBe('Unknown');
-            expect(display.displayCU).toBe(0);
+            expect(display?.displayValue).toBe('Unknown');
+            expect(display?.displayCU).toBe(0);
         });
 
         it('should show Not executed and size no bar for an instruction that did not run', () => {
             const [display] = toInstructionCUDisplay([cuData({ computeUnits: 'not-executed' })]);
 
-            expect(display.displayValue).toBe('Not executed');
-            expect(display.displayCU).toBe(0);
+            expect(display?.displayValue).toBe('Not executed');
+            expect(display?.displayCU).toBe(0);
         });
     });
 });

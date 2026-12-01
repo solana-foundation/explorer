@@ -60,7 +60,7 @@ export function lamportsToSolString(lamports: number | bigint, maximumFractionDi
 export function numberWithSeparator(s: string): string {
     const sign = s.startsWith('-') ? '-' : '';
     const [integer, ...fraction] = s.slice(sign.length).split('.');
-    if (!isDigits(integer)) return s;
+    if (integer === undefined || !isDigits(integer)) return s;
 
     const groups: string[] = [];
     for (let end = integer.length; end > 0; end -= 3) groups.unshift(integer.slice(Math.max(0, end - 3), end));
@@ -110,7 +110,7 @@ export function camelToTitleCase(str: string): string {
 
 export function snakeToTitleCase(str: string): string {
     // eslint-disable-next-line no-restricted-syntax -- convert snake_case to Title Case
-    const result = str.replace(/([-_]\w)/g, g => ` ${g[1].toUpperCase()}`);
+    const result = str.replace(/([-_]\w)/g, g => ` ${g.charAt(1).toUpperCase()}`);
     return result.charAt(0).toUpperCase() + result.slice(1);
 }
 

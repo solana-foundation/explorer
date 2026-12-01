@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '@/app/__fixtures__/gen';
 
@@ -30,7 +30,9 @@ describe('searchJupiterTokens', () => {
 
         await search();
 
-        const [url, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, init] = call;
         expect(url).toBe('https://api.jup.ag/tokens/v2/search?query=wrapped%20sol%2C%20usd%20%26%20co');
         expect(init?.headers).toEqual({ Accept: 'application/json', 'x-api-key': API_KEY });
     });
@@ -91,7 +93,9 @@ describe('fetchJupiterVerifiedTokens', () => {
 
         const result = await fetchJupiterVerifiedTokens({ apiKey: API_KEY, signal });
 
-        const [url, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, init] = call;
         expect(url).toBe('https://api.jup.ag/tokens/v2/tag?query=verified');
         expect(init).toMatchObject({ cache: 'no-store', headers: { 'x-api-key': API_KEY }, signal });
         expect(result).toEqual({ kind: 'resolved', tokens });

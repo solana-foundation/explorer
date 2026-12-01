@@ -19,6 +19,7 @@ describe('isJitoTransfer', () => {
     it('should return true for SOL transfer to a Jito tip account (default list)', () => {
         const instructions = mockUsdcJitoTransferTransaction.transaction.message.instructions;
         const jitoTipInstruction = instructions[1];
+        assert.isDefined(jitoTipInstruction);
         expect(isJitoTransfer(jitoTipInstruction)).toBe(true);
     });
 
@@ -41,12 +42,14 @@ describe('isJitoTransfer', () => {
     it('should return false for SOL transfer to a non-Jito account', () => {
         const instructions = mockSingleTransferTransaction.transaction.message.instructions;
         const solTransferInstruction = instructions[0];
+        assert.isDefined(solTransferInstruction);
         expect(isJitoTransfer(solTransferInstruction)).toBe(false);
     });
 
     it('should return false for non-SOL instruction', () => {
         const instructions = mockUsdcJitoTransferTransaction.transaction.message.instructions;
         const tokenTransferInstruction = instructions[0];
+        assert.isDefined(tokenTransferInstruction);
         expect(isJitoTransfer(tokenTransferInstruction)).toBe(false);
     });
 
@@ -61,6 +64,7 @@ describe('isJitoTransfer', () => {
             vi.stubEnv('NEXT_PUBLIC_RECEIPT_JITO_ACCOUNTS', accounts);
             const instructions = mockUsdcJitoTransferTransaction.transaction.message.instructions;
             const jitoTipInstruction = instructions[1];
+            assert.isDefined(jitoTipInstruction);
             expect(isJitoTransfer(jitoTipInstruction)).toBe(true);
         });
 
@@ -68,6 +72,7 @@ describe('isJitoTransfer', () => {
             vi.stubEnv('NEXT_PUBLIC_RECEIPT_JITO_ACCOUNTS', '3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT');
             const instructions = mockUsdcJitoTransferTransaction.transaction.message.instructions;
             const jitoTipInstruction = instructions[1];
+            assert.isDefined(jitoTipInstruction);
             expect(isJitoTransfer(jitoTipInstruction)).toBe(false);
         });
 
@@ -76,6 +81,7 @@ describe('isJitoTransfer', () => {
             vi.stubEnv('NEXT_PUBLIC_RECEIPT_JITO_ACCOUNTS', customAccount);
             const instructions = mockUsdcJitoTransferTransaction.transaction.message.instructions;
             const jitoTipInstruction = instructions[1];
+            assert.isDefined(jitoTipInstruction);
             expect(isJitoTransfer(jitoTipInstruction)).toBe(false);
             const customInstruction = {
                 ...jitoTipInstruction,

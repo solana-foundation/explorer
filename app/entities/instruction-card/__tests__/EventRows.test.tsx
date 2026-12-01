@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- test normalizes rendered hex whitespace via RegExp */
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import type { InstructionEvent } from '../model/events';
 import { EventRows } from '../ui/EventRows';
@@ -25,6 +25,8 @@ describe('EventRows', () => {
         renderRows({ events: [DECODED, UNKNOWN], position: { index: 0 }, showRaw: false });
 
         const [, decodedTable, unknownTable] = screen.getAllByRole('table');
+        assert.isDefined(decodedTable);
+        assert.isDefined(unknownTable);
         expect(within(decodedTable).getByText('42')).toBeInTheDocument();
         expect(within(decodedTable).queryByText('Event Data')).not.toBeInTheDocument();
         expect(within(unknownTable).getByText('Event Data')).toBeInTheDocument();

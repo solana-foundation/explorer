@@ -140,12 +140,13 @@ function toFetchArgs({ addresses, cluster, genesisHash, includeOnChainFallback }
     init: RequestInit;
     url: string;
 } {
-    if (addresses.length === 1 && !includeOnChainFallback) {
+    const [address] = addresses;
+    if (address !== undefined && addresses.length === 1 && !includeOnChainFallback) {
         const query = new URLSearchParams({ cluster: String(cluster) });
         if (cluster === Cluster.Custom && genesisHash) query.set('genesisHash', genesisHash);
         return {
             init: { method: 'GET' },
-            url: `/api/token-info/${encodeURIComponent(addresses[0])}?${query.toString()}`,
+            url: `/api/token-info/${encodeURIComponent(address)}?${query.toString()}`,
         };
     }
     return toJsonPost('/api/token-info', { addresses, cluster, genesisHash, includeOnChainFallback });

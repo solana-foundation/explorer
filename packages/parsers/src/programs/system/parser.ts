@@ -176,13 +176,15 @@ function toCreateAccountInfo(parsed: ReturnType<typeof parseCreateAccountInstruc
  */
 function parseCreateAccountWithSeed(ix: KitInstruction): CreateAccountWithSeedInfo {
     const decoded = getCreateAccountWithSeedInstructionDataDecoder().decode(ix.data);
+    const [source, newAccount] = ix.accounts;
+    if (!source || !newAccount) throw new Error('CreateAccountWithSeed needs a source and a new account');
     return {
         base: decoded.base,
         lamports: safeNumber(decoded.amount),
-        newAccount: ix.accounts[1].address,
+        newAccount: newAccount.address,
         owner: decoded.programAddress,
         seed: decoded.seed,
-        source: ix.accounts[0].address,
+        source: source.address,
         space: safeNumber(decoded.space),
     };
 }

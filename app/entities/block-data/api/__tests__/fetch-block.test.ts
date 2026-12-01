@@ -3,7 +3,7 @@ import { createV0TransactionBytes } from '@__fixtures__/transaction-message';
 import { type BlockData, type BlockTransaction, isBlockTransaction } from '@entities/block-data';
 import { InvalidTransactionConfigError } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address } from '@solana/kit';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
 import { fromBase64, toBase64 } from '@/app/shared/lib/bytes';
@@ -52,6 +52,7 @@ const V0_TRANSACTION_BYTES = createV0TransactionBytes(V0_FEE_PAYER, {
 
 function v0BlockResponse(loadedAddresses: { readonly: Address[]; writable: Address[] }) {
     const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+    assert.isDefined(transaction);
     return {
         ...LEGACY_BLOCK_RESPONSE,
         transactions: [
@@ -66,8 +67,13 @@ function v0BlockResponse(loadedAddresses: { readonly: Address[]; writable: Addre
 
 function v1WithUnknownConfigBit() {
     const [transaction] = V1_BLOCK_RESPONSE.transactions;
-    const wireBytes = fromBase64(transaction.transaction[0]);
-    wireBytes[V1_CONFIG_MASK_BYTE_OFFSET] |= UNKNOWN_CONFIG_MASK_BIT;
+    assert.isDefined(transaction);
+    const [wireBase64] = transaction.transaction;
+    assert.isDefined(wireBase64);
+    const wireBytes = fromBase64(wireBase64);
+    const configByte = wireBytes[V1_CONFIG_MASK_BYTE_OFFSET];
+    assert.isDefined(configByte);
+    wireBytes[V1_CONFIG_MASK_BYTE_OFFSET] = configByte | UNKNOWN_CONFIG_MASK_BIT;
     return { ...V1_BLOCK_RESPONSE, transactions: [{ ...transaction, transaction: [toBase64(wireBytes), 'base64'] }] };
 }
 
@@ -150,6 +156,7 @@ describe('fetchBlock', () => {
     it('should retain an unavailable row when an inner instruction program index is outside the accounts', async () => {
         const response = v0BlockResponse({ readonly: [], writable: [V0_LOADED_ADDRESS] });
         const [transaction] = response.transactions;
+        assert.isDefined(transaction);
         const innerInstructions = [{ index: 0, instructions: [{ accounts: [], data: '', programIdIndex: 3 }] }];
         respondWith({
             ...response,
@@ -186,6 +193,7 @@ describe('fetchBlock', () => {
 
     it("should preserve cost units that kit's transaction meta type does not expose", async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const meta = { ...transaction.meta, costUnits: 2_500 };
         respondWith({ ...LEGACY_BLOCK_RESPONSE, transactions: [{ ...transaction, meta }] });
 
@@ -194,6 +202,7 @@ describe('fetchBlock', () => {
 
     it('should leave cost units undefined when the RPC omits them', async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const meta = { ...transaction.meta, costUnits: undefined };
         respondWith({ ...LEGACY_BLOCK_RESPONSE, transactions: [{ ...transaction, meta }] });
 
@@ -210,6 +219,7 @@ describe('fetchBlock', () => {
 
     it('should ignore token balances that the block pages do not consume', async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const tokenBalance = {
             accountIndex: 1,
             mint: 'So11111111111111111111111111111111111111112',
@@ -241,6 +251,7 @@ describe('fetchBlock', () => {
 
     it('should retain an unavailable row when required transaction metadata is invalid', async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const meta = { ...transaction.meta, fee: 'not-an-integer' };
         respondWith({ ...LEGACY_BLOCK_RESPONSE, transactions: [{ ...transaction, meta }] });
 

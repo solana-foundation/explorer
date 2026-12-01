@@ -246,7 +246,9 @@ function setDataFromBufferIx({ compression, format }: { compression: Compression
         }) as Uint8Array,
         5,
     );
-    ix.keys[2].pubkey = new PublicKey(BUFFER_ADDRESS);
+    const bufferKey = ix.keys[2];
+    if (!bufferKey) throw new Error('Expected a buffer account at index 2');
+    bufferKey.pubkey = new PublicKey(BUFFER_ADDRESS);
     return ix;
 }
 

@@ -390,8 +390,9 @@ function getNavigationTabs(pubkey: PublicKey, account: Account): AddressTab[] {
         programTypeKey = `${parsedData.program}:${parsedData.parsed.type}`;
     }
 
-    if (parsedData && parsedData.program in TABS_LOOKUP) {
-        tabs.push(...TABS_LOOKUP[parsedData.program]);
+    const programTabs = parsedData && getOwn(TABS_LOOKUP, parsedData.program);
+    if (programTabs) {
+        tabs.push(...programTabs);
     }
 
     const programTypeTabs = getOwn(TABS_LOOKUP, programTypeKey);
@@ -400,17 +401,24 @@ function getNavigationTabs(pubkey: PublicKey, account: Account): AddressTab[] {
     }
 
     // Address lookup tables
-    if (account.data.raw && isAddressLookupTableAccount(account.owner.toBase58() as Address, account.data.raw)) {
-        tabs.push(...TABS_LOOKUP['address-lookup-table']);
+    const lookupTableTabs = getOwn(TABS_LOOKUP, 'address-lookup-table');
+    if (
+        lookupTableTabs &&
+        account.data.raw &&
+        isAddressLookupTableAccount(account.owner.toBase58() as Address, account.data.raw)
+    ) {
+        tabs.push(...lookupTableTabs);
     }
 
     // Metaplex NFTs
+    const metaplexNftTabs = getOwn(TABS_LOOKUP, `${programTypeKey}:metaplexNFT`);
     if (
         parsedData &&
         (programTypeKey === 'spl-token:mint' || programTypeKey === 'spl-token-2022:mint') &&
-        (parsedData as TokenProgramData).nftData
+        (parsedData as TokenProgramData).nftData &&
+        metaplexNftTabs
     ) {
-        tabs.push(...TABS_LOOKUP[`${programTypeKey}:metaplexNFT`]);
+        tabs.push(...metaplexNftTabs);
     }
 
     // Compressed NFTs: show tabs immediately for accounts with no data.
@@ -440,12 +448,14 @@ function getNavigationTabs(pubkey: PublicKey, account: Account): AddressTab[] {
         tabs.push({ path: 'domains', title: 'Domains' });
     }
 
-    if (account.owner.toBase58() === ACCOUNT_COMPRESSION_ID.toBase58()) {
-        tabs.push(TABS_LOOKUP['spl-account-compression'][0]);
+    const accountCompressionTabs = getOwn(TABS_LOOKUP, 'spl-account-compression');
+    if (accountCompressionTabs && account.owner.toBase58() === ACCOUNT_COMPRESSION_ID.toBase58()) {
+        tabs.push(...accountCompressionTabs);
     }
 
-    if (isAttestationAccount(account)) {
-        tabs.push(...TABS_LOOKUP['attestation']);
+    const attestationTabs = getOwn(TABS_LOOKUP, 'attestation');
+    if (attestationTabs && isAttestationAccount(account)) {
+        tabs.push(...attestationTabs);
     }
 
     // account-data tab is to display decoded data of account.

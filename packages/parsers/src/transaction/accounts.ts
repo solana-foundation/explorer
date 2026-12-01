@@ -108,7 +108,7 @@ function flattenLookupTables(addressTableLookups: readonly AddressTableLookup[] 
 
 /** A loaded address past the last lookup table index has no table to attribute. */
 function tableAt(indexes: readonly LookupTableIndex[], position: number): Address | undefined {
-    return position < indexes.length ? indexes[position].lookupTableAddress : undefined;
+    return indexes[position]?.lookupTableAddress;
 }
 
 /** Lookup table indexes which are not matched by any loaded addresses. */
