@@ -15,10 +15,10 @@ describe('metadata proxy config env validation', () => {
 
     const loadConfig = () => import('../config');
 
-    it('should use the 4 MB default when MAX_SIZE override is unset (empty)', async () => {
+    it('should use the 10 MB default when MAX_SIZE override is unset (empty)', async () => {
         vi.stubEnv('NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE', '');
         const { MAX_SIZE } = await loadConfig();
-        expect(MAX_SIZE).toBe(4_000_000);
+        expect(MAX_SIZE).toBe(10_000_000);
     });
 
     it('should use a valid positive-integer MAX_SIZE override', async () => {
@@ -32,7 +32,7 @@ describe('metadata proxy config env validation', () => {
         async raw => {
             vi.stubEnv('NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE', raw);
             const { MAX_SIZE } = await loadConfig();
-            expect(MAX_SIZE).toBe(4_000_000);
+            expect(MAX_SIZE).toBe(10_000_000);
             expect(Number.isNaN(MAX_SIZE)).toBe(false);
         },
     );
