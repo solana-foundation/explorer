@@ -10,6 +10,7 @@
         "allowUnusedLabels": false,
         "noUncheckedSideEffectImports": true,
         "noImplicitOverride": true,
-        "noUnusedParameters": true
+        "noUnusedParameters": true,
+        "allowUnreachableCode": false
     }
 }
