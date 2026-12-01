@@ -1,5 +1,6 @@
 import { BpfUpgradeableLoaderDetailsCard } from '@components/instruction/bpf-upgradeable-loader/BpfUpgradeableLoaderDetailsCard';
 import { TokenDetailsCard } from '@components/instruction/token/TokenDetailsCard';
+import { getTokenIxValidator } from '@components/instruction/token/types';
 import {
     type InstructionNode,
     LoadingDetailsCard,
@@ -188,8 +189,12 @@ function parsedBy<P extends ParsedInstructionInfo>(
         }
         if (!isParsedInstruction(dispatched)) return undefined;
         // Throws so that the error boundary reports the payload and renders the Unknown card.
-        throw new Error(`Unexpected ${dispatched.program} instruction payload: ${dispatched.parsed?.type}`);
+        throw unexpectedPayloadError(dispatched);
     };
+}
+
+function unexpectedPayloadError(dispatched: ParsedInstruction): Error {
+    return new Error(`Unexpected ${dispatched.program} instruction payload: ${dispatched.parsed?.type}`);
 }
 
 /** The card node holds the dispatch result to show its parsed payload in the Raw view. */
@@ -226,6 +231,9 @@ function tokenCard(route: Parameters<ProgramRoute>[0]): React.ReactElement | und
     }
     if (rawNode && isTokenBatchInstruction(rawNode.raw)) {
         return <TokenBatchCard node={rawNode} />;
+    }
+    if (isParsedInstruction(dispatched) && !getTokenIxValidator(dispatched.parsed.type)) {
+        throw unexpectedPayloadError(dispatched);
     }
     return decoded(TokenDetailsCard)(route);
 }

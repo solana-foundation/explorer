@@ -130,7 +130,7 @@ async function fetchTokenInfo([_, address, cluster, url]: ['get-token-info', str
 
 /** An instruction without `amount` needs no mint, so it looks up no account. */
 function amountAccount(info: TokenInfo): { mintAddress?: string; tokenAddress?: string } {
-    if (!('amount' in info)) return {};
+    if (!('amount' in info) || info.amount === undefined) return {};
     if ('mint' in info && info.mint instanceof PublicKey) return { mintAddress: info.mint.toBase58() };
     if ('account' in info && info.account instanceof PublicKey) return { tokenAddress: info.account.toBase58() };
     if ('source' in info && info.source instanceof PublicKey) return { tokenAddress: info.source.toBase58() };
@@ -178,8 +178,9 @@ function infoRows({
         if (value === null) return [infoRow(key, value, { kind: 'text', value: '(none)' })];
         if (isPublicKeyList(value)) return value.map((pubkey, i) => addressRow(`${key} - #${i + 1}`, pubkey));
         if (key === 'tokenAmount' && is(value, TokenAmountUi)) return tokenAmountRows(value, format);
+        if (key === 'feeAmount' && is(value, TokenAmountUi)) return [amountRow(key, value.amount, format)];
         if (value instanceof PublicKey) return [addressRow(key, value)];
-        if (key === 'amount' && isNumeric(value)) return [amountRow(value, format)];
+        if (key === 'amount' && isNumeric(value)) return [amountRow(key, value, format)];
         if (stringFields.has(key) && typeof value === 'string') return [infoRow(key, value, { kind: 'string', value })];
         if (isNumeric(value)) return [infoRow(key, value, { kind: 'text', value })];
         if (typeof value === 'boolean') return [infoRow(key, value, { kind: 'text', value: String(value) })];
@@ -201,14 +202,14 @@ function addressRow(name: string, pubkey: PublicKey): InfoRow {
 
 // The parser joins the `amount` and `decimals` arguments in `tokenAmount`.
 function tokenAmountRows({ amount, decimals }: TokenAmountUi, format: AmountFormat): InfoRow[] {
-    if (format.kind === 'ui') return [amountRow(amount, format)];
-    return [amountRow(amount, format), infoRow('decimals', decimals, { kind: 'text', value: decimals })];
+    if (format.kind === 'ui') return [amountRow('amount', amount, format)];
+    return [amountRow('amount', amount, format), infoRow('decimals', decimals, { kind: 'text', value: decimals })];
 }
 
-function amountRow(value: string | number, format: AmountFormat): InfoRow {
+function amountRow(name: string, value: string | number, format: AmountFormat): InfoRow {
     const raw = value as number | Intl.StringNumericLiteral;
     if (format.kind === 'raw') {
-        return infoRow('amount', value, { kind: 'text', value: new Intl.NumberFormat('en-US').format(raw) });
+        return infoRow(name, value, { kind: 'text', value: new Intl.NumberFormat('en-US').format(raw) });
     }
     const { decimals, tokenSymbol } = format;
     const amount =
@@ -219,7 +220,7 @@ function amountRow(value: string | number, format: AmountFormat): InfoRow {
                   minimumFractionDigits: decimals,
               }).format(normalizeTokenAmount(value, decimals));
 
-    return infoRow(decimals === undefined ? 'amount (raw)' : 'amount', value, {
+    return infoRow(decimals === undefined ? `${name} (raw)` : name, value, {
         kind: 'text',
         value: tokenSymbol ? `${amount} ${tokenSymbol}` : amount,
     });

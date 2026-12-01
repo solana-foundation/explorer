@@ -2,6 +2,7 @@ import { getOwn } from '@shared/lib/object';
 import { PublicKeyFromString } from '@validators/pubkey';
 import {
     array,
+    assign,
     bigint,
     boolean,
     coerce,
@@ -63,6 +64,12 @@ const InitializeMultisig = type({
     m: number(),
     multisig: PublicKeyFromString,
     rentSysvar: PublicKeyFromString,
+    signers: array(PublicKeyFromString),
+});
+
+const InitializeMultisig2 = type({
+    m: number(),
+    multisig: PublicKeyFromString,
     signers: array(PublicKeyFromString),
 });
 
@@ -234,12 +241,14 @@ const Reallocate = type({
     systemProgram: PublicKeyFromString,
 });
 
-const MemoTransferExtension = type({
+const AccountOwnerGated = {
     account: PublicKeyFromString,
     multisigOwner: optional(PublicKeyFromString),
     owner: optional(PublicKeyFromString),
     signers: optional(array(PublicKeyFromString)),
-});
+};
+
+const MemoTransferExtension = type(AccountOwnerGated);
 
 const CreateNativeMint = type({
     nativeMint: PublicKeyFromString,
@@ -365,10 +374,9 @@ const UpdateTokenGroupMaxSize = type({
     updateAuthority: PublicKeyFromString,
 });
 
-export type UpdateTokenGroupUpdateAuthorityInfo = Infer<typeof UpdateTokenGroupUpdateAuthority>;
-const UpdateTokenGroupUpdateAuthority = type({
+const UpdateTokenGroupAuthority = type({
     group: PublicKeyFromString,
-    newUpdateAuthority: optional(PublicKeyFromString),
+    newAuthority: nullable(PublicKeyFromString),
     updateAuthority: PublicKeyFromString,
 });
 
@@ -459,22 +467,26 @@ const WithdrawConfidentialTransfer = type({
     source: PublicKeyFromString,
 });
 
-const ConfidentialTransfer = type({
+const CiphertextValidityEqualityRangeProofs = {
     ciphertextValidityProofContextStateAccount: optional(PublicKeyFromString),
     ciphertextValidityProofInstructionOffset: number(),
     ciphertextValidityProofRecordAccount: optional(PublicKeyFromString),
-    destination: PublicKeyFromString,
     equalityProofContextStateAccount: optional(PublicKeyFromString),
     equalityProofInstructionOffset: number(),
     equalityProofRecordAccount: optional(PublicKeyFromString),
     instructionsSysvar: optional(PublicKeyFromString),
+    rangeProofContextStateAccount: optional(PublicKeyFromString),
+    rangeProofInstructionOffset: number(),
+    rangeProofRecordAccount: optional(PublicKeyFromString),
+};
+
+const ConfidentialTransfer = type({
+    ...CiphertextValidityEqualityRangeProofs,
+    destination: PublicKeyFromString,
     mint: PublicKeyFromString,
     multisigOwner: optional(PublicKeyFromString),
     newSourceDecryptableAvailableBalance: string(),
     owner: optional(PublicKeyFromString),
-    rangeProofContextStateAccount: optional(PublicKeyFromString),
-    rangeProofInstructionOffset: number(),
-    rangeProofRecordAccount: optional(PublicKeyFromString),
     signers: optional(array(PublicKeyFromString)),
     source: PublicKeyFromString,
 });
@@ -514,12 +526,7 @@ const ApplyPendingConfidentialTransferBalance = type({
     signers: optional(array(PublicKeyFromString)),
 });
 
-const ConfidentialTransferCreditsToggle = type({
-    account: PublicKeyFromString,
-    multisigOwner: optional(PublicKeyFromString),
-    owner: optional(PublicKeyFromString),
-    signers: optional(array(PublicKeyFromString)),
-});
+const ConfidentialTransferCreditsToggle = type(AccountOwnerGated);
 
 const ConfigureConfidentialAccountWithRegistry = type({
     account: PublicKeyFromString,
@@ -534,6 +541,8 @@ const WithdrawExcessLamports = type({
     signers: optional(array(PublicKeyFromString)),
     source: PublicKeyFromString,
 });
+
+const UnwrapLamports = assign(WithdrawExcessLamports, type({ amount: optional(union([string(), number()])) }));
 
 // Token-2022 extension instructions the RPC pre-parses under their own `type` names (agave
 // `parse_token/extension`). Authority-gated ones carry either a single or a multisig authority.
@@ -564,12 +573,7 @@ const UpdateDefaultAccountState = type({
     signers: optional(array(PublicKeyFromString)),
 });
 
-const CpiGuardToggle = type({
-    account: PublicKeyFromString,
-    multisigOwner: optional(PublicKeyFromString),
-    owner: optional(PublicKeyFromString),
-    signers: optional(array(PublicKeyFromString)),
-});
+const CpiGuardToggle = type(AccountOwnerGated);
 
 const InitializeInterestBearingConfig = type({
     mint: PublicKeyFromString,
@@ -617,6 +621,8 @@ const SetTransferFee = type({
     transferFeeConfigAuthority: optional(PublicKeyFromString),
 });
 
+const TransferCheckedWithFee = assign(TransferChecked, type({ feeAmount: TokenAmountUi }));
+
 const HarvestWithheldTokensToMint = type({
     mint: PublicKeyFromString,
     sourceAccounts: array(PublicKeyFromString),
@@ -643,6 +649,99 @@ const UpdateMultiplier = type({
     multisigAuthority: optional(PublicKeyFromString),
     newMultiplier: union([string(), number()]),
     newMultiplierTimestamp: optional(number()),
+    signers: optional(array(PublicKeyFromString)),
+});
+
+const InitializeConfidentialTransferFeeConfig = type({
+    authority: optional(PublicKeyFromString),
+    mint: PublicKeyFromString,
+    withdrawWithheldAuthorityElGamalPubkey: nullable(string()),
+});
+
+const WithdrawWithheldConfidentialTransferTokens = assign(
+    WithdrawWithheldTokens,
+    type({
+        instructionsSysvar: optional(PublicKeyFromString),
+        newDecryptableAvailableBalance: string(),
+        proofAccount: optional(PublicKeyFromString),
+        proofContextStateAccount: optional(PublicKeyFromString),
+        proofInstructionOffset: number(),
+        recordAccount: optional(PublicKeyFromString),
+    }),
+);
+
+const ConfidentialTransferFeeHarvestToggle = type(AccountOwnerGated);
+
+const InitializeConfidentialMintBurnMint = type({
+    decryptableSupply: string(),
+    mint: PublicKeyFromString,
+    supplyElGamalPubkey: string(),
+});
+
+const UpdateConfidentialMintBurnDecryptableSupply = type({
+    mint: PublicKeyFromString,
+    multisigOwner: optional(PublicKeyFromString),
+    newDecryptableSupply: string(),
+    owner: optional(PublicKeyFromString),
+    signers: optional(array(PublicKeyFromString)),
+});
+
+const RotateConfidentialMintBurnSupplyElGamalPubkey = type({
+    instructionsSysvar: optional(PublicKeyFromString),
+    mint: PublicKeyFromString,
+    multisigOwner: optional(PublicKeyFromString),
+    newSupplyElGamalPubkey: string(),
+    owner: optional(PublicKeyFromString),
+    proofAccount: optional(PublicKeyFromString),
+    proofContextStateAccount: optional(PublicKeyFromString),
+    proofInstructionOffset: number(),
+    signers: optional(array(PublicKeyFromString)),
+});
+
+const ConfidentialMint = type({
+    ...CiphertextValidityEqualityRangeProofs,
+    destination: PublicKeyFromString,
+    mint: PublicKeyFromString,
+    multisigOwner: optional(PublicKeyFromString),
+    newDecryptableSupply: string(),
+    owner: optional(PublicKeyFromString),
+    signers: optional(array(PublicKeyFromString)),
+});
+
+const ConfidentialBurn = type({
+    ...CiphertextValidityEqualityRangeProofs,
+    destination: PublicKeyFromString,
+    mint: PublicKeyFromString,
+    multisigOwner: optional(PublicKeyFromString),
+    newDecryptableAvailableBalance: string(),
+    owner: optional(PublicKeyFromString),
+    signers: optional(array(PublicKeyFromString)),
+});
+
+const ApplyPendingBurn = type({
+    mint: PublicKeyFromString,
+    multisigOwner: optional(PublicKeyFromString),
+    owner: optional(PublicKeyFromString),
+    signers: optional(array(PublicKeyFromString)),
+});
+
+const InitializePermissionedBurnConfig = type({
+    authority: PublicKeyFromString,
+    mint: PublicKeyFromString,
+});
+
+const PermissionedBurn = assign(Burn, type({ permissionedBurnAuthority: PublicKeyFromString }));
+
+const PermissionedBurnChecked = assign(BurnChecked, type({ permissionedBurnAuthority: PublicKeyFromString }));
+
+const PermissionedConfidentialBurn = type({
+    ...CiphertextValidityEqualityRangeProofs,
+    account: PublicKeyFromString,
+    authority: optional(PublicKeyFromString),
+    mint: PublicKeyFromString,
+    multisigAuthority: optional(PublicKeyFromString),
+    newDecryptableAvailableBalance: string(),
+    permissionedBurnAuthority: optional(PublicKeyFromString),
     signers: optional(array(PublicKeyFromString)),
 });
 
@@ -698,7 +797,6 @@ export const TokenInstructionType = enums([
     'updateGroupMemberPointer',
     'initializeTokenGroup',
     'updateTokenGroupMaxSize',
-    'updateTokenGroupUpdateAuthority',
     'createNativeMint',
     'initializeConfidentialTransferMint',
     'updateConfidentialTransferMint',
@@ -736,10 +834,31 @@ export const TokenInstructionType = enums([
     'updateTransferHook',
     'withdrawWithheldTokensFromAccounts',
     'withdrawWithheldTokensFromMint',
+    'applyPendingBurn',
+    'confidentialBurn',
+    'confidentialMint',
+    'disableConfidentialTransferFeeHarvestToMint',
+    'enableConfidentialTransferFeeHarvestToMint',
+    'harvestWithheldConfidentialTransferTokensToMint',
+    'initializeConfidentialMintBurnMint',
+    'initializeConfidentialTransferFeeConfig',
+    'initializeMultisig2',
+    'initializePermissionedBurnConfig',
+    'permissionedBurn',
+    'permissionedBurnChecked',
+    'permissionedConfidentialBurn',
+    'rotateConfidentialMintBurnSupplyElGamalPubkey',
+    'transferCheckedWithFee',
+    'unwrapLamports',
+    'updateConfidentialMintBurnDecryptableSupply',
+    'updateTokenGroupAuthority',
+    'withdrawWithheldConfidentialTransferTokensFromAccounts',
+    'withdrawWithheldConfidentialTransferTokensFromMint',
 ]);
 
 export const IX_STRUCTS = {
     amountToUiAmount: AmountToUiAmount,
+    applyPendingBurn: ApplyPendingBurn,
     applyPendingConfidentialTransferBalance: ApplyPendingConfidentialTransferBalance,
     approve: Approve,
     approve2: ApproveChecked,
@@ -749,6 +868,8 @@ export const IX_STRUCTS = {
     burn2: BurnChecked,
     burnChecked: BurnChecked,
     closeAccount: CloseAccount,
+    confidentialBurn: ConfidentialBurn,
+    confidentialMint: ConfidentialMint,
     confidentialTransfer: ConfidentialTransfer,
     confidentialTransferWithFee: ConfidentialTransferWithFee,
     configureConfidentialAccountWithRegistry: ConfigureConfidentialAccountWithRegistry,
@@ -757,21 +878,26 @@ export const IX_STRUCTS = {
     defaultAccountStateExtension: DefaultAccountStateExtension,
     depositConfidentialTransfer: DepositConfidentialTransfer,
     disableConfidentialTransferConfidentialCredits: ConfidentialTransferCreditsToggle,
+    disableConfidentialTransferFeeHarvestToMint: ConfidentialTransferFeeHarvestToggle,
     disableConfidentialTransferNonConfidentialCredits: ConfidentialTransferCreditsToggle,
     disableCpiGuard: CpiGuardToggle,
     disableRequiredMemoTransfers: MemoTransferExtension,
     emitTokenMetadata: EmitTokenMetadata,
     emptyConfidentialTransferAccount: EmptyConfidentialTransferAccount,
     enableConfidentialTransferConfidentialCredits: ConfidentialTransferCreditsToggle,
+    enableConfidentialTransferFeeHarvestToMint: ConfidentialTransferFeeHarvestToggle,
     enableConfidentialTransferNonConfidentialCredits: ConfidentialTransferCreditsToggle,
     enableCpiGuard: CpiGuardToggle,
     enableRequiredMemoTransfers: MemoTransferExtension,
     freezeAccount: FreezeAccount,
     getAccountDataSize: GetAccountDataSize,
+    harvestWithheldConfidentialTransferTokensToMint: HarvestWithheldTokensToMint,
     harvestWithheldTokensToMint: HarvestWithheldTokensToMint,
     initializeAccount: InitializeAccount,
     initializeAccount2: InitializeAccount2,
     initializeAccount3: InitializeAccount3,
+    initializeConfidentialMintBurnMint: InitializeConfidentialMintBurnMint,
+    initializeConfidentialTransferFeeConfig: InitializeConfidentialTransferFeeConfig,
     initializeConfidentialTransferMint: InitializeConfidentialTransferMint,
     initializeDefaultAccountState: InitializeDefaultAccountState,
     initializeGroupMemberPointer: InitializeGroupMemberPointer,
@@ -783,9 +909,11 @@ export const IX_STRUCTS = {
     initializeMint2: InitializeMint2,
     initializeMintCloseAuthority: InitializeMintCloseAuthority,
     initializeMultisig: InitializeMultisig,
+    initializeMultisig2: InitializeMultisig2,
     initializeNonTransferableMint: InitializeNonTransferableMint,
     initializePausableConfig: InitializePausableConfig,
     initializePermanentDelegate: InitializePermanentDelegate,
+    initializePermissionedBurnConfig: InitializePermissionedBurnConfig,
     initializeScaledUiAmountConfig: InitializeScaledUiAmountConfig,
     initializeTokenGroup: InitializeTokenGroup,
     initializeTokenGroupMember: InitializeTokenGroupMember,
@@ -797,10 +925,14 @@ export const IX_STRUCTS = {
     mintTo2: MintToChecked,
     mintToChecked: MintToChecked,
     pause: PausableToggle,
+    permissionedBurn: PermissionedBurn,
+    permissionedBurnChecked: PermissionedBurnChecked,
+    permissionedConfidentialBurn: PermissionedConfidentialBurn,
     reallocate: Reallocate,
     removeTokenMetadataKey: RemoveTokenMetadataKey,
     resume: PausableToggle,
     revoke: Revoke,
+    rotateConfidentialMintBurnSupplyElGamalPubkey: RotateConfidentialMintBurnSupplyElGamalPubkey,
     setAuthority: SetAuthority,
     setTransferFee: SetTransferFee,
     syncNative: SyncNative,
@@ -808,8 +940,11 @@ export const IX_STRUCTS = {
     transfer: Transfer,
     transfer2: TransferChecked,
     transferChecked: TransferChecked,
+    transferCheckedWithFee: TransferCheckedWithFee,
     transferFeeExtension: TransferFeeExtension,
     uiAmountToAmount: UiAmountToAmount,
+    unwrapLamports: UnwrapLamports,
+    updateConfidentialMintBurnDecryptableSupply: UpdateConfidentialMintBurnDecryptableSupply,
     updateConfidentialTransferMint: UpdateConfidentialTransferMint,
     updateDefaultAccountState: UpdateDefaultAccountState,
     updateGroupMemberPointer: UpdateGroupMemberPointer,
@@ -817,17 +952,19 @@ export const IX_STRUCTS = {
     updateInterestBearingConfigRate: UpdateInterestRate,
     updateMetadataPointer: UpdateMetadataPointer,
     updateMultiplier: UpdateMultiplier,
+    updateTokenGroupAuthority: UpdateTokenGroupAuthority,
     updateTokenGroupMaxSize: UpdateTokenGroupMaxSize,
-    updateTokenGroupUpdateAuthority: UpdateTokenGroupUpdateAuthority,
     updateTokenMetadataAuthority: UpdateTokenMetadataAuthority,
     updateTokenMetadataField: UpdateTokenMetadataField,
     updateTokenMetadataUpdateAuthority: UpdateTokenMetadataUpdateAuthority,
     updateTransferHook: UpdateTransferHook,
     withdrawConfidentialTransfer: WithdrawConfidentialTransfer,
     withdrawExcessLamports: WithdrawExcessLamports,
+    withdrawWithheldConfidentialTransferTokensFromAccounts: WithdrawWithheldConfidentialTransferTokens,
+    withdrawWithheldConfidentialTransferTokensFromMint: WithdrawWithheldConfidentialTransferTokens,
     withdrawWithheldTokensFromAccounts: WithdrawWithheldTokens,
     withdrawWithheldTokensFromMint: WithdrawWithheldTokens,
-};
+} satisfies Record<TokenInstructionType, unknown>;
 
 export function getTokenIxValidator(type: string): Parameters<typeof create>[1] | undefined {
     // `type` arrives as a free string from RPC; IX_STRUCTS is keyed by the narrower TokenInstructionType.
@@ -836,6 +973,7 @@ export function getTokenIxValidator(type: string): Parameters<typeof create>[1] 
 
 export const IX_TITLES = {
     amountToUiAmount: 'Amount To UiAmount',
+    applyPendingBurn: 'Apply Pending Burn',
     applyPendingConfidentialTransferBalance: 'Apply Pending Confidential Transfer Balance',
     approve: 'Approve',
     approve2: 'Approve (Checked)',
@@ -845,6 +983,8 @@ export const IX_TITLES = {
     burn2: 'Burn (Checked)',
     burnChecked: 'Burn (Checked)',
     closeAccount: 'Close Account',
+    confidentialBurn: 'Confidential Burn',
+    confidentialMint: 'Confidential Mint',
     confidentialTransfer: 'Confidential Transfer',
     confidentialTransferWithFee: 'Confidential Transfer With Fee',
     configureConfidentialAccountWithRegistry: 'Configure Confidential Account With Registry',
@@ -853,21 +993,26 @@ export const IX_TITLES = {
     defaultAccountStateExtension: 'Default Account State Extension',
     depositConfidentialTransfer: 'Deposit Confidential Transfer',
     disableConfidentialTransferConfidentialCredits: 'Disable Confidential Credits',
+    disableConfidentialTransferFeeHarvestToMint: 'Disable Confidential Transfer Fee Harvest To Mint',
     disableConfidentialTransferNonConfidentialCredits: 'Disable Non-Confidential Credits',
     disableCpiGuard: 'Disable CPI Guard',
     disableRequiredMemoTransfers: 'Disable Required Memo Transfers',
     emitTokenMetadata: 'Emit Token Metadata',
     emptyConfidentialTransferAccount: 'Empty Confidential Transfer Account',
     enableConfidentialTransferConfidentialCredits: 'Enable Confidential Credits',
+    enableConfidentialTransferFeeHarvestToMint: 'Enable Confidential Transfer Fee Harvest To Mint',
     enableConfidentialTransferNonConfidentialCredits: 'Enable Non-Confidential Credits',
     enableCpiGuard: 'Enable CPI Guard',
     enableRequiredMemoTransfers: 'Enable Required Memo Transfers',
     freezeAccount: 'Freeze Account',
     getAccountDataSize: 'Get Account Data Size',
+    harvestWithheldConfidentialTransferTokensToMint: 'Harvest Withheld Confidential Transfer Tokens To Mint',
     harvestWithheldTokensToMint: 'Harvest Withheld Tokens To Mint',
     initializeAccount: 'Initialize Account',
     initializeAccount2: 'Initialize Account (2)',
     initializeAccount3: 'Initialize Account (3)',
+    initializeConfidentialMintBurnMint: 'Initialize Confidential Mint and Burn Mint',
+    initializeConfidentialTransferFeeConfig: 'Initialize Confidential Transfer Fee Config',
     initializeConfidentialTransferMint: 'Initialize Confidential Transfer Mint',
     initializeDefaultAccountState: 'Initialize Default Account State',
     initializeGroupMemberPointer: 'Initialize Group Member Pointer',
@@ -879,9 +1024,11 @@ export const IX_TITLES = {
     initializeMint2: 'Initialize Mint (2)',
     initializeMintCloseAuthority: 'Initialize Mint Close Authority',
     initializeMultisig: 'Initialize Multisig',
+    initializeMultisig2: 'Initialize Multisig (2)',
     initializeNonTransferableMint: 'Initialize Non-Transferable Mint',
     initializePausableConfig: 'Initialize Pausable Config',
     initializePermanentDelegate: 'Initialize Permanent Delegate',
+    initializePermissionedBurnConfig: 'Initialize Permissioned Burn Config',
     initializeScaledUiAmountConfig: 'Initialize Scaled UI Amount Config',
     initializeTokenGroup: 'Initialize Token Group',
     initializeTokenGroupMember: 'Initialize Token Group Member',
@@ -893,10 +1040,14 @@ export const IX_TITLES = {
     mintTo2: 'Mint To (Checked)',
     mintToChecked: 'Mint To (Checked)',
     pause: 'Pause',
+    permissionedBurn: 'Permissioned Burn',
+    permissionedBurnChecked: 'Permissioned Burn (Checked)',
+    permissionedConfidentialBurn: 'Permissioned Confidential Burn',
     reallocate: 'Reallocate',
     removeTokenMetadataKey: 'Remove Token Metadata Key',
     resume: 'Resume',
     revoke: 'Revoke',
+    rotateConfidentialMintBurnSupplyElGamalPubkey: 'Rotate Confidential Mint and Burn Supply ElGamal Pubkey',
     setAuthority: 'Set Authority',
     setTransferFee: 'Set Transfer Fee',
     syncNative: 'Sync Native',
@@ -904,8 +1055,11 @@ export const IX_TITLES = {
     transfer: 'Transfer',
     transfer2: 'Transfer (Checked)',
     transferChecked: 'Transfer (Checked)',
+    transferCheckedWithFee: 'Transfer With Fee (Checked)',
     transferFeeExtension: 'Transfer Fee Extension',
     uiAmountToAmount: 'UiAmount To Amount',
+    unwrapLamports: 'Unwrap Lamports',
+    updateConfidentialMintBurnDecryptableSupply: 'Update Confidential Mint and Burn Decryptable Supply',
     updateConfidentialTransferMint: 'Update Confidential Transfer Mint',
     updateDefaultAccountState: 'Update Default Account State',
     updateGroupMemberPointer: 'Update Group Member Pointer',
@@ -913,14 +1067,17 @@ export const IX_TITLES = {
     updateInterestBearingConfigRate: 'Update Interest Bearing Config Rate',
     updateMetadataPointer: 'Update Metadata Pointer',
     updateMultiplier: 'Update Multiplier',
+    updateTokenGroupAuthority: 'Update Token Group Update Authority',
     updateTokenGroupMaxSize: 'Update Token Group Max Size',
-    updateTokenGroupUpdateAuthority: 'Update Token Group Update Authority',
     updateTokenMetadataAuthority: 'Update Token Metadata Authority',
     updateTokenMetadataField: 'Update Token Metadata Field',
     updateTokenMetadataUpdateAuthority: 'Update Token Metadata Update Authority',
     updateTransferHook: 'Update Transfer Hook',
     withdrawConfidentialTransfer: 'Withdraw Confidential Transfer',
     withdrawExcessLamports: 'Withdraw Excess Lamports',
+    withdrawWithheldConfidentialTransferTokensFromAccounts:
+        'Withdraw Withheld Confidential Transfer Tokens From Accounts',
+    withdrawWithheldConfidentialTransferTokensFromMint: 'Withdraw Withheld Confidential Transfer Tokens From Mint',
     withdrawWithheldTokensFromAccounts: 'Withdraw Withheld Tokens From Accounts',
     withdrawWithheldTokensFromMint: 'Withdraw Withheld Tokens From Mint',
 };

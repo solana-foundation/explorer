@@ -252,6 +252,35 @@ describe('InstructionNodeCard', () => {
         loggerError.mockRestore();
     });
 
+    it('should show the unknown card and report a Token instruction type that the card does not list', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const loggerError = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+        const unlisted = rpcParsed(TOKEN_2022_PROGRAM_ID, 'spl-token', 'notAnInstruction', { mint: FROM });
+
+        renderCard(toInstructionNode({ index: 0, ix: unlisted }));
+
+        expect(screen.getByText('Token-2022 Program: Unknown Instruction')).toBeInTheDocument();
+        expect(loggerError).toHaveBeenCalledWith(
+            new Error('Unexpected spl-token instruction payload: notAnInstruction'),
+            expect.objectContaining({ sentry: 'always' }),
+        );
+        consoleError.mockRestore();
+        loggerError.mockRestore();
+    });
+
+    it('should show the unknown card and report a Token instruction of a listed type whose info the card cannot parse', () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const loggerError = vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
+        const rejected = rpcParsed(TOKEN_2022_PROGRAM_ID, 'spl-token', 'transfer', { mint: FROM });
+
+        renderCard(toInstructionNode({ index: 0, ix: rejected }));
+
+        expect(screen.getByText('Token-2022 Program: Unknown Instruction')).toBeInTheDocument();
+        expect(loggerError).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ sentry: 'always' }));
+        consoleError.mockRestore();
+        loggerError.mockRestore();
+    });
+
     it.each([
         ['Stake Program', StakeProgram.programId, 'stake', 'deactivate'],
         ['Vote Program', VoteProgram.programId, 'vote', 'withdraw'],
