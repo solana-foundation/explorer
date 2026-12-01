@@ -13,7 +13,7 @@ import { tabLinkClassName } from './TabLink';
 
 type MobileMoreDropdownProps = {
     disabledPaths?: Set<string>;
-    onSelectChange?: (path: string) => void;
+    onSelectChange?: ((path: string) => void) | undefined;
     tabs: NavigationTab[];
 };
 

@@ -1,8 +1,8 @@
 import type { Edition, MasterEdition, Metadata } from '@metaplex-foundation/mpl-token-metadata';
 
 export type EditionInfo = {
-    masterEdition?: MasterEdition;
-    edition?: Edition;
+    masterEdition?: MasterEdition | undefined;
+    edition?: Edition | undefined;
 };
 
 export type NFTData = {

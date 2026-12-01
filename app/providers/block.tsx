@@ -24,10 +24,10 @@ export enum ActionType {
 
 type Block = {
     block?: BlockData;
-    blockLeader?: Address;
-    childSlot?: Slot;
-    childLeader?: Address;
-    parentLeader?: Address;
+    blockLeader?: Address | undefined;
+    childSlot?: Slot | undefined;
+    childLeader?: Address | undefined;
+    parentLeader?: Address | undefined;
 };
 
 type State = Cache.State<Block>;

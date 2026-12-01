@@ -161,7 +161,7 @@ function WrapContent({
     isCopyable,
 }: {
     spans: HexSpan[];
-    className?: string;
+    className?: string | undefined;
     copyText: string | null;
     inverted: boolean;
     isCopyable: boolean;
@@ -232,7 +232,7 @@ function FullContent({
 }: {
     hexString: string;
     copyText: string | null;
-    className?: string;
+    className?: string | undefined;
     inverted: boolean;
     align: 'start' | 'end';
     spanSize: number;

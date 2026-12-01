@@ -22,7 +22,7 @@ type Props = {
     /** Seeded parsed-details cache, keyed by signature. */
     parsed?: SeededEntries<ParsedDetails>;
     /** Seeded raw-details cache, keyed by signature. */
-    raw?: SeededEntries<RawDetails>;
+    raw?: SeededEntries<RawDetails> | undefined;
 };
 
 /**

@@ -21,7 +21,7 @@ export async function lookupTokenInfo({
 }: {
     cluster: Cluster;
     genesisHash: GenesisHash | undefined;
-    includeOnChainFallback?: boolean;
+    includeOnChainFallback?: boolean | undefined;
     mint: string;
 }): Promise<TokenInfoLookup> {
     if (!isAddress(mint)) return { kind: 'not-listed' };

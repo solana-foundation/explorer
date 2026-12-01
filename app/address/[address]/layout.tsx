@@ -223,8 +223,8 @@ function DetailsSections({
     children: React.ReactNode;
     notification: React.ReactNode;
     pubkey: PublicKey;
-    info?: CacheEntry<Account>;
-    tokenInfo?: TokenInfo;
+    info?: CacheEntry<Account> | undefined;
+    tokenInfo?: TokenInfo | undefined;
     isTokenInfoLoading: boolean;
 }) {
     const refreshAccount = useRefreshAccount();
@@ -273,7 +273,7 @@ function DetailsSections({
     );
 }
 
-function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: TokenInfo }) {
+function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: TokenInfo | undefined }) {
     const parsedData = account.data.parsed;
     const rawData = account.data.raw;
     const addressPath = useClusterPath({ pathname: `/address/${account.pubkey.toBase58()}` });

@@ -58,7 +58,7 @@ export function Drawer({
                         e.preventDefault();
                         surfaceRef.current?.focus();
                     }}
-                    onEscapeKeyDown={onEscapeKeyDown}
+                    {...(onEscapeKeyDown !== undefined && { onEscapeKeyDown })}
                     className={cn(
                         'fixed inset-x-0 bottom-0 top-auto flex max-h-[85vh] w-full max-w-none flex-col',
                         'rounded-b-none rounded-t-2xl border-0 border-t border-solid border-dark-border bg-dk-gray-800-dark',

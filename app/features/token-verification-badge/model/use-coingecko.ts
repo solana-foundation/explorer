@@ -17,7 +17,7 @@ export enum CoingeckoStatus {
     RateLimited,
 }
 
-export type CoinGeckoResult = { coinGeckoId?: string; verified: boolean; status: CoingeckoStatus };
+export type CoinGeckoResult = { coinGeckoId?: string | undefined; verified: boolean; status: CoingeckoStatus };
 
 type CoinGeckoSwrKey = ['coingecko', string];
 

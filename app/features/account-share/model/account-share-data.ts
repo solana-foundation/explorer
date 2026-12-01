@@ -12,15 +12,15 @@ export type AccountCardData = {
      */
     incomplete: boolean;
     /** The owner program, printed as "Owned by <owner>". Absent for a system-owned wallet. */
-    owner?: string;
+    owner?: string | undefined;
     /** "2.03928144 SOL". */
     balance: string;
     /** "1,204". Absent when the signature lookup returned nothing or was skipped. */
-    transactionCount?: string;
+    transactionCount?: string | undefined;
     /** Whether {@link transactionCount} is an exact figure or a floor ("100+"). */
-    transactionCountIsCapped?: boolean;
+    transactionCountIsCapped?: boolean | undefined;
     /** "Aug 26, 2026". Absent when no signature carried a block time. */
-    lastActivity?: string;
+    lastActivity?: string | undefined;
     /** "165 B". */
     dataSize: string;
     executable: boolean;

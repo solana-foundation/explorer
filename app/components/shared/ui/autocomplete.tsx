@@ -11,7 +11,7 @@ export type Value = string;
 export type AutocompleteItem = {
     value: Value;
     label: string;
-    group?: string;
+    group?: string | undefined;
     keywords?: string[];
 };
 
@@ -108,7 +108,7 @@ function Autocomplete<Item extends AutocompleteItem = AutocompleteItem>({
 
     return (
         <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
-            <Command shouldFilter label={label}>
+            <Command shouldFilter {...(label !== undefined && { label })}>
                 <PopoverPrimitive.Anchor asChild>
                     <Command.Input
                         asChild
@@ -201,8 +201,8 @@ Autocomplete.displayName = 'Autocomplete';
 type AutocompleteItemProps<Item extends AutocompleteItem = AutocompleteItem> = {
     option: Item;
     onSelectItem: (value: Value) => void;
-    renderItemContent?: (option: Item) => React.ReactNode;
-    renderItemLabel?: (option: Item) => React.ReactNode;
+    renderItemContent?: ((option: Item) => React.ReactNode) | undefined;
+    renderItemLabel?: ((option: Item) => React.ReactNode) | undefined;
 };
 
 function AutocompleteItemComponent<Item extends AutocompleteItem = AutocompleteItem>({
@@ -216,7 +216,7 @@ function AutocompleteItemComponent<Item extends AutocompleteItem = AutocompleteI
             value={option.value}
             onMouseDown={e => e.preventDefault()}
             onSelect={() => onSelectItem(option.value)}
-            keywords={option.keywords}
+            {...(option.keywords !== undefined && { keywords: option.keywords })}
             className="cursor-pointer transition-colors hover:bg-heavy-metal-700 aria-[selected=true]:bg-heavy-metal-600"
         >
             {renderItemContent

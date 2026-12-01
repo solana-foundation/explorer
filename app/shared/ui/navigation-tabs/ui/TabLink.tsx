@@ -26,7 +26,7 @@ export function TabLink({
 }: {
     path: string;
     title: string;
-    className?: string;
+    className?: string | undefined;
     disabled?: boolean;
     // Tooltip shown on hover over a disabled tab (e.g. "run a simulation to load this tab").
     disabledHint?: React.ReactNode;
@@ -69,7 +69,7 @@ export function TabLink({
             aria-selected={isActive}
             data-state={isActive ? 'active' : 'inactive'}
             className={cn(tabLinkClassName, className)}
-            onClick={handleClick}
+            {...(handleClick !== undefined && { onClick: handleClick })}
         >
             {title}
         </Link>

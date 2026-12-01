@@ -39,7 +39,7 @@ import {
     SystemProgram,
 } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { ParsedAddressLookupTableAccount } from '@validators/accounts/address-lookup-table';
+import { ParsedAddressLookupTableAccount, toAddressLookupTableState } from '@validators/accounts/address-lookup-table';
 import { ConfigAccount } from '@validators/accounts/config';
 import { NonceAccount } from '@validators/accounts/nonce';
 import { SysvarAccount } from '@validators/accounts/sysvar';
@@ -65,13 +65,13 @@ export { useAccountHistory } from '@features/transaction-history/model/use-accou
 export type StakeProgramData = {
     program: typeof STAKE_PROGRAM_LABEL; // 'stake'
     parsed: StakeAccount;
-    activation?: StakeActivationData;
+    activation?: StakeActivationData | undefined;
 };
 
 export type UpgradeableLoaderAccountData = {
     program: typeof BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL; // 'bpf-upgradeable-loader'
     parsed: UpgradeableLoaderAccount;
-    programData?: ProgramDataAccountInfo;
+    programData?: ProgramDataAccountInfo | undefined;
 };
 
 export function isUpgradeableLoaderAccountData(data: { program: string }): data is UpgradeableLoaderAccountData {
@@ -87,7 +87,7 @@ export function isTokenProgramData(data: { program: string }): data is TokenProg
 export type TokenProgramData = {
     program: TokenProgram;
     parsed: TokenAccount;
-    nftData?: NFTData;
+    nftData?: NFTData | undefined;
 };
 
 export type VoteProgramData = {
@@ -126,8 +126,8 @@ export type ParsedData =
     | AddressLookupTableProgramData;
 
 export interface AccountData {
-    parsed?: ParsedData;
-    raw?: Uint8Array;
+    parsed?: ParsedData | undefined;
+    raw?: Uint8Array | undefined;
 }
 
 export interface Account {
@@ -135,7 +135,7 @@ export interface Account {
     lamports: number;
     executable: boolean;
     owner: PublicKey;
-    space?: number;
+    space?: number | undefined;
     data: AccountData;
 }
 
@@ -162,7 +162,7 @@ type BatchOptions = {
 
 class MultipleAccountFetcher {
     pubkeys: Set<string> = new Set();
-    fetchTimeout?: NodeJS.Timeout;
+    fetchTimeout?: NodeJS.Timeout | undefined;
 
     constructor(private options: BatchOptions) {}
     fetch = (pubkey: PublicKey) => {
@@ -589,7 +589,7 @@ function parseAddressLookupTableFromCache(
             return [
                 new AddressLookupTableAccount({
                     key,
-                    state: parsedData.parsed.info,
+                    state: toAddressLookupTableState(parsedData.parsed.info),
                 }),
                 accountInfo.status,
             ];

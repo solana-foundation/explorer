@@ -11,8 +11,8 @@ import { BaseTable } from '@/app/shared/ui/Table';
 import type { LogRow } from '../model/to-log-rows';
 
 type InstructionTitle = {
-    name?: string;
-    programName?: string;
+    name?: string | undefined;
+    programName?: string | undefined;
     programId: { toBase58(): string };
 };
 

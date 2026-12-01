@@ -17,7 +17,7 @@ function HintLine({
     action: ReactNode;
     actionSide?: 'leading' | 'trailing';
     children: ReactNode;
-    className?: string;
+    className?: string | undefined;
 }) {
     return (
         <div

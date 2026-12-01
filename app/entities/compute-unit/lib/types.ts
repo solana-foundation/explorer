@@ -1,9 +1,9 @@
 // Rows must stay in transaction order and unfiltered to pair each row with its top-level invocation.
 export type InstructionCUInput = {
     programId: { toBase58(): string };
-    data?: Uint8Array;
-    name?: string;
-    programName?: string;
+    data?: Uint8Array | undefined;
+    name?: string | undefined;
+    programName?: string | undefined;
 };
 
 export type TransactionOutcome =
@@ -17,6 +17,6 @@ export type InstructionCUData = {
     // Resolved display names, when the caller knows them: the instruction name ("Transfer Checked") and
     // the program's display name ("Token Program"). Undefined when nothing named it — see
     // toInstructionCUDisplay for what the card shows instead.
-    name?: string;
-    programName?: string;
+    name?: string | undefined;
+    programName?: string | undefined;
 };

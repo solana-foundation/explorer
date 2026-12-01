@@ -4,8 +4,8 @@ import { parseClusterId, type QueryCluster } from './cluster';
 
 export type CompositeSignature = {
     signature: string;
-    version?: string;
-    cluster?: QueryCluster;
+    version?: string | undefined;
+    cluster?: QueryCluster | undefined;
 };
 
 export function parseCompositeSignature(composite: string): CompositeSignature {

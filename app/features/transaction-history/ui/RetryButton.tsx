@@ -2,7 +2,15 @@ import { Button } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
 import { RefreshCw } from 'react-feather';
 
-export function RetryButton({ label, onRetry, className }: { label: string; onRetry: () => void; className?: string }) {
+export function RetryButton({
+    label,
+    onRetry,
+    className,
+}: {
+    label: string;
+    onRetry: () => void;
+    className?: string | undefined;
+}) {
     return (
         <Button
             variant="ghost"

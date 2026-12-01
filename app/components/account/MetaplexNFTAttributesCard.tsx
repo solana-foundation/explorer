@@ -29,7 +29,13 @@ const COLUMNS: ReadonlyArray<GridTableColumn<Attribute>> = [
     },
 ];
 
-export function MetaplexNFTAttributesCard({ account, onNotFound }: { account?: Account; onNotFound: () => never }) {
+export function MetaplexNFTAttributesCard({
+    account,
+    onNotFound,
+}: {
+    account?: Account | undefined;
+    onNotFound: () => never;
+}) {
     const { url } = useCluster();
     const compressedNft = useCompressedNft({ address: account?.pubkey.toString() ?? '', url });
 

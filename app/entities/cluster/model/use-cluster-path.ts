@@ -27,7 +27,10 @@ export function useClusterPath({ additionalParams, pathname }: Config) {
 export function useBuildClusterPath() {
     const currentSearchParams = useSearchParams();
     return useCallback(
-        (pathname: string, options?: { additionalParams?: ParamsLike; currentSearchParams?: ParamsLike }) => {
+        (
+            pathname: string,
+            options?: { additionalParams?: ParamsLike | undefined; currentSearchParams?: ParamsLike },
+        ) => {
             const [pathnameWithoutHash, hash] = extractPathnameHash(pathname);
             const current = options?.currentSearchParams ?? currentSearchParams ?? undefined;
             return (

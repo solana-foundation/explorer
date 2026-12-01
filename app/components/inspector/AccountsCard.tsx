@@ -396,7 +396,13 @@ function ChangeSimulateButton({
 // "Simulated at …" line once a run has completed. It is a popover (not a tooltip) because the content is
 // interactive; opening is driven by hover with a short close delay so the pointer can travel from the
 // badge into the popover (which portals out of the header) without it snapping shut.
-function SimulatedHeaderTag({ simulation, simulatedAt }: { simulation: SimulationState; simulatedAt?: Date }) {
+function SimulatedHeaderTag({
+    simulation,
+    simulatedAt,
+}: {
+    simulation: SimulationState;
+    simulatedAt?: Date | undefined;
+}) {
     const [open, setOpen] = React.useState(false);
     const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -448,7 +454,7 @@ function ChangeCell({
 }: {
     simulation: SimulationState;
     changeByKey: Map<string, SolBalanceChange>;
-    pubkey?: PublicKey;
+    pubkey?: PublicKey | undefined;
     mode?: 'table' | 'plain' | 'action';
 }) {
     if (hasReliableChanges(simulation)) {
@@ -488,7 +494,7 @@ function AccountRowLayout({
     changeByKey,
 }: {
     index: number;
-    pubkey?: PublicKey;
+    pubkey?: PublicKey | undefined;
     addressSlot: React.ReactNode;
     badges?: React.ReactNode;
     simulation: SimulationState;

@@ -8,7 +8,7 @@ export function VerificationIcon({
     verificationFoundSources,
     isLoading,
 }: {
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
     verificationFoundSources: VerificationSource[];
 }): React.ReactElement | null {
     if (isLoading) {

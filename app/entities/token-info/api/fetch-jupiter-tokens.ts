@@ -29,7 +29,7 @@ export function searchJupiterTokens({
     return fetchJupiterTokens(`${JUPITER_TOKENS_SEARCH_URL}?query=${encodeURIComponent(query)}`, {
         apiKey,
         ...(revalidate === undefined ? {} : { next: { revalidate } }),
-        signal,
+        ...(signal === undefined ? {} : { signal }),
     });
 }
 

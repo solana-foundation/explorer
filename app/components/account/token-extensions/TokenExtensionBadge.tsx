@@ -24,7 +24,7 @@ export function TokenExtensionBadge({
 }: {
     extension: ParsedTokenExtension;
     label?: string;
-    onClick?: ({ extensionName }: { extensionName: ParsedTokenExtension['extension'] }) => void;
+    onClick?: (({ extensionName }: { extensionName: ParsedTokenExtension['extension'] }) => void) | undefined;
 } & VariantProps<typeof badgeVariants>) {
     const { extension: extensionName, status, tooltip } = extension;
 

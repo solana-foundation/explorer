@@ -19,7 +19,7 @@ export enum RugCheckStatus {
 }
 
 export type RugCheckResult = {
-    score?: number;
+    score?: number | undefined;
     status: RugCheckStatus;
     verified: boolean;
 };

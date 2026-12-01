@@ -93,11 +93,11 @@ const useQuerySort = (query: ReadonlyURLSearchParams): { mode: SortMode; directi
 
 type TransactionWithInvocations = {
     index: number;
-    signature?: KitSignature;
+    signature?: KitSignature | undefined;
     meta: BlockTransactionMeta | null;
     invocations: Map<string, number>;
-    computeUnits?: number;
-    costUnits?: bigint;
+    computeUnits?: number | undefined;
+    costUnits?: bigint | undefined;
     reservedComputeUnits?: number;
     computeUnitsFromTruncatedLogs: boolean;
     unavailable: boolean;

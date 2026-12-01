@@ -87,7 +87,7 @@ export function CompressedNFTHeader({ compressedNft }: { compressedNft: Compress
 
 export function compressedNftHeaderModel(
     compressedNft: CompressedNft,
-    { collectionName, image }: { collectionName?: string; image?: string } = {},
+    { collectionName, image }: { collectionName?: string | undefined; image?: string } = {},
 ): NftHeaderModel {
     const { name, symbol } = compressedNft.content.metadata;
     const collectionAddress = compressedNft.grouping.find(group => group.group_key === 'collection')?.group_value;

@@ -8,8 +8,8 @@ import { Button } from './button';
 
 type Props = {
     analyticsSection: string;
-    fetching?: boolean;
-    failed?: boolean;
+    fetching?: boolean | undefined;
+    failed?: boolean | undefined;
     onClick: () => void;
     className?: string;
 };

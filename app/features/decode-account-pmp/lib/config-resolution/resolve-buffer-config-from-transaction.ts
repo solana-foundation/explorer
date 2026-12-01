@@ -18,7 +18,7 @@ type JsonTransaction = GetTransactionApiResponseJson<TransactionVersion | void>;
 export type ConfigResolutionFromTxResult =
     | { kind: 'not-found' }
     /** An instruction stated this config FOR this buffer. The strongest reading available. */
-    | { kind: 'found-for-buffer-acc'; config: PmpDecodeConfig; dataSource?: DataSource; signature: string }
+    | { kind: 'found-for-buffer-acc'; config: PmpDecodeConfig; dataSource?: DataSource | undefined; signature: string }
     /**
      * No instruction declared a config for this buffer, but its bytes were copied WHOLE into a metadata account in
      * the same transaction, and that account's config was declared there. Weaker than `found-for-buffer-acc` and
@@ -27,7 +27,7 @@ export type ConfigResolutionFromTxResult =
     | {
           kind: 'found-for-metadata-acc';
           config: PmpDecodeConfig;
-          dataSource?: DataSource;
+          dataSource?: DataSource | undefined;
           signature: string;
           metadata: string;
       };

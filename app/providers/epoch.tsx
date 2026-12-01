@@ -26,7 +26,7 @@ export enum ActionType {
 type Epoch = {
     firstBlock: number;
     firstTimestamp: number | null;
-    lastBlock?: number;
+    lastBlock?: number | undefined;
     lastTimestamp: number | null;
 };
 

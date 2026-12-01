@@ -175,7 +175,7 @@ function createArgField({ name, type, rawType }: { name: string; type: string; r
     return {
         docs: [],
         name,
-        rawType,
+        ...(rawType !== undefined && { rawType }),
         type,
     };
 }

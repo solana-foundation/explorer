@@ -276,7 +276,7 @@ function convertInstruction(instruction: LegacyIdlInstruction): IdlInstruction {
         args: instruction.args.map(convertField),
         discriminator: getDisc('global', name),
         name,
-        returns: instruction.returns ? convertType(instruction.returns) : undefined,
+        ...(instruction.returns ? { returns: convertType(instruction.returns) } : {}),
     };
 }
 
@@ -328,7 +328,7 @@ function convertField(field: LegacyIdlField): IdlField {
 
 function convertEnumVariant(variant: LegacyIdlEnumVariant): IdlEnumVariant {
     return {
-        fields: variant.fields ? convertEnumFields(variant.fields) : undefined,
+        ...(variant.fields ? { fields: convertEnumFields(variant.fields) } : {}),
         name: variant.name,
     };
 }
@@ -351,7 +351,7 @@ function convertEvent(event: LegacyIdlEvent): IdlEvent {
 function convertErrorCode(error: LegacyIdlErrorCode): IdlErrorCode {
     return {
         code: error.code,
-        msg: error.msg,
+        ...(error.msg !== undefined ? { msg: error.msg } : {}),
         name: error.name,
     };
 }
@@ -372,7 +372,7 @@ function convertInstructionAccount(account: LegacyIdlAccountItem): IdlInstructio
             docs: account.docs || [],
             name: snakeCase(account.name),
             optional: account.isOptional || false,
-            pda: account.pda ? convertPda(account.pda) : undefined,
+            ...(account.pda ? { pda: convertPda(account.pda) } : {}),
             relations: account.relations || [],
             signer: account.isSigner || false,
             writable: account.isMut || false,

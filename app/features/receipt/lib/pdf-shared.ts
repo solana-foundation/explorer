@@ -29,8 +29,8 @@ export type ReceiptPdfOpts = {
     clusterLabel: string;
     transactionUrl?: string;
     reportDate?: Date;
-    usdValue?: string;
-    usdUnavailableNote?: string;
+    usdValue?: string | undefined;
+    usdUnavailableNote?: string | undefined;
 };
 
 export type TitleBlockSizes = {

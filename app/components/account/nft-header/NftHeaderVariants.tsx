@@ -144,9 +144,9 @@ const MAX_HEIGHT_PHONE = 540;
 // Art this small is almost always pixel art, drawn to be enlarged with hard edges.
 const PIXEL_ART_MAX_SIDE = 256;
 
-function NftArt({ uri, onCard = false }: { uri?: string; onCard?: boolean }) {
+function NftArt({ uri, onCard = false }: { uri?: string | undefined; onCard?: boolean }) {
     // Tied to its uri so a new image starts from scratch.
-    const [natural, setNatural] = useState<{ uri?: string; width: number; height: number }>();
+    const [natural, setNatural] = useState<{ uri?: string | undefined; width: number; height: number }>();
     const loaded = natural?.uri === uri ? natural : undefined;
 
     return (
@@ -172,7 +172,7 @@ function NftArt({ uri, onCard = false }: { uri?: string; onCard?: boolean }) {
     );
 }
 
-function NftArtFallback({ onCard, reason }: { onCard: boolean; reason?: string }) {
+function NftArtFallback({ onCard, reason }: { onCard: boolean; reason?: string | undefined }) {
     return (
         <div
             className={cn(nftArtPlaceholderVariants({ onCard }), 'overflow-hidden bg-[#212b2a]')}

@@ -18,7 +18,7 @@ import { ROW_PADDING } from '@/app/shared/ui/spacing';
 
 type TokenBalanceRow = {
     account: PublicKey;
-    owner?: string;
+    owner?: string | undefined;
     mint: string;
     balance: string;
     delta: BigNumber;
@@ -91,7 +91,7 @@ function TokenBalanceRow({
     index,
 }: {
     account: PublicKey;
-    owner?: string;
+    owner?: string | undefined;
     delta: BigNumber;
     balance: string;
     mint: string;

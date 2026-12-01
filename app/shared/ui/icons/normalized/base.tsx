@@ -19,7 +19,7 @@ export const DISPLAY_SIZE = 16;
 interface NormalizedIconProps extends Omit<SVGProps<SVGSVGElement>, 'children' | 'viewBox'> {
     children: ReactNode;
     /** Rendered box in px. Everything scales with it; the grid inside stays 24. */
-    size?: number;
+    size?: number | undefined;
 }
 
 /**

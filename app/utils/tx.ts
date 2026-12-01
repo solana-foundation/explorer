@@ -30,8 +30,8 @@ export function isSignatureValid(value: string): value is Signature {
 }
 
 export type TokenLabelInfo = {
-    name?: string;
-    symbol?: string;
+    name?: string | undefined;
+    symbol?: string | undefined;
 };
 
 export function getProgramName(address: string, cluster: Cluster): string {

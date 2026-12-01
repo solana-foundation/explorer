@@ -38,7 +38,7 @@ export function SubInstructionRowView({
 }: {
     index: number;
     typeName: string;
-    decoded?: DecodedParams;
+    decoded?: DecodedParams | undefined;
 }) {
     return <InstructionFieldRows fields={subInstructionFields({ decoded, index, typeName })} />;
 }
@@ -50,7 +50,7 @@ function subInstructionFields({
 }: {
     index: number;
     typeName: string;
-    decoded?: DecodedParams;
+    decoded?: DecodedParams | undefined;
 }): InstructionFieldList {
     return [
         heading(`#${index + 1} ${typeName}`),

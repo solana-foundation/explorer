@@ -23,7 +23,7 @@ type BaseInstructionCardProps = {
     rawSource: RawSource;
     collapsible: boolean;
     validateProgram: boolean;
-    events?: readonly InstructionEvent[];
+    events?: readonly InstructionEvent[] | undefined;
     children?: React.ReactNode;
 };
 

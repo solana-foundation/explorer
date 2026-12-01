@@ -40,11 +40,11 @@ type Props = {
      * Wraps the text instead of truncating it, because a table cell grows to fit its content and never truncates.
      * A raw address still mid-truncates.
      */
-    wrapLabel?: boolean;
+    wrapLabel?: boolean | undefined;
     /** Shows in place of an address that has no explorer label. */
-    fallbackText?: string;
-    tokenLabelInfo?: TokenLabelInfo;
-    fetchTokenLabelInfo?: boolean;
+    fallbackText?: string | undefined;
+    tokenLabelInfo?: TokenLabelInfo | undefined;
+    fetchTokenLabelInfo?: boolean | undefined;
     'aria-label'?: string;
     noCopy?: boolean;
     noNicknameEditing?: boolean;

@@ -10,7 +10,13 @@ export type PmpInstructionData =
           config: PmpDecodeConfig;
           /** Absent on the 4-byte header-only shape, which carries no `dataSource` byte and no payload. */
           dataSource?: DataSource;
-          payload?: Uint8Array;
+          payload?: Uint8Array | undefined;
       }
-    | { kind: 'initialize'; config: PmpDecodeConfig; dataSource: DataSource; seed: string; payload?: Uint8Array }
-    | { kind: 'write'; offset: number; chunk?: Uint8Array };
+    | {
+          kind: 'initialize';
+          config: PmpDecodeConfig;
+          dataSource: DataSource;
+          seed: string;
+          payload?: Uint8Array | undefined;
+      }
+    | { kind: 'write'; offset: number; chunk?: Uint8Array | undefined };

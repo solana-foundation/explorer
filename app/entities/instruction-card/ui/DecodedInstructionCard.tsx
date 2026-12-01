@@ -31,12 +31,12 @@ export function DecodedInstructionCard({
 }: {
     node: RawInstructionNode;
     title: string;
-    programName?: string;
+    programName?: string | undefined;
     accountNames: readonly AccountName[];
     args: readonly InstructionArg[];
     events?: readonly InstructionEvent[];
     /** Rows below the arguments. */
-    fields?: InstructionFieldList;
+    fields?: InstructionFieldList | undefined;
 }) {
     return (
         <InstructionCardView node={node} title={title} events={events}>
@@ -53,7 +53,7 @@ function DecodedInstructionBody({
     args,
 }: {
     ix: TransactionInstruction;
-    programName?: string;
+    programName?: string | undefined;
     accountNames: readonly AccountName[];
     args: readonly InstructionArg[];
 }) {

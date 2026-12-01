@@ -10,7 +10,7 @@ const ACCEPTANCE_MAX_AGE_SECONDS = 182 * 24 * 60 * 60;
 
 type PendingAction<T> = {
     action: () => Promise<void> | void;
-    context?: T;
+    context?: T | undefined;
 };
 
 /**

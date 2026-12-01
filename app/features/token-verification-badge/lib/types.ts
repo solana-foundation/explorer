@@ -15,9 +15,9 @@ export type VerificationSource = {
     applyUrl?: string;
     isRateLimited?: boolean;
     isVerificationFound?: boolean;
-    level?: ERiskLevel;
+    level?: ERiskLevel | undefined;
     name: EVerificationSource;
-    score?: number;
+    score?: number | undefined;
     url?: string;
     verified: boolean;
 };

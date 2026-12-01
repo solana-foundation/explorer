@@ -106,8 +106,8 @@ export function useVerifiedProgramRegistry({
 }: {
     programId: PublicKey;
     programAuthority: PublicKey | null;
-    options?: { suspense: boolean };
-    programData?: ProgramDataAccountInfo;
+    options?: { suspense: boolean } | undefined;
+    programData?: ProgramDataAccountInfo | undefined;
 }) {
     const { cluster } = useCluster();
     const registryUrl = getOsecRegistryUrl(cluster);
@@ -123,7 +123,7 @@ export function useVerifiedProgramRegistry({
 
             return response.json() as Promise<OsecInfo[]>;
         },
-        { suspense: options?.suspense },
+        { ...(options !== undefined && { suspense: options.suspense }) },
     );
 
     if (!programData || !registryData) {
@@ -249,7 +249,7 @@ export function useVerifiedProgram({
     programId: PublicKey;
     programAuthority: PublicKey | null;
     options?: { suspense: boolean };
-    programData?: ProgramDataAccountInfo;
+    programData?: ProgramDataAccountInfo | undefined;
 }) {
     const { data: orderedVerifiedEntries, isLoading: isRegistryLoading } = useVerifiedProgramRegistry({
         options,
@@ -277,7 +277,7 @@ function useEnrichedOsecInfo({
 }: {
     programId: PublicKey;
     osecInfo: OsecInfo | undefined;
-    options?: { suspense: boolean };
+    options?: { suspense: boolean } | undefined;
     programAuthority: PublicKey | null;
 }) {
     const { url: clusterUrl, cluster: cluster } = useCluster();
@@ -340,7 +340,7 @@ function useEnrichedOsecInfo({
             }
             return null;
         },
-        { suspense: options?.suspense },
+        { ...(options !== undefined && { suspense: options.suspense }) },
     );
 
     // A propagated `pdaError` means the PDA fetch threw unexpectedly — the expected "no matching PDA"

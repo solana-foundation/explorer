@@ -202,12 +202,12 @@ type FetchAccountHistoryOptions = {
     cluster: Cluster;
     url: string;
     limit: number;
-    paginationToken?: string;
+    paginationToken?: string | undefined;
     before?: string;
     filters: HistoryFilters;
     append: boolean;
     forceSignatures?: boolean;
-    cachedHistory?: AccountHistory;
+    cachedHistory?: AccountHistory | undefined;
     // Returns false once this request has been superseded (e.g. by a filter change),
     // in which case its result is dropped rather than written into the cache.
     isCurrent?: () => boolean;

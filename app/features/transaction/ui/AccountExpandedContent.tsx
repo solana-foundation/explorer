@@ -65,7 +65,7 @@ const skeletonNote = cva('mt-4 flex items-center gap-1.5 py-0.5', {
 type InnerProps = {
     address: string;
     data: Account;
-    flat?: boolean;
+    flat?: boolean | undefined;
 };
 
 export function AccountExpandedContentInner({ address, data, flat }: InnerProps) {

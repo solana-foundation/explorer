@@ -89,7 +89,7 @@ export function FieldValue({ type, value }: { type: FieldType; value: boolean | 
     return String(value);
 }
 
-export function PayloadHashRow({ dataSource, hash }: { dataSource?: DataSource; hash: string }) {
+export function PayloadHashRow({ dataSource, hash }: { dataSource?: DataSource | undefined; hash: string }) {
     const pointerNote =
         dataSource === undefined || dataSource === DataSource.Direct
             ? undefined

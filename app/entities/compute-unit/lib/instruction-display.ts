@@ -38,7 +38,13 @@ export function toInstructionCUDisplay(instructions: InstructionCUData[]): Instr
  * The chart tooltip's title: the instruction name qualified by its program, when the program is known.
  * The legend omits the program qualifier and prefixes the position instead, to fit the card width.
  */
-export function formatTooltipTitle({ label, programName }: { label: string; programName?: string }): string {
+export function formatTooltipTitle({
+    label,
+    programName,
+}: {
+    label: string;
+    programName?: string | undefined;
+}): string {
     return programName ? `${programName}: ${label}` : label;
 }
 

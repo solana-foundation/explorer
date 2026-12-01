@@ -44,7 +44,7 @@ export function TokenAccountSection({
 }: {
     account: Account;
     tokenAccount: TokenAccount;
-    tokenInfo?: TokenInfo;
+    tokenInfo?: TokenInfo | undefined;
 }) {
     const { cluster } = useCluster();
 
@@ -93,7 +93,7 @@ function FungibleTokenMintAccountCard({
 }: {
     account: Account;
     mintInfo: MintAccountInfo;
-    tokenInfo?: TokenInfo;
+    tokenInfo?: TokenInfo | undefined;
 }) {
     const fetchInfo = useRefreshAccount();
 

@@ -15,7 +15,7 @@ export function EndpointForm({
     onSave,
     url,
 }: {
-    error?: string;
+    error?: string | undefined;
     initialName?: string;
     onCancel: () => void;
     onSave: (name: string) => void;

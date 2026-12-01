@@ -12,7 +12,7 @@ export function BaseIdlDoc({ docs }: { docs?: string[] }) {
     );
 }
 
-export function IdlDocTooltip({ docs, children }: { docs?: string[]; children: React.ReactNode }) {
+export function IdlDocTooltip({ docs, children }: { docs?: string[] | undefined; children: React.ReactNode }) {
     if (!docs?.length) return <>{children}</>;
 
     return (

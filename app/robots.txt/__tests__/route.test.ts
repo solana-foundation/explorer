@@ -4,7 +4,7 @@ import { GET } from '../route';
 
 const ROBOTS_CACHE = 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400';
 
-function createRequest(headers?: HeadersInit): Request {
+function createRequest(headers: HeadersInit = {}): Request {
     return new Request('https://explorer.solana.com/robots.txt', { headers });
 }
 

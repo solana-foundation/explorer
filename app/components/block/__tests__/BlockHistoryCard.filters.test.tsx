@@ -233,7 +233,7 @@ function makeTransaction(
             version,
         },
         meta: {
-            computeUnitsConsumed,
+            ...(computeUnitsConsumed !== undefined && { computeUnitsConsumed }),
             costUnits: 1n,
             err,
             fee: lamports(5_000n),

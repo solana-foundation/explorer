@@ -17,7 +17,13 @@ import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 
 import { Address } from '../common/Address';
 
-export function CompressedNFTInfoCard({ account, onNotFound }: { account?: Account; onNotFound: () => never }) {
+export function CompressedNFTInfoCard({
+    account,
+    onNotFound,
+}: {
+    account?: Account | undefined;
+    onNotFound: () => never;
+}) {
     const { url } = useCluster();
     const compressedNft = useCompressedNft({ address: account?.pubkey.toString() ?? '', url });
     const proof = useCompressedNftProof({ address: account?.pubkey.toString() ?? '', url });

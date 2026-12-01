@@ -8,7 +8,7 @@ import { MarketData, type MarketDataProps } from './MarketData';
 const DEFAULT_PRICE_DECIMALS = 2;
 const SUB_DOLLAR_PRICE_DECIMALS = 6;
 
-export function TokenMarketData({ marketData }: { marketData?: TokenMarketDataResult }) {
+export function TokenMarketData({ marketData }: { marketData?: TokenMarketDataResult | undefined }) {
     const stats = marketData?.status === TokenMarketDataStatus.Success ? marketData.stats : undefined;
     const priceDecimals = stats && stats.price < 1 ? SUB_DOLLAR_PRICE_DECIMALS : DEFAULT_PRICE_DECIMALS;
 

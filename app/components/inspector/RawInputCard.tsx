@@ -50,7 +50,7 @@ export function RawInput({
     value,
     setTransactionData,
 }: {
-    value?: string;
+    value?: string | undefined;
     setTransactionData: (param: InspectorData | undefined) => void;
 }) {
     const rawInput = React.useRef<HTMLTextAreaElement>(null);

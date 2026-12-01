@@ -18,7 +18,13 @@ import { mapToPublicKey } from '@/app/utils/kit-wrapper';
 
 import { BaseAttestationDataCard } from './BaseAttestationDataCard';
 
-export function AttestationDataCard({ account, onNotFound }: { account?: Account; onNotFound: () => never }) {
+export function AttestationDataCard({
+    account,
+    onNotFound,
+}: {
+    account?: Account | undefined;
+    onNotFound: () => never;
+}) {
     if (!account || !isAttestationAccount(account)) {
         return onNotFound();
     }

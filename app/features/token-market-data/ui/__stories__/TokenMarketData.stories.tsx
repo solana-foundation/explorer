@@ -22,7 +22,7 @@ export const Primary: Story = {
 };
 
 export const Loading: Story = {
-    args: { marketData: { stats: undefined, status: TokenMarketDataStatus.Loading } },
+    args: { marketData: { status: TokenMarketDataStatus.Loading } },
     async play({ canvasElement }) {
         expect.assertions(1);
         expect(within(canvasElement).getByText('Loading token price data')).toBeInTheDocument();

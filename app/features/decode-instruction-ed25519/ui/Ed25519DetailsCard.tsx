@@ -63,7 +63,13 @@ function signatureFields(
     ];
 }
 
-function referenceText({ instructionIndex, offset }: { instructionIndex?: number; offset: number }): string {
+function referenceText({
+    instructionIndex,
+    offset,
+}: {
+    instructionIndex?: number | undefined;
+    offset: number;
+}): string {
     const source = instructionIndex === undefined ? 'This instruction' : `Instruction ${instructionIndex}`;
     return `${source}, Offset ${offset}`;
 }
