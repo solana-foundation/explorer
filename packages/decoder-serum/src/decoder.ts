@@ -1,11 +1,11 @@
 /* eslint-disable sort-keys-fix/sort-keys-fix -- `accounts` literal order drives UI row order (Object.entries); data schemas are kept in wire order only to mirror the layout */
-import {
-    type AccountMeta,
-    type Address,
-    type Instruction,
-    type InstructionWithAccounts,
-    type InstructionWithData,
-    type ReadonlyUint8Array,
+import type {
+    AccountMeta,
+    Address,
+    Instruction,
+    InstructionWithAccounts,
+    InstructionWithData,
+    ReadonlyUint8Array,
 } from '@solana/kit';
 import { bigint, enums, type Infer, mask, number, object } from 'superstruct';
 

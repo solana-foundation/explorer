@@ -10,7 +10,7 @@ import type {
 } from '@entities/idl';
 import { type ReactNode, useState } from 'react';
 import { Loader, Play, Send } from 'react-feather';
-import { Control, Controller, FieldPath } from 'react-hook-form';
+import { type Control, Controller, type FieldPath } from 'react-hook-form';
 
 import { useWallet } from '@/app/providers/wallet/use-wallet';
 import { Card, CardSection } from '@/app/shared/ui/Card';

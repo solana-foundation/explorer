@@ -1,4 +1,4 @@
-import { type ProgramIdlNames } from '@entities/idl/@x/transaction-data';
+import type { ProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { resolveLighthouseInstructionName } from '@entities/lighthouse/@x/transaction-data';
 import { resolveZkElGamalProofName } from '@entities/zk-elgamal-proof/@x/transaction-data';
 import { resolveEd25519InstructionName } from '@explorer/decoder-ed25519/detection';

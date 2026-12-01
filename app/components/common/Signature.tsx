@@ -1,7 +1,7 @@
 'use client';
 
 import { TruncatedValue, type TruncatedValueProps } from '@components/shared/TruncatedValue';
-import { TransactionSignature } from '@solana/web3.js';
+import type { TransactionSignature } from '@solana/web3.js';
 import { useClusterPath } from '@utils/url';
 
 const SIGNATURE_MID_TRUNCATE_CHARS = 5;

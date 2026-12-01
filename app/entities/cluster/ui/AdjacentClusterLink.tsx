@@ -1,6 +1,6 @@
 'use client';
 
-import { Cluster, clusterName, clusterSlug } from '../lib/cluster';
+import { type Cluster, clusterName, clusterSlug } from '../lib/cluster';
 import { useClusterPath } from '../model/use-cluster-path';
 
 /**

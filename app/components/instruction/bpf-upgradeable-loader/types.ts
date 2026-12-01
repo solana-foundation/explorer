@@ -1,5 +1,5 @@
 import { PublicKeyFromString } from '@validators/pubkey';
-import { enums, Infer, nullable, number, optional, string, type } from 'superstruct';
+import { enums, type Infer, nullable, number, optional, string, type } from 'superstruct';
 
 export type InitializeBufferInfo = Infer<typeof InitializeBufferInfo>;
 export const InitializeBufferInfo = type({

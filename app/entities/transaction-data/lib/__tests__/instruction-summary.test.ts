@@ -14,9 +14,9 @@ import {
 } from '@solana/kit';
 import {
     ComputeBudgetProgram,
-    ParsedInstruction,
-    ParsedTransactionWithMeta,
-    PartiallyDecodedInstruction,
+    type ParsedInstruction,
+    type ParsedTransactionWithMeta,
+    type PartiallyDecodedInstruction,
     PublicKey,
     SystemProgram,
 } from '@solana/web3.js';

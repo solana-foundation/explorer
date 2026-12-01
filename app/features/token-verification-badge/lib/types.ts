@@ -1,4 +1,4 @@
-import { ERiskLevel } from '../model/use-rugcheck';
+import type { ERiskLevel } from '../model/use-rugcheck';
 
 export type VerificationTarget = {
     address: string;

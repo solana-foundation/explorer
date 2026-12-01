@@ -7,7 +7,7 @@ import { trustedInnerInstructions } from '@entities/transaction-data';
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
 import { useFetchTransactionDetails } from '@providers/transactions/parsed';
-import { SignatureProps } from '@utils/index';
+import type { SignatureProps } from '@utils/index';
 import React from 'react';
 
 import { toInstructionNodes } from '../lib/instruction-nodes';

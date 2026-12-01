@@ -1,6 +1,6 @@
 'use client';
 
-import { type GenesisHash } from '@entities/chain-id/@x/cluster';
+import type { GenesisHash } from '@entities/chain-id/@x/cluster';
 import { createContext, type ReactNode } from 'react';
 import useSWRImmutable from 'swr/immutable';
 

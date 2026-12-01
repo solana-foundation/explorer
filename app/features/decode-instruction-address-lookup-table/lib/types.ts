@@ -1,4 +1,4 @@
-import { array, Infer, number, type } from 'superstruct';
+import { array, type Infer, number, type } from 'superstruct';
 
 import { PublicKeyFromString } from '@/app/validators/pubkey';
 

@@ -2,14 +2,14 @@ import { getAnchorAccountIdls, useAnchorProgram } from '@entities/idl';
 import { hashProgramBytes, orderVerifiedEntries, TRUSTED_SIGNERS } from '@explorer/entity-inspector/verification';
 import { PublicKey } from '@solana/web3.js';
 import { useEffect, useMemo } from 'react';
-import { array, boolean, create, Infer, nullable, string, type } from 'superstruct';
+import { array, boolean, create, type Infer, nullable, string, type } from 'superstruct';
 import useSWRImmutable from 'swr/immutable';
 
 import { fromBase64, fromUtf8 } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { useCluster } from '../providers/cluster';
-import { ProgramBufferAccountInfo, ProgramDataAccountInfo } from '../validators/accounts/upgradeable-program';
+import type { ProgramBufferAccountInfo, ProgramDataAccountInfo } from '../validators/accounts/upgradeable-program';
 import { Cluster } from './cluster';
 import {
     composeOnchainRepoUrl,

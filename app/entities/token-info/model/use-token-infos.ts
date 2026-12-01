@@ -3,7 +3,7 @@ import 'client-only';
 import { type ChainId, type GenesisHash, getChainId } from '@entities/chain-id/@x/token-info';
 import { useCluster } from '@providers/cluster';
 import { accountRefreshKey } from '@shared/lib/account-refresh-key';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { useEffect, useMemo, useState } from 'react';
 import { unstable_serialize } from 'swr';
 import useSWRImmutable from 'swr/immutable';

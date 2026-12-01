@@ -1,6 +1,6 @@
 'use client';
 
-import {
+import type {
     Idl,
     IdlAccount,
     IdlDefinedFields,
@@ -17,7 +17,7 @@ import {
 import { bytesToHex } from '@noble/hashes/utils';
 import { camelCase } from 'change-case';
 import { useMemo } from 'react';
-import { array, Infer, literal, nullable, object, optional, string, union, validate } from 'superstruct';
+import { array, type Infer, literal, nullable, object, optional, string, union, validate } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
 

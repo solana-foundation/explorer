@@ -16,16 +16,21 @@ import { isTokenSwapProgramId, parseTokenSwapInstructionTitle } from '@explorer/
 import { useAccountHistories } from '@features/transaction-history/model/use-account-history';
 import { useFetchAccountHistory } from '@features/transaction-history/model/use-fetch-account-history';
 import { isTokenProgramData } from '@providers/accounts';
-import { isTokenProgramId, TokenInfoWithPubkey, useAccountOwnedTokens } from '@providers/accounts/tokens';
-import { CacheEntry, FetchStatus } from '@providers/cache';
+import { isTokenProgramId, type TokenInfoWithPubkey, useAccountOwnedTokens } from '@providers/accounts/tokens';
+import { type CacheEntry, FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
-import { Details, useFetchTransactionDetails, useTransactionDetailsCache } from '@providers/transactions/parsed';
+import { type Details, useFetchTransactionDetails, useTransactionDetailsCache } from '@providers/transactions/parsed';
 import { getOwn } from '@shared/lib/object';
 import { getBase58Encoder } from '@solana/kit';
-import { ConfirmedSignatureInfo, ParsedInstruction, PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
-import { getTokenProgramInstructionName, InstructionType } from '@utils/instruction';
-import { displayAddress, TokenLabelInfo } from '@utils/tx';
+import type {
+    ConfirmedSignatureInfo,
+    ParsedInstruction,
+    PartiallyDecodedInstruction,
+    PublicKey,
+} from '@solana/web3.js';
+import type { Cluster } from '@utils/cluster';
+import { getTokenProgramInstructionName, type InstructionType } from '@utils/instruction';
+import { displayAddress, type TokenLabelInfo } from '@utils/tx';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { useCallback } from 'react';

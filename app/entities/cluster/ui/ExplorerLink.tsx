@@ -1,5 +1,5 @@
 import { cn } from '@components/shared/utils';
-import { ComponentProps, FC } from 'react';
+import type { ComponentProps, FC } from 'react';
 
 import { useExplorerLink } from '../model/use-explorer-link';
 

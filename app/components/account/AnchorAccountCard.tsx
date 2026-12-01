@@ -1,10 +1,10 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
-import { BorshAccountsCoder, Idl } from '@coral-xyz/anchor';
-import { IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
+import { BorshAccountsCoder, type Idl } from '@coral-xyz/anchor';
+import type { IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
 import { getAnchorIdls, getAnchorIdlsWithAccounts, useAnchorProgram, useProgramIdls } from '@entities/idl';
 import { ArgRows } from '@entities/instruction-card';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { anchorAccountArgs, getAnchorProgramName } from '@utils/anchor';
 import { useMemo } from 'react';

@@ -1,4 +1,4 @@
-import { Idl, Program } from '@coral-xyz/anchor';
+import type { Idl, Program } from '@coral-xyz/anchor';
 import {
     DecodedInstructionCard,
     InstructionCardView,
@@ -10,7 +10,7 @@ import {
 import { anchorInstructionArgs } from '@utils/anchor';
 
 import { anchorAccountNames } from '../lib/anchor-account-names';
-import { type AnchorInstructionDecoded } from '../lib/decode-anchor-instruction';
+import type { AnchorInstructionDecoded } from '../lib/decode-anchor-instruction';
 import { useAnchorEvents } from '../model/use-anchor-events';
 
 export function AnchorDetailsCard({

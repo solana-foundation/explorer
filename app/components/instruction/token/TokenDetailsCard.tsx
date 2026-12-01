@@ -16,7 +16,7 @@ import { type AccountMeta, PublicKey } from '@solana/web3.js';
 import { capitalizeFirstLetter, normalizeTokenAmount } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import React from 'react';
-import { create, is, Struct } from 'superstruct';
+import { create, is, type Struct } from 'superstruct';
 
 import { useCluster } from '@/app/providers/cluster';
 import { toKitAddress } from '@/app/shared/lib/web3js-compat';

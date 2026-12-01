@@ -2,7 +2,7 @@
 
 import { useCluster } from '@providers/cluster';
 import { Cluster } from '@utils/cluster';
-import useSWR, { SWRResponse } from 'swr';
+import useSWR, { type SWRResponse } from 'swr';
 
 import type { DomainInfo } from './types';
 

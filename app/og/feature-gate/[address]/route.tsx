@@ -3,7 +3,7 @@ import { BaseFeatureGateImage, isFeatureGateOgEnabled } from '@features/feature-
 import { IMAGE_SIZE } from '@shared/lib/og/image-size';
 import { isAddress } from '@solana/kit';
 import { ImageResponse } from 'next/og';
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 import { Logger } from '@/app/shared/lib/logger';
 

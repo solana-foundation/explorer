@@ -1,4 +1,4 @@
-import { ParsedInstruction } from '@solana/web3.js';
+import type { ParsedInstruction } from '@solana/web3.js';
 import React from 'react';
 
 import { BaseTable } from '@/app/shared/ui/Table';

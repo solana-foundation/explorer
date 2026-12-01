@@ -1,5 +1,5 @@
 import { isParsedInstructionProgram, type ParserProgramLabel } from '@explorer/parsers';
-import { type ParsedInstruction } from '@solana/web3.js';
+import type { ParsedInstruction } from '@solana/web3.js';
 import {
     AssociatedTokenInstruction,
     CREATE_ASSOCIATED_TOKEN_DISCRIMINATOR,

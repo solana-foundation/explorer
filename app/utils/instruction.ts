@@ -1,7 +1,7 @@
 import { IX_TITLES, TokenInstructionType } from '@components/instruction/token/types';
-import { type TransactionWithMeta } from '@entities/transaction-data';
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import { getOwn } from '@shared/lib/object';
-import { ConfirmedSignatureInfo, ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { ConfirmedSignatureInfo, ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { ParsedInfo } from '@validators/index';
 import { create } from 'superstruct';
 

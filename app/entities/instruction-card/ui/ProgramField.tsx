@@ -1,6 +1,6 @@
 import { Address } from '@components/common/Address';
 import { AddressWithContext, programValidator } from '@components/inspector/AddressWithContext';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 
 import { BaseTable } from '@/app/shared/ui/Table';
 

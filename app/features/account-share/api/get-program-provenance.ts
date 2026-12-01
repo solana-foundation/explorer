@@ -6,7 +6,7 @@ import { fetchOsecStatusAll, orderVerifiedEntries, TRUSTED_SIGNERS } from '@expl
 import type { Address } from '@solana/kit';
 import type { ServerCluster } from '@utils/cluster';
 import { getOsecRegistryUrl } from '@utils/verified-builds-url';
-import { boolean, Infer, is, optional, string, type } from 'superstruct';
+import { boolean, type Infer, is, optional, string, type } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
 

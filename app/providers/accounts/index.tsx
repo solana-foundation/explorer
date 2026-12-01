@@ -35,7 +35,7 @@ import {
     AddressLookupTableAccount,
     AddressLookupTableProgram,
     PublicKey,
-    StakeActivationData,
+    type StakeActivationData,
     SystemProgram,
 } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
@@ -46,7 +46,7 @@ import { SysvarAccount } from '@validators/accounts/sysvar';
 import { MintAccountInfo, TokenAccount, TokenAccountInfo } from '@validators/accounts/token';
 import {
     ProgramDataAccount,
-    ProgramDataAccountInfo,
+    type ProgramDataAccountInfo,
     UpgradeableLoaderAccount,
 } from '@validators/accounts/upgradeable-program';
 import { ParsedInfo } from '@validators/index';

@@ -1,5 +1,5 @@
-import { StatusType } from '@/app/components/shared/StatusBadge';
-import { TokenExtension } from '@/app/validators/accounts/token-extension';
+import type { StatusType } from '@/app/components/shared/StatusBadge';
+import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
 export type ParsedTokenExtension = Pick<TokenExtension, 'extension'> & {
     name: string;

@@ -1,10 +1,10 @@
-import { BorshEventCoder, BorshInstructionCoder, Idl, Program } from '@coral-xyz/anchor';
-import { IdlDefinedFields } from '@coral-xyz/anchor/dist/cjs/idl';
-import { IdlField, IdlInstruction, IdlType, IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
+import { BorshEventCoder, BorshInstructionCoder, type Idl, type Program } from '@coral-xyz/anchor';
+import type { IdlDefinedFields } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { IdlField, IdlInstruction, IdlType, IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
 import { getAnchorIdls, useAnchorProgram } from '@entities/idl';
 import type { InstructionArg } from '@entities/instruction-card';
 import { getOwn } from '@shared/lib/object';
-import { PublicKey, TransactionInstruction } from '@solana/web3.js';
+import type { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import { camelToTitleCase, numberWithSeparator, snakeToTitleCase } from '@utils/index';
 

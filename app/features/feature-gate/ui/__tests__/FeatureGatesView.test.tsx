@@ -1,7 +1,7 @@
 import { useSlotTime } from '@entities/slot-time';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCluster, useClusterInfo } from '@/app/providers/cluster';

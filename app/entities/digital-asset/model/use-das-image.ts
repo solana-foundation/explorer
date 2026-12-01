@@ -1,7 +1,7 @@
 import useSWR from 'swr';
 
 import { useCluster } from '@/app/providers/cluster';
-import { Cluster, clusterSlug } from '@/app/utils/cluster';
+import { type Cluster, clusterSlug } from '@/app/utils/cluster';
 
 type DasImageKey = ['das-image', string, string];
 

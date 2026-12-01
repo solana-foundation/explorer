@@ -1,6 +1,6 @@
 import { Cluster } from '../cluster';
 import {
-    EpochSchedule,
+    type EpochSchedule,
     getEpochForSlot,
     getFirstSlotInEpoch,
     getLastSlotInEpoch,

@@ -1,4 +1,4 @@
-import { type SortDirection } from '@/app/shared/lib/sort-direction';
+import type { SortDirection } from '@/app/shared/lib/sort-direction';
 
 import type { ActivatedFeature } from './partition-features';
 

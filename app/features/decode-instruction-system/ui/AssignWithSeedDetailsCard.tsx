@@ -1,5 +1,5 @@
 import { address, defineInstructionCard, string } from '@entities/instruction-card';
-import { AssignWithSeedInfo } from '@explorer/parsers/programs/system';
+import type { AssignWithSeedInfo } from '@explorer/parsers/programs/system';
 
 export const AssignWithSeedDetailsCard = defineInstructionCard<AssignWithSeedInfo>({
     fields: info => [

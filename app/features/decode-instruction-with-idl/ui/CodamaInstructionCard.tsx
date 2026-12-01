@@ -1,4 +1,4 @@
-import { parseInstruction } from '@codama/dynamic-parsers';
+import type { parseInstruction } from '@codama/dynamic-parsers';
 import {
     DecodedInstructionCard,
     parseCodamaArgs,

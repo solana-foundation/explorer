@@ -1,5 +1,5 @@
 import { cn } from '@components/shared/utils';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { HelpCircle } from 'react-feather';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/app/components/shared/ui/tooltip';

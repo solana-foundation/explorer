@@ -1,6 +1,6 @@
 import { fetchMetadata, findMetadataPda } from '@metaplex-foundation/mpl-token-metadata';
 import { fromWeb3JsPublicKey } from '@metaplex-foundation/umi-web3js-adapters';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 
 import getEditionInfo from './get-edition-info';
 import { getMetadataJson, type GetMetadataJsonDeps } from './get-metadata-json';

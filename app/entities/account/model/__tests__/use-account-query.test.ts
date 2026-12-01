@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Account, FetchersContext, StateContext } from '@providers/accounts';
+import { type Account, FetchersContext, StateContext } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { renderHook } from '@testing-library/react';

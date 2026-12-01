@@ -1,4 +1,4 @@
-import { type Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 import { PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
 import { getCreateAccountWithSeedInstructionDataEncoder } from '@solana-program/system';
 import { describe, expect, it } from 'vitest';

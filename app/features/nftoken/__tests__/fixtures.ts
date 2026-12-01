@@ -3,7 +3,7 @@ import type { Account } from '@providers/accounts';
 import { address, getBase64Encoder } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 
-import { type NftokenNftAccount } from '../lib/nftoken-accounts';
+import type { NftokenNftAccount } from '../lib/nftoken-accounts';
 
 export const COLLECTION = address('D2VpbKpT725tdQyaNNZZwwS7Mqzgw4SZb2o4az5wA9vr');
 export const MAINNET_AUTHORITY = address('au19QGSfERnBsa9ep6y29PFgNhVLaeSKiCdETotMnm1');

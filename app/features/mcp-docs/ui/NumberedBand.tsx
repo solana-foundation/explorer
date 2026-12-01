@@ -2,7 +2,7 @@ import React from 'react';
 
 import { cn } from '@/app/components/shared/utils';
 
-import { BAND_RULE, GUTTER, MONO_LABEL, SECTIONS } from '../lib/mcp-docs-layout';
+import { BAND_RULE, GUTTER, MONO_LABEL, type SECTIONS } from '../lib/mcp-docs-layout';
 
 export function NumberedBand({
     children,

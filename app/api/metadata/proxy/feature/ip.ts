@@ -1,6 +1,6 @@
 import _dns, { type LookupAddress } from 'dns';
 import Address from 'ipaddr.js';
-import { type LookupFunction } from 'net';
+import type { LookupFunction } from 'net';
 
 import { SAFE_EXTERNAL_PROTOCOLS } from '@/app/shared/lib/url';
 

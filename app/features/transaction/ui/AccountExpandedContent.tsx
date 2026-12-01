@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@components/shared/ui/p
 import { Skeleton } from '@components/shared/ui/skeleton';
 import { cn } from '@components/shared/utils';
 import { useAccountExpandedInfo, useLazyRawAccountData } from '@entities/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { cva } from 'class-variance-authority';
 import { Code, Info } from 'react-feather';
 

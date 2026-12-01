@@ -1,6 +1,6 @@
 import { DomainsCard } from '@entities/domain/server';
-import getReadableTitleFromAddress, { AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
-import { Metadata } from 'next/types';
+import getReadableTitleFromAddress, { type AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
+import type { Metadata } from 'next/types';
 
 import { AddressTabContent } from '@/app/address/[address]/AddressTabContent';
 

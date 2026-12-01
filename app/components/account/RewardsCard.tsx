@@ -8,7 +8,7 @@ import { isParsedAccountProgram, STAKE_PROGRAM_LABEL } from '@explorer/parsers';
 import { useAccountInfo } from '@providers/accounts';
 import { useFetchRewards, useRewards } from '@providers/accounts/rewards';
 import { FetchStatus } from '@providers/cache';
-import { InflationReward, PublicKey } from '@solana/web3.js';
+import { type InflationReward, PublicKey } from '@solana/web3.js';
 import { lamportsToSolString } from '@utils/index';
 import React from 'react';
 

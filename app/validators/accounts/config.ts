@@ -1,4 +1,4 @@
-import { array, boolean, Infer, literal, number, record, string, type, union } from 'superstruct';
+import { array, boolean, type Infer, literal, number, record, string, type, union } from 'superstruct';
 
 export type StakeConfigInfo = Infer<typeof StakeConfigInfo>;
 export const StakeConfigInfo = type({

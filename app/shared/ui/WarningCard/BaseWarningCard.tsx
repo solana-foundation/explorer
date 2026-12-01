@@ -1,6 +1,6 @@
 import { cn } from '@components/shared/utils';
 import { Slot } from '@radix-ui/react-slot';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AlertTriangle } from 'react-feather';
 
 interface BaseWarningCardProps {

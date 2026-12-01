@@ -1,5 +1,5 @@
 import { AddressFromString } from '../../address.js';
-import { Infer, never, number, optional, string, type, union } from 'superstruct';
+import { type Infer, never, number, optional, string, type, union } from 'superstruct';
 
 export type CreateAccountInfo = Infer<typeof CreateAccountInfo>;
 export const CreateAccountInfo = type({

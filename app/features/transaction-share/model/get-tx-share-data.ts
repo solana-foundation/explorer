@@ -6,7 +6,7 @@ import {
     type TransactionWithMeta,
 } from '@entities/transaction-data';
 import { isTimeoutError } from '@shared/lib/http-utils';
-import { type ServerCluster } from '@utils/cluster';
+import type { ServerCluster } from '@utils/cluster';
 import { displayTimestampUtc, unixTimestampToMs } from '@utils/date';
 import { lamportsToSolString } from '@utils/index';
 

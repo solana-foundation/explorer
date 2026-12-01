@@ -2,7 +2,7 @@
 
 import { type ClusterResourceSearch, useClusterResourceSearch } from '@entities/cluster';
 import { createSolanaRpc, signature as createSignature } from '@solana/kit';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 
 /**
  * Probes the other public clusters (and an optional custom RPC) for a signature that was not found

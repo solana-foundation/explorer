@@ -3,7 +3,7 @@ import React from 'react';
 
 import { cn } from '@/app/components/shared/utils';
 
-import { EVerificationSource, VerificationSource } from '../lib/types';
+import { EVerificationSource, type VerificationSource } from '../lib/types';
 import { ERiskLevel, getRiskLevel } from '../model/use-rugcheck';
 import { SourceIcon } from './icons/SourceIcon';
 import { VerificationIcon } from './VerificationIcon';

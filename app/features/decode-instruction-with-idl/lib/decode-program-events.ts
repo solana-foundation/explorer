@@ -1,5 +1,5 @@
-import { Program } from '@coral-xyz/anchor';
-import { IdlField, IdlTypeDefTyStruct } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { Program } from '@coral-xyz/anchor';
+import type { IdlField, IdlTypeDefTyStruct } from '@coral-xyz/anchor/dist/cjs/idl';
 import type { InstructionArg, InstructionEvent } from '@entities/instruction-card';
 import type { ProgramEventPayload } from '@entities/program-logs';
 import { anchorInstructionArgs, decodeEventFromLog } from '@utils/anchor';

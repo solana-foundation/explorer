@@ -3,8 +3,8 @@ import { Epoch } from '@components/common/Epoch';
 import { Slot } from '@components/common/Slot';
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
-import {
+import type { Account } from '@providers/accounts';
+import type {
     SysvarAccount,
     SysvarClockAccount,
     SysvarEpochScheduleAccount,

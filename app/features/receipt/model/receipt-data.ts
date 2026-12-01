@@ -2,7 +2,7 @@ import { truncateAddress } from '@entities/address';
 import type { TransactionWithMeta } from '@entities/transaction-data';
 import { lamportsToSolString } from '@utils/index';
 
-import { Cluster, clusterName } from '@/app/utils/cluster';
+import { type Cluster, clusterName } from '@/app/utils/cluster';
 import { displayTimestampUtc } from '@/app/utils/date';
 
 import type { FormattedReceipt } from '../types';

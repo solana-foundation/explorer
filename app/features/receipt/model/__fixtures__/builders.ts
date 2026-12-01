@@ -3,7 +3,7 @@ import {
     type ParsedInnerInstruction,
     type ParsedInstruction,
     type ParsedTransactionWithMeta,
-    PartiallyDecodedInstruction,
+    type PartiallyDecodedInstruction,
     PublicKey,
     SystemProgram,
 } from '@solana/web3.js';

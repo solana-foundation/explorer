@@ -11,7 +11,11 @@ import {
     useTokenInfo,
     useVerifiedTokenInfos,
 } from '@entities/token-info';
-import { TokenInfoWithPubkey, useAccountOwnedTokens, useFetchAccountOwnedTokens } from '@providers/accounts/tokens';
+import {
+    type TokenInfoWithPubkey,
+    useAccountOwnedTokens,
+    useFetchAccountOwnedTokens,
+} from '@providers/accounts/tokens';
 import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';

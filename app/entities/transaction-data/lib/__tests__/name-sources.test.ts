@@ -1,11 +1,11 @@
-import { type ProgramIdlNames } from '@entities/idl/@x/transaction-data';
+import type { ProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 
 import { UNKNOWN_PROGRAM_NAME } from '../get-program-name';
 import { UNKNOWN_INSTRUCTION_NAME } from '../instruction-summary';
 import { applyNameSources, applyNameSourcesToSummaries, resolveNamesFromLookup } from '../name-sources';
-import { type InstructionNameLookup, type InstructionNames, type InstructionSummary } from '../types';
+import type { InstructionNameLookup, InstructionNames, InstructionSummary } from '../types';
 
 describe('resolveNamesFromLookup', () => {
     describe('positive cases: a source names the instruction', () => {

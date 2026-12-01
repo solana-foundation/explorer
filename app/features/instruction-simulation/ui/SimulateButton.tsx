@@ -2,7 +2,7 @@ import { cn } from '@components/shared/utils';
 
 import { Button } from '@/app/components/shared/ui/button';
 
-import { type SimulationState } from '../model/use-simulation';
+import type { SimulationState } from '../model/use-simulation';
 
 // Brand-green (accent) Simulate button shared across the inspector: the Account List's Change column, the
 // simulation panel's primary control, and the Logs / CU-profiling empty-state prompts. The label reads

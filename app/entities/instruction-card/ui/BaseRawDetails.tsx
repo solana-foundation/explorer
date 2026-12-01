@@ -1,6 +1,6 @@
 import { Address } from '@components/common/Address';
 import { HexData } from '@components/shared/HexData';
-import { TransactionInstruction } from '@solana/web3.js';
+import type { TransactionInstruction } from '@solana/web3.js';
 
 import { BaseTable } from '@/app/shared/ui/Table';
 

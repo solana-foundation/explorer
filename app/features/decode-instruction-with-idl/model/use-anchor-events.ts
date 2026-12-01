@@ -1,4 +1,4 @@
-import { Idl, Program } from '@coral-xyz/anchor';
+import type { Idl, Program } from '@coral-xyz/anchor';
 import { type InstructionEvent, type InstructionNode, useInstructionSurface } from '@entities/instruction-card';
 import { extractEventsFromLogs } from '@entities/program-logs';
 import { useTransactionDetails } from '@providers/transactions';

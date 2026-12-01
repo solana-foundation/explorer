@@ -1,7 +1,7 @@
 import { FeatureGateCard } from '@components/account/FeatureGateCard';
 import { FeatureGateMarkdown } from '@components/account/FeatureGateMarkdown';
-import getReadableTitleFromAddress, { AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
-import { Metadata } from 'next/types';
+import getReadableTitleFromAddress, { type AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
+import type { Metadata } from 'next/types';
 
 import { AddressTabContent } from '@/app/address/[address]/AddressTabContent';
 import { ExternalLink } from '@/app/components/shared/ui/external-link';

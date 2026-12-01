@@ -2,7 +2,7 @@
 import { Button } from '@components/shared/ui/button';
 import { cn, cnPrefixed } from '@components/shared/utils';
 import { cva } from 'class-variance-authority';
-import { ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { ChevronDown } from 'react-feather';
 
 import { baseCardVariants } from '@/app/shared/ui/Card';

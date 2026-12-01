@@ -2,7 +2,7 @@
 
 import { Button, type ButtonProps } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CheckCircle, Copy } from 'react-feather';
 
 import { useCopyToClipboard } from '@/app/shared/lib/useCopyToClipboard';

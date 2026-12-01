@@ -1,5 +1,5 @@
 import type { NeodymeSecurityTxtFields } from '@solana/security-txt';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { AlertCircle, Download } from 'react-feather';

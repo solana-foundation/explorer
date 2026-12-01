@@ -1,4 +1,10 @@
-import { type AnchorIdl, CodamaIdl, getDisplayIdlSpecType, getIdlStandard, type SupportedIdl } from '@entities/idl';
+import {
+    type AnchorIdl,
+    type CodamaIdl,
+    getDisplayIdlSpecType,
+    getIdlStandard,
+    type SupportedIdl,
+} from '@entities/idl';
 import ReactJson from '@microlink/react-json-view';
 import { PublicKey } from '@solana/web3.js';
 import { useSetAtom } from 'jotai';

@@ -9,9 +9,9 @@ import { unstable_cache } from 'next/cache';
 import { reportJupiterError } from '../lib/errors';
 import { isRedactedTokenAddress } from '../lib/is-redacted-token-address';
 import { jupiterListsTokensOn } from '../lib/jupiter-lists-tokens-on';
-import { type JupiterToken } from '../lib/jupiter-token';
+import type { JupiterToken } from '../lib/jupiter-token';
 import { type TokenInfoLookup, type TokenInfosLookup, toTokenInfoLookup } from '../lib/token-info-lookup';
-import { type TokenInfo } from '../lib/types';
+import type { TokenInfo } from '../lib/types';
 import { fetchJupiterVerifiedTokens, type JupiterTokensResult, searchJupiterTokens } from './fetch-jupiter-tokens';
 import { getTokenInfosFromMetaplex } from './fetch-token-metaplex';
 

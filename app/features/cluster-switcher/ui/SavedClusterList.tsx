@@ -4,7 +4,7 @@ import { Button } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
 import { approveRpcOriginAtom, parseRpcEndpoint, useCluster } from '@entities/cluster';
 import { type SavedCluster, useSavedClusters } from '@features/cluster-switcher/client';
-import { Cluster, ClusterStatus, DEFAULT_CLUSTER } from '@utils/cluster';
+import { Cluster, type ClusterStatus, DEFAULT_CLUSTER } from '@utils/cluster';
 import { useSetAtom } from 'jotai';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

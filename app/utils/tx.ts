@@ -2,13 +2,13 @@ import { invariant } from '@shared/lib/invariant';
 import { getOwn } from '@shared/lib/object';
 import { getBase58Decoder, getBase58Encoder, isSignature, type Signature } from '@solana/kit';
 import {
-    ParsedInstruction,
-    ParsedTransaction,
-    PartiallyDecodedInstruction,
-    Transaction,
+    type ParsedInstruction,
+    type ParsedTransaction,
+    type PartiallyDecodedInstruction,
+    type Transaction,
     TransactionInstruction,
 } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { SerumMarketRegistry } from '@utils/serumMarketRegistry';
 
 import { LOADER_IDS, PROGRAM_INFO_BY_ID, SPECIAL_IDS, SYSVAR_IDS } from './programs';

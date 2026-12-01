@@ -10,7 +10,7 @@ import { ScrollAnchorProvider } from '@providers/scroll-anchor';
 import { EXPLORER_BASE_URL, isEnvEnabled } from '@utils/env';
 import { BotIdClient } from 'botid/client';
 import type { Viewport } from 'next';
-import { type Metadata } from 'next/types';
+import type { Metadata } from 'next/types';
 import { Suspense } from 'react';
 
 import { SearchBar } from '@/app/components/SearchBarLoader';

@@ -10,7 +10,7 @@ import { useAccountSizes } from '@entities/account';
 import { useTransactionDetails } from '@providers/transactions';
 import { invariant } from '@shared/lib/invariant';
 import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
-import { SignatureProps } from '@utils/index';
+import type { SignatureProps } from '@utils/index';
 import { BigNumber } from 'bignumber.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown } from 'react-feather';

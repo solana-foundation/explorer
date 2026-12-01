@@ -1,7 +1,7 @@
 'use client';
 
 import { useCluster } from '@providers/cluster';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { displayTimestamp } from '@utils/date';
 import { AlertCircle } from 'react-feather';
 

@@ -4,7 +4,7 @@ import { shouldUseDirectRpc } from '@entities/cluster';
 import useSWRImmutable from 'swr/immutable';
 
 import { useCluster } from '@/app/providers/cluster';
-import { type Cluster } from '@/app/utils/cluster';
+import type { Cluster } from '@/app/utils/cluster';
 
 import { fetchSecurityTxtClient, type ResolvedSecurityTxt } from '../api/load-fetch-security-txt';
 

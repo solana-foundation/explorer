@@ -2,7 +2,7 @@ import 'client-only';
 
 import React from 'react';
 
-import { type NavigationTab } from './types';
+import type { NavigationTab } from './types';
 
 function getTabsKey(tabs: NavigationTab[]) {
     return tabs.map(tab => `${tab.path}:${tab.title}`).join('|');

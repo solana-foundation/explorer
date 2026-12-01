@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { ComponentProps, useMemo } from 'react';
+import { type ComponentProps, useMemo } from 'react';
 
 import { withStringsInsteadOfBigInts } from '@/app/shared/lib/bigint-to-string';
 import { JsonView } from '@/app/shared/ui/json-view';

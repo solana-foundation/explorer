@@ -9,7 +9,7 @@ import {
     type RequestedComputeUnits,
 } from '@explorer/parsers/transaction';
 import { type Address, address, getBase58Encoder } from '@solana/kit';
-import { type ParsedInstruction, type PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { type Cluster, clusterSlug } from '@utils/cluster';
 
 const BASE58_ENCODER = getBase58Encoder();

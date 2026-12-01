@@ -10,7 +10,7 @@ import {
     DispatchContext as ParsedDetailsDispatch,
     StateContext as ParsedDetailsStateCtx,
 } from '@providers/transactions/parsed';
-import { ConfirmedSignatureInfo, PublicKey } from '@solana/web3.js';
+import { type ConfirmedSignatureInfo, PublicKey } from '@solana/web3.js';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
 import { MockClusterProvider as ClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
 import { MockHistoryProvider } from '@storybook-config/__mocks__/MockHistoryProvider';

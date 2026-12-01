@@ -1,6 +1,6 @@
 import { PublicKey } from '@solana/web3.js';
 
-import { type SupportedIdl } from '../../lib/types';
+import type { SupportedIdl } from '../../lib/types';
 import { getIdlBadgeLabel, getIdlFormatVersion, getIdlVersion } from '../idl-version';
 import { isIdlProgramIdMismatch, isInteractiveIdlSupported } from '../interactive-idl';
 

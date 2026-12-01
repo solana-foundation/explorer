@@ -1,8 +1,8 @@
 import { rootNodeFromAnchor } from '@codama/nodes-from-anchor';
 import { type AnchorIdl, IdlVariant, useProgramIdls } from '@entities/idl/@x/program-metadata';
-import { PublicKey } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
-import { RootNode } from 'codama';
+import type { PublicKey } from '@solana/web3.js';
+import type { Cluster } from '@utils/cluster';
+import type { RootNode } from 'codama';
 
 import { AnchorProgramName } from '@/app/utils/anchor';
 

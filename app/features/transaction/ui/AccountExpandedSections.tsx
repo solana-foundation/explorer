@@ -5,18 +5,18 @@ import {
     STAKE_PROGRAM_LABEL,
     VOTE_PROGRAM_LABEL,
 } from '@explorer/parsers';
-import { VoteAccount } from '@features/vote/lib/validators'; // deep import on purpose: this section only needs the account schema, not the vote UI the barrel re-exports
+import type { VoteAccount } from '@features/vote/lib/validators'; // deep import on purpose: this section only needs the account schema, not the vote UI the barrel re-exports
 import {
     isTokenProgramData,
     isUpgradeableLoaderAccountData,
-    ParsedData,
-    StakeProgramData,
-    UpgradeableLoaderAccountData,
+    type ParsedData,
+    type StakeProgramData,
+    type UpgradeableLoaderAccountData,
 } from '@providers/accounts';
-import { ParsedAddressLookupTableAccount } from '@validators/accounts/address-lookup-table';
-import { NonceAccount } from '@validators/accounts/nonce';
-import { MintAccountInfo, MultisigAccountInfo, TokenAccountInfo } from '@validators/accounts/token';
-import { ProgramAccountInfo } from '@validators/accounts/upgradeable-program';
+import type { ParsedAddressLookupTableAccount } from '@validators/accounts/address-lookup-table';
+import type { NonceAccount } from '@validators/accounts/nonce';
+import type { MintAccountInfo, MultisigAccountInfo, TokenAccountInfo } from '@validators/accounts/token';
+import type { ProgramAccountInfo } from '@validators/accounts/upgradeable-program';
 import { capitalCase } from 'change-case';
 
 import { StatusBadge } from '@/app/components/account/TokenAccountSection';

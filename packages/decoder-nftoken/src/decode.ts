@@ -1,4 +1,4 @@
-import { type ReadonlyUint8Array } from '@solana/kit';
+import type { ReadonlyUint8Array } from '@solana/kit';
 
 import {
     collectionAccountDecoder,

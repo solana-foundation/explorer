@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { truncateAddress } from '@entities/address';
-import { type TokenInfoLookup } from '@entities/token-info';
+import type { TokenInfoLookup } from '@entities/token-info';
 import { tokenInfo } from '@entities/token-info/__fixtures__/token-info';
 import { lookupTokenInfo } from '@entities/token-info/server';
 import { Keypair, PublicKey, SystemProgram } from '@solana/web3.js';
@@ -38,7 +38,7 @@ import {
     buildTokenTransferCheckedIx,
 } from '../__fixtures__/builders';
 import { createReceipt } from '../create-receipt';
-import { type ReceiptResult } from '../receipt-data';
+import type { ReceiptResult } from '../receipt-data';
 
 vi.mock('../../api/get-tx');
 vi.mock('@entities/token-info/server', async () => ({

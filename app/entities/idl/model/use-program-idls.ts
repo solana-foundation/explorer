@@ -4,7 +4,7 @@ import { shouldUseDirectRpc } from '@entities/cluster/@x/idl';
 import { useMemo } from 'react';
 import useSWRImmutable from 'swr/immutable';
 
-import { type Cluster } from '@/app/utils/cluster';
+import type { Cluster } from '@/app/utils/cluster';
 
 import { fetchProgramIdls } from '../api/fetch-program-idls';
 import { resolveProgramIdlsClient } from '../api/load-resolve-program-idls';

@@ -1,5 +1,5 @@
 import type { TransactionConfirmationStatus } from '@solana/web3.js';
-import { array, create, Infer, nullable, number, optional, string, type, union } from 'superstruct';
+import { array, create, type Infer, nullable, number, optional, string, type, union } from 'superstruct';
 
 import { buildRpcFilters, type HistoryFilters } from '../lib/history-filters';
 import type { HistoryRow } from '../lib/types';

@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 
 import { GridTableCard, type GridTableColumn } from '@/app/shared/ui/grid-table';
 
-import { DomainInfo } from '../model/types';
+import type { DomainInfo } from '../model/types';
 
 type ValidDomain = DomainInfo & { pubkey: PublicKey };
 

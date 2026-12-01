@@ -225,6 +225,7 @@ export default tseslint.config(
                 'error',
                 { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
             ],
+            '@typescript-eslint/no-import-type-side-effects': 'error',
             '@typescript-eslint/no-unused-vars': [
                 'error',
                 {
@@ -710,36 +711,10 @@ export default tseslint.config(
         },
     },
 
-    // Allow type-import flexibility in tests, mocks, fixtures, and Storybook stories — they often
-    // use dynamic mock shapes and shouldn't be forced into static `import type` form.
+    // Allow `typeof import(...)` in tests, mocks, fixtures, and Storybook stories, which type
+    // vi.mock factories with it. verbatimModuleSyntax still requires `import type` there.
     {
         files: TEST_AND_STORY_FILES,
-        rules: {
-            '@typescript-eslint/consistent-type-imports': 'off',
-        },
-    },
-
-    // TODO: `@typescript-eslint/consistent-type-imports` cleanup. Each app/<name>/** below has
-    // existing imports missing the `type` keyword and is temporarily exempted so CI can stay green
-    // during the gradual rollout. Run `eslint --fix` per-directory to migrate and remove the entry.
-    {
-        files: [
-            'app/address/**/*.[jt]s?(x)',
-            'app/api/**/*.[jt]s?(x)',
-            'app/block/**/*.[jt]s?(x)',
-            'app/components/**/*.[jt]s?(x)',
-            'app/entities/**/*.[jt]s?(x)',
-            'app/epoch/**/*.[jt]s?(x)',
-            'app/feature-gates/**/*.[jt]s?(x)',
-            'app/features/**/*.[jt]s?(x)',
-            'app/og/**/*.[jt]s?(x)',
-            'app/providers/**/*.[jt]s?(x)',
-            'app/shared/**/*.[jt]s?(x)',
-            'app/tos/**/*.[jt]s?(x)',
-            'app/tx/**/*.[jt]s?(x)',
-            'app/utils/**/*.[jt]s?(x)',
-            'app/validators/**/*.[jt]s?(x)',
-        ],
         rules: {
             '@typescript-eslint/consistent-type-imports': 'off',
         },
