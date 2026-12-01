@@ -12,10 +12,10 @@ function buildPayload(ownerProgram: string): AccountKindBuilder {
             owner_program: ownerProgram,
         };
 
-        entity.verification = context.verificationResult ?? unknownMarker('source_unavailable');
-        entity.security_metadata = context.securityMetadataResult ?? unknownMarker('source_unavailable');
-        entity.idl = context.idlDiscoveryResult ?? unknownMarker('source_unavailable');
-        entity.multisig = context.multisigReferenceResult ?? unknownMarker('source_unavailable');
+        entity['verification'] = context.verificationResult ?? unknownMarker('source_unavailable');
+        entity['security_metadata'] = context.securityMetadataResult ?? unknownMarker('source_unavailable');
+        entity['idl'] = context.idlDiscoveryResult ?? unknownMarker('source_unavailable');
+        entity['multisig'] = context.multisigReferenceResult ?? unknownMarker('source_unavailable');
 
         return { entity };
     };

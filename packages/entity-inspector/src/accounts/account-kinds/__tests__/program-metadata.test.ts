@@ -52,7 +52,7 @@ function contextFor(kind: AccountEntityKind, rawDataBytes: Uint8Array | null): A
 }
 
 function entityOf(kind: AccountEntityKind, rawDataBytes: Uint8Array | null): Record<string, unknown> {
-    const entity = asRecord(buildProgramMetadataPayload(contextFor(kind, rawDataBytes)).entity);
+    const entity = asRecord(buildProgramMetadataPayload(contextFor(kind, rawDataBytes))['entity']);
     if (!entity) {
         throw new Error('payload.entity is not a record');
     }
@@ -81,7 +81,7 @@ describe('buildProgramMetadataPayload', () => {
     it('should report a null authority when the metadata declares none', () => {
         const entity = entityOf('program-metadata:metadata', metadataBytes({ authority: none() }));
 
-        expect(entity.authority).toBeNull();
+        expect(entity['authority']).toBeNull();
     });
 
     it('should expose the buffer header without the metadata-only fields', () => {
@@ -137,7 +137,7 @@ describe('buildProgramMetadataPayload', () => {
             buildProgramMetadataPayload({
                 account: { owner: null, parsedData: null, parsedProgram: null, rawDataBytes: null },
                 kind: 'program-metadata:empty',
-            }).entity,
+            })['entity'],
         );
 
         expect(entity).toEqual({

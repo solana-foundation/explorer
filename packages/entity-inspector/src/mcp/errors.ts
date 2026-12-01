@@ -48,7 +48,7 @@ function isMcpToolError(value: unknown): value is McpToolError {
     if (!candidate) {
         return false;
     }
-    return typeof candidate.message === 'string' && MCP_TOOL_ERROR_CODES.some(code => code === candidate.code);
+    return typeof candidate['message'] === 'string' && MCP_TOOL_ERROR_CODES.some(code => code === candidate['code']);
 }
 
 export function sanitizeToolError(error: unknown): McpToolError {

@@ -58,7 +58,7 @@ function envLabel() {
 }
 
 function levelOf(evt: Record<string, unknown>) {
-    const level = typeof evt.level === 'string' ? evt.level.toLowerCase() : 'info';
+    const level = typeof evt['level'] === 'string' ? evt['level'].toLowerCase() : 'info';
     return LEVELS.has(level) ? level : 'info';
 }
 
@@ -80,8 +80,8 @@ function toLokiStreams(body: string): LokiStream[] {
         } catch {
             continue;
         }
-        const tsMs = Number(evt.timestamp ?? evt.timestampInMs ?? Date.now());
-        const source = typeof evt.source === 'string' ? evt.source : 'unknown';
+        const tsMs = Number(evt['timestamp'] ?? evt['timestampInMs'] ?? Date.now());
+        const source = typeof evt['source'] === 'string' ? evt['source'] : 'unknown';
         const key = `${source}|${levelOf(evt)}`;
         const bucket = byStream.get(key) ?? [];
         bucket.push([tsNs(tsMs), line]);

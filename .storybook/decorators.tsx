@@ -174,7 +174,7 @@ export const withStats: Decorator = Story => (
 export const withMockTransactions: Decorator = (Story, context) => (
     <ClusterProvider>
         <MockTransactionsProvider>
-            <MockAccountsProvider accounts={context.parameters.accounts}>
+            <MockAccountsProvider accounts={context.parameters['accounts']}>
                 <Story />
             </MockAccountsProvider>
         </MockTransactionsProvider>
@@ -189,7 +189,7 @@ export const withMockTransactions: Decorator = (Story, context) => (
 export const withHistory: Decorator = (Story, context) => (
     <ClusterProvider>
         <MockAccountsProvider>
-            <MockHistoryProvider history={context.parameters.history}>
+            <MockHistoryProvider history={context.parameters['history']}>
                 <Story />
             </MockHistoryProvider>
         </MockAccountsProvider>

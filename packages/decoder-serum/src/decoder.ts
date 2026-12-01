@@ -75,7 +75,7 @@ export function decodeInitializeMarket(ix: SerumInstruction): InitializeMarket {
             pruneAuthority: getOptionalKey(ix.accounts, 11),
             crankAuthority: getOptionalKey(ix.accounts, 12),
         },
-        data: mask(decodeInstruction(ix.data).initializeMarket, InitializeMarketInstruction),
+        data: mask(decodeInstruction(ix.data)['initializeMarket'], InitializeMarketInstruction),
     };
 }
 
@@ -113,7 +113,7 @@ export function decodeNewOrder(ix: SerumInstruction): NewOrder {
             quoteVault: ix.accounts[6].address,
             feeDiscountPubkey: getOptionalKey(ix.accounts, 9),
         },
-        data: mask(decodeInstruction(ix.data).newOrder, NewOrderInstruction),
+        data: mask(decodeInstruction(ix.data)['newOrder'], NewOrderInstruction),
     };
 }
 
@@ -141,7 +141,7 @@ export function decodeMatchOrders(ix: SerumInstruction): MatchOrders {
             bids: ix.accounts[3].address,
             asks: ix.accounts[4].address,
         },
-        data: mask(decodeInstruction(ix.data).matchOrders, MatchOrdersInstruction),
+        data: mask(decodeInstruction(ix.data)['matchOrders'], MatchOrdersInstruction),
     };
 }
 
@@ -165,7 +165,7 @@ export function decodeConsumeEvents(ix: SerumInstruction): ConsumeEvents {
             market: ix.accounts[ix.accounts.length - 4].address,
             eventQueue: ix.accounts[ix.accounts.length - 3].address,
         },
-        data: mask(decodeInstruction(ix.data).consumeEvents, ConsumeEventsInstruction),
+        data: mask(decodeInstruction(ix.data)['consumeEvents'], ConsumeEventsInstruction),
     };
 }
 
@@ -193,7 +193,7 @@ export function decodeCancelOrder(ix: SerumInstruction): CancelOrder {
             requestQueue: ix.accounts[2].address,
             openOrdersOwner: ix.accounts[3].address,
         },
-        data: mask(decodeInstruction(ix.data).cancelOrder, CancelOrderInstruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrder'], CancelOrderInstruction),
     };
 }
 
@@ -249,7 +249,7 @@ export function decodeCancelOrderByClientId(ix: SerumInstruction): CancelOrderBy
             requestQueue: ix.accounts[2].address,
             openOrdersOwner: ix.accounts[3].address,
         },
-        data: mask(decodeInstruction(ix.data).cancelOrderByClientId, CancelOrderByClientIdInstruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrderByClientId'], CancelOrderByClientIdInstruction),
     };
 }
 
@@ -296,7 +296,7 @@ export function decodeNewOrderV3(ix: SerumInstruction): NewOrderV3 {
             quoteVault: ix.accounts[9].address,
             feeDiscountPubkey: getOptionalKey(ix.accounts, 12),
         },
-        data: mask(decodeInstruction(ix.data).newOrderV3, NewOrderV3Instruction),
+        data: mask(decodeInstruction(ix.data)['newOrderV3'], NewOrderV3Instruction),
     };
 }
 
@@ -327,7 +327,7 @@ export function decodeCancelOrderV2(ix: SerumInstruction): CancelOrderV2 {
             openOrdersOwner: ix.accounts[4].address,
             eventQueue: ix.accounts[5].address,
         },
-        data: mask(decodeInstruction(ix.data).cancelOrderV2, CancelOrderV2Instruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrderV2'], CancelOrderV2Instruction),
     };
 }
 
@@ -357,7 +357,7 @@ export function decodeCancelOrderByClientIdV2(ix: SerumInstruction): CancelOrder
             openOrdersOwner: ix.accounts[4].address,
             eventQueue: ix.accounts[5].address,
         },
-        data: mask(decodeInstruction(ix.data).cancelOrderByClientIdV2, CancelOrderByClientIdV2Instruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrderByClientIdV2'], CancelOrderByClientIdV2Instruction),
     };
 }
 
@@ -429,7 +429,7 @@ export function decodePrune(ix: SerumInstruction): Prune {
             openOrdersOwner: ix.accounts[5].address,
             eventQueue: ix.accounts[6].address,
         },
-        data: mask(decodeInstruction(ix.data).prune, PruneInstruction),
+        data: mask(decodeInstruction(ix.data)['prune'], PruneInstruction),
     };
 }
 
@@ -455,7 +455,7 @@ export function decodeConsumeEventsPermissioned(ix: SerumInstruction): ConsumeEv
             eventQueue: ix.accounts[ix.accounts.length - 2].address,
             crankAuthority: ix.accounts[ix.accounts.length - 1].address,
         },
-        data: mask(decodeInstruction(ix.data).consumeEventsPermissioned, ConsumeEventsPermissionedInstruction),
+        data: mask(decodeInstruction(ix.data)['consumeEventsPermissioned'], ConsumeEventsPermissionedInstruction),
     };
 }
 

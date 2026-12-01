@@ -79,7 +79,7 @@ describe('log-drain route', () => {
         const { streams } = JSON.parse(init.body);
         const byKey = Object.fromEntries(
             streams.map((s: { stream: Record<string, string>; values: unknown[] }) => [
-                `${s.stream.source}|${s.stream.level}`,
+                `${s.stream['source']}|${s.stream['level']}`,
                 s,
             ]),
         );

@@ -61,7 +61,7 @@ export async function getTransactionsForAddress({
         transactionDetails: 'signatures',
     };
     const rpcFilters = buildRpcFilters(filters);
-    if (rpcFilters) params.filters = rpcFilters;
+    if (rpcFilters) params['filters'] = rpcFilters;
 
     const response = await fetch(url, {
         body: JSON.stringify({

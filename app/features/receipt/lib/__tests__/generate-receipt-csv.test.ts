@@ -125,8 +125,8 @@ describe('generateReceiptCsv', () => {
     it('should download a CSV Blob through a temporary object URL', async () => {
         await generateReceiptCsv(RECEIPT, SIGNATURE);
 
-        expect(linkElement.download).toBe(`solana-receipt-${SIGNATURE}.csv`);
-        expect(linkElement.href).toBe('blob:test-url');
+        expect(linkElement['download']).toBe(`solana-receipt-${SIGNATURE}.csv`);
+        expect(linkElement['href']).toBe('blob:test-url');
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-url');
         const blobArg = (URL.createObjectURL as ReturnType<typeof vi.fn>).mock.calls[0][0] as Blob;
         expect(blobArg).toBeInstanceOf(Blob);

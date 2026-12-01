@@ -346,7 +346,7 @@ function padStart<T>(series: T[], length: number): (T | undefined)[] {
 const TIME_SCALE_PLUGIN: Plugin<'bar'> = {
     afterDraw(chart) {
         const index = chart.getActiveElements()[0]?.index;
-        const scale = chart.scales.x;
+        const scale = chart.scales['x'];
         const text = index === undefined ? undefined : chart.data.labels?.at(index);
         const item = index === undefined ? undefined : scale?.getLabelItems().at(index);
         if (!scale || !item || typeof text !== 'string') return;
@@ -372,7 +372,7 @@ const TIME_SCALE_PLUGIN: Plugin<'bar'> = {
     },
     // The scale draws from the label items it caches, so moving the first one here moves the drawn label.
     beforeDraw(chart) {
-        const scale = chart.scales.x;
+        const scale = chart.scales['x'];
         const first = scale?.getLabelItems()[0];
         if (!scale || !first) return;
         const [, y] = first.options.translation ?? [0, 0];

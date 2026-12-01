@@ -174,7 +174,7 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
                 'payer',
                 'authorizationRules',
             ]);
-            expect(result.info.authorizationRules).toEqual(keys[13]);
+            expect(result.info['authorizationRules']).toEqual(keys[13]);
         },
     );
 
@@ -204,16 +204,16 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(ix));
 
             expect(result.type).toBe('createMetadataAccountV3');
-            expect(result.info.name).toBe('My NFT');
-            expect(result.info.symbol).toBe('MNFT');
-            expect(result.info.uri).toBe('https://example.com/nft');
-            expect(result.info.sellerFeeBasisPoints).toBe(500);
-            expect(result.info.isMutable).toBe(true);
-            expect((result.info.metadata as PublicKey).equals(KEY_A)).toBe(true);
-            expect((result.info.mint as PublicKey).equals(KEY_B)).toBe(true);
-            expect((result.info.mintAuthority as PublicKey).equals(KEY_C)).toBe(true);
-            expect((result.info.payer as PublicKey).equals(KEY_D)).toBe(true);
-            expect((result.info.updateAuthority as PublicKey).equals(KEY_E)).toBe(true);
+            expect(result.info['name']).toBe('My NFT');
+            expect(result.info['symbol']).toBe('MNFT');
+            expect(result.info['uri']).toBe('https://example.com/nft');
+            expect(result.info['sellerFeeBasisPoints']).toBe(500);
+            expect(result.info['isMutable']).toBe(true);
+            expect((result.info['metadata'] as PublicKey).equals(KEY_A)).toBe(true);
+            expect((result.info['mint'] as PublicKey).equals(KEY_B)).toBe(true);
+            expect((result.info['mintAuthority'] as PublicKey).equals(KEY_C)).toBe(true);
+            expect((result.info['payer'] as PublicKey).equals(KEY_D)).toBe(true);
+            expect((result.info['updateAuthority'] as PublicKey).equals(KEY_E)).toBe(true);
         });
     });
 
@@ -255,44 +255,44 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(ix));
 
             expect(result.type).toBe('updateMetadataAccountV2');
-            expect(result.info.name).toBe('Updated Name');
+            expect(result.info['name']).toBe('Updated Name');
         });
 
         test('should return undefined name/symbol/uri when data is None', () => {
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(allNoneIx));
 
-            expect(result.info.name).toBeUndefined();
-            expect(result.info.symbol).toBeUndefined();
-            expect(result.info.uri).toBeUndefined();
+            expect(result.info['name']).toBeUndefined();
+            expect(result.info['symbol']).toBeUndefined();
+            expect(result.info['uri']).toBeUndefined();
         });
 
         test('should decode newUpdateAuthority as a PublicKey when Some', () => {
             const ix = makeIx(buildData({ newUpdateAuthority: KEY_C.toBase58() }), [KEY_A, KEY_B]);
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(ix));
 
-            expect(result.info.newUpdateAuthority).toBeInstanceOf(PublicKey);
-            expect((result.info.newUpdateAuthority as PublicKey).equals(KEY_C)).toBe(true);
+            expect(result.info['newUpdateAuthority']).toBeInstanceOf(PublicKey);
+            expect((result.info['newUpdateAuthority'] as PublicKey).equals(KEY_C)).toBe(true);
         });
 
         test('should return undefined newUpdateAuthority when None', () => {
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(allNoneIx));
 
-            expect(result.info.newUpdateAuthority).toBeUndefined();
+            expect(result.info['newUpdateAuthority']).toBeUndefined();
         });
 
         test('should decode isMutable and primarySaleHappened', () => {
             const ix = makeIx(buildData({ isMutable: false, primarySaleHappened: true }), [KEY_A, KEY_B]);
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(ix));
 
-            expect(result.info.isMutable).toBe(false);
-            expect(result.info.primarySaleHappened).toBe(true);
+            expect(result.info['isMutable']).toBe(false);
+            expect(result.info['primarySaleHappened']).toBe(true);
         });
 
         test('should return null for isMutable/primarySaleHappened when None', () => {
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(allNoneIx));
 
-            expect(result.info.isMutable).toBeNull();
-            expect(result.info.primarySaleHappened).toBeNull();
+            expect(result.info['isMutable']).toBeNull();
+            expect(result.info['primarySaleHappened']).toBeNull();
         });
     });
 
@@ -311,7 +311,7 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(ix));
 
             expect(result.type).toBe('createMasterEditionV3');
-            expect(result.info.maxSupply).toBe(100);
+            expect(result.info['maxSupply']).toBe(100);
         });
 
         test('should decode maxSupply as undefined and map account keys', () => {
@@ -320,13 +320,13 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
             const ix = makeIx(buildData(null), keys);
             const result = assertParsed(parseMetaplexTokenMetadataInstruction(ix));
 
-            expect(result.info.maxSupply).toBeUndefined();
-            expect((result.info.edition as PublicKey).equals(KEY_A)).toBe(true);
-            expect((result.info.mint as PublicKey).equals(KEY_B)).toBe(true);
-            expect((result.info.updateAuthority as PublicKey).equals(KEY_C)).toBe(true);
-            expect((result.info.mintAuthority as PublicKey).equals(KEY_D)).toBe(true);
-            expect((result.info.payer as PublicKey).equals(KEY_E)).toBe(true);
-            expect((result.info.metadata as PublicKey).equals(KEY_A)).toBe(true);
+            expect(result.info['maxSupply']).toBeUndefined();
+            expect((result.info['edition'] as PublicKey).equals(KEY_A)).toBe(true);
+            expect((result.info['mint'] as PublicKey).equals(KEY_B)).toBe(true);
+            expect((result.info['updateAuthority'] as PublicKey).equals(KEY_C)).toBe(true);
+            expect((result.info['mintAuthority'] as PublicKey).equals(KEY_D)).toBe(true);
+            expect((result.info['payer'] as PublicKey).equals(KEY_E)).toBe(true);
+            expect((result.info['metadata'] as PublicKey).equals(KEY_A)).toBe(true);
         });
     });
 });

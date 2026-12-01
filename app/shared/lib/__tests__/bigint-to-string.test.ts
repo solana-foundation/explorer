@@ -54,11 +54,11 @@ describe('withStringsInsteadOfBigInts', () => {
 
     it('should not overflow the stack on a circular reference', () => {
         const node: Record<string, unknown> = { supply: 1n };
-        node.self = node;
+        node['self'] = node;
 
         const converted = withStringsInsteadOfBigInts(node) as Record<string, unknown>;
 
-        expect(converted.supply).toBe('1');
-        expect(converted.self).toBe(node);
+        expect(converted['supply']).toBe('1');
+        expect(converted['self']).toBe(node);
     });
 });

@@ -14,7 +14,7 @@ describe('parseLighthouseInstruction', () => {
         // logLevel=0, assertion=Slot, value=310832806, op=LessThan
         const parsed = parse([15, 0, 0, 166, 238, 134, 18, 0, 0, 0, 0, 3]);
         expect(parsed?.type).toBe('Assert Sysvar Clock');
-        const assertion = parsed?.info.data.assertion as { __kind: string; operator: number };
+        const assertion = parsed?.info.data['assertion'] as { __kind: string; operator: number };
         expect(assertion.__kind).toBe('Slot');
         // Faithful decode: the operator stays a raw enum; the card formats it.
         expect(assertion.operator).toBe(IntegerOperator.LessThan);
@@ -23,7 +23,7 @@ describe('parseLighthouseInstruction', () => {
     test('should decode Assert Account Info keeping the raw operator enum', () => {
         const parsed = parse([5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ['AUuYypaXez7kXWWWYecmsb89prMCnba6g2tBWm3BxKQV']);
         expect(parsed?.type).toBe('Assert Account Info');
-        expect((parsed?.info.data.assertion as { operator: number }).operator).toBe(IntegerOperator.Equal);
+        expect((parsed?.info.data['assertion'] as { operator: number }).operator).toBe(IntegerOperator.Equal);
         // Named accounts are surfaced for the table.
         expect(parsed?.info.accounts).toBeDefined();
     });
@@ -35,7 +35,7 @@ describe('parseLighthouseInstruction', () => {
             ['FZLY576gVwyD6rEosP72pRUC9TAe7LhgvoSepk3F63PY'],
         );
         expect(parsed?.type).toBe('Assert Account Info Multi');
-        const assertions = parsed?.info.data.assertions as Array<{ operator: number }>;
+        const assertions = parsed?.info.data['assertions'] as Array<{ operator: number }>;
         expect(assertions.map(a => a.operator)).toEqual([
             IntegerOperator.GreaterThanOrEqual,
             IntegerOperator.LessThanOrEqual,

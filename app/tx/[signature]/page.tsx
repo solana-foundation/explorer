@@ -25,7 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const isCustomCluster = cluster === Cluster.Custom;
     const clusterEnum = cluster === Cluster.Custom ? undefined : cluster;
 
-    const isReceiptView = searchParams.view === 'receipt' && isReceiptEnabled;
+    const isReceiptView = searchParams['view'] === 'receipt' && isReceiptEnabled;
 
     if (isReceiptView) {
         const title = `Receipt | ${signature.slice(0, 16)}... | Solana`;

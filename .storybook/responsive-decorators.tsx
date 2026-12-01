@@ -45,7 +45,7 @@ function getViewportStyles(
     context: StoryContext,
     fallbackKey?: InitialViewportKeys,
 ): { width: string; height: string } | undefined {
-    const viewport = context.globals.viewport;
+    const viewport = context.globals['viewport'];
     const key = typeof viewport === 'object' ? viewport?.value : viewport;
     const isRotated = typeof viewport === 'object' ? viewport?.isRotated : false;
     const def =

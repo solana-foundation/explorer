@@ -24,10 +24,10 @@ export function isHistoryStatus(value: string): value is HistoryStatus {
 export function buildRpcFilters(filters: HistoryFilters): Record<string, unknown> | undefined {
     const out: Record<string, unknown> = {};
     const slot = pruneRange(filters.slot);
-    if (slot) out.slot = slot;
+    if (slot) out['slot'] = slot;
     const blockTime = pruneRange(filters.blockTime);
-    if (blockTime) out.blockTime = blockTime;
-    if (filters.status) out.status = filters.status;
+    if (blockTime) out['blockTime'] = blockTime;
+    if (filters.status) out['status'] = filters.status;
     return Object.keys(out).length > 0 ? out : undefined;
 }
 

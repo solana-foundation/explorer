@@ -56,25 +56,25 @@ function ValidatorInfoCard({ account, configAccount }: { account: Account; confi
     const refresh = useRefreshAccount();
 
     const rows: KeyValueRowInput[] = [
-        configAccount.info.configData.name && {
+        configAccount.info.configData['name'] && {
             label: 'Name',
-            value: configAccount.info.configData.name,
+            value: configAccount.info.configData['name'],
         },
-        configAccount.info.configData.keybaseUsername && {
+        configAccount.info.configData['keybaseUsername'] && {
             label: 'Keybase Username',
-            value: configAccount.info.configData.keybaseUsername,
+            value: configAccount.info.configData['keybaseUsername'],
         },
-        configAccount.info.configData.website && {
+        configAccount.info.configData['website'] && {
             label: 'Website',
             value: (
-                <ExternalLink href={configAccount.info.configData.website}>
-                    {configAccount.info.configData.website}
+                <ExternalLink href={configAccount.info.configData['website']}>
+                    {configAccount.info.configData['website']}
                 </ExternalLink>
             ),
         },
-        configAccount.info.configData.details && {
+        configAccount.info.configData['details'] && {
             label: 'Details',
-            value: configAccount.info.configData.details,
+            value: configAccount.info.configData['details'],
         },
         configAccount.info.keys &&
             configAccount.info.keys.length > 1 && {

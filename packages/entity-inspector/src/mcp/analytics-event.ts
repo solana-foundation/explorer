@@ -20,17 +20,17 @@ export type Ga4EventNamesWithinLimit = AssertTrue<McpEventName extends Ga4McpEve
 
 // Sources over outer and inner instructions, deduped — 'idl,raw' reads as "partially decoded".
 function collectDecodeSources(entity: Record<string, unknown>): string | undefined {
-    const instructions = Array.isArray(entity.instructions) ? entity.instructions : [];
+    const instructions = Array.isArray(entity['instructions']) ? entity['instructions'] : [];
     const sources = new Set<string>();
     for (const entry of instructions) {
         const instruction = asRecord(entry);
-        const source = asString(instruction?.source);
+        const source = asString(instruction?.['source']);
         if (source) {
             sources.add(source);
         }
-        const inner = Array.isArray(instruction?.inner_instructions) ? instruction.inner_instructions : [];
+        const inner = Array.isArray(instruction?.['inner_instructions']) ? instruction['inner_instructions'] : [];
         for (const innerEntry of inner) {
-            const innerSource = asString(asRecord(innerEntry)?.source);
+            const innerSource = asString(asRecord(innerEntry)?.['source']);
             if (innerSource) {
                 sources.add(innerSource);
             }
@@ -54,11 +54,11 @@ export function buildToolCallEvent(
     durationMs: number,
 ): McpAnalyticsEvent {
     const envelope = asRecord(result.structuredContent);
-    const entity = asRecord(asRecord(envelope?.payload)?.entity);
-    const entityKind = asString(entity?.kind);
-    const errors = Array.isArray(envelope?.errors) ? envelope.errors : [];
-    const errorCode = asString(asRecord(errors[0])?.code);
-    const cluster = asString(asRecord(input)?.cluster);
+    const entity = asRecord(asRecord(envelope?.['payload'])?.['entity']);
+    const entityKind = asString(entity?.['kind']);
+    const errors = Array.isArray(envelope?.['errors']) ? envelope['errors'] : [];
+    const errorCode = asString(asRecord(errors[0])?.['code']);
+    const cluster = asString(asRecord(input)?.['cluster']);
     const decodeSources = entity && entityKind === 'transaction' ? collectDecodeSources(entity) : undefined;
 
     const params: McpToolCallEventParams = {
