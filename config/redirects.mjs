@@ -6,7 +6,7 @@ const SUPPLY_ALIASES = ['accounts', 'accounts/top', 'supply'];
  * Build the permanent (HTTP 308) redirect table consumed by `next.config.mjs`.
  * Extracted so it can be unit-tested without loading the Sentry/BotID wrappers.
  *
- * @returns {Array<{ source: string; destination: string; permanent: true }>}
+ * @returns {Array<{ source: string; destination: string; permanent: boolean }>}
  */
 export function buildRedirects() {
     return [

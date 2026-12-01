@@ -1,5 +1,20 @@
 // Locates the bundle report artifact and target PR for a completed CI run; used by
 // .github/workflows/build-info-comment.yaml via actions/github-script.
+/**
+ * @typedef {{ owner: string, repo: string }} Repo
+ * @typedef {{ full_name: string } | null | undefined} HeadRepository
+ * @typedef {{ number: number, state: string, head: { sha: string, ref: string, repo?: HeadRepository } }} PullRequest
+ * @typedef {{ id: number, head_sha: string, head_branch: string, head_repository?: HeadRepository }} WorkflowRun
+ * @typedef {object} GitHubScriptArgs The fields of the actions/github-script arguments that this script reads.
+ * @property {{ rest: {
+ *     actions: { listWorkflowRunArtifacts(params: Repo & { run_id: number }): Promise<{ data: { artifacts: { name: string }[] } }> },
+ *     repos: { listPullRequestsAssociatedWithCommit(params: Repo & { commit_sha: string }): Promise<{ data: PullRequest[] }> },
+ * } }} github
+ * @property {{ repo: Repo, payload: { workflow_run: WorkflowRun } }} context
+ * @property {{ info(message: string): void, setOutput(name: string, value: string): void }} core
+ */
+
+/** @param {GitHubScriptArgs} args */
 export async function locatePullRequest({ github, context, core }) {
     const run = context.payload.workflow_run;
     const {
