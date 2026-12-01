@@ -474,22 +474,26 @@ const WithdrawConfidentialTransfer = type({
     source: PublicKeyFromString,
 });
 
-const ConfidentialTransfer = type({
+const CiphertextValidityEqualityRangeProofs = {
     ciphertextValidityProofContextStateAccount: optional(PublicKeyFromString),
     ciphertextValidityProofInstructionOffset: number(),
     ciphertextValidityProofRecordAccount: optional(PublicKeyFromString),
-    destination: PublicKeyFromString,
     equalityProofContextStateAccount: optional(PublicKeyFromString),
     equalityProofInstructionOffset: number(),
     equalityProofRecordAccount: optional(PublicKeyFromString),
     instructionsSysvar: optional(PublicKeyFromString),
+    rangeProofContextStateAccount: optional(PublicKeyFromString),
+    rangeProofInstructionOffset: number(),
+    rangeProofRecordAccount: optional(PublicKeyFromString),
+};
+
+const ConfidentialTransfer = type({
+    ...CiphertextValidityEqualityRangeProofs,
+    destination: PublicKeyFromString,
     mint: PublicKeyFromString,
     multisigOwner: optional(PublicKeyFromString),
     newSourceDecryptableAvailableBalance: string(),
     owner: optional(PublicKeyFromString),
-    rangeProofContextStateAccount: optional(PublicKeyFromString),
-    rangeProofInstructionOffset: number(),
-    rangeProofRecordAccount: optional(PublicKeyFromString),
     signers: optional(array(PublicKeyFromString)),
     source: PublicKeyFromString,
 });
@@ -661,20 +665,17 @@ const InitializeConfidentialTransferFeeConfig = type({
     withdrawWithheldAuthorityElGamalPubkey: nullable(string()),
 });
 
-const WithdrawWithheldConfidentialTransferTokens = type({
-    feeRecipient: PublicKeyFromString,
-    instructionsSysvar: optional(PublicKeyFromString),
-    mint: PublicKeyFromString,
-    multisigWithdrawWithheldAuthority: optional(PublicKeyFromString),
-    newDecryptableAvailableBalance: string(),
-    proofAccount: optional(PublicKeyFromString),
-    proofContextStateAccount: optional(PublicKeyFromString),
-    proofInstructionOffset: number(),
-    recordAccount: optional(PublicKeyFromString),
-    signers: optional(array(PublicKeyFromString)),
-    sourceAccounts: optional(array(PublicKeyFromString)),
-    withdrawWithheldAuthority: optional(PublicKeyFromString),
-});
+const WithdrawWithheldConfidentialTransferTokens = assign(
+    WithdrawWithheldTokens,
+    type({
+        instructionsSysvar: optional(PublicKeyFromString),
+        newDecryptableAvailableBalance: string(),
+        proofAccount: optional(PublicKeyFromString),
+        proofContextStateAccount: optional(PublicKeyFromString),
+        proofInstructionOffset: number(),
+        recordAccount: optional(PublicKeyFromString),
+    }),
+);
 
 const ConfidentialTransferFeeHarvestToggle = type(AccountOwnerGated);
 
@@ -704,21 +705,8 @@ const RotateConfidentialMintBurnSupplyElGamalPubkey = type({
     signers: optional(array(PublicKeyFromString)),
 });
 
-const ConfidentialMintBurnProofs = {
-    ciphertextValidityProofContextStateAccount: optional(PublicKeyFromString),
-    ciphertextValidityProofInstructionOffset: number(),
-    ciphertextValidityProofRecordAccount: optional(PublicKeyFromString),
-    equalityProofContextStateAccount: optional(PublicKeyFromString),
-    equalityProofInstructionOffset: number(),
-    equalityProofRecordAccount: optional(PublicKeyFromString),
-    instructionsSysvar: optional(PublicKeyFromString),
-    rangeProofContextStateAccount: optional(PublicKeyFromString),
-    rangeProofInstructionOffset: number(),
-    rangeProofRecordAccount: optional(PublicKeyFromString),
-};
-
 const ConfidentialMint = type({
-    ...ConfidentialMintBurnProofs,
+    ...CiphertextValidityEqualityRangeProofs,
     destination: PublicKeyFromString,
     mint: PublicKeyFromString,
     multisigOwner: optional(PublicKeyFromString),
@@ -728,7 +716,7 @@ const ConfidentialMint = type({
 });
 
 const ConfidentialBurn = type({
-    ...ConfidentialMintBurnProofs,
+    ...CiphertextValidityEqualityRangeProofs,
     destination: PublicKeyFromString,
     mint: PublicKeyFromString,
     multisigOwner: optional(PublicKeyFromString),
@@ -754,7 +742,7 @@ const PermissionedBurn = assign(Burn, type({ permissionedBurnAuthority: PublicKe
 const PermissionedBurnChecked = assign(BurnChecked, type({ permissionedBurnAuthority: PublicKeyFromString }));
 
 const PermissionedConfidentialBurn = type({
-    ...ConfidentialMintBurnProofs,
+    ...CiphertextValidityEqualityRangeProofs,
     account: PublicKeyFromString,
     authority: optional(PublicKeyFromString),
     mint: PublicKeyFromString,
