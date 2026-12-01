@@ -171,6 +171,7 @@ const MARKET_REGISTRY: { [key: string]: string } = {
 
 function get(address: string, cluster: Cluster): string | undefined {
     if (cluster === Cluster.Mainnet) return getOwn(MARKET_REGISTRY, address);
+    return undefined;
 }
 
 export const SerumMarketRegistry = {

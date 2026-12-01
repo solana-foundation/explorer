@@ -501,6 +501,7 @@ async function handleParsedAccountData(
             };
         }
     }
+    return undefined;
 }
 
 export function useAccounts() {
@@ -546,6 +547,7 @@ export function useMintAccountInfo(address: string | undefined): MintAccountInfo
             return create(parsedData.parsed.info, MintAccountInfo);
         } catch (err) {
             Logger.error(err, { address });
+            return undefined;
         }
     }, [address, accountInfo]);
 }
@@ -566,6 +568,7 @@ export function useTokenAccountInfo(address: string | undefined): TokenAccountIn
             return create(parsedData.parsed.info, TokenAccountInfo);
         } catch (err) {
             Logger.error(err, { address });
+            return undefined;
         }
     }, [address, accountInfo]);
 }

@@ -48,6 +48,7 @@ export function RewardsCard({ address }: { address: string }) {
         if (stakeInfo !== null && stakeInfo.delegation.deactivationEpoch !== U64_MAX) {
             return Number(stakeInfo.delegation.deactivationEpoch);
         }
+        return undefined;
     }, [parsedData]);
 
     const rewards = useRewards(address);

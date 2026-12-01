@@ -80,6 +80,7 @@ export function RawDataField({
             const t = setTimeout(() => setDownloadState(DownloadState.Idle), 1000);
             return () => clearTimeout(t);
         }
+        return undefined;
     }, [downloadState]);
 
     const view = viewState({ data, error, loading });
