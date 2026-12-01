@@ -24,14 +24,11 @@ function positiveIntEnv(name: string, raw: string | undefined, fallback: number)
     return fallback;
 }
 
-// 4 MB default: just under Vercel's ~4.5 MB buffered-response cap (a thin
-// ~0.5 MB margin), so our cap stays the binding constraint while fitting more
-// images. Oversize fetches degrade to the ProxiedImage "view original"
-// fallback. Tune from the size stats logged for each fetched resource.
+// Vercel's 4.5 MB response limit excludes streamed responses, and Vercel streams every dynamic route handler.
 export const MAX_SIZE = positiveIntEnv(
     'NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE',
     process.env.NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE,
-    4_000_000,
+    10_000_000,
 );
 
 export const TIMEOUT = positiveIntEnv('NEXT_PUBLIC_METADATA_TIMEOUT', process.env.NEXT_PUBLIC_METADATA_TIMEOUT, 10_000);
