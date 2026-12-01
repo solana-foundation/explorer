@@ -60,7 +60,7 @@ function withTransactionResult({
     return { ...history, failedTransactionSignatures, transactionMap };
 }
 
-export function combineFetched(
+function combineFetched(
     fetched: HistoryRow[],
     current: HistoryRow[] | undefined,
     append: boolean,
@@ -74,8 +74,6 @@ export function combineFetched(
         const seen = new Set(current.map(c => c.signature));
         return { combined: current.concat(fetched.filter(f => !seen.has(f.signature))), replaced: false };
     }
-
-    if (fetched.length === 0) return { combined: current, replaced: false };
 
     // History was refreshed: prepend the newly-seen prefix if the page overlaps
     // what we already have, otherwise treat it as a full replacement.

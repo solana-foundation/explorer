@@ -5,6 +5,7 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
 import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { type TransactionWithMeta } from '@entities/transaction-data';
+import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
 import {
     useEnableTransactionFetches,
     useFetchAccountHistory,
@@ -179,8 +180,7 @@ export function TokenTransfersCard({ address }: { address: string }) {
     }
 
     const fetching = history.status === FetchStatus.Fetching;
-    const { failedTransactionSignatures } = history.data;
-    const failedCount = transactionRows.filter(({ signature }) => failedTransactionSignatures?.has(signature)).length;
+    const failedCount = getFailedSignatures(history.data).length;
 
     if (fetching && rows.length === 0) {
         return <LoadingCard message="Loading token transfers" />;

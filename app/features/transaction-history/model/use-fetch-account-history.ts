@@ -12,8 +12,9 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import { fetchParsedTransactions } from '../api/fetch-parsed-transactions';
 import { hasActiveFilters, type HistoryFilters } from '../lib/history-filters';
-import { combineFetched } from '../lib/reconcile';
-import type { AccountHistory, HistoryRow } from '../lib/types';
+import { getFailedSignatures, getUnfetchedSignatures } from '../lib/listed-signatures';
+import { reconcile } from '../lib/reconcile';
+import type { AccountHistory } from '../lib/types';
 import { isQueueKeyEnabled, useEnabledQueueKey } from './enabled-queue-keys';
 import { fetchHistoryPage } from './fetch-history-page';
 import {
@@ -75,7 +76,7 @@ export function useFetchAccountHistory(limit = 25, filters: HistoryFilters = {})
             const cached = getOwn(state.entries, address);
             const cachedHistory = Boolean(cached?.data?.filtered) === filtered ? cached?.data : undefined;
             if (cached?.data && !cachedHistory) resetHistory(address);
-            const isCurrent = snapshotGeneration(generations, address);
+            const isCurrent = createIsCurrent(generations, address);
 
             const common = {
                 address,
@@ -151,7 +152,9 @@ function useFetchListedTransactions(select: (history: AccountHistory) => string[
     const inFlight = React.useContext(InFlightContext);
     const generations = React.useContext(GenerationContext);
     if (!state || !dispatch || !inFlight || !generations) {
-        throw new Error(`useFetchListedTransactions must be used within a HistoryProvider`);
+        throw new Error(
+            `useFetchUnfetchedTransactions and useRetryFailedTransactions must be used within a HistoryProvider`,
+        );
     }
 
     return React.useCallback(
@@ -161,7 +164,7 @@ function useFetchListedTransactions(select: (history: AccountHistory) => string[
             if (!cached || !cachedHistory) return;
             const signatures = select(cachedHistory);
             if (signatures.length === 0) return;
-            const isCurrent = snapshotGeneration(generations, address);
+            const isCurrent = createIsCurrent(generations, address);
             fetchOnce(address, inFlight, () =>
                 fetchListedTransactions({
                     address,
@@ -187,7 +190,7 @@ function transactionFetchesKey(url: string, address: Address): string {
     return `history-transactions:${url}:${address}`;
 }
 
-function snapshotGeneration(generations: Map<string, number>, address: Address): () => boolean {
+function createIsCurrent(generations: Map<string, number>, address: Address): () => boolean {
     const generation = generations.get(address) ?? 0;
     return () => (generations.get(address) ?? 0) === generation;
 }
@@ -273,18 +276,15 @@ async function fetchAccountHistory({
 
     dispatch({ data: { append, history }, key: address, status: FetchStatus.Fetching, type: ActionType.Update, url });
 
-    await fetchTransactionsIntoCache({
+    await fetchListedTransactions({
         address,
         cluster,
         dispatch,
         isCurrent,
-        signatures: getSignaturesToFetch({ append, cachedHistory, page: history.fetched }),
+        signatures: getSignaturesToFetch({ append, cachedHistory, history }),
+        status,
         url,
     });
-
-    if (!isCurrent()) return;
-
-    dispatch({ key: address, status, type: ActionType.Update, url });
 }
 
 async function fetchListedTransactions({
@@ -347,33 +347,17 @@ function fetchTransactionsIntoCache({
 }
 
 function getSignaturesToFetch({
-    page,
+    history,
     cachedHistory,
     append,
 }: {
-    page: HistoryRow[];
+    history: AccountHistory;
     cachedHistory: AccountHistory | undefined;
     append: boolean;
 }): string[] {
-    const pageSignatures = page
+    const pageSignatures = history.fetched
         .map(({ signature }) => signature)
         .filter(signature => !cachedHistory?.transactionMap?.has(signature));
-    if (!cachedHistory) return pageSignatures;
-    const { combined } = combineFetched(page, cachedHistory.fetched, append);
-    return [...new Set([...pageSignatures, ...getUnfetchedSignatures({ ...cachedHistory, fetched: combined })])];
-}
-
-function getUnfetchedSignatures(history: AccountHistory): string[] {
-    return history.fetched
-        .map(({ signature }) => signature)
-        .filter(
-            signature =>
-                !history.transactionMap?.has(signature) && !history.failedTransactionSignatures?.has(signature),
-        );
-}
-
-function getFailedSignatures(history: AccountHistory): string[] {
-    return history.fetched
-        .map(({ signature }) => signature)
-        .filter(signature => history.failedTransactionSignatures?.has(signature));
+    const mergedHistory = reconcile(cachedHistory, { append, history });
+    return [...new Set([...pageSignatures, ...(mergedHistory ? getUnfetchedSignatures(mergedHistory) : [])])];
 }
