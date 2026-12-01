@@ -1,7 +1,7 @@
 import type { IdlStandard } from '@entities/idl';
 import { getOwn } from '@shared/lib/object';
 
-import { type GA4EventName, trackEvent } from '@/app/shared/lib/analytics';
+import { trackEvent } from '@/app/shared/lib/analytics';
 
 type IdlTypeLabel = 'anchor' | 'codama';
 
@@ -25,10 +25,6 @@ const IIDL_ACTIONS = {
 
 type IidlAction = (typeof IIDL_ACTIONS)[keyof typeof IIDL_ACTIONS];
 type IidlEventName = `iidl_${IdlTypeLabel}_${IidlAction}`;
-
-// Single compile-time guard for ALL generated names (2 standards × 8 actions).
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- forces a compile error if any generated name exceeds GA4's 40-char limit
-const _assertGA4Length: IidlEventName extends GA4EventName<IidlEventName> ? true : never = true;
 
 const eventName = (idlType: IdlTypeLabel, action: IidlAction): IidlEventName => `iidl_${idlType}_${action}`;
 

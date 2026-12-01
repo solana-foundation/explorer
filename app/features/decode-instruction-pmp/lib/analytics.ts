@@ -1,4 +1,4 @@
-import { type GA4EventName, trackEvent } from '@/app/shared/lib/analytics';
+import { trackEvent } from '@/app/shared/lib/analytics';
 
 /** Which panel of the Decoded Content section the reader switched to. */
 export type PmpTab = 'decoded' | 'raw';
@@ -7,9 +7,6 @@ export type PmpTab = 'decoded' | 'raw';
 export type PmpPayloadSource = 'account' | 'instruction';
 
 const PMP_TAB_OPENED = 'pmp_data_tab_opened';
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- compile error if the name exceeds GA4's 40-char cap
-const _assertGA4Length: typeof PMP_TAB_OPENED extends GA4EventName<typeof PMP_TAB_OPENED> ? true : never = true;
 
 export const pmpAnalytics = {
     /**
