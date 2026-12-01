@@ -393,6 +393,8 @@ describe('TokenDetailsCard with an instruction in byte form', () => {
                 ACCOUNT_HEADER,
                 ['Group', SOURCE.toBase58()],
                 ['UpdateAuthority', AUTHORITY.toBase58()],
+                ARGUMENT_HEADER,
+                ['newAuthority', 'null', '(none)'],
             ],
             title: 'Update Token Group Update Authority',
         },

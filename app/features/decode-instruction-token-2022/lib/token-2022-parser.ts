@@ -284,14 +284,15 @@ export function parseToken2022Instruction(ix: KitInstruction): Token2022Parsed |
             }
             case Token2022Instruction.UpdateTokenGroupUpdateAuthority: {
                 const parsed = parseUpdateTokenGroupUpdateAuthorityInstruction(ix);
-                const newUpdateAuthority = unwrapOption(parsed.data.newUpdateAuthority);
+                const newAuthority = unwrapOption(parsed.data.newUpdateAuthority);
                 return {
                     info: {
                         group: new PublicKey(parsed.accounts.group.address),
-                        newUpdateAuthority: newUpdateAuthority !== null ? new PublicKey(newUpdateAuthority) : undefined,
+                        // eslint-disable-next-line unicorn/no-null -- matches the RPC-parsed shape's nullable field
+                        newAuthority: newAuthority !== null ? new PublicKey(newAuthority) : null,
                         updateAuthority: new PublicKey(parsed.accounts.updateAuthority.address),
                     },
-                    type: 'updateTokenGroupUpdateAuthority',
+                    type: 'updateTokenGroupAuthority',
                 };
             }
             case Token2022Instruction.InitializeTokenGroupMember: {

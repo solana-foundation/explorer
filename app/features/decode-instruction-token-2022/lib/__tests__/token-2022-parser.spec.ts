@@ -94,10 +94,11 @@ describe('parseToken2022Instruction — SPL interface instructions', () => {
         expect(info.maxSize).toBe(7n);
     });
 
-    test('should render a removed (None) update authority as undefined', () => {
+    test('should decode a removed group authority as null under the RPC type name', () => {
         const data = getUpdateTokenGroupUpdateAuthorityInstructionDataEncoder().encode({ newUpdateAuthority: null });
-        const info = parse(data, [METADATA, AUTHORITY])?.info as { newUpdateAuthority?: PublicKey };
-        expect(info.newUpdateAuthority).toBeUndefined();
+        const parsed = parse(data, [METADATA, AUTHORITY]);
+        expect(parsed?.type).toBe('updateTokenGroupAuthority');
+        expect(parsed?.info).toHaveProperty('newAuthority', null);
     });
 
     test('should decode UpdateTokenMetadataUpdateAuthority with a new authority', () => {

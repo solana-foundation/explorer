@@ -374,13 +374,6 @@ const UpdateTokenGroupMaxSize = type({
     updateAuthority: PublicKeyFromString,
 });
 
-export type UpdateTokenGroupUpdateAuthorityInfo = Infer<typeof UpdateTokenGroupUpdateAuthority>;
-const UpdateTokenGroupUpdateAuthority = type({
-    group: PublicKeyFromString,
-    newUpdateAuthority: optional(PublicKeyFromString),
-    updateAuthority: PublicKeyFromString,
-});
-
 const UpdateTokenGroupAuthority = type({
     group: PublicKeyFromString,
     newAuthority: nullable(PublicKeyFromString),
@@ -804,7 +797,6 @@ export const TokenInstructionType = enums([
     'updateGroupMemberPointer',
     'initializeTokenGroup',
     'updateTokenGroupMaxSize',
-    'updateTokenGroupUpdateAuthority',
     'createNativeMint',
     'initializeConfidentialTransferMint',
     'updateConfidentialTransferMint',
@@ -962,7 +954,6 @@ export const IX_STRUCTS = {
     updateMultiplier: UpdateMultiplier,
     updateTokenGroupAuthority: UpdateTokenGroupAuthority,
     updateTokenGroupMaxSize: UpdateTokenGroupMaxSize,
-    updateTokenGroupUpdateAuthority: UpdateTokenGroupUpdateAuthority,
     updateTokenMetadataAuthority: UpdateTokenMetadataAuthority,
     updateTokenMetadataField: UpdateTokenMetadataField,
     updateTokenMetadataUpdateAuthority: UpdateTokenMetadataUpdateAuthority,
@@ -1078,7 +1069,6 @@ export const IX_TITLES = {
     updateMultiplier: 'Update Multiplier',
     updateTokenGroupAuthority: 'Update Token Group Update Authority',
     updateTokenGroupMaxSize: 'Update Token Group Max Size',
-    updateTokenGroupUpdateAuthority: 'Update Token Group Update Authority',
     updateTokenMetadataAuthority: 'Update Token Metadata Authority',
     updateTokenMetadataField: 'Update Token Metadata Field',
     updateTokenMetadataUpdateAuthority: 'Update Token Metadata Update Authority',

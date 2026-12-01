@@ -1,4 +1,4 @@
-import { getTokenIxValidator, TransferChecked } from '@components/instruction/token/types';
+import { getTokenIxValidator, IX_STRUCTS, TransferChecked } from '@components/instruction/token/types';
 import { createInstructionParserDispatcher, isParsedInstruction } from '@entities/instruction-parser';
 import { systemInstructionParser, TransferInfo } from '@explorer/parsers/programs/system';
 import { associatedTokenInstructionParser, CreateAccountsInfo } from '@features/decode-instruction-associated-token';
@@ -8,7 +8,11 @@ import { token2022InstructionParser } from '@features/decode-instruction-token-2
 import { address } from '@solana/kit';
 import { Keypair, type ParsedInstruction, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
 import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
-import { getInitializeMetadataPointerInstruction, TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
+import {
+    getInitializeMetadataPointerInstruction,
+    getUpdateTokenGroupUpdateAuthorityInstructionDataEncoder,
+    TOKEN_2022_PROGRAM_ADDRESS,
+} from '@solana-program/token-2022';
 import { create } from 'superstruct';
 import { describe, expect, test } from 'vitest';
 
@@ -292,6 +296,55 @@ describe('instruction-parser contract', () => {
         expect(byteInfo.authority.equals(rpcInfo.authority)).toBe(true);
         expect(byteInfo.metadataAddress.equals(rpcInfo.metadataAddress)).toBe(true);
         expect(byteInfo.mint.equals(mint)).toBe(true);
+    });
+
+    test('should produce equivalent info for byte-parsed and RPC-parsed Token-2022 UpdateTokenGroupAuthority paths', () => {
+        const dispatcher = createInstructionParserDispatcher([token2022InstructionParser]);
+
+        const group = Keypair.generate().publicKey;
+        const updateAuthority = Keypair.generate().publicKey;
+        const newAuthority = Keypair.generate().publicKey;
+        const programId = new PublicKey(TOKEN_2022_PROGRAM_ADDRESS);
+
+        const data = getUpdateTokenGroupUpdateAuthorityInstructionDataEncoder().encode({
+            newUpdateAuthority: address(newAuthority.toBase58()),
+        });
+        const rawIx = new TransactionInstruction({
+            data: Buffer.from(data),
+            keys: [group, updateAuthority].map(pubkey => ({ isSigner: false, isWritable: false, pubkey })),
+            programId,
+        });
+
+        const byteParsed = dispatcher.fromTransactionInstruction(rawIx);
+
+        const rpcInput: ParsedInstruction = {
+            parsed: {
+                info: {
+                    group: group.toBase58(),
+                    newAuthority: newAuthority.toBase58(),
+                    updateAuthority: updateAuthority.toBase58(),
+                },
+                type: 'updateTokenGroupAuthority',
+            },
+            program: 'spl-token-2022',
+            programId,
+        };
+        const rpcParsed = dispatcher.fromParsedInstruction(rpcInput);
+
+        if (!isParsedInstruction(byteParsed)) {
+            throw new Error('byte-parsed Token-2022 UpdateTokenGroupAuthority should be recognised');
+        }
+        expect(byteParsed.parsed.type).toBe('updateTokenGroupAuthority');
+        expect(rpcParsed.parsed.type).toBe('updateTokenGroupAuthority');
+
+        const byteInfo = create(byteParsed.parsed.info, IX_STRUCTS.updateTokenGroupAuthority);
+        const rpcInfo = create(rpcParsed.parsed.info, IX_STRUCTS.updateTokenGroupAuthority);
+
+        expect(byteInfo.group.equals(rpcInfo.group)).toBe(true);
+        expect(byteInfo.updateAuthority.equals(rpcInfo.updateAuthority)).toBe(true);
+        expect(byteInfo.newAuthority?.equals(newAuthority)).toBe(true);
+        expect(rpcInfo.newAuthority?.equals(newAuthority)).toBe(true);
+        expect(byteInfo.group.equals(group)).toBe(true);
     });
 
     test('should produce equivalent addresses for byte-parsed and RPC-parsed Associated Token createIdempotent paths', () => {
