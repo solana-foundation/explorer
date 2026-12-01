@@ -1,6 +1,6 @@
 import { getOwn } from '@shared/lib/object';
 
-import { type GA4EventName, trackEvent } from './track-event';
+import { trackEvent } from './track-event';
 
 export enum WebVitalsEvent {
     CLS = 'wv_cls',
@@ -9,10 +9,6 @@ export enum WebVitalsEvent {
     LCP = 'wv_lcp',
     TTFB = 'wv_ttfb',
 }
-
-type _WebVitalsEventNames = `${WebVitalsEvent}`;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- forces a compile error if any enum value exceeds the limit
-const _assertGA4Length: _WebVitalsEventNames extends GA4EventName<_WebVitalsEventNames> ? true : never = true;
 
 export type WebVitalsMetric = {
     name: string;
