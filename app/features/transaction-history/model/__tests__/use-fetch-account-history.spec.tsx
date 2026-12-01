@@ -202,7 +202,7 @@ describe('useFetchAccountHistory — getTransactionsForAddress', () => {
 
         await waitForHook(() => expect(fetchMock).toHaveBeenCalled());
         const [, options] = requestParams();
-        expect(options.filters).toEqual({
+        expect(options['filters']).toEqual({
             blockTime: { gte: 1_700_000_000, lte: 1_700_100_000 },
             status: 'failed',
         });

@@ -57,7 +57,7 @@ describe('resolveComputeBudgetInstructionName', () => {
 
         expect(members.length).toBeGreaterThan(0);
         for (const member of members) {
-            expect(COMPUTE_BUDGET_INSTRUCTION_NAMES[member]).toBeTypeOf('string');
+            expect(COMPUTE_BUDGET_INSTRUCTION_NAMES[member])['toBeTypeOf']('string');
         }
     });
 });

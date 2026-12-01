@@ -55,7 +55,7 @@ function stripFrontMatter(markdown: string): string {
 function firstParagraphAfter(markdown: string, header: string): string | undefined {
     const pattern = new RegExp(`^#{1,4}\\s*${escapeRegex(header)}\\s*$\\n+(?<body>.+?)(?:\\n\\s*\\n|^#{1,4}\\s)`, 'ms');
     const match = pattern.exec(markdown);
-    return match?.groups?.body;
+    return match?.groups?.['body'];
 }
 
 function condense(paragraph: string): string {

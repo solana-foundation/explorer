@@ -164,7 +164,7 @@ async function resolveAccount(
         if (finalKind === UNKNOWN_KIND) {
             const decoded = await resolveIdlDecodedData(enrichedAccount, cluster, dependencies);
             if (decoded) {
-                routedPayload.entity = { ...asRecord(routedPayload.entity), decoded };
+                routedPayload['entity'] = { ...asRecord(routedPayload['entity']), decoded };
             }
         }
 

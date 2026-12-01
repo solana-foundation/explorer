@@ -159,7 +159,7 @@ function datasets(): ChartData<'bar'>['datasets'] {
 function xAxisMax(): unknown {
     const props = Bar.mock.calls.at(-1)?.[0] as { options: ChartOptions<'bar'> } | undefined;
     if (!props) throw new Error('BaseCUProfilingCard rendered no chart');
-    return props.options.scales?.x?.max;
+    return props.options.scales?.['x']?.max;
 }
 
 /**

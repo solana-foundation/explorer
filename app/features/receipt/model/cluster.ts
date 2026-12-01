@@ -8,7 +8,7 @@ export type QueryCluster = Cluster.Devnet | Cluster.Testnet;
 
 export function getClusterParam(searchParams: SearchParams): string | undefined {
     const normalized = normalizeSearchParams(searchParams);
-    const value = normalized.cluster;
+    const value = normalized['cluster'];
     return typeof value === 'string' ? value : undefined;
 }
 

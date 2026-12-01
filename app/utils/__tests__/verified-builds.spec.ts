@@ -405,7 +405,7 @@ describe('OsecResolveHashResponse', () => {
 
     it('should reject a build missing a required field', () => {
         const raw = { builds: [makeBuild()], executable_hash: HASH };
-        delete (raw.builds[0] as Record<string, unknown>).repository;
+        delete (raw.builds[0] as Record<string, unknown>)['repository'];
         expect(() => create(raw, OsecResolveHashResponse)).toThrow();
     });
 

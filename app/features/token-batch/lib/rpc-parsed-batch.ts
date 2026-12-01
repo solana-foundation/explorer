@@ -33,8 +33,8 @@ export function decodeRpcBatchInstructions(parsed: unknown): RpcSubInstructionVi
 // `parsed` is `string | ParsedInfo`; for a batch it carries the sub-instructions
 // under info.instructions.
 export function extractSubInstructions(parsed: unknown): RpcSubInstruction[] {
-    const info = typeof parsed !== 'string' && isRecord(parsed) ? parsed.info : undefined;
-    const instructions = isRecord(info) ? info.instructions : undefined;
+    const info = typeof parsed !== 'string' && isRecord(parsed) ? parsed['info'] : undefined;
+    const instructions = isRecord(info) ? info['instructions'] : undefined;
     if (instructions === undefined) return [];
     if (!Array.isArray(instructions)) {
         Logger.error(new Error('[token-batch:rpc-parsed-batch] batch info.instructions is not an array'), {
@@ -66,7 +66,7 @@ export function stringifyValue(value: unknown): string {
     if (Array.isArray(value)) return value.map(stringifyValue).join(', ');
     // RPC nests token amounts as { amount, decimals, uiAmount, uiAmountString }.
     if (isRecord(value)) {
-        const amount = value.uiAmountString ?? value.amount;
+        const amount = value['uiAmountString'] ?? value['amount'];
         if (typeof amount === 'string' || typeof amount === 'number') return String(amount);
         return JSON.stringify(value) ?? '';
     }

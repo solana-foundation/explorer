@@ -91,7 +91,7 @@ describe('SummaryCard raw retry', () => {
         rerender({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND });
         await tick();
 
-        expect(fetchRaw).toHaveBeenCalledOnce();
+        expect(fetchRaw)['toHaveBeenCalledOnce']();
     });
 
     it('should not retry the raw fetch for a signature the cluster does not have', async () => {
@@ -109,7 +109,7 @@ describe('SummaryCard raw retry', () => {
         rerender({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND });
         await tick();
 
-        expect(fetchRaw).toHaveBeenCalledOnce();
+        expect(fetchRaw)['toHaveBeenCalledOnce']();
     });
 
     it('should retry again after an endpoint switch clears the raw cache', async () => {

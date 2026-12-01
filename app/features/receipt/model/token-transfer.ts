@@ -20,7 +20,7 @@ type MultisigTransferInfo = {
 };
 
 function isMultisigTransfer(info: Record<string, unknown>): info is MultisigTransferInfo {
-    return 'multisigAuthority' in info && typeof info.multisigAuthority === 'string';
+    return 'multisigAuthority' in info && typeof info['multisigAuthority'] === 'string';
 }
 
 export type TokenReceiptOutcome =

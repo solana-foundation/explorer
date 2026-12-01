@@ -13,6 +13,7 @@
         "allowUnreachableCode": false,
         "noImplicitReturns": true,
         "noUnusedLocals": true,
-        "verbatimModuleSyntax": true
+        "verbatimModuleSyntax": true,
+        "noPropertyAccessFromIndexSignature": true
     }
 }

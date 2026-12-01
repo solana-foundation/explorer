@@ -20,31 +20,31 @@ function joinIfArray(value: unknown): string | null {
 }
 
 function normalizePmpToSecurityTxtFields(raw: Record<string, unknown>): SecurityTxtFields | null {
-    const name = typeof raw.name === 'string' ? raw.name : null;
-    const project_url = typeof raw.project_url === 'string' ? raw.project_url : null;
-    const contacts = joinIfArray(raw.contacts);
-    const policy = typeof raw.policy === 'string' ? raw.policy : null;
+    const name = typeof raw['name'] === 'string' ? raw['name'] : null;
+    const project_url = typeof raw['project_url'] === 'string' ? raw['project_url'] : null;
+    const contacts = joinIfArray(raw['contacts']);
+    const policy = typeof raw['policy'] === 'string' ? raw['policy'] : null;
 
     if (!name || !project_url || !contacts || !policy) return null;
 
     return {
-        acknowledgements: typeof raw.acknowledgements === 'string' ? raw.acknowledgements : null,
-        auditors: joinIfArray(raw.auditors),
+        acknowledgements: typeof raw['acknowledgements'] === 'string' ? raw['acknowledgements'] : null,
+        auditors: joinIfArray(raw['auditors']),
         contacts,
-        description: typeof raw.description === 'string' ? raw.description : null,
-        encryption: typeof raw.encryption === 'string' ? raw.encryption : null,
-        expiry: typeof raw.expiry === 'string' ? raw.expiry : null,
-        logo: typeof raw.logo === 'string' ? raw.logo : null,
+        description: typeof raw['description'] === 'string' ? raw['description'] : null,
+        encryption: typeof raw['encryption'] === 'string' ? raw['encryption'] : null,
+        expiry: typeof raw['expiry'] === 'string' ? raw['expiry'] : null,
+        logo: typeof raw['logo'] === 'string' ? raw['logo'] : null,
         name,
-        notification: typeof raw.notification === 'string' ? raw.notification : null,
+        notification: typeof raw['notification'] === 'string' ? raw['notification'] : null,
         policy,
-        preferred_languages: joinIfArray(raw.preferred_languages),
+        preferred_languages: joinIfArray(raw['preferred_languages']),
         project_url,
-        sdk: typeof raw.sdk === 'string' ? raw.sdk : null,
-        source_code: typeof raw.source_code === 'string' ? raw.source_code : null,
-        source_release: typeof raw.source_release === 'string' ? raw.source_release : null,
-        source_revision: typeof raw.source_revision === 'string' ? raw.source_revision : null,
-        version: typeof raw.version === 'string' ? raw.version : null,
+        sdk: typeof raw['sdk'] === 'string' ? raw['sdk'] : null,
+        source_code: typeof raw['source_code'] === 'string' ? raw['source_code'] : null,
+        source_release: typeof raw['source_release'] === 'string' ? raw['source_release'] : null,
+        source_revision: typeof raw['source_revision'] === 'string' ? raw['source_revision'] : null,
+        version: typeof raw['version'] === 'string' ? raw['version'] : null,
     };
 }
 

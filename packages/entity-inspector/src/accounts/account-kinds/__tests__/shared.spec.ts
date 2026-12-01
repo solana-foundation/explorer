@@ -145,9 +145,9 @@ describe('buildMintOverviewFields', () => {
             parsedProgram: 'spl-token',
             rawDataBytes: null,
         });
-        expect(result.supply_type).toBe('fixed');
-        expect(result.mint_authority).toBeNull();
-        expect(result.freeze_authority).toBeNull();
+        expect(result['supply_type']).toBe('fixed');
+        expect(result['mint_authority']).toBeNull();
+        expect(result['freeze_authority']).toBeNull();
     });
 
     it('should return supply_type null when mint is not initialized', () => {
@@ -166,7 +166,7 @@ describe('buildMintOverviewFields', () => {
             parsedProgram: 'spl-token',
             rawDataBytes: null,
         });
-        expect(result.supply_type).toBeNull();
+        expect(result['supply_type']).toBeNull();
     });
 
     it('should return null fields when parsedData is null', () => {
@@ -203,8 +203,8 @@ describe('buildMintOverviewFields', () => {
             parsedProgram: 'spl-token',
             rawDataBytes: null,
         });
-        expect(result.supply_type).toBeNull();
-        expect(result.is_initialized).toBe(true);
+        expect(result['supply_type']).toBeNull();
+        expect(result['is_initialized']).toBe(true);
     });
 
     it('should populate token_program from account.owner', () => {
@@ -222,6 +222,6 @@ describe('buildMintOverviewFields', () => {
             parsedProgram: 'spl-token-2022',
             rawDataBytes: null,
         });
-        expect(result.token_program).toBe(TOKEN_2022_PROGRAM_ID);
+        expect(result['token_program']).toBe(TOKEN_2022_PROGRAM_ID);
     });
 });

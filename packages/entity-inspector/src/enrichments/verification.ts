@@ -35,24 +35,24 @@ function toOsecEntry(value: unknown): OsecInfo | null {
     const entry = asRecord(value);
     if (
         entry &&
-        typeof entry.signer === 'string' &&
-        typeof entry.is_verified === 'boolean' &&
-        typeof entry.on_chain_hash === 'string' &&
-        typeof entry.executable_hash === 'string' &&
-        typeof entry.repo_url === 'string' &&
-        typeof entry.commit === 'string' &&
-        typeof entry.is_frozen === 'boolean' &&
-        typeof entry.last_verified_at === 'string'
+        typeof entry['signer'] === 'string' &&
+        typeof entry['is_verified'] === 'boolean' &&
+        typeof entry['on_chain_hash'] === 'string' &&
+        typeof entry['executable_hash'] === 'string' &&
+        typeof entry['repo_url'] === 'string' &&
+        typeof entry['commit'] === 'string' &&
+        typeof entry['is_frozen'] === 'boolean' &&
+        typeof entry['last_verified_at'] === 'string'
     ) {
         return {
-            commit: entry.commit,
-            executable_hash: entry.executable_hash,
-            is_frozen: entry.is_frozen,
-            is_verified: entry.is_verified,
-            last_verified_at: entry.last_verified_at,
-            on_chain_hash: entry.on_chain_hash,
-            repo_url: entry.repo_url,
-            signer: entry.signer,
+            commit: entry['commit'],
+            executable_hash: entry['executable_hash'],
+            is_frozen: entry['is_frozen'],
+            is_verified: entry['is_verified'],
+            last_verified_at: entry['last_verified_at'],
+            on_chain_hash: entry['on_chain_hash'],
+            repo_url: entry['repo_url'],
+            signer: entry['signer'],
         };
     }
     return null;

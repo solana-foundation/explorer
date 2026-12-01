@@ -17,5 +17,5 @@ test('should detect visibility', async () => {
 
     const el = screen.getByTestId(isVisibleTestId);
 
-    expect(el.dataset.visible).toBe('true');
+    expect(el.dataset['visible']).toBe('true');
 });

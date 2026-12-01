@@ -39,15 +39,15 @@ function toStringArray(value: unknown): string[] {
 }
 
 function toBuildParams(account: Record<string, unknown>): BuildParams {
-    const deploySlot = asSafeNumeric(account.deploySlot);
+    const deploySlot = asSafeNumeric(account['deploySlot']);
     return {
-        address: asString(account.address) ?? '',
-        args: toStringArray(account.args),
-        commit: asString(account.commit) ?? '',
+        address: asString(account['address']) ?? '',
+        args: toStringArray(account['args']),
+        commit: asString(account['commit']) ?? '',
         deploySlot: typeof deploySlot === 'number' ? deploySlot : Number(deploySlot ?? 0),
-        gitUrl: asString(account.gitUrl) ?? '',
-        signer: asString(account.signer) ?? '',
-        version: asString(account.version) ?? '',
+        gitUrl: asString(account['gitUrl']) ?? '',
+        signer: asString(account['signer']) ?? '',
+        version: asString(account['version']) ?? '',
     };
 }
 

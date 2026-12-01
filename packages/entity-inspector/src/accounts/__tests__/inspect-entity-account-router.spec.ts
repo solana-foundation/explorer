@@ -45,7 +45,7 @@ const assertNoMissingKinds: _AssertNoMissingKinds = true;
 void assertNoMissingKinds;
 
 function entityOf(payload: Record<string, unknown>): Record<string, unknown> {
-    const entity = asRecord(payload.entity);
+    const entity = asRecord(payload['entity']);
     if (!entity) {
         throw new Error('payload.entity is not a record');
     }
@@ -322,16 +322,16 @@ describe('inspect-entity account router', () => {
             kind: 'spl-token-2022:mint',
         });
 
-        const extensions = entityOf(payload).extensions;
+        const extensions = entityOf(payload)['extensions'];
         if (!Array.isArray(extensions)) {
             throw new Error('expected extensions array');
         }
-        const state = asRecord(asRecord(extensions[0])?.state);
+        const state = asRecord(asRecord(extensions[0])?.['state']);
         // Builder preserves raw values; BigInt coercion happens in toToolResult
-        expect(state?.withheldAmount).toBe(BigInt(0));
-        const newerFee = asRecord(state?.newerTransferFee);
-        expect(newerFee?.epoch).toBe(BigInt(605));
-        expect(newerFee?.transferFeeBasisPoints).toBe(100);
+        expect(state?.['withheldAmount']).toBe(BigInt(0));
+        const newerFee = asRecord(state?.['newerTransferFee']);
+        expect(newerFee?.['epoch']).toBe(BigInt(605));
+        expect(newerFee?.['transferFeeBasisPoints']).toBe(100);
         // Entries without state normalize to state: null
         expect(extensions[1]).toEqual({ extension: 'metadataPointer', state: null });
     });
@@ -386,7 +386,7 @@ describe('inspect-entity account router', () => {
             },
             kind: 'spl-token-2022:mint',
         });
-        expect(entityOf(payload).extensions).toBeNull();
+        expect(entityOf(payload)['extensions']).toBeNull();
     });
 
     it('should omit token_program when owner is null', () => {

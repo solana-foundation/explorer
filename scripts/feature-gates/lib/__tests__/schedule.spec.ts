@@ -54,7 +54,7 @@ describe('featuresFromSchedule', () => {
         // "Title" renamed to "Summary" upstream — the class of failure we want loudly
         // caught instead of silently producing rows with blank titles.
         const withoutTitle: Record<string, unknown> = { ...entry(), Summary: 'renamed' };
-        delete withoutTitle.Title;
+        delete withoutTitle['Title'];
         expect(() => featuresFromSchedule({ 'Pending Devnet Activation': [withoutTitle] }, NO_PROPOSALS)).toThrowError(
             'Pending schedule section "Pending Devnet Activation" does not match the expected row shape',
         );

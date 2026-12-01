@@ -10,8 +10,8 @@ describe('useInstructionForm', () => {
     describe('default values', () => {
         afterEach(() => {
             // Keep a regression in one case from polluting the next case and the rest of the worker.
-            delete (Object.prototype as Record<string, unknown>).pollutedArg;
-            delete (Object as unknown as Record<string, unknown>).pollutedArg;
+            delete (Object.prototype as Record<string, unknown>)['pollutedArg'];
+            delete (Object as unknown as Record<string, unknown>)['pollutedArg'];
         });
 
         it.each(['__proto__', 'constructor'])(

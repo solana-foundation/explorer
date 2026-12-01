@@ -33,13 +33,13 @@ export async function resolveSplMultisigReference(
         }
 
         const parsedRecord = asRecord(account.parsedData);
-        if (asString(parsedRecord?.type) !== 'multisig') {
+        if (asString(parsedRecord?.['type']) !== 'multisig') {
             return { status: 'not_multisig' };
         }
 
-        const parsedInfo = asRecord(parsedRecord?.info);
-        const threshold = asSafeNumeric(parsedInfo?.numRequiredSigners);
-        const rawSigners = parsedInfo?.signers;
+        const parsedInfo = asRecord(parsedRecord?.['info']);
+        const threshold = asSafeNumeric(parsedInfo?.['numRequiredSigners']);
+        const rawSigners = parsedInfo?.['signers'];
         const members = Array.isArray(rawSigners)
             ? rawSigners.flatMap(entry => {
                   const signer = asString(entry);
