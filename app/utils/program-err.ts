@@ -77,6 +77,7 @@ export function getTransactionInstructionError(error?: SupportedTransactionError
             message: getInstructionError(instructionError),
         };
     }
+    return undefined;
 }
 
 function getInstructionError(error: unknown): string {

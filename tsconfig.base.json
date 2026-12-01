@@ -11,6 +11,7 @@
         "noUncheckedSideEffectImports": true,
         "noImplicitOverride": true,
         "noUnusedParameters": true,
-        "allowUnreachableCode": false
+        "allowUnreachableCode": false,
+        "noImplicitReturns": true
     }
 }

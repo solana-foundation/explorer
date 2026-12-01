@@ -94,6 +94,7 @@ export function parseAddressLookupTableKitInstruction(ix: KitInstruction): Addre
                     type: 'closeLookupTable',
                 };
         }
+        return undefined;
     } catch {
         // An unknown discriminator or a short account list; the dispatcher renders that as unknown.
         return undefined;
