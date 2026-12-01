@@ -5,6 +5,9 @@
         "esModuleInterop": true,
         "skipLibCheck": true,
         "isolatedModules": true,
-        "strict": true
+        "strict": true,
+        "noFallthroughCasesInSwitch": true,
+        "allowUnusedLabels": false,
+        "noUncheckedSideEffectImports": true
     }
 }
