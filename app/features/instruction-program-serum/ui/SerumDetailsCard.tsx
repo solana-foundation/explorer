@@ -11,7 +11,6 @@ import {
 import type { ParsedInstructionInfo } from '@entities/instruction-parser';
 import { isDeprecatedSerumProgram, OPENBOOK_DEX_PROGRAM_LABEL, SERUM_INSTRUCTION_NAMES } from '@explorer/decoder-serum';
 import type { Address } from '@solana/kit';
-import React from 'react';
 
 import type { SerumParsed } from '../lib/serum-parser';
 

@@ -2,7 +2,7 @@
 
 import { cva } from 'class-variance-authority';
 import Link from 'next/link';
-import React, { type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { AddressLink } from '@/app/components/shared/address';
 import { Button } from '@/app/components/shared/ui/button';

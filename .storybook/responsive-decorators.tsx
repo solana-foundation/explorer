@@ -4,7 +4,6 @@
  * pulled into every story via the main decorators.tsx.
  */
 import { Connection } from '@solana/web3.js';
-import React from 'react';
 import { INITIAL_VIEWPORTS, type InitialViewportKeys } from 'storybook/viewport';
 
 import type { Decorator, StoryContext } from './types';

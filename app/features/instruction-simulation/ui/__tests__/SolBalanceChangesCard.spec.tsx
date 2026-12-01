@@ -3,7 +3,6 @@ import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { render, screen } from '@testing-library/react';
 import BN from 'bn.js';
-import React from 'react';
 import { vi } from 'vitest';
 
 import type { SolBalanceChange } from '../../lib/types';

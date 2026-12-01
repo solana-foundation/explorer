@@ -7,7 +7,6 @@ import { IMAGE_SIZE } from '@shared/lib/og/image-size';
 import { Cluster, clusterFromSlug, clusterSlug } from '@utils/cluster';
 import { SignatureProps } from '@utils/index';
 import { Metadata } from 'next/types';
-import React from 'react';
 
 import { TransactionDetailsPageClient } from './page-client';
 

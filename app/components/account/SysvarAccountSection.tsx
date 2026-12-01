@@ -16,7 +16,6 @@ import {
     SysvarSlotHistoryAccount,
     SysvarStakeHistoryAccount,
 } from '@validators/accounts/sysvar';
-import React from 'react';
 
 import { Timestamp } from '@/app/components/shared/ui/timestamp';
 import { type KeyValueRow, KeyValueRows, StackedList } from '@/app/shared/ui/key-value';

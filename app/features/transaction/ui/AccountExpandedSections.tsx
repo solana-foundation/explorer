@@ -18,7 +18,6 @@ import { NonceAccount } from '@validators/accounts/nonce';
 import { MintAccountInfo, MultisigAccountInfo, TokenAccountInfo } from '@validators/accounts/token';
 import { ProgramAccountInfo } from '@validators/accounts/upgradeable-program';
 import { capitalCase } from 'change-case';
-import React from 'react';
 
 import { StatusBadge } from '@/app/components/account/TokenAccountSection';
 

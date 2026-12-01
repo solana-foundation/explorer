@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { Copyable } from '@/app/components/common/Copyable';
 
 /** Wrapping code block with a trailing copy glyph — used for long values like the verify command. */

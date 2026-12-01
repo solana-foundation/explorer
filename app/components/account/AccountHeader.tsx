@@ -14,7 +14,7 @@ import {
 import { useMetadataJsonLink } from '@providers/compressed-nft';
 import { MintAccountInfo } from '@validators/accounts/token';
 import { MetadataPointer, TokenMetadata } from '@validators/accounts/token-extension';
-import React, { Suspense, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { create } from 'superstruct';
 
