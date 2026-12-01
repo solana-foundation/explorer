@@ -2,6 +2,8 @@ import { fetchAnsDomains } from '@entities/domain/server';
 import { PublicKey } from '@solana/web3.js';
 import { NextResponse } from 'next/server';
 
+import { isRetryableFetchError } from '@/app/shared/lib/errors';
+import { ERROR_CACHE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 
 const CACHE_HEADERS = { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=3600' };
@@ -25,7 +27,10 @@ export async function GET(_request: Request, props: Params) {
         const domains = await fetchAnsDomains(address);
         return NextResponse.json({ domains }, { headers: CACHE_HEADERS });
     } catch (error) {
-        // RPC failure means the request fundamentally failed — escalate to Sentry.
+        if (isRetryableFetchError(error)) {
+            Logger.warn('[api:ans-domains] Upstream connection failed', { sentry: true, sentryExtras: { address } });
+            return NextResponse.json({ domains: [] }, { headers: ERROR_CACHE_HEADERS, status: 502 });
+        }
         Logger.panic(new Error('[api:ans-domains] Failed to fetch ANS domains', { cause: error }), {
             sentryExtras: { address },
         });

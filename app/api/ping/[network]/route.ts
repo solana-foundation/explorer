@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { isRetryableFetchError } from '@/app/shared/lib/errors';
+import { ERROR_CACHE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 
 type Params = {
@@ -69,6 +71,13 @@ export async function GET(_request: Request, props: Params) {
 
         return NextResponse.json(data, { headers: CACHE_HEADERS });
     } catch (error) {
+        if (isRetryableFetchError(error)) {
+            Logger.warn('[api:ping] Upstream connection failed', { sentry: true });
+            return NextResponse.json(
+                { error: 'Upstream connection failed' },
+                { headers: ERROR_CACHE_HEADERS, status: 502 },
+            );
+        }
         const wrappedError = new Error('Ping API error', { cause: error });
         Logger.panic(wrappedError);
         return NextResponse.json(

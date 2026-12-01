@@ -2,6 +2,8 @@ import { Domain, resolveDomain } from '@entities/domain/server';
 import { NextResponse } from 'next/server';
 import { is } from 'superstruct';
 
+import { isRetryableFetchError } from '@/app/shared/lib/errors';
+import { ERROR_CACHE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 
 type Params = {
@@ -27,7 +29,10 @@ export async function GET(_request: Request, props: Params) {
 
         return NextResponse.json(domainInfo, { headers: CACHE_HEADERS });
     } catch (error) {
-        // RPC failure means the request fundamentally failed — escalate to Sentry.
+        if (isRetryableFetchError(error)) {
+            Logger.warn('[api:domain-info] Upstream connection failed', { sentry: true, sentryExtras: { domain } });
+            return NextResponse.json(null, { headers: ERROR_CACHE_HEADERS, status: 502 });
+        }
         Logger.panic(new Error('[api:domain-info] Failed to resolve domain', { cause: error }), {
             sentryExtras: { domain },
         });
