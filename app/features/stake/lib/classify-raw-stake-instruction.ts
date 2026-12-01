@@ -36,10 +36,12 @@ export function classifyRawStakeInstruction(data: Buffer): RawStakeInstructionCl
         case StakeInstruction.MoveStake:
         case StakeInstruction.MoveLamports:
             return { kind: 'unsupported' };
+        default: {
+            // Compile-time exhaustiveness guard: if @solana-program/stake adds a new
+            // StakeInstruction variant, this assignment fails and forces this switch
+            // to be updated rather than silently routing the new variant to Unknown.
+            const _exhaustive: never = instructionType;
+            return _exhaustive;
+        }
     }
-    // Compile-time exhaustiveness guard: if @solana-program/stake adds a new
-    // StakeInstruction variant, this assignment fails and forces this switch
-    // to be updated rather than silently routing the new variant to Unknown.
-    const _exhaustive: never = instructionType;
-    return _exhaustive;
 }
