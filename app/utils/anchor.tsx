@@ -347,7 +347,7 @@ function getFieldDef(fields: IdlDefinedFields | undefined, key: string, index: n
         return undefined;
     }
     if (typeof fields[0] === 'string') {
-        return (fields as IdlType[]).find((ixDefArg, argIndex) => argIndex === index);
+        return (fields as IdlType[]).find((_, argIndex) => argIndex === index);
     } else {
         return (fields as IdlField[]).find(ixDefArg => ixDefArg.name === key)?.type;
     }
