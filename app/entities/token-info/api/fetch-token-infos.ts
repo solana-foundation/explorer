@@ -1,5 +1,5 @@
 import { chunk } from '@shared/lib/array';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { fetchAll } from '@utils/fetch-all';
 
 import { createAbortSignal } from '../lib/create-abort-signal';

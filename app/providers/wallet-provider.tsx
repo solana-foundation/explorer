@@ -5,7 +5,7 @@ import './wallet/disposable-stack-polyfill';
 import { type Client, createClient } from '@solana/kit';
 import { type ClientWithWallet, walletSigner } from '@solana/kit-plugin-wallet';
 import { ClientProvider, useClient } from '@solana/react';
-import { FC, PropsWithChildren, useMemo } from 'react';
+import { type FC, type PropsWithChildren, useMemo } from 'react';
 
 import { useCluster } from '@/app/providers/cluster';
 

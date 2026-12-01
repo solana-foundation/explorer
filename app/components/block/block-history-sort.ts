@@ -3,7 +3,7 @@
 
 import { getOwn } from '@shared/lib/object';
 
-import { type SortDirection } from '@/app/shared/lib/sort-direction';
+import type { SortDirection } from '@/app/shared/lib/sort-direction';
 
 export { type SortDirection } from '@/app/shared/lib/sort-direction';
 

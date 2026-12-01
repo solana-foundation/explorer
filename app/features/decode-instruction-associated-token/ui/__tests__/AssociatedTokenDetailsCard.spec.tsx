@@ -8,7 +8,7 @@ import {
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { createInstructionParserDispatcher, isParsedInstruction } from '@entities/instruction-parser';
 import { associatedTokenInstructionParser } from '@features/decode-instruction-associated-token';
-import { ParsedInstruction, PublicKey, TransactionInstruction } from '@solana/web3.js';
+import { type ParsedInstruction, PublicKey, type TransactionInstruction } from '@solana/web3.js';
 import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';

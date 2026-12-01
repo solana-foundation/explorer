@@ -1,5 +1,5 @@
 import { getChainId } from '@entities/chain-id/@x/token-info';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 
 type SupportedCluster = Extract<Cluster, Cluster.Mainnet | Cluster.Testnet | Cluster.Devnet | Cluster.Custom>;
 

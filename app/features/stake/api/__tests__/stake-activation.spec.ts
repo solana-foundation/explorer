@@ -1,8 +1,8 @@
-import { type AccountInfoWithJsonData } from '@solana/kit';
+import type { AccountInfoWithJsonData } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import { EPOCH_NEVER_SET } from '../../lib/constants';
-import { type Delegation } from '../../lib/stake-activation-math';
+import type { Delegation } from '../../lib/stake-activation-math';
 import { getStakeActivation, type StakeActivationInput, type StakeActivationRpc } from '../stake-activation';
 
 describe('getStakeActivation', () => {

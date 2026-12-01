@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import useSWRImmutable from 'swr/immutable';
 
 import { Logger } from '@/app/shared/lib/logger';
-import { type Cluster } from '@/app/utils/cluster';
+import type { Cluster } from '@/app/utils/cluster';
 
 import { NON_ANCHOR_PROGRAMS } from '../api/config';
 import { fetchProgramIdls } from '../api/fetch-program-idls';

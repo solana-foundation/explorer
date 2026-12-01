@@ -3,7 +3,7 @@
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation';
 import React from 'react';
 
-import { type NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
+import type { NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
 
 import { BaseNavigationTabs } from './BaseNavigationTabs';
 

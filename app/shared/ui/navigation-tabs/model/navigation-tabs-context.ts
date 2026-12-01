@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-import { type NavigationTab } from './types';
+import type { NavigationTab } from './types';
 
 export type NavigationTabsContextValue = {
     activeValue: string;

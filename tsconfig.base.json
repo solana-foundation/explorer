@@ -4,7 +4,6 @@
         "moduleResolution": "bundler",
         "esModuleInterop": true,
         "skipLibCheck": true,
-        "isolatedModules": true,
         "strict": true,
         "noFallthroughCasesInSwitch": true,
         "allowUnusedLabels": false,
@@ -13,6 +12,7 @@
         "noUnusedParameters": true,
         "allowUnreachableCode": false,
         "noImplicitReturns": true,
-        "noUnusedLocals": true
+        "noUnusedLocals": true,
+        "verbatimModuleSyntax": true
     }
 }

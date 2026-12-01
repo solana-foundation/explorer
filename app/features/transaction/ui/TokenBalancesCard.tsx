@@ -7,9 +7,9 @@ import { cn } from '@components/shared/utils';
 import { fetchTokenInfosFromApi, getChainId } from '@entities/token-info';
 import { useTransactionDetails } from '@providers/transactions';
 import { invariant } from '@shared/lib/invariant';
-import { ParsedMessageAccount, PublicKey, TokenBalance } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
-import { SignatureProps } from '@utils/index';
+import { type ParsedMessageAccount, PublicKey, type TokenBalance } from '@solana/web3.js';
+import type { Cluster } from '@utils/cluster';
+import type { SignatureProps } from '@utils/index';
 import { BigNumber } from 'bignumber.js';
 import useSWRImmutable from 'swr/immutable';
 

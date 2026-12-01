@@ -1,12 +1,12 @@
 import 'server-only';
 
 import { createAbortSignal, getTokenInfo, isTransientError } from '@entities/token-info/server';
-import { type Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 
 import { Logger } from '@/app/shared/lib/logger';
 
 import { getTx } from '../api/get-tx';
-import { type QueryCluster } from './cluster';
+import type { QueryCluster } from './cluster';
 import { extractReceiptData, type ReceiptResult } from './receipt-data';
 
 /**

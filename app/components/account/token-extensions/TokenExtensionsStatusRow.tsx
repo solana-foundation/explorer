@@ -3,9 +3,9 @@ import { useCallback, useMemo } from 'react';
 import { useTokenExtensionNavigation } from '@/app/features/token-extensions/use-token-extension-navigation';
 import { KeyValue } from '@/app/shared/ui/key-value';
 import { populatePartialParsedTokenExtension } from '@/app/utils/token-extension';
-import { TokenExtension } from '@/app/validators/accounts/token-extension';
+import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
-import { ParsedTokenExtension } from '../types';
+import type { ParsedTokenExtension } from '../types';
 import { TokenExtensionBadges } from './TokenExtensionBadges';
 
 export function TokenExtensionsStatusRow({ address, extensions }: { address: string; extensions: TokenExtension[] }) {

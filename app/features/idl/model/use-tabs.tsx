@@ -3,7 +3,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/shared/ui/tooltip';
 import { cn } from '@components/shared/utils';
 import {
-    FormattedIdl,
+    type FormattedIdl,
     getIdlStandard,
     isIdlProgramIdMismatch,
     isInteractiveIdlSupported,

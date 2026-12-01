@@ -1,11 +1,11 @@
 import {
     Message,
-    MessageArgs,
+    type MessageArgs,
     MessageV0,
-    MessageV0Args,
+    type MessageV0Args,
     PublicKey,
     TransactionMessage,
-    VersionedMessage,
+    type VersionedMessage,
 } from '@solana/web3.js';
 import { expect } from 'vitest';
 

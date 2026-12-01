@@ -1,6 +1,6 @@
 import { Button } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
-import { SignatureResult } from '@solana/web3.js';
+import type { SignatureResult } from '@solana/web3.js';
 import React from 'react';
 import { Code } from 'react-feather';
 

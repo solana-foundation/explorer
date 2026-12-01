@@ -5,7 +5,7 @@ import {
     boolean,
     define,
     enums,
-    Infer,
+    type Infer,
     nullable,
     number,
     optional,

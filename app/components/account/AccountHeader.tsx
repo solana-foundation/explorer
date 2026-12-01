@@ -5,14 +5,14 @@ import { isMetaplexNFT } from '@entities/nft';
 import { STAKE_PROGRAM_LABEL } from '@explorer/parsers';
 import { NftokenAccountHeader, parseNftokenAccount } from '@features/nftoken';
 import {
-    Account,
+    type Account,
     isTokenProgramData,
     isUpgradeableLoaderAccountData,
-    TokenProgramData,
+    type TokenProgramData,
     useMintAccountInfo,
 } from '@providers/accounts';
 import { useMetadataJsonLink } from '@providers/compressed-nft';
-import { MintAccountInfo } from '@validators/accounts/token';
+import type { MintAccountInfo } from '@validators/accounts/token';
 import { MetadataPointer, TokenMetadata } from '@validators/accounts/token-extension';
 import { Suspense, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';

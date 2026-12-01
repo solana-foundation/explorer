@@ -1,4 +1,4 @@
-import { ERiskLevel } from '../model/use-rugcheck';
+import type { ERiskLevel } from '../model/use-rugcheck';
 
 /**
  * Deliberately slim: verification checks must work even when token metadata

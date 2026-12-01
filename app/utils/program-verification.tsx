@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { useEffect, useState } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';

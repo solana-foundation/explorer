@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@components/shared/ui/p
 // barrel here would close a cycle through ui/TransactionHistoryCard
 import { isGtfaDisabled } from '@features/transaction-history/lib/gtfa-disabled-addresses';
 import {
-    HistoryFilters,
+    type HistoryFilters,
     STATUS_LABELS,
     STATUS_PARAM,
     STATUS_VALUES,

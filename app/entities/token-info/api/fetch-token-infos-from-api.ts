@@ -1,6 +1,6 @@
 import { getChainId } from '@entities/chain-id/@x/token-info';
-import { type PublicKey } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
+import type { PublicKey } from '@solana/web3.js';
+import type { Cluster } from '@utils/cluster';
 import { array, is, type } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';

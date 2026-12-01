@@ -1,5 +1,5 @@
-import { type ProgramIdlPair } from '../api/types';
-import { type AnchorIdl, type CodamaIdl, type SupportedIdl } from '../lib/types';
+import type { ProgramIdlPair } from '../api/types';
+import type { AnchorIdl, CodamaIdl, SupportedIdl } from '../lib/types';
 import { IdlVariant } from './idl-variant';
 import { getIdlStandard } from './idl-version';
 

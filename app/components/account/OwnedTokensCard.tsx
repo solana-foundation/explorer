@@ -6,7 +6,11 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { cn } from '@components/shared/utils';
 import { deriveScaledUiAmountMultiplier, orderMintsByVerification, type TokenInfo } from '@entities/token-info';
 import { useTokenInfos } from '@entities/token-info/client';
-import { TokenInfoWithPubkey, useAccountOwnedTokens, useFetchAccountOwnedTokens } from '@providers/accounts/tokens';
+import {
+    type TokenInfoWithPubkey,
+    useAccountOwnedTokens,
+    useFetchAccountOwnedTokens,
+} from '@providers/accounts/tokens';
 import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';

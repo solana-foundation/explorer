@@ -30,7 +30,7 @@ import {
 } from '@solana/kit';
 import { displayAddress } from '@utils/tx';
 import Link from 'next/link';
-import { ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { type ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React, { useMemo } from 'react';
 import { ChevronDown, ChevronUp, Filter, Search, X } from 'react-feather';
 

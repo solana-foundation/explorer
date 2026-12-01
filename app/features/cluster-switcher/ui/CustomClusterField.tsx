@@ -2,7 +2,7 @@
 
 import { Input } from '@components/shared/ui/input';
 import { cn } from '@components/shared/utils';
-import { Cluster, ClusterStatus } from '@utils/cluster';
+import { Cluster, type ClusterStatus } from '@utils/cluster';
 import Link from 'next/link';
 
 import type { SavedCluster } from '../lib/cluster-storage';

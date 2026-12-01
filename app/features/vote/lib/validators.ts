@@ -1,5 +1,5 @@
 import { PublicKeyFromString } from '@validators/pubkey';
-import { array, enums, Infer, nullable, number, optional, string, type } from 'superstruct';
+import { array, enums, type Infer, nullable, number, optional, string, type } from 'superstruct';
 
 export type VoteAccountType = Infer<typeof VoteAccountType>;
 export const VoteAccountType = enums(['vote']);

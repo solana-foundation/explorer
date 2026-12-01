@@ -24,7 +24,7 @@ import type { ExecutionOptions, InstructionExecutionResult, InstructionSimulatio
 import { useExecuteTransaction } from './transaction/use-execute-transaction';
 import { useSimulateTransaction } from './transaction/use-simulate-transaction';
 import type { UnifiedProgram, UnifiedWallet } from './unified-program';
-import { BaseIdl } from './unified-program';
+import type { BaseIdl } from './unified-program';
 
 export type { InstructionExecutionResult } from './transaction/types';
 

@@ -7,7 +7,7 @@ import {
     NavigationTabsContext,
     useTabRegistration,
 } from '@/app/shared/ui/navigation-tabs/model/navigation-tabs-context';
-import { type NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
+import type { NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
 import { useScrollSpy } from '@/app/shared/ui/navigation-tabs/model/use-scroll-spy';
 import { useTabOverflow } from '@/app/shared/ui/navigation-tabs/model/use-tab-overflow';
 import { useSticky } from '@/app/shared/ui/sticky-header/useSticky';

@@ -1,6 +1,6 @@
 'use client';
 
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import { mutate } from 'swr';
 

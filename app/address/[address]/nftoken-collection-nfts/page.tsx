@@ -1,8 +1,8 @@
 import { NftokenCollectionGrid } from '@features/nftoken';
 import { isAddress } from '@solana/kit';
-import getReadableTitleFromAddress, { AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
+import getReadableTitleFromAddress, { type AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
 import { notFound } from 'next/navigation';
-import { Metadata } from 'next/types';
+import type { Metadata } from 'next/types';
 
 import { AddressTabContent } from '@/app/address/[address]/AddressTabContent';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { useEffect } from 'react';
 import useSWR from 'swr';
 

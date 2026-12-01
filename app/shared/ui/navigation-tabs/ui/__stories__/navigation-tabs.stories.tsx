@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
 
-import { type NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
+import type { NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
 import { NavigationTabLink } from '@/app/shared/ui/navigation-tabs/ui/NavigationTabLink';
 

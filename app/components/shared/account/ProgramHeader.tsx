@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@components/shared/ui/t
 import { buildProgramName, useProgramIdls } from '@entities/idl';
 import { ProxiedImage } from '@features/metadata';
 import { useSecurityTxt } from '@features/security-txt';
-import { type UpgradeableLoaderAccountData } from '@providers/accounts';
+import type { UpgradeableLoaderAccountData } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
 import { PROGRAM_INFO_BY_ID } from '@utils/programs';

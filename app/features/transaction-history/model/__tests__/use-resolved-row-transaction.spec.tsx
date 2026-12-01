@@ -1,4 +1,4 @@
-import { type InstructionSummary } from '@entities/transaction-data';
+import type { InstructionSummary } from '@entities/transaction-data';
 import { renderHook } from '@testing-library/react';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';

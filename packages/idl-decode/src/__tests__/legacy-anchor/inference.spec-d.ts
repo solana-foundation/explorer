@@ -4,7 +4,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 
 import { createIdlClient, type IdlClient, tryCreateIdlClient, type TryCreateIdlErrorCode } from '../../client';
 import { isLegacyAnchorIdl } from '../../detect';
-import { type IdlError } from '../../errors';
+import type { IdlError } from '../../errors';
 import type { AnchorV00Idl, CodamaIdl } from '../../types';
 import { type ExampleNativeTokenTransfers, loadNtt029Idl, loadNtt029IdlTyped, ntt029TransferIx } from '../fixtures';
 

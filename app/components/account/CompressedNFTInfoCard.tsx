@@ -1,13 +1,13 @@
 import { Badge } from '@components/shared/ui/badge';
-import { Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
+import { type Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
 import { ConcurrentMerkleTreeAccount, MerkleTree } from '@solana/spl-account-compression';
 import { PublicKey } from '@solana/web3.js';
 import React from 'react';
 
 import { useCluster } from '@/app/providers/cluster';
 import {
-    CompressedNft,
-    CompressedNftProof,
+    type CompressedNft,
+    type CompressedNftProof,
     useCompressedNft,
     useCompressedNftProof,
 } from '@/app/providers/compressed-nft';

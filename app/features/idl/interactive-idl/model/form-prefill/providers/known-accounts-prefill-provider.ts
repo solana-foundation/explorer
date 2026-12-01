@@ -1,5 +1,5 @@
 import type { InstructionData } from '@entities/idl';
-import { PROGRAM_INFO_BY_ID, PROGRAM_NAMES } from '@utils/programs';
+import { PROGRAM_INFO_BY_ID, type PROGRAM_NAMES } from '@utils/programs';
 import type { FieldPath, UseFormReturn } from 'react-hook-form';
 
 import type { FormValue, InstructionFormData, InstructionFormFieldNames } from '../../use-instruction-form';

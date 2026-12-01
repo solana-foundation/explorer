@@ -1,7 +1,7 @@
 import type { Account } from '@providers/accounts';
 import type { PublicKey } from '@solana/web3.js';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

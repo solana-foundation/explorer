@@ -3,9 +3,18 @@
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import { StatsNotReady } from '@components/StatsNotReady';
 import { ClusterStatsStatus, PERF_UPDATE_SEC, usePerformanceInfo } from '@providers/stats/solanaClusterStats';
-import { PerformanceInfo } from '@providers/stats/solanaPerformanceInfo';
+import type { PerformanceInfo } from '@providers/stats/solanaPerformanceInfo';
 import { getOwn } from '@shared/lib/object';
-import { BarElement, CategoryScale, Chart, ChartData, ChartOptions, LinearScale, Plugin, Tooltip } from 'chart.js';
+import {
+    BarElement,
+    CategoryScale,
+    Chart,
+    type ChartData,
+    type ChartOptions,
+    LinearScale,
+    type Plugin,
+    Tooltip,
+} from 'chart.js';
 import { renderText } from 'chart.js/helpers';
 import React from 'react';
 import { Bar } from 'react-chartjs-2';

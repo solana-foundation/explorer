@@ -1,4 +1,4 @@
-import { TokenProgramData } from '@providers/accounts';
+import type { TokenProgramData } from '@providers/accounts';
 
 import { type FullTokenInfo, isRedactedTokenAddress } from '@/app/utils/token-info';
 

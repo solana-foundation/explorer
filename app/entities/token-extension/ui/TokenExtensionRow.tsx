@@ -18,7 +18,7 @@ import {
     PermanentDelegate,
     PermissionedBurnConfig,
     ScaledUiAmountConfig,
-    TokenExtension,
+    type TokenExtension,
     TokenGroup,
     TokenGroupMember,
     TokenMetadata,

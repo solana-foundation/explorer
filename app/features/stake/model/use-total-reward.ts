@@ -2,7 +2,7 @@
 
 import { useCluster } from '@entities/cluster';
 import { isStakeTotalRewardEnabled } from '@entities/stake-rewards';
-import { type Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
 import useSWR from 'swr';
 

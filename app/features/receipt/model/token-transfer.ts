@@ -13,7 +13,7 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import { extractMemoFromTransaction } from './memo';
 import { TokenTransferPayload } from './schemas';
-import { type ReceiptToken, type Transfer } from './types';
+import type { ReceiptToken, Transfer } from './types';
 
 type MultisigTransferInfo = {
     multisigAuthority: string;

@@ -1,12 +1,12 @@
 import 'server-only';
 
 import { getChainId } from '@entities/chain-id/@x/token-info';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { array, boolean, type Infer, is, nullable, number, optional, string, type } from 'superstruct';
 
 import { UTL_API_BASE_URL } from '../env';
 import { TokenInfoHttpError, TokenInfoInvalidResponseError } from '../lib/errors';
-import { type FetchConfig, type TokenInfo } from '../lib/types';
+import type { FetchConfig, TokenInfo } from '../lib/types';
 
 /** The response envelope. Entries stay `unknown` so one bad token can be dropped on its own. */
 const MintsResponseStruct = type({ content: array() });

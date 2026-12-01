@@ -3,7 +3,7 @@ import { Button } from '@components/shared/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@components/shared/ui/tabs';
 import { useExplorerLink } from '@entities/cluster';
 import { ProgramLogs, TxErrorStatus, TxExecutionStatus, TxSimulationStatus } from '@entities/program-logs';
-import { ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Code } from 'react-feather';
 
 import { Card } from '@/app/shared/ui/Card';

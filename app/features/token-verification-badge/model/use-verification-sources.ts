@@ -1,4 +1,4 @@
-import { EVerificationSource, VerificationSource, type VerificationTarget } from '../lib/types';
+import { EVerificationSource, type VerificationSource, type VerificationTarget } from '../lib/types';
 import { CoingeckoStatus, useCoinGeckoVerification } from './use-coingecko';
 import { JupiterStatus, useJupiterVerification } from './use-jupiter';
 import { getRiskLevel, RugCheckStatus, useRugCheckVerification } from './use-rugcheck';

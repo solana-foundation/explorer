@@ -1,10 +1,10 @@
-import { BorshEventCoder, BorshInstructionCoder, Idl, Instruction, Program } from '@coral-xyz/anchor';
-import { IdlEvent, IdlField, IdlInstruction, IdlTypeDefTyStruct } from '@coral-xyz/anchor/dist/cjs/idl';
-import { TransactionInstruction } from '@solana/web3.js';
+import { BorshEventCoder, BorshInstructionCoder, type Idl, type Instruction, type Program } from '@coral-xyz/anchor';
+import type { IdlEvent, IdlField, IdlInstruction, IdlTypeDefTyStruct } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { TransactionInstruction } from '@solana/web3.js';
 import {
     decodeEventWithCustomDiscriminator,
     decodeInstructionWithCustomDiscriminator,
-    FlattenedIdlAccount,
+    type FlattenedIdlAccount,
     getAnchorAccountsFromInstruction,
     getAnchorNameForInstruction,
     getAnchorProgramName,

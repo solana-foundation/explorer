@@ -1,7 +1,7 @@
 'use client';
 
 import { ErrorCard } from '@components/common/ErrorCard';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import { Logger } from '@/app/shared/lib/logger';

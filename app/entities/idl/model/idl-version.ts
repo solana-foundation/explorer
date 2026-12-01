@@ -1,7 +1,7 @@
 import type { Idl } from '@coral-xyz/anchor';
 import type { RootNode } from 'codama';
 
-import { type IdlStandard, type IdlVersion, type SupportedIdl } from '../lib/types';
+import type { IdlStandard, IdlVersion, SupportedIdl } from '../lib/types';
 import { getIdlSpecType as getSerdeIdlSpecType } from './converters/convert-legacy-idl';
 
 /**

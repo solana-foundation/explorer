@@ -1,4 +1,4 @@
-import { Address, ReadonlyUint8Array } from '@solana/kit';
+import type { Address, ReadonlyUint8Array } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 
 import { toUtf8 } from '@/app/shared/lib/bytes';

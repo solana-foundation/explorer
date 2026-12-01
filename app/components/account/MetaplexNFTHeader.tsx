@@ -3,7 +3,7 @@ import { NftHeaderLayout } from '@components/account/nft-header/NftHeaderVariant
 import { useNftCollection } from '@components/account/nft-header/use-nft-collection';
 import { trimNullPadding } from '@entities/nft';
 import { isSome } from '@metaplex-foundation/umi';
-import { NFTData } from '@providers/accounts';
+import type { NFTData } from '@providers/accounts';
 
 export function MetaplexNFTHeader({ nftData }: { nftData: NFTData }) {
     const collection = useVerifiedCollection(nftData);

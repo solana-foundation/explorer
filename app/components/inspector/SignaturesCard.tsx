@@ -9,7 +9,7 @@ import {
     SOLANA_ERROR__KEYS__INVALID_SIGNATURE_BYTE_LENGTH,
     verifySignature,
 } from '@solana/kit';
-import { type PublicKey, type VersionedMessage } from '@solana/web3.js';
+import type { PublicKey, VersionedMessage } from '@solana/web3.js';
 import React from 'react';
 
 import { Badge } from '@/app/components/shared/ui/badge';

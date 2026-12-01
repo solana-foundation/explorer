@@ -33,27 +33,27 @@ import { SecurityNotification } from '@features/security-txt';
 import { StakeAccountSection } from '@features/stake';
 import { VoteAccountSection } from '@features/vote';
 import {
-    Account,
+    type Account,
     AccountsProvider,
     isTokenProgramData,
-    TokenProgramData,
-    UpgradeableLoaderAccountData,
+    type TokenProgramData,
+    type UpgradeableLoaderAccountData,
     useAccountInfo,
     useFetchAccountInfo,
 } from '@providers/accounts';
 import FLAGGED_ACCOUNTS_WARNING from '@providers/accounts/flagged-accounts';
-import { CacheEntry, FetchStatus, isFetchingWithoutData } from '@providers/cache';
+import { type CacheEntry, FetchStatus, isFetchingWithoutData } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
 import { SOLANA_ATTESTATION_SERVICE_PROGRAM_ADDRESS as SAS_PROGRAM_ID } from '@solana/attestation';
-import { Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 import { PROGRAM_ID as ACCOUNT_COMPRESSION_ID } from '@solana/spl-account-compression';
 import { PublicKey } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 import { ClusterStatus } from '@utils/cluster';
 import { FEATURE_PROGRAM_ID } from '@utils/parseFeatureAccount';
 import { redirect, RedirectType } from 'next/navigation';
-import React, { PropsWithChildren, Suspense, use } from 'react';
+import React, { type PropsWithChildren, Suspense, use } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import useSWRImmutable from 'swr/immutable';
 
@@ -76,8 +76,8 @@ import { PageLayout, PageSections } from '@/app/shared/ui/page-layout';
 import { isAttestationAccount } from '@/app/utils/attestation-service';
 import {
     fetchFullTokenInfo,
-    FullTokenInfo,
-    FullTokenInfoSwrKey,
+    type FullTokenInfo,
+    type FullTokenInfoSwrKey,
     getFullTokenInfoSwrKey,
     isRedactedTokenAddress,
 } from '@/app/utils/token-info';

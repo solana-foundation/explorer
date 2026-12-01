@@ -5,7 +5,7 @@ import {
 } from '@entities/block-data/@x/compute-unit';
 import { getOwn } from '@shared/lib/object';
 import { type Address, address, getBase58Encoder } from '@solana/kit';
-import { type ParsedInstruction, type PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import {
     COMPUTE_BUDGET_PROGRAM_ADDRESS,
     ComputeBudgetInstruction,

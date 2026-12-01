@@ -5,7 +5,7 @@ import { ExternalResourceLink, type ImageProps, ImageWithFallback } from '@/app/
 import { Skeleton } from '@/app/components/shared/ui/skeleton';
 import { getProxiedUri as defaultGetProxiedUri } from '@/app/shared/lib/metadata-proxy';
 
-import { type ImageFailure } from '../lib/imageFailure';
+import type { ImageFailure } from '../lib/imageFailure';
 import { useImageFailureReason } from '../model/useImageFailureReason';
 
 export type ProxiedImageProps = Omit<ImageProps, 'src' | 'fallback'> & {

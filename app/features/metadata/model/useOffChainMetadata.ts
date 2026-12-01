@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 
 import { useCluster } from '@/app/providers/cluster';
 import { useMetadataJsonLink } from '@/app/providers/compressed-nft';

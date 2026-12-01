@@ -1,8 +1,8 @@
 import codamaIdl from '@entities/idl/mocks/codama/codama-1.0.0-ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S.json';
 import { describe, expect, it } from 'vitest';
 
-import { type ProgramIdlPair } from '../../api/types';
-import { type SupportedIdl } from '../../lib/types';
+import type { ProgramIdlPair } from '../../api/types';
+import type { SupportedIdl } from '../../lib/types';
 import { IdlVariant } from '../idl-variant';
 import {
     getAnchorAccountIdls,

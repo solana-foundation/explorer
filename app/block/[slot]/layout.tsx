@@ -7,7 +7,7 @@ import { BlockProvider, FetchStatus, useBlock, useFetchBlock } from '@providers/
 import { useCluster, useEpochSchedule } from '@providers/cluster';
 import { ClusterStatus } from '@utils/cluster';
 import { notFound } from 'next/navigation';
-import React, { PropsWithChildren, use } from 'react';
+import React, { type PropsWithChildren, use } from 'react';
 
 import { type NavigationTab, NavigationTabs } from '@/app/shared/ui/navigation-tabs';
 import { PageHeader, PageLayout, PageSections } from '@/app/shared/ui/page-layout';

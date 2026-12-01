@@ -3,7 +3,7 @@ import { Cluster } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TokenInfoHttpError, TokenInfoInvalidResponseError } from '../../lib/errors';
-import { type TokenInfo } from '../../lib/types';
+import type { TokenInfo } from '../../lib/types';
 import { getTokenInfo, getTokenInfos } from '../fetch-token-mints';
 
 const mockToken: TokenInfo = {

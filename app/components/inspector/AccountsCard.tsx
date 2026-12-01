@@ -21,7 +21,7 @@ import {
     useFetchAccountInfo,
 } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { type PublicKey, type VersionedMessage } from '@solana/web3.js';
+import type { PublicKey, VersionedMessage } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
 import BN from 'bn.js';
 import React, { useMemo } from 'react';
@@ -32,7 +32,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/app/components/shared
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/app/components/shared/ui/tooltip';
 import type { SolBalanceChange } from '@/app/features/instruction-simulation/lib/types';
 import { useLastSimulatedAt } from '@/app/features/instruction-simulation/model/use-last-simulated-at';
-import { type SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
+import type { SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
 import { LastSimulatedAtLabel } from '@/app/features/instruction-simulation/ui/LastSimulatedAt';
 import { SimulateButton } from '@/app/features/instruction-simulation/ui/SimulateButton';
 import { SimulatedBadge } from '@/app/features/instruction-simulation/ui/SimulatedBadge';

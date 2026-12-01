@@ -1,4 +1,4 @@
-import { EpochSchedule } from '@utils/epoch-schedule';
+import type { EpochSchedule } from '@utils/epoch-schedule';
 
 export interface EpochInfo {
     absoluteSlot: bigint;

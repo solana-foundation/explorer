@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { LINK_CLASS_NAME } from '@/app/shared/ui/link-class-name';
-import { Cluster, clusterName, clusterSlug } from '@/app/utils/cluster';
+import { type Cluster, clusterName, clusterSlug } from '@/app/utils/cluster';
 
 /**
  * An activation epoch on a cluster, as the feature-gate lists write it: the cluster muted, its epoch a link.

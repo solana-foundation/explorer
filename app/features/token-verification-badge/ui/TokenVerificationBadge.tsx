@@ -1,6 +1,6 @@
 'use client';
 
-import { type VerificationTarget } from '../lib/types';
+import type { VerificationTarget } from '../lib/types';
 import { useTokenVerification } from '../model/use-verification-sources';
 import { BaseTokenVerificationBadge } from './BaseTokenVerificationBadge';
 

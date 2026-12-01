@@ -1,9 +1,9 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { type AddressTabPath } from '@/app/address/[address]/layout';
-import { ParsedTokenExtension } from '@/app/components/account/types';
-import { TokenExtension } from '@/app/validators/accounts/token-extension';
+import type { AddressTabPath } from '@/app/address/[address]/layout';
+import type { ParsedTokenExtension } from '@/app/components/account/types';
+import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
 const TOKEN_EXTENSIONS: Extract<AddressTabPath, 'token-extensions'> = 'token-extensions';
 const TOKEN_EXTENSIONS_COMPONENT = `/${TOKEN_EXTENSIONS}`;

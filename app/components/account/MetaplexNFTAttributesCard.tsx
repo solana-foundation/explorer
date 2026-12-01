@@ -1,6 +1,6 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
-import { Account, isTokenProgramData } from '@providers/accounts';
+import { type Account, isTokenProgramData } from '@providers/accounts';
 import React from 'react';
 
 import { useCluster } from '@/app/providers/cluster';

@@ -1,4 +1,4 @@
-import { type FeatureInfoType } from '@entities/feature-gate';
+import type { FeatureInfoType } from '@entities/feature-gate';
 import { vi } from 'vitest';
 
 import { Cluster } from '@/app/utils/cluster';

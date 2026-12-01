@@ -1,4 +1,4 @@
-import { ConfirmedSignatureInfo, TransactionError } from '@solana/web3.js';
+import type { ConfirmedSignatureInfo, TransactionError } from '@solana/web3.js';
 
 export type TransactionRow = {
     slot: number;

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { tokenInfo } from '../../__fixtures__/token-info';
-import { type TokenInfo } from '../../lib/types';
+import type { TokenInfo } from '../../lib/types';
 import { fetchTokenInfoFromApi, fetchTokenInfosFromApi } from '../fetch-token-infos-from-api';
 
 vi.mock('@/app/shared/lib/logger', () => ({ Logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));

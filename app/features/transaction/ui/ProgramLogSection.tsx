@@ -5,7 +5,7 @@ import { parseProgramLogs, ProgramLogs, toInstructionLogRows } from '@entities/p
 import { useTransactionInstructionNames } from '@entities/transaction-data/client';
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails } from '@providers/transactions';
-import { SignatureProps } from '@utils/index';
+import type { SignatureProps } from '@utils/index';
 import { getTransactionInstructionError } from '@utils/program-err';
 import React from 'react';
 

@@ -2,7 +2,7 @@ import { nextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { Cluster } from '@utils/cluster';
 
-import { type AlpenglowUpgrade } from '../../lib/genesis-cert';
+import type { AlpenglowUpgrade } from '../../lib/genesis-cert';
 import { BaseAlpenglowCard } from '../BaseAlpenglowCard';
 
 const MIGRATED: AlpenglowUpgrade = {

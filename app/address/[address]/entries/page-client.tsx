@@ -4,7 +4,7 @@ import { LookupTableEntriesCard } from '@components/account/address-lookup-table
 import { isAddressLookupTableAccount } from '@components/account/address-lookup-table/types';
 import { ParsedAccountRenderer } from '@components/account/ParsedAccountRenderer';
 import { ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL, isParsedAccountProgram } from '@explorer/parsers';
-import { Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 import React from 'react';
 
 type Props = Readonly<{

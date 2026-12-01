@@ -1,7 +1,7 @@
 import { SolBalance } from '@components/common/SolBalance';
 import { toBigNumber } from '@entities/account';
-import { BigNumber } from 'bignumber.js';
-import BN from 'bn.js';
+import type { BigNumber } from 'bignumber.js';
+import type BN from 'bn.js';
 
 import { Badge } from '@/app/components/shared/ui/badge';
 

@@ -1,6 +1,6 @@
 import { HelpCircle } from 'react-feather';
 
-import { VerificationSource } from '../lib/types';
+import type { VerificationSource } from '../lib/types';
 
 const ICON_SIZE = 16;
 

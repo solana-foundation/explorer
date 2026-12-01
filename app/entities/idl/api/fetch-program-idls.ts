@@ -1,8 +1,8 @@
 import { Logger } from '@/app/shared/lib/logger';
-import { type Cluster } from '@/app/utils/cluster';
+import type { Cluster } from '@/app/utils/cluster';
 
-import { type SupportedIdl } from '../lib/types';
-import { type ProgramIdlPair } from './types';
+import type { SupportedIdl } from '../lib/types';
+import type { ProgramIdlPair } from './types';
 
 /**
  * Fetch a program's resolved IDLs from the shared, CDN-cached `/api/idl-latest` route — the single

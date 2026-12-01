@@ -1,4 +1,4 @@
-import { type FeatureInfoType } from '@entities/feature-gate';
+import type { FeatureInfoType } from '@entities/feature-gate';
 import { address } from '@solana/kit';
 import { vi } from 'vitest';
 

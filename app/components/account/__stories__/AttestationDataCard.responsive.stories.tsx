@@ -1,4 +1,4 @@
-import { Account, type State } from '@providers/accounts';
+import type { Account, State } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey } from '@solana/web3.js';
 import { nextjsParameters, withAccountsState } from '@storybook-config/decorators';

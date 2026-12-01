@@ -1,7 +1,12 @@
 import { getBlockTransactionInstructions } from '@entities/block-data/@x/transaction-data';
 import { invariant } from '@shared/lib/invariant';
 import { getBase58Encoder, getCompiledTransactionMessageDecoder, type ReadonlyUint8Array } from '@solana/kit';
-import { ComputeBudgetProgram, ParsedInstruction, PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
+import {
+    ComputeBudgetProgram,
+    type ParsedInstruction,
+    type PartiallyDecodedInstruction,
+    PublicKey,
+} from '@solana/web3.js';
 import { camelToTitleCase } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import { is } from 'superstruct';

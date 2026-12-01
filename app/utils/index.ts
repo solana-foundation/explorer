@@ -1,5 +1,5 @@
 import { isDigits } from '@shared/lib/digits';
-import { PublicKey, TransactionSignature } from '@solana/web3.js';
+import type { PublicKey, TransactionSignature } from '@solana/web3.js';
 import { HumanizeDuration, HumanizeDurationLanguage } from 'humanize-duration-ts';
 
 // Switch to web3 constant when web3 updates superstruct

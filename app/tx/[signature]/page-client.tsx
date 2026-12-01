@@ -10,9 +10,9 @@ import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
 import { useFetchTransactionDetails } from '@providers/transactions/parsed';
 import { getBase58Encoder } from '@solana/kit';
-import { TransactionSignature } from '@solana/web3.js';
+import type { TransactionSignature } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
-import { SignatureProps } from '@utils/index';
+import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 

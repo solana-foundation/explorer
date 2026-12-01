@@ -15,7 +15,7 @@ import { Logger } from '@/app/shared/lib/logger';
 import { isJitoTransfer } from './jito';
 import { extractMemoFromTransaction } from './memo';
 import { SolTransferPayload } from './schemas';
-import { type ReceiptSol, type Transfer } from './types';
+import type { ReceiptSol, Transfer } from './types';
 
 export function createSolTransferReceipt(transaction: TransactionWithMeta): ReceiptSol | undefined {
     const located = getSolTransferInstructions(transaction);

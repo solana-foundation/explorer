@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
+import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 

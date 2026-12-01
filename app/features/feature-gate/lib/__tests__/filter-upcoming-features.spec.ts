@@ -1,7 +1,7 @@
 import { Cluster } from '@/app/utils/cluster';
 
 import { filterUpcomingForCluster } from '../filter-upcoming-features';
-import { type UpcomingFeature } from '../partition-features';
+import type { UpcomingFeature } from '../partition-features';
 
 function makeUpcoming(overrides: Partial<Omit<UpcomingFeature, 'key'>> & { key?: string }): UpcomingFeature {
     const { key = 'PLACEHOLDER', ...rest } = overrides;
