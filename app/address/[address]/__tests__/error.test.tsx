@@ -96,13 +96,13 @@ function Providers({ children }: { children: ReactNode }) {
 }
 
 class TabBoundary extends Component<{ children: ReactNode }, { error: Error | undefined }> {
-    state: { error: Error | undefined } = { error: undefined };
+    override state: { error: Error | undefined } = { error: undefined };
 
     static getDerivedStateFromError(error: Error) {
         return { error };
     }
 
-    render() {
+    override render() {
         const { error } = this.state;
         if (!error) return this.props.children;
         return <AddressTabError error={error} reset={() => this.setState({ error: undefined })} />;

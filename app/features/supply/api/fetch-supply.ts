@@ -8,7 +8,7 @@ import { parseSupplyPayload, type Supply, toSupply } from '../lib/supply';
 
 /** Carries whether asking again could answer differently, judged where the response is in hand. */
 export class SupplyFetchError extends Error {
-    readonly name = 'SupplyFetchError';
+    override readonly name = 'SupplyFetchError';
     readonly retryable: boolean;
 
     constructor(message: string, options: { cause?: unknown; retryable: boolean }) {
