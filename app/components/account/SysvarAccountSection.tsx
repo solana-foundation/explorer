@@ -91,7 +91,7 @@ function SysvarAccountSlotHistory({
         {
             length: 100,
         },
-        (v, k) => sysvarAccount.info.nextSlot - k,
+        (_, k) => sysvarAccount.info.nextSlot - k,
     );
     const rows: KeyValueRow[] = [
         {

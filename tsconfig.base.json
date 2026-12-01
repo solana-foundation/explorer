@@ -9,6 +9,7 @@
         "noFallthroughCasesInSwitch": true,
         "allowUnusedLabels": false,
         "noUncheckedSideEffectImports": true,
-        "noImplicitOverride": true
+        "noImplicitOverride": true,
+        "noUnusedParameters": true
     }
 }

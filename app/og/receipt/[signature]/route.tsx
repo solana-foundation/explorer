@@ -21,7 +21,7 @@ type Props = Readonly<{
     params: Promise<{ signature: string }>;
 }>;
 
-export async function GET(request: NextRequest, props: Props) {
+export async function GET(_request: NextRequest, props: Props) {
     const { signature: compositeSignature } = await props.params;
     const { signature, cluster } = parseCompositeSignature(compositeSignature);
 
