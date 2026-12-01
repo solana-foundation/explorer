@@ -25,7 +25,7 @@ const textareaVariants = cva(
 );
 
 export type BaseInspectorInputProps = Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'aria-label'> & {
-    error?: string;
+    error?: string | undefined;
     hasValue: boolean;
     onClear: () => void;
 };

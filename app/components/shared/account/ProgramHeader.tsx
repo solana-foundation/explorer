@@ -33,8 +33,8 @@ export function ProgramHeader({
     const idlProgramName = idls && buildProgramName(idls.map(({ idl }) => idl));
     const { programName, logo, version, selfReported } = ((): {
         programName: string;
-        logo?: string;
-        version?: string;
+        logo?: string | undefined;
+        version?: string | undefined;
         selfReported?: boolean;
     } => {
         const programInfo = getOwn(PROGRAM_INFO_BY_ID, address);

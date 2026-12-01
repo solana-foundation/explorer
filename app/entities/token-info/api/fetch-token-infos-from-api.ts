@@ -47,7 +47,7 @@ export async function fetchTokenInfosFromApi({
             body: JSON.stringify({ addresses, cluster, genesisHash, includeOnChainFallback }),
             headers: { 'Content-Type': 'application/json' },
             method: 'POST',
-            signal,
+            ...(signal !== undefined && { signal }),
         });
 
         if (!response.ok) {

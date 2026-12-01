@@ -34,8 +34,8 @@ const LOAD_FAILED = 'Failed to load account data.';
 
 export type RawDataFieldProps = {
     data: ReadonlyUint8Array | undefined;
-    error?: Error;
-    loading?: boolean;
+    error?: Error | undefined;
+    loading?: boolean | undefined;
     filename: string;
     extraButton?: React.ReactNode;
     /**

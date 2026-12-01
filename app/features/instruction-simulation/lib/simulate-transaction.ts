@@ -42,7 +42,7 @@ export type SimulationResult = {
 type SimulateOptions = {
     rpc: SolanaRpc;
     message: VersionedMessage;
-    accountBalances?: { preBalances: number[]; postBalances: number[] };
+    accountBalances?: { preBalances: number[]; postBalances: number[] } | undefined;
 };
 
 /**

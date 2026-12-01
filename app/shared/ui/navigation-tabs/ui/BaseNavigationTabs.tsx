@@ -19,7 +19,7 @@ export type BaseNavigationTabsProps = {
     activeValue?: string;
     buildHref: (path: string) => string;
     children?: React.ReactNode;
-    className?: string;
+    className?: string | undefined;
     /** Hover tooltip shown on disabled tabs (e.g. the gated simulation-derived tabs before a run). */
     disabledHint?: React.ReactNode;
     onSelectChange?: (path: string) => void;
@@ -29,7 +29,7 @@ export type BaseNavigationTabsProps = {
      * Implies `sticky` (scroll-spy tabs are always pinned).
      */
     scrollSpy?: boolean;
-    sticky?: boolean;
+    sticky?: boolean | undefined;
     tabs: NavigationTab[];
 };
 

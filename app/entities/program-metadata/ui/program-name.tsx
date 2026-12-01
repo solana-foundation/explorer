@@ -15,7 +15,7 @@ export default function ProgramName({
 }: {
     programId: PublicKey;
     url: string;
-    defaultName?: string;
+    defaultName?: string | undefined;
     cluster: Cluster;
 }) {
     const { idls } = useProgramIdls(programId.toString(), url, cluster, { suspense: true });

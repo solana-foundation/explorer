@@ -76,7 +76,7 @@ const BaseFeatureCard = ({
     isPending = false,
 }: ReturnType<typeof parseFeatureAccount> & {
     account: Account;
-    featureInfo?: FeatureInfoType;
+    featureInfo?: FeatureInfoType | undefined;
     isPending?: boolean;
 }) => {
     const { cluster } = useCluster();

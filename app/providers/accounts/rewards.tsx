@@ -24,7 +24,7 @@ export type Rewards = {
     highestFetchedEpoch?: number;
     lowestFetchedEpoch?: number;
     rewards: (InflationReward | null)[];
-    foundOldest?: boolean;
+    foundOldest?: boolean | undefined;
 };
 
 export type RewardsUpdate = {

@@ -50,7 +50,7 @@ function getSourceBorderTone(source: VerificationSource): ERiskLevel {
 }
 
 type TokenVerificationButtonProps = {
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
     isOpen: boolean;
     verificationFoundSources: VerificationSource[];
 } & React.ComponentPropsWithoutRef<'button'>;

@@ -20,7 +20,7 @@ export const GRID_HEADER_CELL = 'text-xs uppercase text-outer-space-300';
 
 // Column header label; when `help` is set it carries a help icon and a hover explanation. The icon is
 // inline (not a flex item) so a long label wraps naturally with the icon trailing the last word.
-export function HeaderLabel({ label, help }: { label: string; help?: string }) {
+export function HeaderLabel({ label, help }: { label: string; help?: string | undefined }) {
     if (!help) {
         return <>{label}</>;
     }
@@ -71,7 +71,7 @@ export function LabeledField({
 }: {
     label: string;
     children: React.ReactNode;
-    align?: 'baseline' | 'center' | 'start';
+    align?: 'baseline' | 'center' | 'start' | undefined;
 }) {
     return (
         <KeyValue label={label} density="flat" divider={false} align={align}>

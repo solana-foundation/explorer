@@ -20,7 +20,7 @@ export function BaseIdlFields({ fieldType }: { fieldType?: FieldType | null }) {
     }
 }
 
-export function BaseIdlStructFields({ fields }: { fields?: StructField[] }) {
+export function BaseIdlStructFields({ fields }: { fields?: StructField[] | undefined }) {
     if (!fields) return null;
 
     return (
@@ -57,7 +57,15 @@ export function BaseIdlEnumFields({ variants }: { variants?: string[] }) {
     );
 }
 
-export function BaseIdlTypeField({ docs, name, type }: { docs?: string[]; name?: string; type: string }) {
+export function BaseIdlTypeField({
+    docs,
+    name,
+    type,
+}: {
+    docs?: string[] | undefined;
+    name?: string | undefined;
+    type: string;
+}) {
     return (
         <IdlDocTooltip docs={docs}>
             <div className="w-fit">

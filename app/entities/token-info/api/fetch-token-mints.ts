@@ -28,7 +28,7 @@ export async function getTokenInfos(
             headers: { 'Content-Type': 'application/json' },
             method: 'POST',
             next: config?.next,
-            signal: config?.signal,
+            ...(config?.signal !== undefined && { signal: config.signal }),
         });
 
         // checks for 200-299 range

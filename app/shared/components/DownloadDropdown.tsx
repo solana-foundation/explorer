@@ -45,7 +45,7 @@ export function DownloadDropdown({
     data: ReadonlyUint8Array | undefined;
     loading?: boolean;
     disabled?: boolean;
-    error?: Error;
+    error?: Error | undefined;
     filename: string;
     encodings?: EncodingFormat[];
     onOpenChange?: (open: boolean) => void;
@@ -69,7 +69,7 @@ export function DownloadDropdown({
     }
 
     return (
-        <DropdownMenu onOpenChange={onOpenChange}>
+        <DropdownMenu {...(onOpenChange !== undefined && { onOpenChange })}>
             <DropdownMenuTrigger asChild>{children ?? <DefaultTrigger disabled={disabled} />}</DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {error ? (

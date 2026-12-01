@@ -110,7 +110,7 @@ export function getReservedComputeUnits({
     cluster,
 }: {
     programId: string;
-    epoch?: bigint;
+    epoch?: bigint | undefined;
     cluster: Cluster;
 }): number {
     if (cluster === Cluster.Custom) {

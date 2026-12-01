@@ -72,7 +72,11 @@ export function NavMenu({
     const [focused, setFocused] = React.useState(false);
 
     return (
-        <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
+        <DropdownMenu
+            modal={false}
+            {...(open !== undefined && { open })}
+            {...(onOpenChange !== undefined && { onOpenChange })}
+        >
             <DropdownMenuTrigger asChild>
                 <button
                     type="button"

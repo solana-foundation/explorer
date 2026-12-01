@@ -22,10 +22,10 @@ export function createAnchorPdaProvider(): PdaProvider {
 function mapAccounts(accounts: IdlInstruction['accounts']): PdaAccount[] {
     return accounts
         .filter(acc => !('accounts' in acc)) // Skip nested account groups
-        .map(acc => ({
-            name: acc.name,
-            pda: getPda(acc),
-        }));
+        .map(acc => {
+            const pda = getPda(acc);
+            return { name: acc.name, ...(pda && { pda }) };
+        });
 }
 
 function getPda(acc: IdlInstructionAccountItem): IdlPda | undefined {

@@ -43,7 +43,7 @@ export default async function FeatureGatePage(props: Props) {
     );
 }
 
-function ProposalUnavailable({ url }: { url?: string }) {
+function ProposalUnavailable({ url }: { url?: string | undefined }) {
     return (
         <p className="m-0 text-sm text-outer-space-300">
             Proposal text unavailable

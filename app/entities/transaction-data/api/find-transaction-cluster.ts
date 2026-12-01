@@ -42,7 +42,7 @@ export async function getSignatureStatus(
         const rpc = createSolanaRpc(serverClusterUrl(cluster));
         const { value: statuses } = await rpc
             .getSignatureStatuses([createSignature(signature)], { searchTransactionHistory: true })
-            .send({ abortSignal });
+            .send({ ...(abortSignal !== undefined && { abortSignal }) });
 
         // The RPC returns literal null for a signature it does not hold, per the JSON-RPC spec.
         return ok(Boolean(statuses[0]));

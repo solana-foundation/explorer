@@ -18,7 +18,7 @@ export type ClusterQueryResult<T> = {
     isLoading: boolean;
 };
 
-type Options = { enabled?: boolean; refreshInterval?: number };
+type Options = { enabled?: boolean; refreshInterval?: number | undefined };
 type QueryOptions = Options & { immutable?: boolean };
 
 /** A sensible interval for a caller that needs the epoch to tick, e.g. a page counting down to activation. */
@@ -64,7 +64,7 @@ function useClusterQuery<T>(
     const { data, error, isLoading } = useSWR(shouldFetch ? [name, url] : undefined, () => fetcher(url), {
         errorRetryCount: 3,
         onError: err => Logger.error(err, { query: name }),
-        refreshInterval: isImmutable ? undefined : refreshInterval,
+        ...(!isImmutable && refreshInterval !== undefined && { refreshInterval }),
         use: isImmutable ? [immutable] : [],
     });
 

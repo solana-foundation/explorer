@@ -45,7 +45,7 @@ type BaseConnectWalletProps = {
     connecting?: boolean;
     onConnect?: () => void;
     onDisconnect?: () => void;
-    address?: string;
+    address?: string | undefined;
     asChild?: boolean;
     buttonState?: string;
     disabled?: boolean;

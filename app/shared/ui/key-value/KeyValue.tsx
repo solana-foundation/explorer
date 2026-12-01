@@ -43,8 +43,8 @@ export function KeyValue({
     label: React.ReactNode;
     trailing?: React.ReactNode;
     labelWidth?: string;
-    className?: string;
-    valueClassName?: string;
+    className?: string | undefined;
+    valueClassName?: string | undefined;
     children: React.ReactNode;
 } & VariantProps<typeof rowVariants> &
     Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'className'>) {

@@ -12,7 +12,7 @@ import React from 'react';
 import { Logger } from '@/app/shared/lib/logger';
 
 export interface Details {
-    transactionWithMeta?: TransactionWithMeta | null;
+    transactionWithMeta?: TransactionWithMeta | null | undefined;
 }
 
 type State = Cache.State<Details>;

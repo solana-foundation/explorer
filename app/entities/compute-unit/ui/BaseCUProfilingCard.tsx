@@ -25,7 +25,7 @@ type ExtendedBarDataset = ChartData<'bar'>['datasets'][number] & {
     // produces one, so the tooltip needs no empty-title branch.
     label: string;
     displayValue: string;
-    programName?: string;
+    programName?: string | undefined;
 };
 
 function getInstructionColor(index: number): string | undefined {
@@ -215,7 +215,7 @@ function createDiv(cssText: string, className?: string): HTMLDivElement {
 
 type BaseCUProfilingCardProps = {
     instructions: InstructionCUData[];
-    unitsConsumed?: number;
+    unitsConsumed?: number | undefined;
     // When true, render only the chart + legend body — no card chrome, no built-in header — so a
     // caller can supply its own section header (e.g. the inspector's header-outside layout).
     headerless?: boolean;

@@ -415,7 +415,6 @@ function lookupTable(): AddressLookupTableAccount {
         key: TABLE_KEY,
         state: {
             addresses: [Keypair.generate().publicKey],
-            authority: undefined,
             deactivationSlot: BigInt('18446744073709551615'),
             lastExtendedSlot: 372_654_321,
             lastExtendedSlotStartIndex: 0,

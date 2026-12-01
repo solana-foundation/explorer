@@ -5,9 +5,9 @@ import type { FormattedBaseReceipt, FormattedReceipt } from '@/app/entities/toke
 export type TransferRow = {
     amount: FormattedBaseReceipt['total'];
     receiver: FormattedBaseReceipt['receiver'];
-    receiverHref?: string;
+    receiverHref?: string | undefined;
     sender: FormattedBaseReceipt['sender'];
-    senderHref?: string;
+    senderHref?: string | undefined;
 };
 
 export type FormattedExtendedReceipt = FormattedReceipt & {
@@ -15,7 +15,7 @@ export type FormattedExtendedReceipt = FormattedReceipt & {
     senderHref?: string | undefined;
     receiverHref?: string | undefined;
     tokenHref?: string | undefined;
-    transfers?: TransferRow[];
+    transfers?: TransferRow[] | undefined;
 };
 
 export type DownloadReceiptFn = () => Promise<void>;

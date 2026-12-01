@@ -31,7 +31,7 @@ export type TruncationOptions = {
 
 export type TruncatedValueProps = {
     value: string;
-    href?: string;
+    href?: string | undefined;
     truncation?: TruncationOptions;
     className?: string;
 } & VariantProps<typeof truncatedValueVariants>;

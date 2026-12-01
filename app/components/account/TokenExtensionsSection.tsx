@@ -89,7 +89,7 @@ function TokenExtensionAccordionItem({
     extension: TokenExtension;
     onSelect: (id: string) => void;
     parsedExtension: ParsedTokenExtension;
-    symbol?: string;
+    symbol?: string | undefined;
 }) {
     const [showRaw, setShowRaw] = useState(false);
 

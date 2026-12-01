@@ -127,13 +127,13 @@ export function displayTimestampRelative(unixTimestampMs: number, nowMs: number)
     } else if (seconds < 30 * DAY_S) {
         duration = { days: differenceInDays(to, from) };
     } else {
-        const calendar = intervalToDuration({ end: to, start: from });
-        if (!calendar.years) {
-            duration = { days: calendar.days, months: calendar.months };
-        } else if (calendar.years < 3) {
-            duration = { months: calendar.months, years: calendar.years };
+        const { days, months, years } = intervalToDuration({ end: to, start: from });
+        if (!years) {
+            duration = { ...(days !== undefined && { days }), ...(months !== undefined && { months }) };
+        } else if (years < 3) {
+            duration = { ...(months !== undefined && { months }), years };
         } else {
-            duration = { years: calendar.years };
+            duration = { years };
         }
     }
 

@@ -11,7 +11,7 @@ export function extractEventsFromLogs({
     instructionProgramIds,
     logs,
 }: {
-    childIndex?: number;
+    childIndex?: number | undefined;
     index: number;
     instructionProgramIds: string[];
     logs: string[];

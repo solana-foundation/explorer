@@ -64,7 +64,7 @@ export const WithDomainNames: Story = {
     },
 };
 
-export const TokenTransfer: Story = {
+export const TokenTransfer = {
     args: {
         data: forBaseReceipt(receiptTokenTransfer, { tokenHref: 'https://example.com/token' }),
     },
@@ -72,7 +72,7 @@ export const TokenTransfer: Story = {
         const logo = within(canvasElement).getByAltText<HTMLImageElement>('Token logo');
         expect(parseFloat(getComputedStyle(logo).borderRadius)).toBeGreaterThanOrEqual(logo.width / 2);
     },
-};
+} satisfies Story;
 
 export const TokenTransferWithoutTokenLink: Story = {
     args: {

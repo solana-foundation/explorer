@@ -174,7 +174,7 @@ export function DateTimePicker({
                     <DayPicker
                         mode="single"
                         selected={selected}
-                        defaultMonth={selected}
+                        {...(selected !== undefined && { defaultMonth: selected })}
                         onSelect={handleDaySelect}
                         classNames={DAY_PICKER_CLASS_NAMES}
                         components={{ Chevron: PickerChevron, DayButton: PickerDayButton }}

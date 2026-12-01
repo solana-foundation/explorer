@@ -3,14 +3,14 @@ import { fn } from 'storybook/test';
 
 import { BaseTransactionNotFoundCard } from '../BaseTransactionNotFoundCard';
 
-const meta = {
+const meta: Meta<typeof BaseTransactionNotFoundCard> = {
     args: {
         retry: fn(),
     },
     component: BaseTransactionNotFoundCard,
     tags: ['autodocs', 'test'],
     title: 'Features/Transaction/BaseTransactionNotFoundCard',
-} satisfies Meta<typeof BaseTransactionNotFoundCard>;
+};
 
 export default meta;
 type Story = StoryObj<typeof meta>;

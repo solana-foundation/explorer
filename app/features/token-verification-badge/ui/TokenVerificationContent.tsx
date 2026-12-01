@@ -84,7 +84,7 @@ export function TokenVerificationContent({
     sourcesToApply,
     verificationFoundSources,
 }: {
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
     rateLimitedSources: VerificationSource[];
     sourcesToApply: VerificationSource[];
     verificationFoundSources: VerificationSource[];

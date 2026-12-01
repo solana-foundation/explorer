@@ -86,7 +86,7 @@ export function AddressWithContext({
     );
 }
 
-function AccountInfo({ pubkey, validator }: { pubkey: PublicKey; validator?: AccountValidator }) {
+function AccountInfo({ pubkey, validator }: { pubkey: PublicKey; validator?: AccountValidator | undefined }) {
     const address = pubkey.toBase58();
     const fetchAccount = useFetchAccountInfo();
     const info = useAccountInfo(address);

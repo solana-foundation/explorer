@@ -31,8 +31,8 @@ export function AccountHeader({
     isTokenInfoLoading,
 }: {
     address: string;
-    account?: Account;
-    tokenInfo?: FullTokenInfo;
+    account?: Account | undefined;
+    tokenInfo?: FullTokenInfo | undefined;
     isTokenInfoLoading: boolean;
 }) {
     const mintInfo = useMintAccountInfo(address);
@@ -111,9 +111,9 @@ function TokenMintHeader({
     parsedData,
 }: {
     address: string;
-    tokenInfo?: FullTokenInfo;
-    mintInfo?: MintAccountInfo;
-    parsedData?: TokenProgramData;
+    tokenInfo?: FullTokenInfo | undefined;
+    mintInfo?: MintAccountInfo | undefined;
+    parsedData?: TokenProgramData | undefined;
 }): JSX.Element {
     const metadataExtension = mintInfo?.extensions?.find(
         ({ extension }: { extension: string }) => extension === 'tokenMetadata',
@@ -166,7 +166,7 @@ function Token22MintHeader({
     metadataPointerExtension,
 }: {
     address: string;
-    fallbackLogoURI?: string;
+    fallbackLogoURI?: string | undefined;
     metadataExtension: { extension: 'tokenMetadata'; state?: any };
     metadataPointerExtension: { extension: 'metadataPointer'; state?: any };
 }) {

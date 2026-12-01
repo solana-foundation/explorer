@@ -9,7 +9,7 @@ import { Logger } from '@/app/shared/lib/logger';
 import { fetchTokenInfosFromApi, getTokenInfoSwrKey } from '../api/fetch-token-infos-from-api';
 
 type RequestTokenInfo = (address: string, cluster: Cluster, genesisHash?: string) => void;
-type BatchRequest = { address: string; cluster: Cluster; genesisHash?: string };
+type BatchRequest = { address: string; cluster: Cluster; genesisHash?: string | undefined };
 
 export const TokenInfoBatchContext = createContext<RequestTokenInfo | undefined>(undefined);
 

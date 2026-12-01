@@ -7,7 +7,7 @@ import { TokenVerificationContent } from './TokenVerificationContent';
 
 export type BaseTokenVerificationBadgeProps = {
     verificationResult: TokenVerificationResult;
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
 };
 
 export function BaseTokenVerificationBadge({ verificationResult, isLoading }: BaseTokenVerificationBadgeProps) {

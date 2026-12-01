@@ -31,8 +31,8 @@ export type FullTokenInfo = {
     readonly name: string;
     readonly decimals: number;
     readonly symbol: string;
-    readonly logoURI?: string;
-    readonly extensions?: TokenExtensions;
+    readonly logoURI?: string | undefined;
+    readonly extensions?: TokenExtensions | undefined;
 };
 
 type FullLegacyTokenInfoList = {

@@ -82,7 +82,7 @@ export function DataListCard({
 
 export const DataListRow = forwardRef<
     HTMLDivElement,
-    { className?: string; onClick?: React.MouseEventHandler<HTMLDivElement>; children: ReactNode }
+    { className?: string; onClick?: React.MouseEventHandler<HTMLDivElement> | undefined; children: ReactNode }
 >(function DataListRow({ className, onClick, children }, ref) {
     const breakpoint = useContext(BreakpointContext);
     return (

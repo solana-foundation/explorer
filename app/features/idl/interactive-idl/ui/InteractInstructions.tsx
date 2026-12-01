@@ -28,8 +28,8 @@ export function InteractInstructions({
         options: ExecutionOptions,
     ) => Promise<void>;
     onSimulateInstruction: (data: InstructionData, params: InstructionCallParams) => Promise<void>;
-    onSectionsExpanded?: (expandedSections: string[], programId?: string) => void;
-    status?: InstructionStatus;
+    onSectionsExpanded?: ((expandedSections: string[], programId?: string) => void) | undefined;
+    status?: InstructionStatus | undefined;
 }) {
     const handleValueChange = useCallback(
         (value: string[]) => {

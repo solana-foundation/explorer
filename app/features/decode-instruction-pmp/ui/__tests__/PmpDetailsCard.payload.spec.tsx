@@ -96,7 +96,7 @@ const DEFERRED_SET_DATA: PmpPayloadInstruction = {
 
 function fetchedEntry(raw: Uint8Array | undefined, overrides: { lamports?: number; owner?: string } = {}) {
     const data: Account = {
-        data: { raw },
+        data: raw === undefined ? {} : { raw },
         executable: false,
         lamports: overrides.lamports ?? 1_000_000,
         owner: new PublicKey(overrides.owner ?? PMP_ADDRESS),

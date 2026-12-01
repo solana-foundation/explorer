@@ -9,7 +9,7 @@ export enum FetchStatus {
 
 export type CacheEntry<T> = {
     status: FetchStatus;
-    data?: T;
+    data?: T | undefined;
 };
 
 export function isFetchingWithoutData<T>(entry: CacheEntry<T>): boolean {
@@ -33,7 +33,7 @@ export type Update<T> = {
     url: string;
     key: string | number;
     status: FetchStatus;
-    data?: T;
+    data?: T | undefined;
 };
 
 export type Clear = {

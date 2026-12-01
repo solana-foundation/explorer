@@ -23,7 +23,7 @@ export function InstructionCardView({
      * via a hook, so they cannot come from the node or the field descriptors.
      * The inspector has no transaction logs, so its cards have no events.
      */
-    events?: readonly InstructionEvent[];
+    events?: readonly InstructionEvent[] | undefined;
     /** The decoded view. A card without one opens on the Raw view and cannot leave it. */
     children?: React.ReactNode;
 }) {

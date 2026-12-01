@@ -46,7 +46,7 @@ export async function resolveAddressLookupTables(
             key,
             state: {
                 addresses: addresses.map(address => toLegacyPublicKey(address)),
-                authority: isSome(authority) ? toLegacyPublicKey(authority.value) : undefined,
+                ...(isSome(authority) && { authority: toLegacyPublicKey(authority.value) }),
                 deactivationSlot,
                 lastExtendedSlot: Number(lastExtendedSlot),
                 lastExtendedSlotStartIndex,

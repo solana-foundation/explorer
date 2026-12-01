@@ -1,3 +1,4 @@
+import type { AddressLookupTableState } from '@solana/web3.js';
 import { BigIntFromString, NumberFromString } from '@validators/number';
 import { PublicKeyFromString } from '@validators/pubkey';
 import { array, enums, type Infer, number, optional, type } from 'superstruct';
@@ -13,6 +14,13 @@ export const AddressLookupTableAccountInfo = type({
     lastExtendedSlot: NumberFromString,
     lastExtendedSlotStartIndex: number(),
 });
+
+export function toAddressLookupTableState({
+    authority,
+    ...state
+}: AddressLookupTableAccountInfo): AddressLookupTableState {
+    return { ...state, ...(authority !== undefined && { authority }) };
+}
 
 export type ParsedAddressLookupTableAccount = Infer<typeof ParsedAddressLookupTableAccount>;
 export const ParsedAddressLookupTableAccount = type({

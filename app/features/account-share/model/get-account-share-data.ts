@@ -154,7 +154,11 @@ async function buildProgram(args: {
     };
 }
 
-type VerificationInputs = { authority?: string; localHash?: string; programData?: ProgramData };
+type VerificationInputs = {
+    authority?: string | undefined;
+    localHash?: string | undefined;
+    programData?: ProgramData | undefined;
+};
 
 async function resolveVerificationInputs(
     rpc: SolanaRpc,
@@ -253,7 +257,9 @@ async function buildNotFound(
 }
 
 type Activity =
-    { kind: 'unknown' } | { kind: 'none' } | { capped: boolean; count: number; kind: 'some'; lastActivity?: number };
+    | { kind: 'unknown' }
+    | { kind: 'none' }
+    | { capped: boolean; count: number; kind: 'some'; lastActivity?: number | undefined };
 
 async function getActivity(rpc: SolanaRpc, accountAddress: Address, abortSignal: AbortSignal): Promise<Activity> {
     try {

@@ -8,8 +8,8 @@ const DEFAULT_MID_TRUNCATE_CHARS = 5;
 const COPY_ICON_RESERVED_PX = 24;
 
 type UseMidTruncationOptions = {
-    midTruncateChars?: number;
-    trailingRef?: RefObject<HTMLElement | null>;
+    midTruncateChars?: number | undefined;
+    trailingRef?: RefObject<HTMLElement | null> | undefined;
 };
 
 /**

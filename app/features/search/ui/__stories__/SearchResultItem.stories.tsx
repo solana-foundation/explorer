@@ -40,7 +40,7 @@ export const VerifiedBuild: Story = {
 };
 
 export const WithoutSublabel: Story = {
-    args: { option: { ...baseItem, sublabel: undefined } },
+    args: { option: { label: baseItem.label, pathname: baseItem.pathname, value: baseItem.value } },
 };
 
 export const WithBrokenIcon: Story = {

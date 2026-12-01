@@ -15,9 +15,11 @@ import { programNameByAddress } from '@/app/utils/programs';
 
 import { createMcpTrack } from './telemetry';
 
-const resolveProgramName: EntityInspectorConfig['resolveProgramName'] = programNameByAddress;
+const resolveProgramName: NonNullable<EntityInspectorConfig['resolveProgramName']> = programNameByAddress;
 
-export const decodeInstructionFallback: EntityInspectorConfig['decodeInstructionFallback'] = instruction => {
+export const decodeInstructionFallback: NonNullable<
+    EntityInspectorConfig['decodeInstructionFallback']
+> = instruction => {
     const dispatched = instructionParserDispatcher.fromTransactionInstruction(
         new TransactionInstruction({
             data: Buffer.from(getBase58Encoder().encode(instruction.data)),
@@ -48,7 +50,7 @@ function bigIntReplacer(_key: string, value: unknown): unknown {
     return value;
 }
 
-const logger: EntityInspectorConfig['logger'] = {
+const logger: NonNullable<EntityInspectorConfig['logger']> = {
     debug: (message, context) => Logger.debug(message, context),
     // Wrap in Error: Logger.error replaces a bare string with a sentinel, losing the message in Sentry.
     error: (message, context) => Logger.error(new Error(message), context),

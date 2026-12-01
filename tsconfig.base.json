@@ -15,6 +15,7 @@
         "noUnusedLocals": true,
         "verbatimModuleSyntax": true,
         "noPropertyAccessFromIndexSignature": true,
-        "noUncheckedIndexedAccess": true
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true
     }
 }

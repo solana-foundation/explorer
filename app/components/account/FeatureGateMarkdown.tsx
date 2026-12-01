@@ -9,7 +9,7 @@ import remarkGFM from 'remark-gfm';
  * Renders a SIMD proposal's markdown with the design-system typography. `baseUrl` is the proposal's own
  * GitHub URL: relative links between proposals (`./0088-….md`) resolve against it instead of the explorer.
  */
-export function FeatureGateMarkdown({ baseUrl, children }: { baseUrl?: string; children: string }) {
+export function FeatureGateMarkdown({ baseUrl, children }: { baseUrl?: string | undefined; children: string }) {
     // A base that is not an absolute URL would make `new URL(relative, base)` throw in resolveUrl; drop it,
     // so a relative link falls back to the explorer rather than being silently swallowed.
     const resolvedBase = baseUrl && URL.canParse(baseUrl) ? baseUrl : undefined;
@@ -130,7 +130,7 @@ function markdownComponents(): Components {
 // An in-page anchor (`#notes`) scrolls to a heading of the same proposal; every other link leaves the
 // explorer, so it opens in a new tab. `urlTransform` empties an unsafe target (`javascript:`), and an
 // empty `href` would reopen the explorer page itself, so that link keeps no target at all.
-function MarkdownLink({ children, href }: { children: ReactNode; href?: string }) {
+function MarkdownLink({ children, href }: { children: ReactNode; href?: string | undefined }) {
     const external = Boolean(href) && !href?.startsWith('#');
 
     return (

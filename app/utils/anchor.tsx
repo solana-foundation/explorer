@@ -109,7 +109,7 @@ export function AnchorProgramName({
 }: {
     programId: PublicKey;
     url: string;
-    defaultName?: string;
+    defaultName?: string | undefined;
     cluster?: Cluster;
 }) {
     const { program } = useAnchorProgram({
@@ -232,7 +232,7 @@ export type FlattenedIdlAccount = {
     name: string;
     isMut: boolean;
     isSigner: boolean;
-    pda?: object;
+    pda?: object | undefined;
     isNested?: boolean;
     nestingLevel?: number;
     isGroupHeader?: boolean;
