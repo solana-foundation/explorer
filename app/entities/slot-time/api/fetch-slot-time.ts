@@ -7,7 +7,7 @@ import { MEASURED_SAMPLES, parseSlotTimePayload, toMsPerSlot } from '../lib/slot
 
 /** Carries whether asking again could answer differently, judged where the response is in hand. */
 export class SlotTimeFetchError extends Error {
-    readonly name = 'SlotTimeFetchError';
+    override readonly name = 'SlotTimeFetchError';
     readonly retryable: boolean;
 
     constructor(message: string, options: { retryable: boolean }) {
