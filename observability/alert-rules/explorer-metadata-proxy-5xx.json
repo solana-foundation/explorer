@@ -41,6 +41,39 @@
             }
         },
         {
+            "refId": "D",
+            "datasourceUid": "grafanacloud-logs",
+            "queryType": "range",
+            "relativeTimeRange": {
+                "from": 1200,
+                "to": 0
+            },
+            "model": {
+                "expr": "sum(count_over_time({service=\"explorer\", env=\"prd\"} |= \"/api/metadata/proxy\" | json path=\"path\", status=\"proxy.statusCode\" | path=\"/api/metadata/proxy\" | status=~\"5..\" [15m]))",
+                "queryType": "range",
+                "refId": "D"
+            }
+        },
+        {
+            "refId": "E",
+            "datasourceUid": "__expr__",
+            "queryType": "",
+            "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+            },
+            "model": {
+                "type": "reduce",
+                "refId": "E",
+                "expression": "D",
+                "reducer": "last",
+                "settings": {
+                    "mode": "replaceNN",
+                    "replaceWithValue": 0
+                }
+            }
+        },
+        {
             "refId": "C",
             "datasourceUid": "__expr__",
             "queryType": "",
@@ -49,28 +82,9 @@
                 "to": 0
             },
             "model": {
-                "type": "threshold",
+                "type": "math",
                 "refId": "C",
-                "expression": "B",
-                "conditions": [
-                    {
-                        "evaluator": {
-                            "type": "gt",
-                            "params": [0.5]
-                        },
-                        "operator": {
-                            "type": "and"
-                        },
-                        "query": {
-                            "params": ["B"]
-                        },
-                        "reducer": {
-                            "type": "last",
-                            "params": []
-                        },
-                        "type": "query"
-                    }
-                ]
+                "expression": "($B > 0.5) && ($E >= 30)"
             }
         }
     ],
@@ -82,7 +96,7 @@
     },
     "annotations": {
         "summary": "explorer metadata proxy fails on most requests",
-        "description": "More than half of the uncached /api/metadata/proxy requests in the trailing 15 minutes got a 5xx, sustained for 5m. This can mean the proxy is broken or third-party hosts serving much of the traffic are failing. Find the failing upstream hosts in the uri parameter of proxy.path on the 5xx request lines in Loki. Check Sentry for proxy exceptions.",
+        "description": "More than half of the uncached /api/metadata/proxy requests in the trailing 15 minutes got a 5xx, and at least 30 of them did, sustained for 5m. This can mean the proxy is broken or third-party hosts serving much of the traffic are failing. Find the failing upstream hosts in the uri parameter of proxy.path on the 5xx request lines in Loki. Check Sentry for proxy exceptions.",
         "runbook_url": "https://github.com/solana-foundation/explorer/tree/master/observability"
     },
     "notification_settings": {
