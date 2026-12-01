@@ -1,4 +1,3 @@
-import React from 'react';
 import { Info } from 'react-feather';
 
 import { cn } from '@/app/components/shared/utils';

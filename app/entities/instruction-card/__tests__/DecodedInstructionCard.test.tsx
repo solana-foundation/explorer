@@ -1,7 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AccountName } from '../model/accounts';

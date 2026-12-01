@@ -13,7 +13,6 @@ import { type UpgradeableLoaderAccountData } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
 import { PROGRAM_INFO_BY_ID } from '@utils/programs';
-import React from 'react';
 import { AlertCircle } from 'react-feather';
 
 // The "self-reported" warning indicates that the securityTxt metadata (name, logo, etc.)

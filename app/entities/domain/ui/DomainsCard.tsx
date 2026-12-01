@@ -2,7 +2,6 @@
 
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
-import React from 'react';
 
 import { useUserANSDomains } from '../model/use-user-ans-domains';
 import { useUserSnsDomains } from '../model/use-user-sns-domains';

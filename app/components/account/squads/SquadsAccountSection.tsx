@@ -3,7 +3,6 @@ import { SolBalance } from '@components/common/SolBalance';
 import { Account } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import Link from 'next/link';
-import React from 'react';
 import { Search } from 'react-feather';
 
 import { Button } from '@/app/components/shared/ui/button';

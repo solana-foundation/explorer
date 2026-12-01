@@ -7,7 +7,6 @@ import { useClusterPath } from '@utils/url';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSelectedLayoutSegment, useSelectedLayoutSegments } from 'next/navigation';
-import React from 'react';
 
 export { FOCUS_RULE_CLASSES, focusRuleStyle, isKeyboardFocus };
 

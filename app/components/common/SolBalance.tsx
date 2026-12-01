@@ -1,5 +1,4 @@
 import { lamportsToSolString } from '@utils/index';
-import React from 'react';
 
 export function SolBalance({
     lamports,

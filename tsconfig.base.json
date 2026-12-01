@@ -12,6 +12,7 @@
         "noImplicitOverride": true,
         "noUnusedParameters": true,
         "allowUnreachableCode": false,
-        "noImplicitReturns": true
+        "noImplicitReturns": true,
+        "noUnusedLocals": true
     }
 }

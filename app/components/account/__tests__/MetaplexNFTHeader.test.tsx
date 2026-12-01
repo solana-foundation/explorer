@@ -3,7 +3,6 @@ import { some } from '@metaplex-foundation/umi';
 import { isTokenProgramData, useAccountInfo } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MetaplexNFTHeader } from '@/app/components/account/MetaplexNFTHeader';

@@ -2,7 +2,6 @@ import { FetchStatus } from '@providers/cache';
 import { mockRawTransactionDetails, mockTransactionStatus } from '@storybook-config/__fixtures__/transactions';
 import { MockTransactionsProvider } from '@storybook-config/__mocks__/MockTransactionsProvider';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 
 import { AUTO_REFRESH_INTERVAL, AutoRefresh } from '@/app/shared/lib/use-auto-refresh';
 

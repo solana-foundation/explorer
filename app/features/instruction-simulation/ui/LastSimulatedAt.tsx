@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { useLastSimulatedAt } from '../model/use-last-simulated-at';
 import { type SimulationState } from '../model/use-simulation';
 

@@ -8,7 +8,6 @@ import {
 import { INITIAL_VIEWPORTS } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { Cluster, ClusterStatus } from '@utils/cluster';
-import React from 'react';
 import { expect, within } from 'storybook/test';
 
 import type { SavedCluster } from '../../lib/cluster-storage';

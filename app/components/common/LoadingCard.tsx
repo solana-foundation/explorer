@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { Card, CardBody } from '@/app/shared/ui/Card';
 
 export function LoadingCard({ message }: { message?: string }) {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Edit } from 'react-feather';
 
 type Props = {

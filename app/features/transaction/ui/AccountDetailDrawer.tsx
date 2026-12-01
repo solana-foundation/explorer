@@ -3,7 +3,7 @@ import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
 import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ExternalLink, X } from 'react-feather';
 
 import { EditIcon, NicknameEditor, useNickname } from '@/app/features/nicknames';

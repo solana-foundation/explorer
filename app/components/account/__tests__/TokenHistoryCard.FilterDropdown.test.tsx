@@ -2,7 +2,6 @@ import type { useTokenInfo } from '@entities/token-info';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
-import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const FILTER_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';

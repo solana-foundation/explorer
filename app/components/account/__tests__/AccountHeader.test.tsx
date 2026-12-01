@@ -4,7 +4,6 @@ import { isTokenProgramData, useMintAccountInfo } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { type MintAccountInfo } from '@validators/accounts/token';
-import React from 'react';
 import { vi } from 'vitest';
 
 import { AccountHeader } from '@/app/components/account/AccountHeader';

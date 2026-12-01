@@ -2,7 +2,6 @@ import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { PublicKey } from '@solana/web3.js';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MetaplexNFTAttributesCard } from '@/app/components/account/MetaplexNFTAttributesCard';

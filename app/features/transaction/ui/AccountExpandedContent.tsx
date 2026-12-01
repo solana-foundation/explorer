@@ -8,7 +8,6 @@ import { cn } from '@components/shared/utils';
 import { useAccountExpandedInfo, useLazyRawAccountData } from '@entities/account';
 import { Account } from '@providers/accounts';
 import { cva } from 'class-variance-authority';
-import React from 'react';
 import { Code, Info } from 'react-feather';
 
 import { KeyValue } from '@/app/shared/ui/key-value';

@@ -4,7 +4,6 @@ import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
 import { Account } from '@providers/accounts';
 import { NonceAccount } from '@validators/accounts/nonce';
-import React from 'react';
 
 import { type KeyValueRow, KeyValueRows } from '@/app/shared/ui/key-value';
 

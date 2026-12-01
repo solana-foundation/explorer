@@ -4,7 +4,6 @@ import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsPr
 import { nextjsParameters } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { BigNumber } from 'bignumber.js';
-import React from 'react';
 
 import { DEFAULT_SIGNATURE, MOCK_PARSED_TX, MOCK_STATUS, RECIPIENT, TOKEN_MINT } from '../__fixtures__/transaction';
 import { withTransactionProviders } from '../__fixtures__/withTransactionProviders';
