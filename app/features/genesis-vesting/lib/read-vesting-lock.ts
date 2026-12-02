@@ -1,6 +1,10 @@
-import { type Address, getAddressDecoder } from '@solana/kit';
-
-import { CLAIM_SCHEDULE_BUCKET_V2_KEY, CLAIM_SCHEDULE_BUCKET_V2_SIZE } from './constants';
+import {
+    type ClaimScheduleBucketV2,
+    ConditionType,
+    decodeClaimScheduleBucketV2,
+    type GenesisCondition,
+} from '@explorer/decoder-genesis';
+import { type Address, type ReadonlyUint8Array } from '@solana/kit';
 
 export type VestingLockStatus =
     'not-started' | 'vesting' | 'paused' | 'fully-vested' | 'cancelled' | 'ended' | 'failed';
@@ -30,50 +34,36 @@ export type VestingLock = {
         secondsPaused: number;
     };
     nextUnlock: { time: number; amount: bigint } | undefined;
-    policy: {
-        pausable: boolean;
-        cancelable: boolean;
-        cancelableByRecipient: boolean;
-        transferable: boolean;
-        transferableByRecipient: boolean;
-    };
+    policy: ClaimScheduleBucketV2['extensions'];
 };
 
-export function isVestingLockData(data: Uint8Array): boolean {
-    return data.length >= CLAIM_SCHEDULE_BUCKET_V2_SIZE && data[0] === CLAIM_SCHEDULE_BUCKET_V2_KEY;
-}
-
 /**
- * Decodes a `ClaimScheduleBucketV2` and evaluates its vesting state at unix time `now`, the same way the
- * Genesis program does (`ClaimSchedule::mutate_claim_amount_at` and `ClaimScheduleBucketV2::effective_now`).
- * Ported from `readLock` in genesis-vesting-kit `examples/read_vesting_locks/kit.ts`; byte offsets are in the
- * kit's `docs/integration-guide.md` §2.
+ * Evaluates the vesting state of a `ClaimScheduleBucketV2` at unix time `now`, the same way the Genesis program does
+ * (`ClaimSchedule::mutate_claim_amount_at` and `ClaimScheduleBucketV2::effective_now`). The math is ported from
+ * `readLock` in genesis-vesting-kit `examples/read_vesting_locks/kit.ts`; `@explorer/decoder-genesis` decodes the
+ * account. Returns `undefined` for data that is not a lock.
  */
-export function readVestingLock(data: Uint8Array, now: number): VestingLock | undefined {
-    if (!isVestingLockData(data)) return undefined;
+export function readVestingLock(data: ReadonlyUint8Array, now: number): VestingLock | undefined {
+    const account = decodeClaimScheduleBucketV2(data);
+    if (!account) return undefined;
 
-    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    const allocation = view.getBigUint64(48, true);
-    const failed = view.getUint8(144) === 1;
-    const claimed = view.getBigUint64(240, true);
-    const start = conditionTime(view, 248);
-    const duration = view.getBigUint64(312, true);
+    const { claimSchedule } = account;
+    const allocation = account.allocation;
+    const claimed = account.amountClaimed;
+    const start = conditionTime(claimSchedule.startCondition);
+    const duration = claimSchedule.duration;
     // The program rejects a zero period; the floor keeps a malformed account from throwing on division.
-    const period = maxBigint(view.getBigUint64(320, true), 1n);
-    const cliffTime = conditionTime(view, 328);
-    const cliffBps = view.getUint16(392, true);
-    // The claim-start slot also accepts `Always`, which the program treats as met without stamping a time.
-    const claimStart = data[520] === ALWAYS ? 'always' : conditionTime(view, 520);
-    const endedAt = conditionTime(view, 584);
-    const paused = view.getUint8(648) === 1;
-    const pausedAt = Number(view.getBigInt64(656, true));
-    const totalPaused = Number(view.getBigInt64(664, true));
+    const period = claimSchedule.period > 0n ? claimSchedule.period : 1n;
+    const cliffTime = conditionTime(claimSchedule.cliffCondition);
+    const cliff = (allocation * BigInt(claimSchedule.cliffAmountBps)) / 10_000n;
+    const endedAt = conditionTime(account.claimEndCondition);
+    const totalPaused = Number(account.totalSecondsPaused);
 
     // Pause-adjusted clock, frozen at the end condition once cancelled or completed.
     const raw = endedAt ?? now;
-    const t = raw - totalPaused - (paused ? Math.max(0, raw - pausedAt) : 0);
+    const pausedFor = account.paused ? Math.max(0, raw - Number(account.pausedAt)) : 0;
+    const t = raw - totalPaused - pausedFor;
 
-    const cliff = (allocation * BigInt(cliffBps)) / 10_000n;
     const vestedAt = (at: number) => {
         let vested = cliffTime !== undefined && at >= cliffTime ? cliff : 0n;
         if (start !== undefined) {
@@ -88,72 +78,91 @@ export function readVestingLock(data: Uint8Array, now: number): VestingLock | un
         return vested;
     };
 
-    const vested = failed ? claimed : vestedAt(t);
-    const endedShort = endedAt !== undefined && vested < allocation;
-    // The program also ends a schedule itself when a claim lands after the linear end; a cliff still ahead
-    // at that point never vests. Only an end before the linear end is certainly a cancel.
+    const vested = account.failed ? claimed : vestedAt(t);
     const linearEnd = start === undefined ? undefined : start + Number(duration);
-    const cancelled = endedShort && (linearEnd === undefined || t < linearEnd);
-    const ended = failed || endedShort;
+    const endedShort = endedAt !== undefined && vested < allocation;
+    const ended = account.failed || endedShort;
     const locked = ended ? 0n : allocation - vested;
+    const claimOpens =
+        account.claimStartCondition.conditionType === ConditionType.Always
+            ? 'always'
+            : conditionTime(account.claimStartCondition);
+    const claimWindowOpen = claimOpens === 'always' || (claimOpens !== undefined && now >= claimOpens);
 
     return {
         allocation,
-        claimableNow:
-            claimStart === 'always' || (claimStart !== undefined && now >= claimStart) ? vested - claimed : 0n,
+        // Clamped because the program, not this reader, is the authority on what was claimed: a schedule
+        // read slightly differently must not show a negative amount.
+        claimableNow: claimWindowOpen && vested > claimed ? vested - claimed : 0n,
         claimed,
-        genesis: decodeAddress(data, 16),
+        genesis: account.genesis,
         locked,
-        mint: decodeAddress(data, 80),
+        mint: account.mint,
         nextUnlock:
-            ended || paused || locked === 0n
+            ended || account.paused || locked === 0n
                 ? undefined
                 : nextUnlock({ cliffTime, duration, period, start, t, totalPaused, vested, vestedAt }),
-        policy: {
-            cancelable: data[769] === 1,
-            cancelableByRecipient: data[770] === 1,
-            pausable: data[768] === 1,
-            transferable: data[771] === 1,
-            transferableByRecipient: data[772] === 1,
-        },
-        recipient: decodeAddress(data, 208),
+        policy: account.extensions,
+        recipient: account.recipient,
         schedule: {
-            claimOpens: claimStart,
+            claimOpens,
             cliff: cliffTime,
-            cliffBps,
+            cliffBps: claimSchedule.cliffAmountBps,
             linearEnd,
             linearStart: start,
             period: Number(period),
             secondsPaused: totalPaused,
         },
-        status: failed
-            ? 'failed'
-            : cancelled
-              ? 'cancelled'
-              : endedShort
-                ? 'ended'
-                : paused
-                  ? 'paused'
-                  : locked === 0n
-                    ? 'fully-vested'
-                    : vested === 0n
-                      ? 'not-started'
-                      : 'vesting',
+        status: lockStatus({
+            endedShort,
+            failed: account.failed,
+            linearEnd,
+            locked,
+            paused: account.paused,
+            t,
+            vested,
+        }),
         vested,
     };
 }
 
-const NOT_TRIGGERED = 0x7fff_ffff_ffff_ffffn; // i64::MAX
-const TIME_ABSOLUTE = 1;
-const ALWAYS = 5;
+function lockStatus({
+    endedShort,
+    failed,
+    linearEnd,
+    locked,
+    paused,
+    t,
+    vested,
+}: {
+    endedShort: boolean;
+    failed: boolean;
+    linearEnd: number | undefined;
+    locked: bigint;
+    paused: boolean;
+    t: number;
+    vested: bigint;
+}): VestingLockStatus {
+    if (failed) return 'failed';
+    if (endedShort) {
+        // The program also ends a schedule itself when a claim lands after the linear end; a cliff still ahead
+        // at that point never vests. Only an end before the linear end is certainly a cancel.
+        return linearEnd === undefined || t < linearEnd ? 'cancelled' : 'ended';
+    }
+    if (paused) return 'paused';
+    if (locked === 0n) return 'fully-vested';
+    if (vested === 0n) return 'not-started';
+    return 'vesting';
+}
 
-// A Condition is 64 bytes: type at +0, TimeAbsolute time at +48, triggered_timestamp at +56.
-function conditionTime(view: DataView, offset: number): number | undefined {
-    const triggered = view.getBigInt64(offset + 56, true);
-    if (triggered !== NOT_TRIGGERED) return Number(triggered);
-    // The program stamps triggered_timestamp only when a transaction touches the lock, so a TimeAbsolute
-    // condition in the past can still read "not triggered"; its configured time is authoritative.
-    return view.getUint8(offset) === TIME_ABSOLUTE ? Number(view.getBigInt64(offset + 48, true)) : undefined;
+/**
+ * When a condition fired, or `undefined` while it waits for a trigger. The program stamps `triggered_timestamp`
+ * only when a transaction touches the lock, so a TimeAbsolute condition in the past can still read "not
+ * triggered"; its configured time is authoritative.
+ */
+function conditionTime({ time, triggeredAt }: GenesisCondition): number | undefined {
+    const at = triggeredAt ?? time;
+    return at === undefined ? undefined : Number(at);
 }
 
 function nextUnlock({
@@ -186,12 +195,4 @@ function nextUnlock({
     if (!Number.isFinite(next)) return undefined;
     // `next` is on the pause-adjusted clock; adding the paused time moves it back to wall-clock time.
     return { amount: vestedAt(next) - vested, time: next + totalPaused };
-}
-
-function decodeAddress(data: Uint8Array, offset: number): Address {
-    return getAddressDecoder().decode(data.subarray(offset, offset + 32));
-}
-
-function maxBigint(a: bigint, b: bigint): bigint {
-    return a > b ? a : b;
 }

@@ -1,10 +1,11 @@
 import { createInstructionParserDispatcher } from '@entities/instruction-parser';
+import { GENESIS_PROGRAM_ADDRESS } from '@explorer/decoder-genesis';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { toBuffer } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 
-import { GENESIS_PROGRAM_ADDRESS } from '../constants';
 import { genesisInstructionParser } from '../genesis-client';
 import { GENESIS_PROGRAM_LABEL } from '../genesis-parser';
 
@@ -43,7 +44,7 @@ describe('parseGenesisInstruction', () => {
 
 function makeInstruction(data: number[]): TransactionInstruction {
     return new TransactionInstruction({
-        data: Buffer.from(data),
+        data: toBuffer(Uint8Array.from(data)),
         keys: [],
         programId: new PublicKey(GENESIS_PROGRAM_ADDRESS),
     });

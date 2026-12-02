@@ -1,12 +1,10 @@
+import { getRpc } from '@entities/cluster';
 import {
-    type Address,
-    type Base58EncodedBytes,
-    createSolanaRpc,
-    getBase58Decoder,
-    getBase64Encoder,
-} from '@solana/kit';
-
-import { CLAIM_SCHEDULE_BUCKET_V2_KEY, GENESIS_PROGRAM_ADDRESS, LOCK_MINT_OFFSET } from '../lib/constants';
+    CLAIM_SCHEDULE_BUCKET_V2_KEY,
+    CLAIM_SCHEDULE_BUCKET_V2_MINT_OFFSET,
+    GENESIS_PROGRAM_ADDRESS,
+} from '@explorer/decoder-genesis';
+import { type Address, type Base58EncodedBytes, getBase58Decoder, getBase64Encoder } from '@solana/kit';
 
 export type VestingLockAccount = { address: Address; data: Uint8Array };
 
@@ -15,7 +13,7 @@ export type VestingLockAccount = { address: Address; data: Uint8Array };
  * vested amounts grow with time, so callers evaluate them with `readVestingLock` at render time.
  */
 export async function fetchVestingLocks(url: string, mint: Address): Promise<VestingLockAccount[]> {
-    const accounts = await createSolanaRpc(url)
+    const accounts = await getRpc(url)
         .getProgramAccounts(GENESIS_PROGRAM_ADDRESS, {
             encoding: 'base64',
             filters: [
@@ -24,7 +22,7 @@ export async function fetchVestingLocks(url: string, mint: Address): Promise<Ves
                     memcmp: {
                         bytes: mint as string as Base58EncodedBytes,
                         encoding: 'base58',
-                        offset: BigInt(LOCK_MINT_OFFSET),
+                        offset: BigInt(CLAIM_SCHEDULE_BUCKET_V2_MINT_OFFSET),
                     },
                 },
             ],

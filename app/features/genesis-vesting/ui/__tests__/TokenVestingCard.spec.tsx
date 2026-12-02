@@ -1,17 +1,27 @@
+import { FetchStatus } from '@providers/cache';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fromBase64 } from '@/app/shared/lib/bytes';
+
 import { TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { TokenVestingCard } from '../TokenVestingCard';
 
-const mock = vi.hoisted(() => ({ cluster: 0, locks: {} as Record<string, unknown>, mutate: vi.fn() }));
+const mock = vi.hoisted(() => ({
+    accountStatus: 0,
+    cluster: 0,
+    locks: {} as Record<string, unknown>,
+    mintInfo: { decimals: 6, supply: '1000000000000000' } as unknown,
+    mutate: vi.fn(),
+}));
 
 vi.mock('../../model/use-vesting-locks', () => ({
     useVestingLocks: () => ({ isValidating: false, mutate: mock.mutate, ...mock.locks }),
 }));
 vi.mock('@providers/accounts', () => ({
-    useMintAccountInfo: () => ({ decimals: 6, supply: '1000000000000000' }),
+    useAccountInfo: () => ({ status: mock.accountStatus }),
+    useMintAccountInfo: () => mock.mintInfo,
 }));
 vi.mock('@components/common/Address', () => ({ Address: () => null }));
 vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: mock.cluster }) }));
@@ -21,6 +31,16 @@ describe('TokenVestingCard', () => {
         mock.mutate.mockClear();
         mock.locks = {};
         mock.cluster = Cluster.Devnet;
+        mock.accountStatus = FetchStatus.Fetched;
+        mock.mintInfo = { decimals: 6, supply: '1000000000000000' };
+    });
+
+    it('should say vesting needs a token mint when the address loaded and is not one', () => {
+        mock.mintInfo = undefined;
+        mock.locks = { data: [], error: undefined };
+        render(<TokenVestingCard mint={MINT} />);
+
+        expect(screen.getByText('Genesis vesting is only available for token mints.')).toBeInTheDocument();
     });
 
     it('should say Genesis is unavailable on a cluster where the lookup is never sent', () => {
@@ -42,7 +62,7 @@ describe('TokenVestingCard', () => {
     });
 
     it('should refetch the locks from the refresh button once loaded', () => {
-        mock.locks = { data: [{ address: TEAM_LOCK.address, data: bytes(TEAM_LOCK.base64) }], error: undefined };
+        mock.locks = { data: [{ address: TEAM_LOCK.address, data: fromBase64(TEAM_LOCK.base64) }], error: undefined };
         render(<TokenVestingCard mint={MINT} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
@@ -51,7 +71,3 @@ describe('TokenVestingCard', () => {
 });
 
 const MINT = '6LNGVeWcQVKDPNktwSJNFXe3Y5HYWVPWJFnggjSbTFYu';
-
-function bytes(base64: string): Uint8Array {
-    return new Uint8Array(Buffer.from(base64, 'base64'));
-}

@@ -4,6 +4,8 @@ import { PublicKey } from '@solana/web3.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fromBase64, toBuffer } from '@/app/shared/lib/bytes';
+
 import { TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { VestingLockRows } from '../VestingLockRows';
 
@@ -43,7 +45,7 @@ describe('VestingLockRows', () => {
 
 function lockAccount(): Account {
     return {
-        data: { raw: Buffer.from(TEAM_LOCK.base64, 'base64') },
+        data: { raw: toBuffer(fromBase64(TEAM_LOCK.base64)) },
         executable: false,
         lamports: 1,
         owner: new PublicKey('GNS1S5J5AspKXgpjz6SvKL66kPaKWAhaGRhCqPRxii2B'),

@@ -1,6 +1,7 @@
 import { formatTokenAmount } from '@entities/token-amount';
 import { displayTimestampUtc, unixTimestampToMs } from '@utils/date';
-import { numberWithSeparator } from '@utils/index';
+import { numberWithSeparator, pluralUnits } from '@utils/index';
+import { percentage } from '@utils/math';
 
 import type { VestingLockStatus } from './read-vesting-lock';
 
@@ -23,7 +24,7 @@ export function formatAmount(amount: bigint, decimals: number): string {
 /** Share of `whole`, to two decimals. */
 export function formatPercent(part: bigint, whole: bigint): string {
     if (whole === 0n) return '0%';
-    return `${(Number((part * 10_000n) / whole) / 100).toFixed(2)}%`;
+    return `${percentage(part, whole, 2).toFixed(2)}%`;
 }
 
 export function formatBps(bps: number): string {
@@ -35,15 +36,15 @@ export function formatTime(unix: number | undefined): string {
     return unix === undefined ? 'Waiting for trigger' : displayTimestampUtc(unixTimestampToMs(unix), true);
 }
 
+/**
+ * A schedule length such as a vesting period. Not `formatDuration` from `@utils/date`: that one rounds to
+ * the nearest unit ("about 1 month"), while a schedule must read exactly ("30 days").
+ */
 export function formatDuration(seconds: number): string {
-    if (seconds >= DAY) return plural(+(seconds / DAY).toFixed(2), 'day');
-    if (seconds >= HOUR) return plural(+(seconds / HOUR).toFixed(2), 'hour');
-    return plural(seconds, 'second');
+    if (seconds >= DAY) return pluralUnits(+(seconds / DAY).toFixed(2), 'day');
+    if (seconds >= HOUR) return pluralUnits(+(seconds / HOUR).toFixed(2), 'hour');
+    return pluralUnits(seconds, 'second');
 }
 
 const HOUR = 3_600;
 const DAY = 86_400;
-
-function plural(n: number, unit: string): string {
-    return `${n} ${n === 1 ? unit : `${unit}s`}`;
-}

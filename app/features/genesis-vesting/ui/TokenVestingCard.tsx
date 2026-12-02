@@ -3,7 +3,8 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
-import { useMintAccountInfo } from '@providers/accounts';
+import { useAccountInfo, useMintAccountInfo } from '@providers/accounts';
+import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 
 import { isGenesisCluster } from '../lib/clusters';
@@ -16,6 +17,7 @@ import { BaseTokenVesting } from './BaseTokenVesting';
 export function TokenVestingCard({ mint }: { mint: string }) {
     const { data: accounts, error, isValidating, mutate } = useVestingLocks(mint, { revalidateIfStale: true });
     const mintInfo = useMintAccountInfo(mint);
+    const accountLoaded = useAccountInfo(mint)?.status === FetchStatus.Fetched;
     // Vested amounts grow with time, so the locks are evaluated at a clock that keeps ticking while the page is open.
     const now = useUnixTime();
     const { cluster } = useCluster();
@@ -23,6 +25,8 @@ export function TokenVestingCard({ mint }: { mint: string }) {
     // The lookup is never sent on such a cluster, so without this the card would wait for data forever. The
     // page is reachable there because the cluster switcher keeps the current route.
     if (!isGenesisCluster(cluster)) return <ErrorCard text="Genesis vesting is not available on this cluster." />;
+    // The route is reachable for any address, and an account that loaded without mint data never gains it.
+    if (accountLoaded && !mintInfo) return <ErrorCard text="Genesis vesting is only available for token mints." />;
     if (error && !accounts) return <ErrorCard text="Failed to load vesting locks." retry={() => mutate()} />;
     if (!accounts || !mintInfo) return <LoadingCard />;
 

@@ -2,6 +2,8 @@ import { nextjsParameters, withClusterAccountsAndTokenInfo } from '@storybook-co
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
+import { fromBase64 } from '@/app/shared/lib/bytes';
+
 import { ADVISORS_LOCK, CANCELLED_LOCK, MAINNET_LOCK, TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { readVestingLock } from '../../lib/read-vesting-lock';
 import { BaseTokenVesting } from '../BaseTokenVesting';
@@ -45,7 +47,7 @@ export const ManyLocks: Story = {
 };
 
 function lock(fixture: { address: string; base64: string }, now: number) {
-    const decoded = readVestingLock(new Uint8Array(Buffer.from(fixture.base64, 'base64')), now);
+    const decoded = readVestingLock(fromBase64(fixture.base64), now);
     if (!decoded) throw new Error('fixture did not decode');
     return { address: fixture.address as never, lock: decoded };
 }

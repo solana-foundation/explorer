@@ -54,6 +54,7 @@
         "@coral-xyz/anchor": "0.30.1",
         "@explorer/decoder-account-compression": "workspace:*",
         "@explorer/decoder-ed25519": "workspace:*",
+        "@explorer/decoder-genesis": "workspace:*",
         "@explorer/decoder-mango": "workspace:*",
         "@explorer/decoder-nftoken": "workspace:*",
         "@explorer/decoder-pyth": "workspace:*",

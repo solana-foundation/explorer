@@ -1,4 +1,4 @@
-import { getGenesisInstructionName } from '@entities/genesis';
+import { getGenesisInstructionName } from '@explorer/decoder-genesis';
 import type { KitInstruction, ParsedInstructionInfo, ParserProgramLabel } from '@explorer/parsers';
 
 import { Logger } from '@/app/shared/lib/logger';

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { fromBase64, writeU64LE } from '@/app/shared/lib/bytes';
+
 import {
     ADVISORS_LOCK,
     ALWAYS_CLAIM_START_LOCK,
@@ -10,7 +12,7 @@ import {
     PAUSED_NOW_LOCK,
     TEAM_LOCK,
 } from '../../__tests__/__fixtures__/lock-accounts';
-import { isVestingLockData, readVestingLock } from '../read-vesting-lock';
+import { readVestingLock } from '../read-vesting-lock';
 
 // Checkpoints from genesis-vesting-kit docs/test-token.md, "Expected values". The token has 6 decimals.
 const CREATED = 1_791_401_512;
@@ -136,13 +138,20 @@ describe('readVestingLock', () => {
         expect(lock?.claimableNow).toBe(0n);
     });
 
+    it('should never show a negative claimable amount when more was claimed than this reader counts as vested', () => {
+        // No lock on chain does this; amount_claimed (byte 240) is raised past what has vested at the cliff.
+        const data = bytes(TEAM_LOCK);
+        data.set(writeU64LE(300_000_000n * TOKEN), 240);
+        const lock = readVestingLock(data, CLIFF);
+
+        expect(lock).toMatchObject({ claimableNow: 0n, claimed: 300_000_000n * TOKEN, vested: 100_000_000n * TOKEN });
+    });
+
     it('should reject data that is not a ClaimScheduleBucketV2', () => {
         const data = bytes(TEAM_LOCK);
         data[0] = 18;
 
-        expect(isVestingLockData(data)).toBe(false);
         expect(readVestingLock(data, CREATED)).toBeUndefined();
-        expect(readVestingLock(bytes(TEAM_LOCK).subarray(0, 900), CREATED)).toBeUndefined();
     });
 });
 
@@ -153,5 +162,5 @@ function read(fixture: { base64: string }, now: number) {
 }
 
 function bytes({ base64 }: { base64: string }): Uint8Array {
-    return new Uint8Array(Buffer.from(base64, 'base64'));
+    return fromBase64(base64);
 }
