@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster, withTokenInfoBatch } from '@storybook-config/decorators';
+import { withCluster, withTokenInfoBatch } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { BaseTokenTransfersCard } from '../BaseTokenTransfersCard';
@@ -17,7 +17,6 @@ const meta = {
     component: BaseTokenTransfersCard,
     decorators: [withCluster, withTokenInfoBatch],
     parameters: {
-        ...nextjsParameters,
         docs: {
             description: {
                 component: [
