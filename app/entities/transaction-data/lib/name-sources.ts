@@ -1,7 +1,7 @@
-import { resolveGenesisInstructionName } from '@entities/genesis/@x/transaction-data';
 import { type ProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { resolveLighthouseInstructionName } from '@entities/lighthouse/@x/transaction-data';
 import { resolveZkElGamalProofName } from '@entities/zk-elgamal-proof/@x/transaction-data';
+import { resolveGenesisInstructionName } from '@explorer/decoder-genesis/detection';
 import { resolveMangoInstructionName } from '@explorer/decoder-mango/detection';
 import { resolvePythInstructionName } from '@explorer/decoder-pyth/detection';
 import { resolveSerumInstructionName } from '@explorer/decoder-serum/detection';

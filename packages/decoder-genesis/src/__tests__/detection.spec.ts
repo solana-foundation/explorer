@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GENESIS_PROGRAM_ADDRESS, resolveGenesisInstructionName } from '../instruction-names';
+import { GENESIS_PROGRAM_ADDRESS, resolveGenesisInstructionName } from '../detection';
 
 describe('resolveGenesisInstructionName', () => {
     // Discriminators from genesis-vesting-kit README, "Program and IDL", and the Genesis SDK.

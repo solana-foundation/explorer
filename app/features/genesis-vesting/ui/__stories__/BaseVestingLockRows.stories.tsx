@@ -2,6 +2,8 @@ import { nextjsParameters, withClusterAccountsAndTokenInfo } from '@storybook-co
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
+import { fromBase64 } from '@/app/shared/lib/bytes';
+
 import { ALWAYS_CLAIM_START_LOCK, PAUSED_LOCK, TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { readVestingLock } from '../../lib/read-vesting-lock';
 import { BaseVestingLockRows } from '../BaseVestingLockRows';
@@ -45,7 +47,7 @@ export const AlwaysClaimStart: Story = {
 };
 
 function decode(base64: string, now: number) {
-    const lock = readVestingLock(new Uint8Array(Buffer.from(base64, 'base64')), now);
+    const lock = readVestingLock(fromBase64(base64), now);
     if (!lock) throw new Error('fixture did not decode');
     return lock;
 }

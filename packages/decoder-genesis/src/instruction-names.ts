@@ -1,12 +1,8 @@
-import { address } from '@solana/kit';
-
-export const GENESIS_PROGRAM_ADDRESS = address('GNS1S5J5AspKXgpjz6SvKL66kPaKWAhaGRhCqPRxii2B');
-
 // Instruction names indexed by their one-byte discriminator, from the Shank IDL of `release/genesis@0.39.0`
 // (genesis-vesting-kit `idl/genesis_program-0.39.0.json`, sha256 e7f0d3caf45f536696d01bb50717364e40c04ea2c5e026414485fdbcd18f8dbb).
 // The IDL names are kept verbatim so they match the Genesis SDK and docs. Shared by the transaction-page decoder
-// and the transaction-history name resolver, so both name an instruction the same way.
-const NAMES_BY_DISCRIMINATOR: readonly string[] = [
+// and the transaction-history name resolver through `detection.ts`, so both name an instruction the same way.
+export const GENESIS_INSTRUCTION_NAMES: readonly string[] = [
     'InitializeV1',
     'AddLaunchPoolBucketV1',
     'DepositLaunchPoolV1',
@@ -141,18 +137,4 @@ const NAMES_BY_DISCRIMINATOR: readonly string[] = [
 
 // The program logs events by calling itself with this byte, as the Genesis SDK's `emitEventInstructionDiscriminator`
 // does. Shank numbers EmitEvent by its position in the IDL instead, which no transaction carries.
-const EMIT_EVENT_DISCRIMINATOR = 255;
-
-/** The IDL name for a Genesis instruction discriminator, or `undefined` for a byte the vendored IDL does not know. */
-export function getGenesisInstructionName(discriminator: number): string | undefined {
-    return discriminator === EMIT_EVENT_DISCRIMINATOR ? 'EmitEvent' : NAMES_BY_DISCRIMINATOR.at(discriminator);
-}
-
-/**
- * The IDL name of a Genesis instruction from its program id and leading byte, or `undefined` when it is not
- * a Genesis instruction or the byte is unknown, so it composes with the other `NAME_SOURCES` resolvers.
- */
-export function resolveGenesisInstructionName(programId: string, data: Uint8Array): string | undefined {
-    if (programId !== GENESIS_PROGRAM_ADDRESS || data.length === 0) return undefined;
-    return getGenesisInstructionName(data[0]);
-}
+export const EMIT_EVENT_DISCRIMINATOR = 255;
