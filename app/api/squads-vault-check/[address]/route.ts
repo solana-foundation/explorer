@@ -1,29 +1,31 @@
-import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@entities/squads-multisig/server';
-import { CACHE_HEADERS, NO_STORE_HEADERS } from '@shared/lib/http-utils';
+import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@explorer/decoder-squads/vault-check-endpoint';
+import { NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { Logger } from '@shared/lib/logger';
 import { type Address, isAddress } from '@solana/kit';
 import { NextResponse } from 'next/server';
 
 const VAULT_CACHE_MAX_AGE = 24 * 60 * 60; // 24h
+const NOT_VAULT_CACHE_MAX_AGE = 4 * 60 * 60;
 const FAILED_VAULT_CHECK_CACHE_MAX_AGE = 60 * 60; // 1h
-const VAULT_CHECK_ERROR_CACHE_MAX_AGE = 2 * 60 * 60; // 2h
 
 const VAULT_CACHE_HEADERS = {
     'Cache-Control': `public, max-age=${VAULT_CACHE_MAX_AGE}, s-maxage=${VAULT_CACHE_MAX_AGE}, stale-while-revalidate=3600`,
+};
+
+const NOT_VAULT_CACHE_HEADERS = {
+    'Cache-Control': `public, max-age=${NOT_VAULT_CACHE_MAX_AGE}, s-maxage=${NOT_VAULT_CACHE_MAX_AGE}, stale-while-revalidate=3600`,
 };
 
 const FAILED_VAULT_CHECK_CACHE_HEADERS = {
     'Cache-Control': `public, max-age=${FAILED_VAULT_CHECK_CACHE_MAX_AGE}, s-maxage=${FAILED_VAULT_CHECK_CACHE_MAX_AGE}`,
 };
 
-const VAULT_CHECK_ERROR_CACHE_HEADERS = {
-    'Cache-Control': `public, max-age=${VAULT_CHECK_ERROR_CACHE_MAX_AGE}, s-maxage=${VAULT_CHECK_ERROR_CACHE_MAX_AGE}`,
-};
-
 // 200, not 5xx: the CDN does not cache a 5xx, and its cache spares the Squads API.
 // `null` because JSON drops `undefined`, and `false` means "not a vault".
 // eslint-disable-next-line unicorn/no-null
 const UNKNOWN_RESULT = { isSquad: null };
+
+type FailedVaultCheck = Extract<SquadsVaultCheckResult, { kind: 'failed' }>;
 
 type Params = {
     params: Promise<{
@@ -45,33 +47,28 @@ export async function GET(_request: Request, props: Params) {
 function toRouteResponse(address: Address, result: SquadsVaultCheckResult): NextResponse {
     switch (result.kind) {
         case 'vault':
-            return NextResponse.json(
-                { isSquad: true, multisig: result.multisig, version: result.version },
-                { headers: VAULT_CACHE_HEADERS },
-            );
+            return NextResponse.json(result.vault, { headers: VAULT_CACHE_HEADERS });
         case 'not-vault':
-            return NextResponse.json({ isSquad: false }, { headers: CACHE_HEADERS });
+            return NextResponse.json({ isSquad: false }, { headers: NOT_VAULT_CACHE_HEADERS });
         case 'failed':
-            Logger.warn(
-                `[api:squads-vault-check] ${failureMessage(result)}`,
-                'error' in result ? { address, error: result.error } : { address },
-            );
-            return NextResponse.json(UNKNOWN_RESULT, {
-                headers:
-                    result.reason === 'upstream-error'
-                        ? VAULT_CHECK_ERROR_CACHE_HEADERS
-                        : FAILED_VAULT_CHECK_CACHE_HEADERS,
-            });
-        case 'invalid-response':
-            Logger.error(new Error('[api:squads-vault-check] Invalid response schema'), {
-                sentry: true,
-                sentryExtras: { address },
-            });
+            logFailedVaultCheck(address, result);
             return NextResponse.json(UNKNOWN_RESULT, { headers: FAILED_VAULT_CHECK_CACHE_HEADERS });
     }
 }
 
-function failureMessage(result: Extract<SquadsVaultCheckResult, { kind: 'failed' }>): string {
+function logFailedVaultCheck(address: Address, result: FailedVaultCheck): void {
+    const message = `[api:squads-vault-check] ${failureMessage(result)}`;
+    if (result.reason === 'invalid-response') {
+        Logger.error(new Error(message), {
+            sentry: true,
+            sentryExtras: { address, body: result.body, validationError: result.validationError.message },
+        });
+        return;
+    }
+    Logger.warn(message, 'error' in result ? { address, error: result.error } : { address });
+}
+
+function failureMessage(result: FailedVaultCheck): string {
     switch (result.reason) {
         case 'upstream-status':
             return `Upstream returned ${result.status}`;
@@ -79,6 +76,8 @@ function failureMessage(result: Extract<SquadsVaultCheckResult, { kind: 'failed'
             return 'Upstream answered with an error body';
         case 'malformed-body':
             return 'Upstream answered with a non-JSON body';
+        case 'invalid-response':
+            return 'Upstream answered JSON that is not a vault check response';
         case 'timeout':
             return 'Upstream request timed out';
         case 'unreachable':

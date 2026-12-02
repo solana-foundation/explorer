@@ -1,9 +1,7 @@
-import { parseSquadsVaultCheckResponse } from '@explorer/decoder-squads/vault-check';
+import { parseSquadsVaultCheckResponse, type SquadsVault } from '@explorer/decoder-squads/vault-check';
 import { Logger } from '@shared/lib/logger';
 import type { Address } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
-
-import type { SquadsMultisigMapInfo } from '../model/types';
 
 // SWR suspense treats `undefined` data as still loading, so "no multisig" has to be `null`.
 // eslint-disable-next-line unicorn/no-null
@@ -15,7 +13,7 @@ const SQUADS_VAULT_CHECK_TIMEOUT_BUDGET_MS = 10_000;
 export async function fetchSquadsMultisigLookup(
     programAuthority: Address | undefined,
     cluster: Cluster,
-): Promise<SquadsMultisigMapInfo | null> {
+): Promise<SquadsVault | null> {
     if (cluster !== Cluster.Mainnet || !programAuthority) return NO_MULTISIG;
     try {
         const response = await fetch(`/api/squads-vault-check/${programAuthority}`, {
@@ -26,7 +24,7 @@ export async function fetchSquadsMultisigLookup(
             return NO_MULTISIG;
         }
         const body = parseSquadsVaultCheckResponse(await response.json());
-        return body && 'isSquad' in body && body.isSquad ? body : NO_MULTISIG;
+        return 'isSquad' in body && body.isSquad ? body : NO_MULTISIG;
     } catch (error) {
         Logger.warn('[squads-multisig] Vault check route request failed', { error });
         return NO_MULTISIG;

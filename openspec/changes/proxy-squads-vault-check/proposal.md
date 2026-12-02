@@ -31,7 +31,7 @@ The trade-off: a dashboard that counts status codes does not see Squads API fail
 - Adds `GET /api/squads-vault-check/[address]`. The `squads-vault-check` spec sets its answers, cache times and logs.
 - `useSquadsMultisigLookup` calls the route. It still makes no request on clusters other than mainnet.
 - `entity-inspector` takes the vault check URL and response parser from `@explorer/decoder-squads`.
-- A `200` body with an `error` field counts as a failed vault check. The route caches it for 2 hours and logs the error as a warning.
+- A `200` body with an `error` field counts as a failed vault check. The route caches it for 1 hour, and logs the error as a warning.
 - Deletes `app/providers/squadsMultisig.tsx`.
 
 ## Impact

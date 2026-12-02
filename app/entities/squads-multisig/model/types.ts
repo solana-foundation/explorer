@@ -1,8 +1,5 @@
-import type { SquadsVaultCheckResponse } from '@explorer/decoder-squads/vault-check';
 import { PublicKey } from '@solana/web3.js';
 import { array, type Infer, instance, number, type } from 'superstruct';
-
-export type SquadsMultisigMapInfo = Extract<SquadsVaultCheckResponse, { isSquad: true }>;
 
 export const SquadsV4MultisigAccount = type({
     members: array(type({ key: instance(PublicKey) })),

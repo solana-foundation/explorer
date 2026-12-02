@@ -50,7 +50,7 @@ The route SHALL answer `200 { isSquad: null }` when the Squads API answers a non
 
 ### Requirement: The route SHALL cache each outcome for a fixed time
 
-The route SHALL set `Cache-Control` for the browser and the CDN by outcome: 24 hours for a vault, 4 hours for an address that is not a vault, 2 hours for an `error` body, 1 hour for any other failed vault check, and no caching for an invalid address.
+The route SHALL set `Cache-Control` for the browser and the CDN by outcome: 24 hours for a vault, 4 hours for an address that is not a vault, 1 hour for a failed vault check, and no caching for an invalid address.
 
 #### Scenario: Address is a vault
 
@@ -62,14 +62,9 @@ The route SHALL set `Cache-Control` for the browser and the CDN by outcome: 24 h
 - **WHEN** the Squads API answers `isSquad: false`
 - **THEN** the route SHALL allow caching for 4 hours
 
-#### Scenario: Squads API answers an error body for an address
-
-- **WHEN** the Squads API answers `200` with a body that has an `error` field
-- **THEN** the route SHALL allow caching for 2 hours
-
 #### Scenario: Vault check fails
 
-- **WHEN** the Squads API answers a non-OK status, answers a body that is not JSON, answers JSON that fails validation, does not answer in time, or cannot be reached
+- **WHEN** the Squads API answers a non-OK status, answers a body that is not JSON, answers a body with an `error` field, answers JSON that fails validation, does not answer in time, or cannot be reached
 - **THEN** the route SHALL allow caching for 1 hour
 
 #### Scenario: Address is not a public key
