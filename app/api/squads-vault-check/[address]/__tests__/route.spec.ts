@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { CACHE_HEADERS, NO_STORE_HEADERS } from '@shared/lib/http-utils';
+import { NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { Logger } from '@shared/lib/logger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,33 +25,37 @@ describe('GET /api/squads-vault-check/[address]', () => {
     });
 
     it('should answer the multisig of a vault and cache it for 24 hours', async () => {
-        fetchMock.mockResolvedValue(jsonResponse(200, { isSquad: true, multisig: MULTISIG, version: 'v3' }));
+        fetchMock.mockResolvedValue(Response.json({ isSquad: true, multisig: MULTISIG, version: 'v3' }));
 
         const response = await callRoute(VAULT);
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ isSquad: true, multisig: MULTISIG, version: 'v3' });
-        expect(response.headers.get('Cache-Control')).toContain('s-maxage=86400');
+        expect(response.headers.get('Cache-Control')).toBe(
+            'public, max-age=86400, s-maxage=86400, stale-while-revalidate=3600',
+        );
     });
 
     it('should answer an address that is not a vault and cache it for 4 hours', async () => {
-        fetchMock.mockResolvedValue(jsonResponse(200, { isSquad: false, version: '' }));
+        fetchMock.mockResolvedValue(Response.json({ isSquad: false, version: '' }));
 
         const response = await callRoute(VAULT);
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ isSquad: false });
-        expect(response.headers.get('Cache-Control')).toBe(CACHE_HEADERS['Cache-Control']);
+        expect(response.headers.get('Cache-Control')).toBe(
+            'public, max-age=14400, s-maxage=14400, stale-while-revalidate=3600',
+        );
     });
 
-    it('should answer an unknown result for 2 hours and warn with the error when the body is an error', async () => {
-        fetchMock.mockResolvedValue(jsonResponse(200, { error: 'Address not found' }));
+    it('should answer an unknown result for 1 hour and warn with the error when the body is an error', async () => {
+        fetchMock.mockResolvedValue(Response.json({ error: 'Address not found' }));
 
         const response = await callRoute(VAULT);
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ isSquad: null });
-        expect(response.headers.get('Cache-Control')).toBe('public, max-age=7200, s-maxage=7200');
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600, s-maxage=3600');
         expect(Logger.warn).toHaveBeenCalledWith('[api:squads-vault-check] Upstream answered with an error body', {
             address: VAULT,
             error: 'Address not found',
@@ -107,7 +111,7 @@ describe('GET /api/squads-vault-check/[address]', () => {
     });
 
     it('should answer an unknown result for 1 hour and report to Sentry when the body fails validation', async () => {
-        fetchMock.mockResolvedValue(jsonResponse(200, { unexpected: 'shape' }));
+        fetchMock.mockResolvedValue(Response.json({ unexpected: 'shape' }));
 
         const response = await callRoute(VAULT);
 
@@ -115,9 +119,17 @@ describe('GET /api/squads-vault-check/[address]', () => {
         expect(await response.json()).toEqual({ isSquad: null });
         expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600, s-maxage=3600');
         expect(Logger.error).toHaveBeenCalledWith(
-            expect.any(Error),
-            expect.objectContaining({ sentry: true, sentryExtras: { address: VAULT } }),
+            new Error('[api:squads-vault-check] Upstream answered JSON that is not a vault check response'),
+            {
+                sentry: true,
+                sentryExtras: {
+                    address: VAULT,
+                    body: { unexpected: 'shape' },
+                    validationError: 'At path: isSquad -- Expected the literal `true`, but received: undefined',
+                },
+            },
         );
+        expect(Logger.warn).not.toHaveBeenCalled();
     });
 });
 
@@ -125,8 +137,4 @@ function callRoute(address: string): Promise<Response> {
     return GET(new Request(`http://localhost/api/squads-vault-check/${address}`), {
         params: Promise.resolve({ address }),
     });
-}
-
-function jsonResponse(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' }, status });
 }

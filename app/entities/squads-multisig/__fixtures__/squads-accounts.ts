@@ -23,7 +23,3 @@ export function makeSquadsAccount(raw: Uint8Array): Account {
         pubkey: PublicKey.default,
     };
 }
-
-export function jsonResponse(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' }, status });
-}

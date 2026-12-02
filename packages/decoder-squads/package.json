@@ -41,6 +41,9 @@
         "test:watch": "vitest",
         "typecheck": "tsc --noEmit"
     },
+    "dependencies": {
+        "superstruct": "0.15.3"
+    },
     "peerDependencies": {
         "@solana/kit": "^8.3.0"
     },

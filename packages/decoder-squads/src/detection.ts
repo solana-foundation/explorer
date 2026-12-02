@@ -1,6 +1,6 @@
 import type { Address } from '@solana/kit';
 
-import { SQUADS_V4_ADDRESS } from './program-ids';
+import { SQUADS_V4_ADDRESS } from './program-ids.js';
 
 // Copies of the Squads SDK discriminators, so callers detect these accounts without loading the SDK.
 const BATCH_DISCRIMINATOR = [156, 194, 70, 44, 22, 88, 137, 44];

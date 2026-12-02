@@ -1,13 +1,9 @@
-// Ported from explorer-mcp's squads resolver — Squads Lambda lookup (mainnet only), then the
-// multisig account decoded with idl-decode over the bundled v3/v4 IDL stubs (no anchor).
-import {
-    parseSquadsVaultCheckResponse,
-    type SquadsVaultCheckResponse,
-    type SquadsVersion,
-} from '@explorer/decoder-squads/vault-check';
-import { getSquadsVaultCheckUrl, SQUADS_VAULT_CHECK_TIMEOUT_MS } from '@explorer/decoder-squads/vault-check-endpoint';
+// Ported from explorer-mcp's squads resolver. Asks the Squads vault check API (mainnet only), then decodes the
+// multisig account with idl-decode over the bundled v3/v4 IDL stubs (no Anchor).
+import type { SquadsVault, SquadsVersion } from '@explorer/decoder-squads/vault-check';
+import { fetchSquadsVaultCheck } from '@explorer/decoder-squads/vault-check-endpoint';
 import { type IdlClient, tryCreateIdlClient } from '@explorer/idl-decode';
-import { err, ok, type Result, toError } from '@explorer/utils';
+import { err, ok, type Result } from '@explorer/utils';
 import { isAddress } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
@@ -27,33 +23,15 @@ export type SquadsMultisigDependencies = {
 
 type MultisigDetails = { threshold: number; members: string[] };
 
-async function fetchSquadsLambdaInfo(
-    authority: string,
-): Promise<Result<Extract<SquadsVaultCheckResponse, { isSquad: true }> | null>> {
+async function fetchSquadsVault(authority: string): Promise<Result<SquadsVault | null>> {
     if (!isAddress(authority)) return err(new Error('Upgrade authority is not an address'));
-    let response: Response;
-    try {
-        response = await fetch(getSquadsVaultCheckUrl(authority), {
-            signal: AbortSignal.timeout(SQUADS_VAULT_CHECK_TIMEOUT_MS),
-        });
-    } catch (error) {
-        return err(toError(error));
+    const vaultCheck = await fetchSquadsVaultCheck(authority);
+    if (vaultCheck.kind === 'failed') {
+        const detail =
+            vaultCheck.reason === 'upstream-status' ? `upstream-status ${vaultCheck.status}` : vaultCheck.reason;
+        return err(new Error(`Squads vault check failed: ${detail}`));
     }
-
-    if (!response.ok) {
-        return err(new Error(`Lambda responded with HTTP ${response.status}`));
-    }
-
-    let body: unknown;
-    try {
-        body = await response.json();
-    } catch (error) {
-        return err(toError(error));
-    }
-    const vaultCheck = parseSquadsVaultCheckResponse(body);
-    if (!vaultCheck) return err(new Error('Squads Vault check responded with an unexpected body'));
-    if ('error' in vaultCheck) return err(new Error('Squads Vault check responded with an error'));
-    return ok(vaultCheck.isSquad ? vaultCheck : null);
+    return ok(vaultCheck.kind === 'vault' ? vaultCheck.vault : null);
 }
 
 function createSquadsClient(version: SquadsVersion): IdlClient {
@@ -108,35 +86,30 @@ export async function resolveSquadsMultisigReference(
         return { status: 'not_multisig' };
     }
 
-    // The Squads Lambda only indexes mainnet.
+    // The Squads vault check API indexes mainnet only.
     if (cluster !== 'mainnet-beta') {
         return { reason: 'source_unavailable', status: 'unknown' };
     }
 
-    const [lambdaError, lambdaInfo] = await fetchSquadsLambdaInfo(upgradeAuthority);
-    if (lambdaError) {
-        logger.warn(ns('squads lambda lookup failed'), { error: toLoggedError(lambdaError), upgradeAuthority });
+    const [vaultCheckError, vault] = await fetchSquadsVault(upgradeAuthority);
+    if (vaultCheckError) {
+        logger.warn(ns('squads vault check failed'), { error: toLoggedError(vaultCheckError), upgradeAuthority });
         return { reason: 'source_unavailable', status: 'unknown' };
     }
-    if (!lambdaInfo) {
+    if (!vault) {
         return { status: 'not_multisig' };
     }
 
     try {
-        const account = await fetchDecodedMultisigAccount(
-            lambdaInfo.version,
-            lambdaInfo.multisig,
-            cluster,
-            fetchAccountInfo,
-        );
-        const details = toMultisigDetails(lambdaInfo.version, account);
+        const account = await fetchDecodedMultisigAccount(vault.version, vault.multisig, cluster, fetchAccountInfo);
+        const details = toMultisigDetails(vault.version, account);
 
         return {
             members: details?.members ?? null,
-            multisig_address: lambdaInfo.multisig,
+            multisig_address: vault.multisig,
             status: 'is_multisig',
             threshold: details?.threshold ?? null,
-            version: lambdaInfo.version,
+            version: vault.version,
         };
     } catch (error) {
         logger.warn(ns('squads multisig resolve failed'), { error: toLoggedError(error), upgradeAuthority });

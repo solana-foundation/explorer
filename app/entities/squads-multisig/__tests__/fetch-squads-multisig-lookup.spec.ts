@@ -4,7 +4,6 @@ import { address } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse } from '../__fixtures__/squads-accounts';
 import { fetchSquadsMultisigLookup } from '../api/fetch-squads-multisig-lookup';
 
 const AUTHORITY = address(gen.address(1));
@@ -22,7 +21,7 @@ describe('fetchSquadsMultisigLookup', () => {
 
     it('should request the Explorer route on mainnet with a 10 second budget and return the multisig of a vault', async () => {
         const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
-        fetchMock.mockResolvedValue(jsonResponse(200, { isSquad: true, multisig: MULTISIG, version: 'v3' }));
+        fetchMock.mockResolvedValue(Response.json({ isSquad: true, multisig: MULTISIG, version: 'v3' }));
 
         await expect(fetchSquadsMultisigLookup(AUTHORITY, Cluster.Mainnet)).resolves.toEqual({
             isSquad: true,
@@ -47,8 +46,8 @@ describe('fetchSquadsMultisigLookup', () => {
     });
 
     it.each([
-        ['a failed vault check', () => Promise.resolve(jsonResponse(200, { isSquad: null }))],
-        ['an address that is not a vault', () => Promise.resolve(jsonResponse(200, { isSquad: false }))],
+        ['a failed vault check', () => Promise.resolve(Response.json({ isSquad: null }))],
+        ['an address that is not a vault', () => Promise.resolve(Response.json({ isSquad: false }))],
     ])('should return null without a warning for %s', async (_, answerRequest) => {
         fetchMock.mockImplementation(answerRequest);
 
@@ -57,7 +56,7 @@ describe('fetchSquadsMultisigLookup', () => {
     });
 
     it('should return null and warn with the status for a route error', async () => {
-        fetchMock.mockResolvedValue(jsonResponse(500, { error: 'Failed' }));
+        fetchMock.mockResolvedValue(Response.json({ error: 'Failed' }, { status: 500 }));
 
         await expect(fetchSquadsMultisigLookup(AUTHORITY, Cluster.Mainnet)).resolves.toBeNull();
         expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route returned 500');

@@ -1,32 +1,39 @@
 import { type Address, isAddress } from '@solana/kit';
+import { define, enums, type Infer, is, literal, type StructError, type, validate } from 'superstruct';
 
-export type SquadsVersion = 'v3' | 'v4';
+const SquadsAddress = define<Address>('Address', value => typeof value === 'string' && isAddress(value));
 
-export type SquadsVaultCheckResponse =
-    { isSquad: true; version: SquadsVersion; multisig: Address } | { isSquad: false };
+const SquadsVaultResponse = type({
+    isSquad: literal(true),
+    multisig: SquadsAddress,
+    version: enums(['v3', 'v4'] as const),
+});
+
+const NotSquadsVaultResponse = type({ isSquad: literal(false) });
+
+// Only a non-null `error` counts, so `{ isSquad: true, error: null }` stays a vault.
+const SquadsErrorResponse = type({
+    error: define<unknown>('NonNullish', value => value !== null && value !== undefined),
+});
+
+export type SquadsVault = Infer<typeof SquadsVaultResponse>;
+
+export type SquadsVersion = SquadsVault['version'];
+
+export type SquadsVaultCheckResponse = SquadsVault | { isSquad: false };
 
 export type SquadsVaultCheckErrorResponse = { error: unknown };
 
-/** Returns `undefined` for a body that is neither a vault check response nor an error response. */
+export type SquadsVaultCheckValidationError = { validationError: StructError };
+
 export function parseSquadsVaultCheckResponse(
     body: unknown,
-): SquadsVaultCheckResponse | SquadsVaultCheckErrorResponse | undefined {
-    if (typeof body !== 'object' || body === null) return undefined;
-    if ('error' in body) return { error: body.error };
+): SquadsVaultCheckResponse | SquadsVaultCheckErrorResponse | SquadsVaultCheckValidationError {
+    if (is(body, SquadsErrorResponse)) return { error: body.error };
+    if (is(body, NotSquadsVaultResponse)) return { isSquad: false };
+    // The vault shape alone, not a union, so the error names the field that failed.
+    const [validationError, vault] = validate(body, SquadsVaultResponse);
+    if (validationError) return { validationError };
 
-    const isSquad = 'isSquad' in body ? body.isSquad : undefined;
-    if (isSquad === false) return { isSquad: false };
-    if (isSquad === true) return parseVaultResponse(body);
-    return undefined;
-}
-
-function parseVaultResponse(body: object): Extract<SquadsVaultCheckResponse, { isSquad: true }> | undefined {
-    const version = 'version' in body ? body.version : undefined;
-    const multisig = 'multisig' in body ? body.multisig : undefined;
-    if (!isSquadsVersion(version) || typeof multisig !== 'string' || !isAddress(multisig)) return undefined;
-    return { isSquad: true, multisig, version };
-}
-
-function isSquadsVersion(value: unknown): value is SquadsVersion {
-    return value === 'v3' || value === 'v4';
+    return { isSquad: true, multisig: vault.multisig, version: vault.version };
 }
