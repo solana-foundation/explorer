@@ -52,6 +52,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@explorer/decoder-squads": "workspace:*",
         "@explorer/idl-decode": "workspace:*",
         "@explorer/parsers": "workspace:*",
         "@explorer/utils": "workspace:*",
