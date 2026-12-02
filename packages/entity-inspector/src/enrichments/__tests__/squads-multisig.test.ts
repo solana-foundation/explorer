@@ -1,3 +1,5 @@
+import { getSquadsVaultCheckUrl } from '@explorer/decoder-squads/vault-check-endpoint';
+import { address } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { InspectorLogger } from '../../logger.js';
@@ -6,7 +8,6 @@ import {
     parsedAccountProbe,
     rawAccountProbe,
 } from '../../accounts/__tests__/account-fixtures.js';
-import { SQUADS_LAMBDA_URL } from '../../shared/constants.js';
 import { squadsV3Idl } from '../idls/squads-v3.js';
 import { squadsV4Idl } from '../idls/squads-v4.js';
 import type { AccountProbeEnvelope } from '../../rpc/types.js';
@@ -21,7 +22,7 @@ vi.mock('@explorer/idl-decode', () => ({
 }));
 
 const AUTHORITY = 'AeLnXCBPaQHGWRLr2saFsEVfnMNuKixRAbWCT9P5twgZ';
-const MULTISIG_ADDRESS = 'MSIG1111111111111111111111111111111111111111';
+const MULTISIG_ADDRESS = 'Msig111111111111111111111111111111111111111';
 const SQUADS_V4_PROGRAM = 'SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf';
 const MAINNET = 'mainnet-beta' as const;
 const MULTISIG_BYTES = new Uint8Array([1, 2, 3, 4]);
@@ -130,20 +131,20 @@ describe('resolveSquadsMultisigReference', () => {
             });
         });
 
-        it('should return not_multisig when the lambda payload is not a record', async () => {
-            stubLambdaPayload('not-a-record');
-
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                status: 'not_multisig',
-            });
-        });
-
-        it('should return not_multisig when the lambda payload carries an error', async () => {
+        it('should return unknown and warn when the lambda payload carries an error', async () => {
             stubLambdaPayload({ error: 'not found' });
+            const dependencies = createDependencies();
 
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                status: 'not_multisig',
+            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
+                reason: 'source_unavailable',
+                status: 'unknown',
             });
+            expect(dependencies.logger.warn).toHaveBeenCalledWith(
+                expect.stringContaining('squads lambda lookup failed'),
+                expect.objectContaining({
+                    error: expect.objectContaining({ message: 'Squads Vault check responded with an error' }),
+                }),
+            );
         });
 
         it('should return not_multisig when the lambda says the authority is not a squad', async () => {
@@ -154,20 +155,20 @@ describe('resolveSquadsMultisigReference', () => {
             });
         });
 
-        it('should return not_multisig for an unrecognized squads version', async () => {
+        it('should return unknown and warn when the squads version is not recognized', async () => {
             stubSquadsLambda('v5');
+            const dependencies = createDependencies();
 
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                status: 'not_multisig',
+            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
+                reason: 'source_unavailable',
+                status: 'unknown',
             });
-        });
-
-        it('should return not_multisig when the lambda multisig address is not a string', async () => {
-            stubSquadsLambda('v3', 42);
-
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                status: 'not_multisig',
-            });
+            expect(dependencies.logger.warn).toHaveBeenCalledWith(
+                expect.stringContaining('squads lambda lookup failed'),
+                expect.objectContaining({
+                    error: expect.objectContaining({ message: 'Squads Vault check responded with an unexpected body' }),
+                }),
+            );
         });
     });
 
@@ -189,7 +190,7 @@ describe('resolveSquadsMultisigReference', () => {
                 version: 'v3',
             });
             expect(fetchMock).toHaveBeenCalledWith(
-                `${SQUADS_LAMBDA_URL}/${AUTHORITY}`,
+                getSquadsVaultCheckUrl(address(AUTHORITY)),
                 expect.objectContaining({ signal: expect.any(AbortSignal) }),
             );
             expect(dependencies.fetchAccountInfo).toHaveBeenCalledWith(MULTISIG_ADDRESS, MAINNET, {

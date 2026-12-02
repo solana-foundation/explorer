@@ -1,12 +1,18 @@
 // Ported from explorer-mcp's squads resolver — Squads Lambda lookup (mainnet only), then the
 // multisig account decoded with idl-decode over the bundled v3/v4 IDL stubs (no anchor).
+import {
+    parseSquadsVaultCheckResponse,
+    type SquadsVaultCheckResponse,
+    type SquadsVersion,
+} from '@explorer/decoder-squads/vault-check';
+import { getSquadsVaultCheckUrl, SQUADS_VAULT_CHECK_TIMEOUT_MS } from '@explorer/decoder-squads/vault-check-endpoint';
 import { type IdlClient, tryCreateIdlClient } from '@explorer/idl-decode';
 import { err, ok, type Result, toError } from '@explorer/utils';
+import { isAddress } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
 import { normalizeAccountProbe } from '../accounts/account-normalizer.js';
-import { SQUADS_LAMBDA_URL } from '../shared/constants.js';
 import { squadsV3Idl } from './idls/squads-v3.js';
 import { squadsV4Idl } from './idls/squads-v4.js';
 import { asRecord, asSafeNumeric, asString } from '../shared/parse-helpers.js';
@@ -14,28 +20,21 @@ import { toLoggedError } from '../shared/logged-error.js';
 import type { RpcClient } from '../rpc/rpc.js';
 import type { MultisigReferenceResult } from './types.js';
 
-const LAMBDA_FETCH_TIMEOUT_MS = 5000;
-
 export type SquadsMultisigDependencies = {
     fetchAccountInfo: RpcClient['fetchAccountInfo'];
     logger: InspectorLogger;
 };
 
-type SquadsVersion = 'v3' | 'v4';
-
-type LambdaResult = {
-    isSquad: boolean;
-    version: SquadsVersion;
-    multisig: string;
-};
-
 type MultisigDetails = { threshold: number; members: string[] };
 
-async function fetchSquadsLambdaInfo(authority: string): Promise<Result<LambdaResult | null>> {
+async function fetchSquadsLambdaInfo(
+    authority: string,
+): Promise<Result<Extract<SquadsVaultCheckResponse, { isSquad: true }> | null>> {
+    if (!isAddress(authority)) return err(new Error('Upgrade authority is not an address'));
     let response: Response;
     try {
-        response = await fetch(`${SQUADS_LAMBDA_URL}/${encodeURIComponent(authority)}`, {
-            signal: AbortSignal.timeout(LAMBDA_FETCH_TIMEOUT_MS),
+        response = await fetch(getSquadsVaultCheckUrl(authority), {
+            signal: AbortSignal.timeout(SQUADS_VAULT_CHECK_TIMEOUT_MS),
         });
     } catch (error) {
         return err(toError(error));
@@ -45,18 +44,16 @@ async function fetchSquadsLambdaInfo(authority: string): Promise<Result<LambdaRe
         return err(new Error(`Lambda responded with HTTP ${response.status}`));
     }
 
-    let data: Record<string, unknown> | null;
+    let body: unknown;
     try {
-        data = asRecord(await response.json());
+        body = await response.json();
     } catch (error) {
         return err(toError(error));
     }
-    if (!data || 'error' in data || !data['isSquad']) return ok(null);
-    const version = data['version'];
-    if (version !== 'v3' && version !== 'v4') return ok(null);
-    const multisig = asString(data['multisig']);
-    if (!multisig) return ok(null);
-    return ok({ isSquad: true, multisig, version });
+    const vaultCheck = parseSquadsVaultCheckResponse(body);
+    if (!vaultCheck) return err(new Error('Squads Vault check responded with an unexpected body'));
+    if ('error' in vaultCheck) return err(new Error('Squads Vault check responded with an error'));
+    return ok(vaultCheck.isSquad ? vaultCheck : null);
 }
 
 function createSquadsClient(version: SquadsVersion): IdlClient {
