@@ -13,11 +13,20 @@ export function parseSquadsVaultCheckResponse(
 ): SquadsVaultCheckResponse | SquadsVaultCheckErrorResponse | undefined {
     if (typeof body !== 'object' || body === null) return undefined;
     if ('error' in body) return { error: body.error };
-    if (!('isSquad' in body)) return undefined;
-    if (body.isSquad === false) return { isSquad: false };
-    if (body.isSquad !== true || !('version' in body) || !('multisig' in body)) return undefined;
-    const { multisig, version } = body;
-    if (version !== 'v3' && version !== 'v4') return undefined;
-    if (typeof multisig !== 'string' || !isAddress(multisig)) return undefined;
+
+    const isSquad = 'isSquad' in body ? body.isSquad : undefined;
+    if (isSquad === false) return { isSquad: false };
+    if (isSquad === true) return parseVaultResponse(body);
+    return undefined;
+}
+
+function parseVaultResponse(body: object): Extract<SquadsVaultCheckResponse, { isSquad: true }> | undefined {
+    const version = 'version' in body ? body.version : undefined;
+    const multisig = 'multisig' in body ? body.multisig : undefined;
+    if (!isSquadsVersion(version) || typeof multisig !== 'string' || !isAddress(multisig)) return undefined;
     return { isSquad: true, multisig, version };
+}
+
+function isSquadsVersion(value: unknown): value is SquadsVersion {
+    return value === 'v3' || value === 'v4';
 }
