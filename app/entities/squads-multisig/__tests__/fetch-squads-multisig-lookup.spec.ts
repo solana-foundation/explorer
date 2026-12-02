@@ -63,13 +63,14 @@ describe('fetchSquadsMultisigLookup', () => {
         });
     });
 
-    it('should return null and warn for a route body that is neither a vault check answer nor an unknown result', async () => {
+    it('should return null and report to Sentry a route body that is neither a vault check answer nor an unknown result', async () => {
         fetchMock.mockResolvedValue(Response.json({ isSquad: 'maybe' }));
 
         await expect(fetchSquadsMultisigLookup(AUTHORITY, Cluster.Mainnet)).resolves.toBeNull();
-        expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route answered an unexpected body', {
-            programAuthority: AUTHORITY,
-        });
+        expect(Logger.error).toHaveBeenCalledWith(
+            new Error('[squads-multisig] Vault check route answered an unexpected body'),
+            { sentry: 'always', sentryExtras: { programAuthority: AUTHORITY } },
+        );
     });
 
     it('should return null and warn with the error for a network error', async () => {

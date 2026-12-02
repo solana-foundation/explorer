@@ -31,7 +31,10 @@ export async function fetchSquadsMultisigLookup(
         const body = parseSquadsVaultCheckResponse(json);
         if ('isSquad' in body) return body.isSquad ? body : NO_MULTISIG;
         if (!is(json, UnknownSquadsRouteResponse)) {
-            Logger.warn('[squads-multisig] Vault check route answered an unexpected body', { programAuthority });
+            Logger.error(new Error('[squads-multisig] Vault check route answered an unexpected body'), {
+                sentry: 'always',
+                sentryExtras: { programAuthority },
+            });
         }
         return NO_MULTISIG;
     } catch (error) {
