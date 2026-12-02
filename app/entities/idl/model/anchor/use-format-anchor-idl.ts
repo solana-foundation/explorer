@@ -1,6 +1,6 @@
 'use client';
 
-import {
+import type {
     Idl,
     IdlAccount,
     IdlDefinedFields,
@@ -17,7 +17,7 @@ import {
 import { bytesToHex } from '@noble/hashes/utils';
 import { camelCase } from 'change-case';
 import { useMemo } from 'react';
-import { array, Infer, literal, nullable, object, optional, string, union, validate } from 'superstruct';
+import { array, type Infer, literal, nullable, object, optional, string, union, validate } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -28,7 +28,7 @@ function parseStructFields(fields: IdlDefinedFields): StructField[] | null {
     // Handle struct with named fields or tuple fields
     if (!fields) {
         return null;
-    } else if (typeof fields[0] === 'object' && 'name' in (fields as IdlDefinedFieldsNamed)[0]) {
+    } else if (typeof fields[0] === 'object' && 'name' in fields[0]) {
         // Named fields
         return (fields as IdlDefinedFieldsNamed).map(field => ({
             docs: field.docs || [],
@@ -56,7 +56,7 @@ function parseIdlTypeDef(type: IdlTypeDefTy): FieldType | null {
             const variants = type.variants.map(variant => {
                 const fields = variant.fields && parseStructFields(variant.fields);
                 if (!fields) return variant.name;
-                if (!fields[0].name) {
+                if (!fields[0]?.name) {
                     // fields are tuple-like
                     return `${variant.name} [${fields.map(f => f.type).join(', ')}]`;
                 }

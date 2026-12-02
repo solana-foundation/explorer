@@ -3,15 +3,15 @@
 import type { TransactionSignature } from '@solana/web3.js';
 import type { ReactNode } from 'react';
 
-import { EReceiptDownloadFormat, receiptAnalytics } from '@/app/shared/lib/analytics';
+import { type EReceiptDownloadFormat, receiptAnalytics } from '@/app/shared/lib/analytics';
 
 import { type DownloadState, useDownloadReceipt } from '../model/use-download-receipt';
 import type { DownloadReceiptFn } from '../types';
 import { PopoverMenuItem } from './PopoverMenuItem';
 
 interface DownloadReceiptItemBaseProps {
-    disabled?: boolean;
-    icon?: ReactNode;
+    disabled?: boolean | undefined;
+    icon?: ReactNode | undefined;
     label: string;
     state: DownloadState;
     onTrigger: () => void;

@@ -1,12 +1,12 @@
 import type { TransactionConfirmationStatus } from '@solana/web3.js';
-import { array, create, Infer, nullable, number, optional, string, type, union } from 'superstruct';
+import { array, create, type Infer, nullable, number, optional, string, type, union } from 'superstruct';
 
 import { buildRpcFilters, type HistoryFilters } from '../lib/history-filters';
 import type { HistoryRow } from '../lib/types';
 
 export type GetTransactionsForAddressResult = {
     data: HistoryRow[];
-    paginationToken?: string;
+    paginationToken?: string | undefined;
 };
 
 // Loose `type()` rather than exact `object()`: this is third-party RPC output, and an
@@ -49,7 +49,7 @@ export async function getTransactionsForAddress({
     url: string;
     address: string;
     limit: number;
-    paginationToken?: string;
+    paginationToken?: string | undefined;
     filters: HistoryFilters;
 }): Promise<GetTransactionsForAddressResult> {
     const params: Record<string, unknown> = {
@@ -61,7 +61,7 @@ export async function getTransactionsForAddress({
         transactionDetails: 'signatures',
     };
     const rpcFilters = buildRpcFilters(filters);
-    if (rpcFilters) params.filters = rpcFilters;
+    if (rpcFilters) params['filters'] = rpcFilters;
 
     const response = await fetch(url, {
         body: JSON.stringify({
@@ -104,9 +104,10 @@ const CONFIRMATION_STATUSES: readonly TransactionConfirmationStatus[] = ['proces
 // not a stylistic choice.
 /* eslint-disable unicorn/no-null */
 function toHistoryRow(item: Infer<typeof RpcHistoryItem>): HistoryRow {
+    const confirmationStatus = toConfirmationStatus(item.confirmationStatus);
     return {
-        blockTime: item.blockTime ?? undefined,
-        confirmationStatus: toConfirmationStatus(item.confirmationStatus),
+        ...(typeof item.blockTime === 'number' && { blockTime: item.blockTime }),
+        ...(confirmationStatus && { confirmationStatus }),
         err: item.err ?? null,
         memo: item.memo ?? null,
         signature: item.signature,

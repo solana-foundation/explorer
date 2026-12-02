@@ -9,7 +9,7 @@ import { isMetaplexNFT } from '@entities/nft';
 import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { AccountCard } from '@features/account';
 import { isSome } from '@metaplex-foundation/umi';
-import { Account, NFTData } from '@providers/accounts';
+import type { Account, NFTData } from '@providers/accounts';
 import { TOKEN_2022_PROGRAM_ID, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { useCluster } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';
@@ -17,8 +17,8 @@ import { Cluster } from '@utils/cluster';
 import { normalizeTokenAmount } from '@utils/index';
 import { getCurrentTokenScaledUiAmountMultiplier } from '@utils/token-info';
 import { addressLabel } from '@utils/tx';
-import { MintAccountInfo, MultisigAccountInfo, TokenAccount, TokenAccountInfo } from '@validators/accounts/token';
-import { TokenExtension } from '@validators/accounts/token-extension';
+import { MintAccountInfo, MultisigAccountInfo, type TokenAccount, TokenAccountInfo } from '@validators/accounts/token';
+import type { TokenExtension } from '@validators/accounts/token-extension';
 import { BigNumber } from 'bignumber.js';
 import { capitalCase } from 'change-case';
 import { useEffect, useMemo, useState } from 'react';
@@ -30,7 +30,7 @@ import { ExternalLink, ExternalLinkMark } from '@/app/components/shared/ui/exter
 import { invariant } from '@/app/shared/lib/invariant';
 import { Logger } from '@/app/shared/lib/logger';
 import { KeyValue, type KeyValueRow, type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
-import { FullTokenInfo } from '@/app/utils/token-info';
+import type { FullTokenInfo } from '@/app/utils/token-info';
 
 import { TokenExtensionsStatusRow } from './token-extensions/TokenExtensionsStatusRow';
 import { UnknownAccountCard } from './UnknownAccountCard';
@@ -62,7 +62,7 @@ export function TokenAccountSection({
 }: {
     account: Account;
     tokenAccount: TokenAccount;
-    tokenInfo?: FullTokenInfo;
+    tokenInfo?: FullTokenInfo | undefined;
 }) {
     const { cluster } = useCluster();
 
@@ -111,7 +111,7 @@ function FungibleTokenMintAccountCard({
 }: {
     account: Account;
     mintInfo: MintAccountInfo;
-    tokenInfo?: FullTokenInfo;
+    tokenInfo?: FullTokenInfo | undefined;
 }) {
     const fetchInfo = useRefreshAccount();
 

@@ -71,7 +71,7 @@ export const ManyTabs: Story = {
         ];
 
         return (
-            <Tabs defaultValue={tabs[0].value}>
+            <Tabs defaultValue="tab1">
                 <TabsList>
                     {tabs.map(tab => (
                         <TabsTrigger key={tab.value} value={tab.value}>

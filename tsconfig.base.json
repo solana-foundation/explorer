@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "target": "es2020",
+        "moduleResolution": "bundler",
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "noFallthroughCasesInSwitch": true,
+        "allowUnusedLabels": false,
+        "noUncheckedSideEffectImports": true,
+        "noImplicitOverride": true,
+        "noUnusedParameters": true,
+        "allowUnreachableCode": false,
+        "noImplicitReturns": true,
+        "noUnusedLocals": true,
+        "verbatimModuleSyntax": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true
+    }
+}

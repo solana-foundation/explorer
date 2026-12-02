@@ -1,5 +1,5 @@
 import { RefreshButton } from '@components/shared/ui/refresh-button';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { CardHeader, CardTitle } from '@/app/shared/ui/Card';
 

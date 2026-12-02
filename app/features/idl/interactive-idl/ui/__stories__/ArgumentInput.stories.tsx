@@ -148,6 +148,7 @@ export const ArrayWithLimit: Story = {
 
             // Type a value in the new input to enable Add button again
             const lastInput = inputs[inputs.length - 1];
+            if (!lastInput) throw new Error('last input is missing');
             await userEvent.type(lastInput, String(i));
 
             // After typing, Add button should be enabled (unless at max)

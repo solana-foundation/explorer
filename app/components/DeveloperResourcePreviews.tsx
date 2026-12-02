@@ -40,7 +40,7 @@ function TransactionsPreview() {
 }
 
 function CoreConceptsPreview() {
-    const nodes = Array.from({ length: 6 }, (_, index) => {
+    const nodes = Array.from({ length: 6 }, (_, index): [number, number] => {
         const angle = (index / 6) * Math.PI * 2 + Math.PI / 6;
         return [125 + Math.cos(angle) * 72, 60 + Math.sin(angle) * 36];
     });

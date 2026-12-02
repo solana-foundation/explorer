@@ -161,7 +161,7 @@ function WrapContent({
     isCopyable,
 }: {
     spans: HexSpan[];
-    className?: string;
+    className?: string | undefined;
     copyText: string | null;
     inverted: boolean;
     isCopyable: boolean;
@@ -174,7 +174,7 @@ function WrapContent({
         if (!el) return;
         const measure = () => {
             const groups = el.querySelectorAll<HTMLElement>('[data-hex-group]');
-            if (groups.length === 0) return;
+            if (groups[0] === undefined) return;
             const firstTop = groups[0].offsetTop;
             let count = 0;
             for (const g of groups) {
@@ -232,7 +232,7 @@ function FullContent({
 }: {
     hexString: string;
     copyText: string | null;
-    className?: string;
+    className?: string | undefined;
     inverted: boolean;
     align: 'start' | 'end';
     spanSize: number;

@@ -23,11 +23,11 @@ import type { ExecutionOptions, InstructionExecutionResult } from './types';
 export function useExecuteTransaction(opts: {
     connection: Connection;
     commitment: Finality;
-    idlErrors?: BaseIdl['errors'];
-    onSuccess?: (signature: string) => void;
+    idlErrors?: BaseIdl['errors'] | undefined;
+    onSuccess?: ((signature: string) => void) | undefined;
     // signature is present for broadcast failures.
     // undefined for pre-broadcast failures (build/sign).
-    onError?: (error: string, signature?: string) => void;
+    onError?: ((error: string, signature?: string) => void) | undefined;
 }) {
     const { connection, commitment, idlErrors, onSuccess, onError } = opts;
     const { connected, publicKey, signTransaction } = useWallet();
@@ -115,8 +115,8 @@ function useExecutionState({
     onSuccess,
     onError,
 }: {
-    onSuccess?: (signature: string) => void;
-    onError?: (error: string, signature?: string) => void;
+    onSuccess?: ((signature: string) => void) | undefined;
+    onError?: ((error: string, signature?: string) => void) | undefined;
 }) {
     const { cluster } = useCluster();
     const [isExecuting, setIsExecuting] = useState(false);

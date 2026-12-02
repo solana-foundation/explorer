@@ -238,7 +238,7 @@ describe('useTokenVerification', () => {
             const { result } = renderHook(() => useTokenVerification(baseTarget));
 
             expect(result.current.sourcesToApply).toHaveLength(1);
-            expect(result.current.sourcesToApply[0].name).toBe(EVerificationSource.CoinGecko);
+            expect(result.current.sourcesToApply[0]?.name).toBe(EVerificationSource.CoinGecko);
         });
 
         it('should exclude sources with verification found from sourcesToApply', () => {

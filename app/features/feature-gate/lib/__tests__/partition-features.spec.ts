@@ -1,4 +1,4 @@
-import { type FeatureInfoType } from '@entities/feature-gate';
+import type { FeatureInfoType } from '@entities/feature-gate';
 import { vi } from 'vitest';
 
 import { Cluster } from '@/app/utils/cluster';
@@ -57,7 +57,7 @@ describe('partitionFeatures', () => {
         expect(activated).toHaveLength(0);
         // A has a lower devnet epoch (950) than B (1050), so A comes first.
         expect(upcoming.map(feature => feature.key)).toEqual(['A', 'B']);
-        expect(upcoming[0].otherActivations).toEqual([
+        expect(upcoming[0]?.otherActivations).toEqual([
             { cluster: Cluster.Devnet, epoch: 950 },
             { cluster: Cluster.Testnet, epoch: 900 },
         ]);
@@ -75,7 +75,7 @@ describe('partitionFeatures', () => {
         const { activated, upcoming } = partition(Cluster.Mainnet);
         expect(upcoming).toHaveLength(0);
         expect(activated[0]).toMatchObject({ clusterActivationEpoch: 800, key: 'A' });
-        expect(activated[0].otherActivations).toEqual([
+        expect(activated[0]?.otherActivations).toEqual([
             { cluster: Cluster.Devnet, epoch: 780 },
             { cluster: Cluster.Testnet, epoch: 760 },
         ]);
@@ -91,7 +91,7 @@ describe('partitionFeatures', () => {
             }),
         ]);
         const { activated } = partition(Cluster.Mainnet);
-        expect(activated[0].simdEntries).toEqual([
+        expect(activated[0]?.simdEntries).toEqual([
             { link: 'https://simd/148', simd: '148' },
             { link: 'https://simd/200', simd: '200' },
         ]);
@@ -123,8 +123,10 @@ describe('partitionFeatures', () => {
             makeFeature({ key: 'A', mainnet_activation_epoch: 800, simd_link: ['x'], simds: ['148'] }),
         ]);
         const { activated } = partition(Cluster.Mainnet);
-        expect('simds' in activated[0]).toBe(false);
-        expect('simd_link' in activated[0]).toBe(false);
+        const [feature] = activated;
+        assert.isDefined(feature);
+        expect('simds' in feature).toBe(false);
+        expect('simd_link' in feature).toBe(false);
     });
 
     it('should ignore features that are not active anywhere', async () => {

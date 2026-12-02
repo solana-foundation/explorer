@@ -1,4 +1,4 @@
-import { FlattenedIdlAccount } from '@utils/anchor';
+import type { FlattenedIdlAccount } from '@utils/anchor';
 import { describe, expect, it } from 'vitest';
 
 import { anchorAccountNames } from '../anchor-account-names';

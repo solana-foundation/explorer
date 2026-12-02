@@ -1,4 +1,4 @@
-import { type InstructionSummary } from '@entities/transaction-data';
+import type { InstructionSummary } from '@entities/transaction-data';
 
 import { Skeleton } from '@/app/components/shared/ui/skeleton';
 

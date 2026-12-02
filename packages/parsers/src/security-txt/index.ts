@@ -114,18 +114,18 @@ export function parseSecurityTxt(dataBase64: string): ParseSecurityTxtResult {
 
     return {
         fields: {
-            acknowledgements: map.acknowledgements ?? null,
-            auditors: map.auditors ?? null,
+            acknowledgements: map['acknowledgements'] ?? null,
+            auditors: map['auditors'] ?? null,
             contacts: map.contacts,
-            encryption: map.encryption ?? null,
-            expiry: map.expiry ?? null,
+            encryption: map['encryption'] ?? null,
+            expiry: map['expiry'] ?? null,
             name: map.name,
             policy: map.policy,
-            preferred_languages: map.preferred_languages ?? null,
+            preferred_languages: map['preferred_languages'] ?? null,
             project_url: map.project_url,
-            source_code: map.source_code ?? null,
-            source_release: map.source_release ?? null,
-            source_revision: map.source_revision ?? null,
+            source_code: map['source_code'] ?? null,
+            source_release: map['source_release'] ?? null,
+            source_revision: map['source_revision'] ?? null,
         },
         ok: true,
     };

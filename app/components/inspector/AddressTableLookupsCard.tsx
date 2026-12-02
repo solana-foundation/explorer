@@ -2,7 +2,7 @@ import { Address } from '@components/common/Address';
 import { cn } from '@components/shared/utils';
 import { useAddressLookupTable } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
-import { PublicKey, VersionedMessage } from '@solana/web3.js';
+import type { PublicKey, VersionedMessage } from '@solana/web3.js';
 import React from 'react';
 
 import { Badge } from '@/app/components/shared/ui/badge';

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '@/app/__fixtures__/gen';
 import { GENESIS_HASHES } from '@/app/entities/chain-id/lib/const';
@@ -135,7 +135,9 @@ describe('GET /api/search', () => {
 
             expect(data.results.tokens).toEqual([]);
             expect(fetchMock).toHaveBeenCalledTimes(1);
-            expect(new URL(fetchMock.mock.calls[0][0]).host).toBe('api.jup.ag');
+            const call = fetchMock.mock.calls[0];
+            assert.isDefined(call);
+            expect(new URL(call[0]).host).toBe('api.jup.ag');
         });
 
         it('should return no tokens and send no request when no Jupiter API key is set', async () => {

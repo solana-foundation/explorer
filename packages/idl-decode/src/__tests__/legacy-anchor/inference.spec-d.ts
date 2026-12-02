@@ -4,7 +4,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 
 import { createIdlClient, type IdlClient, tryCreateIdlClient, type TryCreateIdlErrorCode } from '../../client';
 import { isLegacyAnchorIdl } from '../../detect';
-import { type IdlError } from '../../errors';
+import type { IdlError } from '../../errors';
 import type { AnchorV00Idl, CodamaIdl } from '../../types';
 import { type ExampleNativeTokenTransfers, loadNtt029Idl, loadNtt029IdlTyped, ntt029TransferIx } from '../fixtures';
 
@@ -25,7 +25,7 @@ describe('sample: legacy Anchor (< 0.30) IDL — converted at creation', () => {
         const value: unknown = loadNtt029Idl();
         if (isLegacyAnchorIdl(value)) {
             expectTypeOf(value).toEqualTypeOf<AnchorV00Idl>();
-            expectTypeOf(value.instructions[0].name).toEqualTypeOf<string>();
+            expectTypeOf(value.instructions).items.toHaveProperty('name').toEqualTypeOf<string>();
         }
     });
 });

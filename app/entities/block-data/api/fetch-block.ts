@@ -97,8 +97,9 @@ function adaptMeta(
 ): BlockTransactionMeta | null {
     if (meta === null) return null;
 
+    const { computeUnitsConsumed } = meta;
     return {
-        computeUnitsConsumed: meta.computeUnitsConsumed,
+        ...(computeUnitsConsumed !== undefined && { computeUnitsConsumed }),
         costUnits: costUnits === undefined ? undefined : BigInt(costUnits),
         err: meta.err,
         fee: meta.fee,

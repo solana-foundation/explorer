@@ -45,7 +45,7 @@ export function DownloadDropdown({
     data: ReadonlyUint8Array | undefined;
     loading?: boolean;
     disabled?: boolean;
-    error?: Error;
+    error?: Error | undefined;
     filename: string;
     encodings?: EncodingFormat[];
     onOpenChange?: (open: boolean) => void;
@@ -53,12 +53,13 @@ export function DownloadDropdown({
     children?: React.ReactNode;
 }) {
     if (encodings.length <= 1) {
+        const [encoding] = encodings;
         const trigger = children ?? <DefaultTrigger disabled={loading || disabled} />;
         if (React.isValidElement(trigger)) {
             return React.cloneElement(trigger as React.ReactElement<React.ButtonHTMLAttributes<HTMLButtonElement>>, {
                 onClick: () => {
-                    if (data) {
-                        const ok = handleDownload(data, encodings[0], filename);
+                    if (data && encoding) {
+                        const ok = handleDownload(data, encoding, filename);
                         if (ok) onDownload?.();
                     }
                 },
@@ -68,7 +69,7 @@ export function DownloadDropdown({
     }
 
     return (
-        <DropdownMenu onOpenChange={onOpenChange}>
+        <DropdownMenu {...(onOpenChange !== undefined && { onOpenChange })}>
             <DropdownMenuTrigger asChild>{children ?? <DefaultTrigger disabled={disabled} />}</DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {error ? (

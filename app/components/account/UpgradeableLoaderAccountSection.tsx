@@ -6,12 +6,12 @@ import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { addressLabel } from '@utils/tx';
 import { hashProgramBuffer } from '@utils/verified-builds';
-import {
+import type {
     ProgramAccountInfo,
     ProgramBufferAccountInfo,
     ProgramDataAccountInfo,

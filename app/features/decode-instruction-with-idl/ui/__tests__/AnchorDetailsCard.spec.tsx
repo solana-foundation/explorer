@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard';
-import { AnchorProvider, Idl, Program } from '@coral-xyz/anchor';
+import { type AnchorProvider, type Idl, Program } from '@coral-xyz/anchor';
 import {
     inspectorSurface,
     InstructionSurfaceProvider,

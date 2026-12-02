@@ -20,7 +20,7 @@ function makeContext(parsedInfo: Record<string, unknown> | null): AccountPayload
 }
 
 function entityOf(payload: Record<string, unknown>): Record<string, unknown> {
-    const entity = asRecord(payload.entity);
+    const entity = asRecord(payload['entity']);
     if (!entity) {
         throw new Error('payload.entity is not a record');
     }
@@ -48,10 +48,10 @@ describe('buildSplToken2022MultisigPayload', () => {
     it('should return null for all fields when parsedData is null', () => {
         const result = buildSplToken2022MultisigPayload(makeContext(null));
         const entity = entityOf(result);
-        expect(entity.is_initialized).toBeNull();
-        expect(entity.num_required_signers).toBeNull();
-        expect(entity.num_valid_signers).toBeNull();
-        expect(entity.signers).toBeNull();
+        expect(entity['is_initialized']).toBeNull();
+        expect(entity['num_required_signers']).toBeNull();
+        expect(entity['num_valid_signers']).toBeNull();
+        expect(entity['signers']).toBeNull();
     });
 
     it('should filter non-string signers', () => {
@@ -63,13 +63,13 @@ describe('buildSplToken2022MultisigPayload', () => {
                 signers: ['Valid111', null, 42],
             }),
         );
-        expect(entityOf(result).signers).toEqual(['Valid111']);
+        expect(entityOf(result)['signers']).toEqual(['Valid111']);
     });
 
     it('should use TOKEN_2022_PROGRAM_ID as token_program', () => {
         const result = buildSplToken2022MultisigPayload(
             makeContext({ isInitialized: false, numRequiredSigners: 0, numValidSigners: 0, signers: [] }),
         );
-        expect(entityOf(result).token_program).toBe(TOKEN_2022_PROGRAM_ID);
+        expect(entityOf(result)['token_program']).toBe(TOKEN_2022_PROGRAM_ID);
     });
 });

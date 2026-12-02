@@ -110,6 +110,8 @@ describe('tokenSearchProvider', () => {
         vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeApiResponse([makeToken({ icon: null })]));
 
         const result = await tokenSearchProvider.search('sol', ctx);
-        expect(result[0].options[0].icon).toBeUndefined();
+        const option = result[0]?.options[0];
+        assert.isDefined(option);
+        expect(option.icon).toBeUndefined();
     });
 });

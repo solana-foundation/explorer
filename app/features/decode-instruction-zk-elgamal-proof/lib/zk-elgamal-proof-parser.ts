@@ -26,11 +26,11 @@ export type CloseContextStateInfo = {
  */
 export type VerifyProofInfo = {
     name: string;
-    proofByteLength?: number;
-    recordAccount?: Address;
-    offset?: number;
-    contextState?: Address;
-    contextStateAuthority?: Address;
+    proofByteLength?: number | undefined;
+    recordAccount?: Address | undefined;
+    offset?: number | undefined;
+    contextState?: Address | undefined;
+    contextStateAuthority?: Address | undefined;
 };
 
 export type ZkElGamalProofParsed =

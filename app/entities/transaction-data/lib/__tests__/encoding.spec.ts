@@ -1,7 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import { getBase58Encoder } from '@solana/kit';
 import { PublicKey, SystemProgram, TransactionMessage, VersionedMessage } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { encodeTransactionData } from '../encoding';
 
@@ -57,16 +57,16 @@ describe('transaction-data encoding', () => {
         // Verify transfer instruction
         expect(message.compiledInstructions.length).toBe(1);
         const instruction = message.compiledInstructions[0];
+        assert.isDefined(instruction);
 
         // Verify program is System Program
         const programId = accountKeys[instruction.programIdIndex];
-        expect(programId.equals(SystemProgram.programId)).toBe(true);
+        expect(programId?.equals(SystemProgram.programId)).toBe(true);
 
         // Verify from/to accounts
-        const fromAccount = accountKeys[instruction.accountKeyIndexes[0]];
-        const toAccount = accountKeys[instruction.accountKeyIndexes[1]];
-        expect(fromAccount.equals(FROM_PUBKEY)).toBe(true);
-        expect(toAccount.equals(TO_PUBKEY)).toBe(true);
+        const [fromAccount, toAccount] = instruction.accountKeyIndexes.map(index => accountKeys[index]);
+        expect(fromAccount?.equals(FROM_PUBKEY)).toBe(true);
+        expect(toAccount?.equals(TO_PUBKEY)).toBe(true);
 
         // Verify transfer instruction data: [4 bytes type (2=transfer)] [8 bytes lamports LE]
         const dataView = new DataView(instruction.data.buffer, instruction.data.byteOffset);

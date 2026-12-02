@@ -1,8 +1,8 @@
 import { Address } from '@components/common/Address';
 import { cn } from '@components/shared/utils';
-import { Account, useAccountInfo, useAddressLookupTable, useFetchAccountInfo } from '@providers/accounts';
+import { type Account, useAccountInfo, useAddressLookupTable, useFetchAccountInfo } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { PublicKey, SystemProgram } from '@solana/web3.js';
+import { type PublicKey, SystemProgram } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
 import { lamportsToSolString } from '@utils/index';
 import { addressLabel } from '@utils/tx';
@@ -86,7 +86,7 @@ export function AddressWithContext({
     );
 }
 
-function AccountInfo({ pubkey, validator }: { pubkey: PublicKey; validator?: AccountValidator }) {
+function AccountInfo({ pubkey, validator }: { pubkey: PublicKey; validator?: AccountValidator | undefined }) {
     const address = pubkey.toBase58();
     const fetchAccount = useFetchAccountInfo();
     const info = useAccountInfo(address);

@@ -1,10 +1,10 @@
-import { type ProgramIdlNames } from '@entities/idl/@x/transaction-data';
+import type { ProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 
 import { UNKNOWN_PROGRAM_NAME } from '../get-program-name';
 import { UNKNOWN_INSTRUCTION_NAME } from '../instruction-summary';
 import { applyNameSources, applyNameSourcesToSummaries, resolveNamesFromLookup } from '../name-sources';
-import { type InstructionNameLookup, type InstructionNames, type InstructionSummary } from '../types';
+import type { InstructionNameLookup, InstructionNames, InstructionSummary } from '../types';
 
 describe('resolveNamesFromLookup', () => {
     describe('positive cases: a source names the instruction', () => {
@@ -165,8 +165,8 @@ describe('applyNameSourcesToSummaries', () => {
     it('should keep the lookup on a row nothing named', () => {
         const [row] = applyNameSourcesToSummaries([summary('Prog1', 1)], idlNames({}));
 
-        expect(row.nameLookup).toBeDefined();
-        expect(row.name).toBe(UNKNOWN_INSTRUCTION_NAME);
+        expect(row?.nameLookup).toBeDefined();
+        expect(row?.name).toBe(UNKNOWN_INSTRUCTION_NAME);
     });
 
     // Still unnamed, so it must stay resolvable — a later IDL fetch carrying an instruction table is the

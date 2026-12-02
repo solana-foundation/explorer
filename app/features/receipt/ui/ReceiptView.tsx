@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@components/shared/ui/button';
-import { TransactionSignature } from '@solana/web3.js';
+import type { TransactionSignature } from '@solana/web3.js';
 import Link from 'next/link';
 import { Download, FileText, Share2, Table } from 'react-feather';
 

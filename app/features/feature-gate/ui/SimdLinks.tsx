@@ -1,5 +1,4 @@
 import { cva } from 'class-variance-authority';
-import React from 'react';
 
 import { Badge } from '@/app/components/shared/ui/badge';
 import { ExternalLink } from '@/app/components/shared/ui/external-link';

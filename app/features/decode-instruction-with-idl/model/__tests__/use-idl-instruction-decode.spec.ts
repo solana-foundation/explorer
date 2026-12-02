@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { type AnchorIdl, type CodamaIdl, type ProgramIdls } from '@entities/idl';
+import type { AnchorIdl, CodamaIdl, ProgramIdls } from '@entities/idl';
 import { IdlVariant } from '@entities/idl/model/idl-variant';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { renderHook } from '@testing-library/react';

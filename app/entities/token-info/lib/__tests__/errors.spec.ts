@@ -93,6 +93,7 @@ function errorCode(error: unknown): unknown {
         const code = (current as { code?: unknown }).code;
         if (code) return code;
     }
+    return undefined;
 }
 
 // A request to a server that holds the connection open, so only the signal can end it.

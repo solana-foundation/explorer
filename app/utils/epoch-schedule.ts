@@ -105,7 +105,7 @@ interface ComputeUnitConfigEntry {
  * A list of SIMD configurations for compute units per block.
  * Add new configurations here as they are activated.
  */
-const COMPUTE_UNIT_CONFIGS: readonly ComputeUnitConfigEntry[] = [
+const COMPUTE_UNIT_CONFIGS: readonly [ComputeUnitConfigEntry, ...ComputeUnitConfigEntry[]] = [
     {
         activations: {
             [Cluster.Mainnet]: 0,
@@ -152,7 +152,13 @@ const COMPUTE_UNIT_CONFIGS: readonly ComputeUnitConfigEntry[] = [
  * @param cluster - The cluster to get the maximum compute units for. (for custom clusters, fallback to the most recent config w/ highest max compute units)
  * @returns (number) The maximum compute units allowed in a block for the given epoch and cluster.
  */
-export function getMaxComputeUnitsInBlock({ epoch = 0n, cluster }: { epoch?: bigint; cluster: Cluster }): number {
+export function getMaxComputeUnitsInBlock({
+    epoch = 0n,
+    cluster,
+}: {
+    epoch?: bigint | undefined;
+    cluster: Cluster;
+}): number {
     if (cluster === Cluster.Custom) {
         // Fallback to the most recent config w/ highest max compute units (e.g., local host should use most recent even if epoch is 0)
         return COMPUTE_UNIT_CONFIGS.reduce((max, config) => Math.max(max, config.maxComputeUnits), 0);

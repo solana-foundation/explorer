@@ -3,7 +3,7 @@ import type { InstructionArgumentNode, InstructionNode, RootNode, TypeNode } fro
 import { arrayOrEmpty } from '@/app/shared/lib/array';
 import { fromHex } from '@/app/shared/lib/bytes';
 
-type ConvertCtx = { value: unknown; str: string; root?: RootNode };
+type ConvertCtx = { value: unknown; str: string; root?: RootNode | undefined };
 type Handler<T = TypeNode> = (ctx: ConvertCtx, node: T) => unknown;
 
 /**

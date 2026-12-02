@@ -1,8 +1,8 @@
-import { ChainId } from '@entities/chain-id';
+import type { ChainId } from '@entities/chain-id';
 import { fetchTokenInfosFromApi, getChainId } from '@entities/token-info';
 import { PublicKey } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
-import { TokenExtension } from '@validators/accounts/token-extension';
+import type { Cluster } from '@utils/cluster';
+import type { TokenExtension } from '@validators/accounts/token-extension';
 
 import { accountRefreshKey } from '@/app/shared/lib/account-refresh-key';
 import { Logger } from '@/app/shared/lib/logger';
@@ -31,8 +31,8 @@ export type FullTokenInfo = {
     readonly name: string;
     readonly decimals: number;
     readonly symbol: string;
-    readonly logoURI?: string;
-    readonly extensions?: TokenExtensions;
+    readonly logoURI?: string | undefined;
+    readonly extensions?: TokenExtensions | undefined;
 };
 
 type FullLegacyTokenInfoList = {

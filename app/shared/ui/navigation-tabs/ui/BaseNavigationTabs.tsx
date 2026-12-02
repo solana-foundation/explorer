@@ -7,7 +7,7 @@ import {
     NavigationTabsContext,
     useTabRegistration,
 } from '@/app/shared/ui/navigation-tabs/model/navigation-tabs-context';
-import { type NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
+import type { NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
 import { useScrollSpy } from '@/app/shared/ui/navigation-tabs/model/use-scroll-spy';
 import { useTabOverflow } from '@/app/shared/ui/navigation-tabs/model/use-tab-overflow';
 import { useSticky } from '@/app/shared/ui/sticky-header/useSticky';
@@ -19,7 +19,7 @@ export type BaseNavigationTabsProps = {
     activeValue?: string;
     buildHref: (path: string) => string;
     children?: React.ReactNode;
-    className?: string;
+    className?: string | undefined;
     /** Hover tooltip shown on disabled tabs (e.g. the gated simulation-derived tabs before a run). */
     disabledHint?: React.ReactNode;
     onSelectChange?: (path: string) => void;
@@ -29,7 +29,7 @@ export type BaseNavigationTabsProps = {
      * Implies `sticky` (scroll-spy tabs are always pinned).
      */
     scrollSpy?: boolean;
-    sticky?: boolean;
+    sticky?: boolean | undefined;
     tabs: NavigationTab[];
 };
 

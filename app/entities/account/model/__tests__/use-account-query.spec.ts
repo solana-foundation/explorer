@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Account, FetchersContext, StateContext } from '@providers/accounts';
+import { type Account, FetchersContext, StateContext } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { renderHook } from '@testing-library/react';
@@ -60,7 +60,7 @@ describe('useAccountQuery', () => {
         renderHook(() => useAccountQuery([TEST_ADDRESS], { select: selectLamports }), { wrapper });
 
         expect(fetchSpy).toHaveBeenCalledOnce();
-        expect(fetchSpy.mock.calls[0][0].toBase58()).toBe(TEST_ADDRESS);
+        expect(fetchSpy.mock.calls[0]?.[0].toBase58()).toBe(TEST_ADDRESS);
     });
 
     it('should not trigger fetch when cache entry exists', () => {
@@ -139,7 +139,7 @@ describe('useAccountExpandedInfo', () => {
         const { result } = renderHook(() => useAccountExpandedInfo(TEST_ADDRESS, true), { wrapper });
 
         expect(fetchSpy).toHaveBeenCalledOnce();
-        expect(fetchSpy.mock.calls[0][0].toBase58()).toBe(TEST_ADDRESS);
+        expect(fetchSpy.mock.calls[0]?.[0].toBase58()).toBe(TEST_ADDRESS);
         expect(result.current.isLoading).toBe(true);
     });
 

@@ -20,7 +20,7 @@ import {
 import { type InstructionNode, isNode, type Node, titleCase } from 'codama';
 
 import { isCodamaIdl } from '../detect/index.js';
-import { type AnchorIdl, type CodamaIdl, type SupportedIdl } from '../types.js';
+import type { AnchorIdl, CodamaIdl, SupportedIdl } from '../types.js';
 
 export type InstructionNameEntry = {
     discriminator: Uint8Array;

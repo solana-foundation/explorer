@@ -44,7 +44,7 @@ export function ClusterDropdown({ align = 'end', className, onOpenChange, open }
     const described = lead ? `${label} (${lead.label} endpoint)` : label;
 
     return (
-        <Popover open={open} onOpenChange={onOpenChange}>
+        <Popover {...(open !== undefined && { open })} {...(onOpenChange && { onOpenChange })}>
             <PopoverTrigger asChild>
                 <button
                     type="button"

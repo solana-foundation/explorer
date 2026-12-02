@@ -174,7 +174,7 @@ export function DateTimePicker({
                     <DayPicker
                         mode="single"
                         selected={selected}
-                        defaultMonth={selected}
+                        {...(selected !== undefined && { defaultMonth: selected })}
                         onSelect={handleDaySelect}
                         classNames={DAY_PICKER_CLASS_NAMES}
                         components={{ Chevron: PickerChevron, DayButton: PickerDayButton }}
@@ -208,10 +208,11 @@ function PickerChevron({ orientation }: ChevronProps) {
 }
 
 function PickerDayButton({ day: _day, modifiers, className: _className, ...props }: DayButtonProps) {
+    const { focused, outside, selected, today } = modifiers;
     const ref = React.useRef<HTMLButtonElement>(null);
     React.useEffect(() => {
-        if (modifiers.focused) ref.current?.focus();
-    }, [modifiers.focused]);
+        if (focused) ref.current?.focus();
+    }, [focused]);
 
     return (
         <button
@@ -221,11 +222,11 @@ function PickerDayButton({ day: _day, modifiers, className: _className, ...props
                 'flex h-8 w-8 cursor-pointer items-center justify-center rounded border-none text-xs',
                 'outline-none focus-visible:ring-1 focus-visible:ring-neutral-400',
                 'disabled:pointer-events-none disabled:opacity-30',
-                modifiers.selected
+                selected
                     ? 'hover:bg-accent/90 bg-accent text-gray-900'
-                    : modifiers.outside
+                    : outside
                       ? 'bg-transparent text-neutral-600 opacity-50 hover:bg-outer-space-800'
-                      : modifiers.today
+                      : today
                         ? 'bg-transparent text-accent hover:bg-outer-space-800'
                         : 'bg-transparent text-neutral-200 hover:bg-outer-space-800',
             )}

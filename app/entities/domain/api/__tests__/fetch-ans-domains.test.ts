@@ -118,7 +118,7 @@ describe('fetchAnsDomains', () => {
         const result = await fetchAnsDomains(USER_ADDRESS);
 
         expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('bob.bonk');
+        expect(result[0]?.name).toBe('bob.bonk');
     });
 
     it('should skip reverse-lookup accounts with empty domain names (only null bytes)', async () => {
@@ -141,7 +141,7 @@ describe('fetchAnsDomains', () => {
         const result = await fetchAnsDomains(USER_ADDRESS);
 
         expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('alice.bonk');
+        expect(result[0]?.name).toBe('alice.bonk');
     });
 
     it('should batch getMultipleAccounts calls when entries exceed max', async () => {
@@ -161,8 +161,8 @@ describe('fetchAnsDomains', () => {
         const result = await fetchAnsDomains(USER_ADDRESS);
 
         expect(mockGetMultipleAccounts).toHaveBeenCalledTimes(2);
-        expect(mockGetMultipleAccounts.mock.calls[0][0]).toHaveLength(100);
-        expect(mockGetMultipleAccounts.mock.calls[1][0]).toHaveLength(50);
+        expect(mockGetMultipleAccounts.mock.calls[0]?.[0]).toHaveLength(100);
+        expect(mockGetMultipleAccounts.mock.calls[1]?.[0]).toHaveLength(50);
         expect(result).toHaveLength(150);
     });
 
@@ -175,7 +175,7 @@ describe('fetchAnsDomains', () => {
 
         await fetchAnsDomains(USER_ADDRESS);
 
-        expect(mockGetMultipleAccounts.mock.calls[0][0]).toEqual([EXPECTED_REVERSE_PDA]);
+        expect(mockGetMultipleAccounts.mock.calls[0]?.[0]).toEqual([EXPECTED_REVERSE_PDA]);
     });
 
     it('should handle multiple TLDs correctly', async () => {

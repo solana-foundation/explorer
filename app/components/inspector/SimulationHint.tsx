@@ -1,7 +1,7 @@
 import { cn } from '@components/shared/utils';
 import type { ReactNode } from 'react';
 
-import { type SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
+import type { SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
 import { SimulateButton } from '@/app/features/instruction-simulation/ui/SimulateButton';
 
 import { hasReliableChanges } from './simulation-changes';
@@ -17,7 +17,7 @@ function HintLine({
     action: ReactNode;
     actionSide?: 'leading' | 'trailing';
     children: ReactNode;
-    className?: string;
+    className?: string | undefined;
 }) {
     return (
         <div

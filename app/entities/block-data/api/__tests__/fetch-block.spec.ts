@@ -5,7 +5,7 @@ import {
     getBlockTransactionInstructions,
     isBlockTransaction,
 } from '@entities/block-data';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
 
@@ -80,6 +80,7 @@ describe('fetchBlock', () => {
 
     it("should preserve cost units that kit's transaction meta type does not expose", async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const meta = { ...transaction.meta, costUnits: 2_500 };
         respondWith({ ...LEGACY_BLOCK_RESPONSE, transactions: [{ ...transaction, meta }] });
 
@@ -88,6 +89,7 @@ describe('fetchBlock', () => {
 
     it('should leave cost units undefined when the RPC omits them', async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const meta = { ...transaction.meta, costUnits: undefined };
         respondWith({ ...LEGACY_BLOCK_RESPONSE, transactions: [{ ...transaction, meta }] });
 
@@ -104,6 +106,7 @@ describe('fetchBlock', () => {
 
     it('should ignore token balances that the block pages do not consume', async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const tokenBalance = {
             accountIndex: 1,
             mint: 'So11111111111111111111111111111111111111112',
@@ -135,6 +138,7 @@ describe('fetchBlock', () => {
 
     it('should retain an unavailable row when required transaction metadata is invalid', async () => {
         const [transaction] = LEGACY_BLOCK_RESPONSE.transactions;
+        assert.isDefined(transaction);
         const meta = { ...transaction.meta, fee: 'not-an-integer' };
         respondWith({ ...LEGACY_BLOCK_RESPONSE, transactions: [{ ...transaction, meta }] });
 

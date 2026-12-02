@@ -25,18 +25,18 @@ export type Ed25519SignatureOffsets = {
 
 /** Where a field's bytes live. `instructionIndex` is absent when they are in the ed25519 instruction itself. */
 type Ed25519Reference = {
-    instructionIndex?: number;
+    instructionIndex?: number | undefined;
     offset: number;
 };
 
 export type Ed25519SignatureDetails = {
-    signature: Ed25519Reference & { bytes?: Uint8Array };
+    signature: Ed25519Reference & { bytes?: Uint8Array | undefined };
     /**
      * Resolved here rather than in the card: a reference may land on fewer than 32
      * bytes, which is not a key, and building one from those would throw mid-render.
      */
-    publicKey: Ed25519Reference & { address?: Address };
-    message: Ed25519Reference & { size: number; bytes?: Uint8Array };
+    publicKey: Ed25519Reference & { address?: Address | undefined };
+    message: Ed25519Reference & { size: number; bytes?: Uint8Array | undefined };
 };
 
 /**

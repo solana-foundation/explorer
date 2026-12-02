@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ExternalLink } from 'react-feather';
 
 import { Copyable } from '@/app/components/common/Copyable';

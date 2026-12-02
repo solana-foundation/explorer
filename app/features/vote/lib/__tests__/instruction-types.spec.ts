@@ -42,7 +42,7 @@ describe('@features/vote', () => {
             );
 
             expect(parsed.voteAccount).toBe(voteAccount);
-            expect(parsed.towerSync.lockouts[0].slot).toBe(414213970);
+            expect(parsed.towerSync.lockouts[0]?.slot).toBe(414213970);
             expect(parsed.towerSync.root).toBe(414213969);
             expect(parsed.hash).toBeUndefined();
         });
@@ -86,7 +86,7 @@ describe('@features/vote', () => {
             );
 
             expect(parsed.voteStateUpdate.timestamp).toBe(1700000000);
-            expect(parsed.voteStateUpdate.lockouts[0].confirmation_count).toBe(12);
+            expect(parsed.voteStateUpdate.lockouts[0]?.confirmation_count).toBe(12);
         });
     });
 

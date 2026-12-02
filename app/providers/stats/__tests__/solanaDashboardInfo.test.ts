@@ -4,13 +4,13 @@ import { mockEpochInfo } from '@/app/__tests__/mock-rpc';
 
 import { ClusterStatsStatus } from '../solanaClusterStats';
 import {
-    BlockTimeInfo,
-    DashboardInfo,
-    DashboardInfoAction,
+    type BlockTimeInfo,
+    type DashboardInfo,
+    type DashboardInfoAction,
     DashboardInfoActionType,
     dashboardInfoReducer,
 } from '../solanaDashboardInfo';
-import { PerformanceSample } from '../solanaPerformanceInfo';
+import type { PerformanceSample } from '../solanaPerformanceInfo';
 
 describe('dashboardInfoReducer', () => {
     const createInitialState = (overrides?: Partial<DashboardInfo>): DashboardInfo => ({

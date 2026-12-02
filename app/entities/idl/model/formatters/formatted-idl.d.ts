@@ -3,13 +3,13 @@ import type { IdlType } from '@coral-xyz/anchor/dist/cjs/idl';
 
 // renderable idl for ui
 export type FormattedIdl = {
-    instructions?: InstructionData[];
-    accounts?: AccountData[];
-    types?: TypeData[];
-    errors?: ErrorData[];
-    constants?: ConstantData[];
-    events?: EventData[];
-    pdas?: PdaData[];
+    instructions?: InstructionData[] | undefined;
+    accounts?: AccountData[] | undefined;
+    types?: TypeData[] | undefined;
+    errors?: ErrorData[] | undefined;
+    constants?: ConstantData[] | undefined;
+    events?: EventData[] | undefined;
+    pdas?: PdaData[] | undefined;
 };
 
 export type InstructionData = {
@@ -29,7 +29,7 @@ export type InstructionAccountData = {
     name: string;
     writable?: boolean;
     signer?: boolean;
-    optional?: boolean;
+    optional?: boolean | undefined;
     pda?: boolean;
 };
 
@@ -95,8 +95,8 @@ export type TypeFieldType = {
 
 export type UnknownFieldType = {
     kind: 'unknown';
-    docs?: string[];
-    name?: string;
+    docs?: string[] | undefined;
+    name?: string | undefined;
     type: string;
 };
 

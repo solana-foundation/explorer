@@ -70,7 +70,7 @@ export function decodeIdentifierKind(identifier: string): Result<IdentifierKind>
 
 export function extractTokenSubtype(parsedData: unknown): TokenSubtype | null {
     const parsedRecord = asRecord(parsedData);
-    const subtype = asString(parsedRecord?.type);
+    const subtype = asString(parsedRecord?.['type']);
     if (!subtype) {
         return null;
     }
@@ -170,14 +170,14 @@ export function normalizeDasOutcome(value: unknown): DasClassificationOutcome | 
         return null;
     }
 
-    const compression = asRecord(record.compression);
-    const ownership = asRecord(record.ownership);
-    const id = asString(record.id) ?? asString(record.assetId) ?? undefined;
-    const owner = asString(ownership?.owner) ?? undefined;
-    const tree = asString(compression?.tree) ?? undefined;
+    const compression = asRecord(record['compression']);
+    const ownership = asRecord(record['ownership']);
+    const id = asString(record['id']) ?? asString(record['assetId']) ?? undefined;
+    const owner = asString(ownership?.['owner']) ?? undefined;
+    const tree = asString(compression?.['tree']) ?? undefined;
 
     const outcome: DasClassificationOutcome = {
-        compressed: compression?.compressed === true,
+        compressed: compression?.['compressed'] === true,
     };
     if (id) {
         outcome.assetId = id;

@@ -1,7 +1,7 @@
 import { measureMsPerSlot } from '@entities/slot-time';
 
 import { ClusterStatsStatus } from './solanaClusterStats';
-import { PerformanceSample } from './solanaPerformanceInfo';
+import type { PerformanceSample } from './solanaPerformanceInfo';
 
 /** Each sample covers one minute, so an hour of history is 60 of them. */
 const SAMPLES_PER_HOUR = 60;
@@ -10,10 +10,10 @@ const SAMPLES_PER_MINUTE = 1;
 export type DashboardInfo = {
     status: ClusterStatsStatus;
     msPerSlot_1h: number;
-    msPerSlot_1min?: number;
+    msPerSlot_1min?: number | undefined;
     epochInfo: EpochInfo;
-    blockTime?: number;
-    lastBlockTime?: BlockTimeInfo;
+    blockTime?: number | undefined;
+    lastBlockTime?: BlockTimeInfo | undefined;
 };
 
 export type BlockTimeInfo = {

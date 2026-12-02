@@ -1,4 +1,4 @@
-import { Idl } from '@coral-xyz/anchor';
+import type { Idl } from '@coral-xyz/anchor';
 
 import {
     convertDisplayIdl,

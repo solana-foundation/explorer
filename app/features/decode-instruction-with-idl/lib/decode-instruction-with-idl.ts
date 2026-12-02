@@ -1,9 +1,9 @@
 import { parseInstruction } from '@codama/dynamic-parsers';
 import { rootNodeFromAnchor } from '@codama/nodes-from-anchor';
-import { Idl, Program } from '@coral-xyz/anchor';
+import { type Idl, Program } from '@coral-xyz/anchor';
 import { formatSerdeIdl, getFormattedIdl, getIdlDeclaredAddress, getProvider } from '@entities/idl';
-import { TransactionInstruction } from '@solana/web3.js';
-import { type RootNode } from 'codama';
+import type { TransactionInstruction } from '@solana/web3.js';
+import type { RootNode } from 'codama';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { toKitInstruction } from '@/app/shared/lib/web3js-compat';

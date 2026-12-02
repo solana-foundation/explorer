@@ -2,12 +2,12 @@ import { gen } from '@__fixtures__/gen';
 import { GENESIS_HASHES } from '@entities/chain-id/lib/const';
 import { PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
 import { tokenInfo } from '../../__fixtures__/token-info';
-import { type TokenInfo } from '../../lib/types';
+import type { TokenInfo } from '../../lib/types';
 import { fetchTokenInfoFromApi, fetchTokenInfosFromApi } from '../fetch-token-infos-from-api';
 
 vi.mock('@/app/shared/lib/logger', () => ({ Logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
@@ -204,6 +204,8 @@ function withoutField(field: keyof TokenInfo): Record<string, unknown> {
 }
 
 function sentRequest(): { body: unknown; method: string | undefined; url: string } {
-    const [url, init] = vi.mocked(fetch).mock.calls[0];
+    const call = vi.mocked(fetch).mock.calls[0];
+    assert.isDefined(call);
+    const [url, init] = call;
     return { body: JSON.parse(String(init?.body)), method: init?.method, url: String(url) };
 }

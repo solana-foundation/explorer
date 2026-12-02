@@ -17,7 +17,7 @@ export type ExternalResourceLinkProps = {
      * label) alongside the external-resource hint — e.g. why the resource
      * couldn't be displayed ("Image exceeds maximum size"). Not added to the link text.
      */
-    detail?: string;
+    detail?: string | undefined;
 };
 
 const EXTERNAL_RESOURCE_HINT = 'Clicking this link will open an external resource';

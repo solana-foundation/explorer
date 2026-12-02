@@ -35,9 +35,9 @@ export function ProvenanceMark({
     withLabel,
 }: {
     provenance: EndpointProvenance | undefined;
-    size?: number;
-    title?: string;
-    withLabel?: boolean;
+    size?: number | undefined;
+    title?: string | undefined;
+    withLabel?: boolean | undefined;
 }) {
     const mark = provenance ? getOwn(PROVENANCE_MARK, provenance) : undefined;
     if (mark === undefined) return undefined;

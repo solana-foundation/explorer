@@ -3,7 +3,7 @@ import { PublicKey } from '@solana/web3.js';
 import { render, waitFor } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { BigNumber } from 'bignumber.js';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 
 import { TokenBalancesCardInner } from '../TokenBalancesCard';

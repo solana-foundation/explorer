@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type UpgradeableLoaderAccountData } from '@/app/providers/accounts';
+import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
 import { useSquadsMultisig, useSquadsMultisigLookup } from '@/app/providers/squadsMultisig';
 
 import { ProgramMultisigCard } from '../ProgramMultisigCard';

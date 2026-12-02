@@ -6,9 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@components/shared/ui/p
 import { Skeleton } from '@components/shared/ui/skeleton';
 import { cn } from '@components/shared/utils';
 import { useAccountExpandedInfo, useLazyRawAccountData } from '@entities/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { cva } from 'class-variance-authority';
-import React from 'react';
 import { Code, Info } from 'react-feather';
 
 import { KeyValue } from '@/app/shared/ui/key-value';
@@ -66,7 +65,7 @@ const skeletonNote = cva('mt-4 flex items-center gap-1.5 py-0.5', {
 type InnerProps = {
     address: string;
     data: Account;
-    flat?: boolean;
+    flat?: boolean | undefined;
 };
 
 export function AccountExpandedContentInner({ address, data, flat }: InnerProps) {

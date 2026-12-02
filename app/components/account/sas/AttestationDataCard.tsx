@@ -1,11 +1,11 @@
-import { Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
+import { type Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { getOwn } from '@shared/lib/object';
 import {
-    Attestation as SasAttestation,
+    type Attestation as SasAttestation,
     decodeSchema,
     deserializeAttestationData,
-    Schema as SasSchema,
+    type Schema as SasSchema,
     SchemaDataType,
 } from '@solana/attestation';
 import React from 'react';
@@ -18,7 +18,13 @@ import { mapToPublicKey } from '@/app/utils/kit-wrapper';
 
 import { BaseAttestationDataCard } from './BaseAttestationDataCard';
 
-export function AttestationDataCard({ account, onNotFound }: { account?: Account; onNotFound: () => never }) {
+export function AttestationDataCard({
+    account,
+    onNotFound,
+}: {
+    account?: Account | undefined;
+    onNotFound: () => never;
+}) {
     if (!account || !isAttestationAccount(account)) {
         return onNotFound();
     }

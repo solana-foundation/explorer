@@ -1,7 +1,7 @@
 import { type RawInstructionNode, UnknownDetailsCard } from '@entities/instruction-card';
 import { ErrorBoundary } from 'react-error-boundary';
 
-import { type IdlInstructionDecode } from '../lib/decode-instruction-with-idl';
+import type { IdlInstructionDecode } from '../lib/decode-instruction-with-idl';
 import { AnchorDetailsCard } from './AnchorDetailsCard';
 import { CodamaInstructionCard } from './CodamaInstructionCard';
 

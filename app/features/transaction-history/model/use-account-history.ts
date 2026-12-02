@@ -1,6 +1,6 @@
 'use client';
 
-import * as Cache from '@providers/cache';
+import type * as Cache from '@providers/cache';
 import { ActionType } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';

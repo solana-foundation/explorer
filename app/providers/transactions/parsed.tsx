@@ -5,14 +5,14 @@ import * as Cache from '@providers/cache';
 import { ActionType, FetchStatus } from '@providers/cache';
 import { useCacheEntry } from '@providers/cache-entry';
 import { useCluster } from '@providers/cluster';
-import { TransactionSignature } from '@solana/web3.js';
+import type { TransactionSignature } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import React from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
 
 export interface Details {
-    transactionWithMeta?: TransactionWithMeta | null;
+    transactionWithMeta?: TransactionWithMeta | null | undefined;
 }
 
 type State = Cache.State<Details>;

@@ -20,11 +20,11 @@ interface State {
     // consumer: a provider that forgot the field would leave all of them waiting, and say nothing.
     connectableUrl: ConnectableUrl | undefined;
     // Chain identity, resolved by the connection health check. Cheap and static per cluster.
-    genesisHash?: string;
+    genesisHash?: string | undefined;
     // A valid custom endpoint from the query string that the user has not agreed to yet. Nothing connects
     // to it while it is set; the consent prompt owns the decision. Kept beside the selection rather than
     // inside its Custom arm, because it is a question awaiting an answer, not the endpoint in use.
-    pendingCustomUrl?: RpcEndpoint;
+    pendingCustomUrl?: RpcEndpoint | undefined;
     // One value, so cluster and endpoint can never disagree. `useCluster()` flattens it for consumers that
     // want only one of them; pass `selection` itself to `clusterUrl` and `buildExplorerLink`.
     selection: ClusterSelection;
@@ -84,7 +84,13 @@ export function ClusterProvider({ searchParams, onReplaceSearchParams, children 
     );
 }
 
-function deriveConnectionStatus({ error, genesisHash }: { error: unknown; genesisHash?: string }): ClusterStatus {
+function deriveConnectionStatus({
+    error,
+    genesisHash,
+}: {
+    error: unknown;
+    genesisHash?: string | undefined;
+}): ClusterStatus {
     if (error !== undefined) return ClusterStatus.Failure;
     if (genesisHash !== undefined) return ClusterStatus.Connected;
     return ClusterStatus.Connecting;

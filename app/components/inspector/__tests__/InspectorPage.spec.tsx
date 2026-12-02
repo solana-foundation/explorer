@@ -4,7 +4,6 @@ import { generated, PROGRAM_ID } from '@sqds/multisig';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'next/navigation';
-import React from 'react';
 import useSWR, { type Key } from 'swr';
 import { describe, expect, type Mock, test, vi } from 'vitest';
 

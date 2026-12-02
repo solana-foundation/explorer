@@ -1,6 +1,6 @@
 import { ProxiedImage } from '@/app/features/metadata';
 
-export const NFTImageContent = ({ uri }: { uri?: string }) => {
+export const NFTImageContent = ({ uri }: { uri?: string | undefined }) => {
     return (
         <div style={{ maxHeight: 200, width: 150 }}>
             {/* Reserve a fixed 150×150 box so the layout doesn't shift while the

@@ -3,7 +3,7 @@ import { PublicKey } from '@solana/web3.js';
 import { Suspense } from 'react';
 
 import { Skeleton } from '@/app/components/shared/ui/skeleton';
-import { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
+import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
 import { useCluster } from '@/app/providers/cluster';
 import {
     SQUADS_V3_ADDRESS,

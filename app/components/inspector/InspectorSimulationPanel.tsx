@@ -11,7 +11,7 @@ import type { VersionedMessage } from '@solana/web3.js';
 import React from 'react';
 
 import { Badge } from '@/app/components/shared/ui/badge';
-import { type SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
+import type { SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
 import { useSimulationInstructionNames } from '@/app/features/instruction-simulation/model/use-simulation-instruction-names';
 import { useSimulationLogRows } from '@/app/features/instruction-simulation/model/use-simulation-log-rows';
 import { BaseSimulatorCUProfilingCard } from '@/app/features/instruction-simulation/ui/BaseSimulatorCUProfilingCard';

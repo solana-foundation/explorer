@@ -1,5 +1,5 @@
-import { type Address } from '@solana/kit';
-import { type ComponentProps } from 'react';
+import type { Address } from '@solana/kit';
+import type { ComponentProps } from 'react';
 
 import { toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 

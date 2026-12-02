@@ -1,13 +1,13 @@
 import 'client-only';
 
 import { type ConnectableUrl, useCluster } from '@entities/cluster';
-import { type Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import useSWR from 'swr';
 
 import { Logger } from '@/app/shared/lib/logger';
 
 import { type AgGenesisCertAnswer, fetchAgGenesisCert } from '../api/fetch-ag-genesis-cert';
-import { type AlpenglowUpgrade } from '../lib/genesis-cert';
+import type { AlpenglowUpgrade } from '../lib/genesis-cert';
 
 /**
  * Where the cluster stands on the Alpenglow migration.

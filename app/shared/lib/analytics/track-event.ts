@@ -1,6 +1,6 @@
 import { Logger } from '@/app/shared/lib/logger';
 
-import type { EventParams, WindowWithDataLayer, WindowWithGtag } from './types';
+import type { EventParams, GA4EventName, WindowWithDataLayer, WindowWithGtag } from './types';
 
 function getDataLayer(win: Window): WindowWithDataLayer | undefined {
     if ('dataLayer' in win && Array.isArray((win as WindowWithDataLayer).dataLayer)) {
@@ -56,9 +56,7 @@ function isAnalyticsEnabled(): boolean {
     return Boolean(process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID?.trim());
 }
 
-export type { GA4EventName } from './types';
-
-export function trackEvent(eventName: string, params?: EventParams): void {
+export function trackEvent<S extends string>(eventName: GA4EventName<S>, params?: EventParams): void {
     if (typeof window === 'undefined') {
         return;
     }

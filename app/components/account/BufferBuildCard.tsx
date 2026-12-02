@@ -27,7 +27,7 @@ import {
     trimTrailingSlashes,
     VERIFIED_BUILDS_GUIDE_URL,
 } from '@/app/utils/verified-builds-url';
-import { ProgramBufferAccountInfo } from '@/app/validators/accounts/upgradeable-program';
+import type { ProgramBufferAccountInfo } from '@/app/validators/accounts/upgradeable-program';
 
 import { Address } from '../common/Address';
 import { Copyable } from '../common/Copyable';

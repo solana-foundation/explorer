@@ -1,4 +1,4 @@
-import { enums } from 'superstruct';
+import { type Describe, enums } from 'superstruct';
 
 // Specimens — the RPC jsonParsed `program` discriminators, individually importable.
 // *_PROGRAM_LABEL (not *_PROGRAM_ID) on purpose: these are RPC discriminator labels, not base58 addresses.
@@ -48,16 +48,29 @@ export type ParserProgramLabel =
     | 'wormhole'
     | 'zk-elgamal-proof';
 
-export const TOKEN_PROGRAMS = [SPL_TOKEN_PROGRAM_LABEL, SPL_TOKEN_2022_PROGRAM_LABEL] as const;
+export const TOKEN_PROGRAMS: readonly [typeof SPL_TOKEN_PROGRAM_LABEL, typeof SPL_TOKEN_2022_PROGRAM_LABEL] = [
+    SPL_TOKEN_PROGRAM_LABEL,
+    SPL_TOKEN_2022_PROGRAM_LABEL,
+];
 export type TokenProgram = (typeof TOKEN_PROGRAMS)[number];
-export const tokenProgram = enums(TOKEN_PROGRAMS);
+export const tokenProgram: Describe<TokenProgram> = enums(TOKEN_PROGRAMS);
 export function isTokenProgram(value: string): value is TokenProgram {
     return TOKEN_PROGRAMS.some(program => program === value);
 }
 
 // `data.program` discriminators the RPC emits on jsonParsed accounts.
 // Composed from specimens (not ...TOKEN_PROGRAMS) — rollup keeps identifier spreads, breaking the treeshake gate.
-export const RPC_PARSED_ACCOUNT_PROGRAMS = [
+export const RPC_PARSED_ACCOUNT_PROGRAMS: readonly [
+    typeof SPL_TOKEN_PROGRAM_LABEL,
+    typeof SPL_TOKEN_2022_PROGRAM_LABEL,
+    typeof ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
+    typeof BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL,
+    typeof CONFIG_PROGRAM_LABEL,
+    typeof NONCE_PROGRAM_LABEL,
+    typeof STAKE_PROGRAM_LABEL,
+    typeof SYSVAR_PROGRAM_LABEL,
+    typeof VOTE_PROGRAM_LABEL,
+] = [
     SPL_TOKEN_PROGRAM_LABEL,
     SPL_TOKEN_2022_PROGRAM_LABEL,
     ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
@@ -67,9 +80,9 @@ export const RPC_PARSED_ACCOUNT_PROGRAMS = [
     STAKE_PROGRAM_LABEL,
     SYSVAR_PROGRAM_LABEL,
     VOTE_PROGRAM_LABEL,
-] as const;
+];
 export type RpcParsedAccountProgram = (typeof RPC_PARSED_ACCOUNT_PROGRAMS)[number];
-export const rpcParsedAccountProgram = enums(RPC_PARSED_ACCOUNT_PROGRAMS);
+export const rpcParsedAccountProgram: Describe<RpcParsedAccountProgram> = enums(RPC_PARSED_ACCOUNT_PROGRAMS);
 export function isRpcParsedAccountProgram(value: string): value is RpcParsedAccountProgram {
     return RPC_PARSED_ACCOUNT_PROGRAMS.some(program => program === value);
 }
@@ -103,7 +116,18 @@ export function isParsedInstructionProgram<D extends { program: string }, K exte
     return instruction.program === program;
 }
 
-export const RPC_PARSED_INSTRUCTION_PROGRAMS = [
+export const RPC_PARSED_INSTRUCTION_PROGRAMS: readonly [
+    typeof SPL_TOKEN_PROGRAM_LABEL,
+    typeof SPL_TOKEN_2022_PROGRAM_LABEL,
+    typeof ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
+    typeof BPF_LOADER_PROGRAM_LABEL,
+    typeof BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL,
+    typeof SPL_ASSOCIATED_TOKEN_ACCOUNT_PROGRAM_LABEL,
+    typeof SPL_MEMO_PROGRAM_LABEL,
+    typeof STAKE_PROGRAM_LABEL,
+    typeof SYSTEM_PROGRAM_LABEL,
+    typeof VOTE_PROGRAM_LABEL,
+] = [
     SPL_TOKEN_PROGRAM_LABEL,
     SPL_TOKEN_2022_PROGRAM_LABEL,
     ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
@@ -114,9 +138,11 @@ export const RPC_PARSED_INSTRUCTION_PROGRAMS = [
     STAKE_PROGRAM_LABEL,
     SYSTEM_PROGRAM_LABEL,
     VOTE_PROGRAM_LABEL,
-] as const;
+];
 export type RpcParsedInstructionProgram = (typeof RPC_PARSED_INSTRUCTION_PROGRAMS)[number];
-export const rpcParsedInstructionProgram = enums(RPC_PARSED_INSTRUCTION_PROGRAMS);
+export const rpcParsedInstructionProgram: Describe<RpcParsedInstructionProgram> = enums(
+    RPC_PARSED_INSTRUCTION_PROGRAMS,
+);
 export function isRpcParsedInstructionProgram(value: string): value is RpcParsedInstructionProgram {
     return RPC_PARSED_INSTRUCTION_PROGRAMS.some(program => program === value);
 }

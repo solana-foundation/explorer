@@ -1,4 +1,4 @@
-import { array, boolean, Infer, integer, min, number, optional, string, type } from 'superstruct';
+import { array, boolean, type Infer, integer, min, number, optional, string, type } from 'superstruct';
 
 /**
  * One epoch's inflation reward for a stake account.

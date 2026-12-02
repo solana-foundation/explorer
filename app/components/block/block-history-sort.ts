@@ -3,7 +3,7 @@
 
 import { getOwn } from '@shared/lib/object';
 
-import { type SortDirection } from '@/app/shared/lib/sort-direction';
+import type { SortDirection } from '@/app/shared/lib/sort-direction';
 
 export { type SortDirection } from '@/app/shared/lib/sort-direction';
 
@@ -26,8 +26,8 @@ export const isSortMode = (value: string | null): value is SortMode => value !==
 export type SortableTransaction = {
     index: number;
     meta: { fee: bigint } | null;
-    computeUnits?: number;
-    costUnits?: bigint;
+    computeUnits?: number | undefined;
+    costUnits?: bigint | undefined;
     reservedComputeUnits?: number;
 };
 

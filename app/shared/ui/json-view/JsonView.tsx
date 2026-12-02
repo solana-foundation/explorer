@@ -12,7 +12,7 @@ import { InlineCopyButton } from './InlineCopyButton';
  * hovering either highlights exactly the text it copies, and clicking either copies it. The corner button copies
  * the whole block; `blockCopy={false}` drops it for a host that copies the block from its own header.
  */
-export function JsonView({ src, blockCopy = true }: { src: object; blockCopy?: boolean }) {
+export function JsonView({ src, blockCopy = true }: { src: object; blockCopy?: boolean | undefined }) {
     return (
         <div className="min-w-0 font-mono text-sm leading-5">
             <JsonNode noun="JSON" value={withStringsInsteadOfBigInts(src)} copy={blockCopy ? 'corner' : 'none'} />
@@ -83,7 +83,7 @@ function JsonNode({
     copy = 'inline',
     depth = 0,
 }: {
-    name?: string;
+    name?: string | undefined;
     noun: string;
     value: unknown;
     copy?: CopyPlacement;
@@ -158,7 +158,7 @@ function Row({
     copyValue,
     children,
 }: {
-    name?: string;
+    name?: string | undefined;
     noun: string;
     copy: CopyPlacement;
     depth: number;

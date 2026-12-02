@@ -25,7 +25,7 @@ import {
     stringValueNode,
     variablePdaSeedNode,
 } from 'codama';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -91,17 +91,17 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.poll).toBeDefined();
-            expect(result.poll.generated).not.toBeNull();
-            expect(typeof result.poll.generated).toBe('string');
-            expect(result.poll.seeds).toHaveLength(1);
-            expect(result.poll.seeds[0]).toEqual({ name: 'pollId', value: '123' });
+            assert.isDefined(result['poll']);
+            expect(result['poll'].generated).not.toBeNull();
+            expect(typeof result['poll'].generated).toBe('string');
+            expect(result['poll']?.seeds).toHaveLength(1);
+            expect(result['poll']?.seeds[0]).toEqual({ name: 'pollId', value: '123' });
 
-            expect(result.candidate).toBeDefined();
-            expect(result.candidate.generated).not.toBeNull();
-            expect(result.candidate.seeds).toHaveLength(2);
-            expect(result.candidate.seeds[0]).toEqual({ name: 'pollId', value: '123' });
-            expect(result.candidate.seeds[1]).toEqual({ name: 'candidateName', value: 'Alice' });
+            assert.isDefined(result['candidate']);
+            expect(result['candidate'].generated).not.toBeNull();
+            expect(result['candidate']?.seeds).toHaveLength(2);
+            expect(result['candidate']?.seeds[0]).toEqual({ name: 'pollId', value: '123' });
+            expect(result['candidate']?.seeds[1]).toEqual({ name: 'candidateName', value: 'Alice' });
         });
 
         it('should return null for generated when required argument seed is missing', async () => {
@@ -112,13 +112,15 @@ describe('createCodamaPdaProvider', () => {
                 { candidateName: 'Alice' },
                 {},
             );
+            assert.isDefined(result['poll']);
+            assert.isDefined(result['candidate']);
 
-            expect(result.poll.generated).toBeNull();
-            expect(result.poll.seeds[0]).toEqual({ name: 'pollId', value: null });
+            expect(result['poll'].generated).toBeNull();
+            expect(result['poll']?.seeds[0]).toEqual({ name: 'pollId', value: null });
 
-            expect(result.candidate.generated).toBeNull();
-            expect(result.candidate.seeds[0]).toEqual({ name: 'pollId', value: null });
-            expect(result.candidate.seeds[1]).toEqual({ name: 'candidateName', value: 'Alice' });
+            expect(result['candidate'].generated).toBeNull();
+            expect(result['candidate']?.seeds[0]).toEqual({ name: 'pollId', value: null });
+            expect(result['candidate']?.seeds[1]).toEqual({ name: 'candidateName', value: 'Alice' });
         });
 
         it('should return generated=null and log when a seed fails conversion (raw form value preserved in seed info)', async () => {
@@ -132,17 +134,22 @@ describe('createCodamaPdaProvider', () => {
                 { candidateName: 'Alice', pollId: 'not-a-number' },
                 {},
             );
+            assert.isDefined(result['poll']);
+            assert.isDefined(result['candidate']);
 
             // PDA not generated; raw form value preserved on the failing seed,
             // other seeds still appear in the display info.
-            expect(result.poll.generated).toBeNull();
-            expect(result.poll.seeds[0]).toEqual({ name: 'pollId', value: 'not-a-number' });
-            expect(result.candidate.generated).toBeNull();
-            expect(result.candidate.seeds).toHaveLength(2);
-            expect(result.candidate.seeds[1]).toEqual({ name: 'candidateName', value: 'Alice' });
+            expect(result['poll'].generated).toBeNull();
+            expect(result['poll']?.seeds[0]).toEqual({ name: 'pollId', value: 'not-a-number' });
+            expect(result['candidate'].generated).toBeNull();
+            expect(result['candidate']?.seeds).toHaveLength(2);
+            expect(result['candidate']?.seeds[1]).toEqual({ name: 'candidateName', value: 'Alice' });
 
             expect(errorSpy).toHaveBeenCalled();
-            const [firstArg] = errorSpy.mock.calls[0];
+            assert.isDefined(errorSpy.mock.calls[0]);
+            const call = errorSpy.mock.calls[0];
+            assert.isDefined(call);
+            const [firstArg] = call;
             expect(firstArg).toBeInstanceOf(Error);
             expect((firstArg as Error).message).toContain('conversion failed for seed pollId');
         });
@@ -155,9 +162,10 @@ describe('createCodamaPdaProvider', () => {
                 { candidateName: 'Alice', pollId: '' },
                 {},
             );
+            assert.isDefined(result['poll']);
 
-            expect(result.poll.generated).toBeNull();
-            expect(result.poll.seeds[0]).toEqual({ name: 'pollId', value: null });
+            expect(result['poll'].generated).toBeNull();
+            expect(result['poll']?.seeds[0]).toEqual({ name: 'pollId', value: null });
         });
 
         it('should derive PDA with account seeds', async () => {
@@ -170,10 +178,10 @@ describe('createCodamaPdaProvider', () => {
                 { authority: authorityKey },
             );
 
-            expect(result.pdaAccount).toBeDefined();
-            expect(result.pdaAccount.generated).not.toBeNull();
-            expect(result.pdaAccount.seeds).toHaveLength(1);
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: 'authority', value: authorityKey });
+            assert.isDefined(result['pdaAccount']);
+            expect(result['pdaAccount'].generated).not.toBeNull();
+            expect(result['pdaAccount']?.seeds).toHaveLength(1);
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: 'authority', value: authorityKey });
         });
 
         it('should return null when account seed value is missing', async () => {
@@ -184,9 +192,10 @@ describe('createCodamaPdaProvider', () => {
                 {},
                 {},
             );
+            assert.isDefined(result['pdaAccount']);
 
-            expect(result.pdaAccount.generated).toBeNull();
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: 'authority', value: null });
+            expect(result['pdaAccount'].generated).toBeNull();
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: 'authority', value: null });
         });
 
         it('should return null when account seed is whitespace-only', async () => {
@@ -197,9 +206,10 @@ describe('createCodamaPdaProvider', () => {
                 {},
                 { authority: '   ' },
             );
+            assert.isDefined(result['pdaAccount']);
 
-            expect(result.pdaAccount.generated).toBeNull();
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: 'authority', value: null });
+            expect(result['pdaAccount'].generated).toBeNull();
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: 'authority', value: null });
         });
 
         it('should handle constant string seeds', async () => {
@@ -211,11 +221,11 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
-            expect(result.pdaAccount.generated).not.toBeNull();
-            expect(result.pdaAccount.seeds).toHaveLength(1);
+            assert.isDefined(result['pdaAccount']);
+            expect(result['pdaAccount'].generated).not.toBeNull();
+            expect(result['pdaAccount']?.seeds).toHaveLength(1);
             // "test" encoded as hex
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: '0x74657374', value: '0x74657374' });
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: '0x74657374', value: '0x74657374' });
         });
 
         it('should skip accounts without PDA default value', async () => {
@@ -228,11 +238,11 @@ describe('createCodamaPdaProvider', () => {
             );
 
             // signer and systemProgram have no pdaValueNode
-            expect(result.signer).toBeUndefined();
-            expect(result.systemProgram).toBeUndefined();
+            expect(result['signer']).toBeUndefined();
+            expect(result['systemProgram']).toBeUndefined();
             // Only PDA accounts
-            expect(result.poll).toBeDefined();
-            expect(result.candidate).toBeDefined();
+            expect(result['poll']).toBeDefined();
+            expect(result['candidate']).toBeDefined();
         });
 
         it('should generate consistent addresses for same inputs', async () => {
@@ -251,9 +261,11 @@ describe('createCodamaPdaProvider', () => {
                 args,
                 {},
             );
+            assert.isDefined(result2['poll']);
+            assert.isDefined(result2['candidate']);
 
-            expect(result1.poll.generated).toBe(result2.poll.generated);
-            expect(result1.candidate.generated).toBe(result2.candidate.generated);
+            expect(result1['poll']?.generated).toBe(result2['poll'].generated);
+            expect(result1['candidate']?.generated).toBe(result2['candidate'].generated);
         });
 
         it('should handle pdaLinkNode by resolving from program pdas map', async () => {
@@ -279,9 +291,9 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.poll).toBeDefined();
-            expect(result.poll.generated).not.toBeNull();
-            expect(result.poll.seeds[0]).toEqual({ name: 'pollId', value: '99' });
+            assert.isDefined(result['poll']);
+            expect(result['poll'].generated).not.toBeNull();
+            expect(result['poll']?.seeds[0]).toEqual({ name: 'pollId', value: '99' });
         });
 
         it('should cache client per program key and version, and rebuild on version change', async () => {
@@ -309,10 +321,12 @@ describe('createCodamaPdaProvider', () => {
             expect(createSpy).toHaveBeenCalledTimes(1);
 
             // Both should work (proving the client was usable both times)
-            expect(result1.poll.generated).not.toBeNull();
-            expect(result2.poll.generated).not.toBeNull();
+            assert.isDefined(result1['poll']);
+            assert.isDefined(result2['poll']);
+            expect(result1['poll'].generated).not.toBeNull();
+            expect(result2['poll'].generated).not.toBeNull();
             // Same seeds should produce same PDA
-            expect(result1.poll.generated).toBe(result2.poll.generated);
+            expect(result1['poll']?.generated).toBe(result2['poll'].generated);
 
             // Different version → cache bust, new client created.
             const bumped = { ...votingIdl, version: `${votingIdl.version}-bumped` };
@@ -383,8 +397,8 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: '0xdeadbeef', value: '0xdeadbeef' });
+            expect(result['pdaAccount']).toBeDefined();
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: '0xdeadbeef', value: '0xdeadbeef' });
         });
 
         it('should handle constant seed with bytesValueNode (base58)', async () => {
@@ -408,9 +422,9 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
+            expect(result['pdaAccount']).toBeDefined();
             // base58 "Ldp" decodes to bytes [1, 2, 3] → hex "010203"
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: '0x010203', value: '0x010203' });
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: '0x010203', value: '0x010203' });
         });
 
         it('should handle constant seed with bytesValueNode (base64)', async () => {
@@ -434,9 +448,9 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
+            expect(result['pdaAccount']).toBeDefined();
             // "hello" in hex is "68656c6c6f"
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: '0x68656c6c6f', value: '0x68656c6c6f' });
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: '0x68656c6c6f', value: '0x68656c6c6f' });
         });
 
         it('should handle constant seed with bytesValueNode (utf8)', async () => {
@@ -459,9 +473,9 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
+            expect(result['pdaAccount']).toBeDefined();
             // "abc" in hex is "616263"
-            expect(result.pdaAccount.seeds[0]).toEqual({ name: '0x616263', value: '0x616263' });
+            expect(result['pdaAccount']?.seeds[0]).toEqual({ name: '0x616263', value: '0x616263' });
         });
 
         it('should handle constant seed with publicKeyValueNode', async () => {
@@ -487,9 +501,9 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
+            expect(result['pdaAccount']).toBeDefined();
             // 32 zero bytes in hex = 64 hex chars
-            expect(result.pdaAccount.seeds[0].name).toBe(`0x${'0'.repeat(64)}`);
+            expect(result['pdaAccount']?.seeds[0]?.name).toBe(`0x${'0'.repeat(64)}`);
         });
 
         it('should handle constant seed with programIdValueNode', async () => {
@@ -514,12 +528,12 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.pdaAccount).toBeDefined();
+            expect(result['pdaAccount']).toBeDefined();
             // Program ID bytes as hex
             const expectedHex = Array.from(new PublicKey(votingIdl.program.publicKey).toBytes())
                 .map(b => b.toString(16).padStart(2, '0'))
                 .join('');
-            expect(result.pdaAccount.seeds[0]).toEqual({
+            expect(result['pdaAccount']?.seeds[0]).toEqual({
                 name: `0x${expectedHex}`,
                 value: `0x${expectedHex}`,
             });
@@ -612,10 +626,12 @@ describe('createCodamaPdaProvider', () => {
                 { pollId: '8' },
                 {},
             );
+            assert.isDefined(ifTrueBranch['poll']);
+            assert.isDefined(ifFalseBranch['poll']);
 
-            expect(ifTrueBranch.poll.generated).not.toBeNull();
-            expect(ifFalseBranch.poll.generated).not.toBeNull();
-            expect(ifTrueBranch.poll.generated).not.toBe(ifFalseBranch.poll.generated);
+            expect(ifTrueBranch['poll'].generated).not.toBeNull();
+            expect(ifFalseBranch['poll'].generated).not.toBeNull();
+            expect(ifTrueBranch['poll'].generated).not.toBe(ifFalseBranch['poll'].generated);
         });
 
         it('should return no PDA when condition is true and ifTrue is not a pdaValueNode', async () => {
@@ -630,7 +646,7 @@ describe('createCodamaPdaProvider', () => {
             );
             const provider = createCodamaPdaProvider();
             const result = await provider.computePdas(idl as unknown as SupportedIdl, ixName, { pollId: '7' }, {});
-            expect(result.poll).toBeUndefined();
+            expect(result['poll']).toBeUndefined();
         });
 
         it('should return no PDA when condition is false and ifFalse is not a pdaValueNode', async () => {
@@ -643,7 +659,7 @@ describe('createCodamaPdaProvider', () => {
             );
             const provider = createCodamaPdaProvider();
             const result = await provider.computePdas(idl as unknown as SupportedIdl, ixName, { pollId: '' }, {});
-            expect(result.poll).toBeUndefined();
+            expect(result['poll']).toBeUndefined();
         });
 
         it('should return no PDA when condition is true but only ifFalse exists', async () => {
@@ -655,7 +671,7 @@ describe('createCodamaPdaProvider', () => {
             );
             const provider = createCodamaPdaProvider();
             const result = await provider.computePdas(idl as unknown as SupportedIdl, ixName, { pollId: '7' }, {});
-            expect(result.poll).toBeUndefined();
+            expect(result['poll']).toBeUndefined();
         });
 
         it('should return no PDA when condition is false but only ifTrue exists', async () => {
@@ -667,7 +683,7 @@ describe('createCodamaPdaProvider', () => {
             );
             const provider = createCodamaPdaProvider();
             const result = await provider.computePdas(idl as unknown as SupportedIdl, ixName, { pollId: '' }, {});
-            expect(result.poll).toBeUndefined();
+            expect(result['poll']).toBeUndefined();
         });
 
         it('should compare numberValueNode by stringified number', async () => {
@@ -688,8 +704,8 @@ describe('createCodamaPdaProvider', () => {
                 { pollId: '1' },
                 {},
             );
-            expect(ifTrueBranch.poll.generated).toBe(expectedTrueAddr.toBase58());
-            expect(ifFalseBranch.poll.generated).toBe(expectedFalseAddr.toBase58());
+            expect(ifTrueBranch['poll']?.generated).toBe(expectedTrueAddr.toBase58());
+            expect(ifFalseBranch['poll']?.generated).toBe(expectedFalseAddr.toBase58());
         });
 
         it('should trim whitespace from user-supplied values before equality check', async () => {
@@ -701,7 +717,7 @@ describe('createCodamaPdaProvider', () => {
                 { pollId: '  7  ' },
                 {},
             );
-            expect(padded.poll.generated).toBe(expectedTrueAddr.toBase58());
+            expect(padded['poll']?.generated).toBe(expectedTrueAddr.toBase58());
         });
 
         it('should compare booleanValueNode against string "true"/"false"', async () => {
@@ -722,8 +738,8 @@ describe('createCodamaPdaProvider', () => {
                 { pollId: 'false' },
                 {},
             );
-            expect(ifTrueBranch.poll.generated).toBe(expectedTrueAddr.toBase58());
-            expect(ifFalseBranch.poll.generated).toBe(expectedFalseAddr.toBase58());
+            expect(ifTrueBranch['poll']?.generated).toBe(expectedTrueAddr.toBase58());
+            expect(ifFalseBranch['poll']?.generated).toBe(expectedFalseAddr.toBase58());
         });
 
         it('should compare stringValueNode against string', async () => {
@@ -744,8 +760,8 @@ describe('createCodamaPdaProvider', () => {
                 { pollId: 'world' },
                 {},
             );
-            expect(ifTrueBranch.poll.generated).toBe(expectedTrueAddr.toBase58());
-            expect(ifFalseBranch.poll.generated).toBe(expectedFalseAddr.toBase58());
+            expect(ifTrueBranch['poll']?.generated).toBe(expectedTrueAddr.toBase58());
+            expect(ifFalseBranch['poll']?.generated).toBe(expectedFalseAddr.toBase58());
         });
 
         it('should compare publicKeyValueNode against accountValueNode source', async () => {
@@ -768,8 +784,8 @@ describe('createCodamaPdaProvider', () => {
                 {},
                 { signer: otherValue },
             );
-            expect(ifTrueBranch.poll.generated).toBe(expectedTrueAddr.toBase58());
-            expect(ifFalseBranch.poll.generated).toBe(expectedFalseAddr.toBase58());
+            expect(ifTrueBranch['poll']?.generated).toBe(expectedTrueAddr.toBase58());
+            expect(ifFalseBranch['poll']?.generated).toBe(expectedFalseAddr.toBase58());
         });
 
         it('should treat an object-shaped account entry as empty (condition raw value)', async () => {
@@ -784,14 +800,14 @@ describe('createCodamaPdaProvider', () => {
                 { signer: { nested: 'ignored' } },
             );
 
-            expect(result.poll.generated).toBe(expectedFalseAddr.toBase58());
+            expect(result['poll']?.generated).toBe(expectedFalseAddr.toBase58());
         });
 
         it('should treat a missing arg as empty (ifFalse)', async () => {
             const { idl, expectedFalseAddr } = buildEqualityIdl(argumentValueNode('pollId'), numberValueNode(7));
             const provider = createCodamaPdaProvider();
             const result = await provider.computePdas(idl as unknown as SupportedIdl, 'initializePoll', {}, {});
-            expect(result.poll.generated).toBe(expectedFalseAddr.toBase58());
+            expect(result['poll']?.generated).toBe(expectedFalseAddr.toBase58());
         });
 
         it('should fallback to ifTrue and warn when expected value-node kind is unsupported', async () => {
@@ -804,9 +820,12 @@ describe('createCodamaPdaProvider', () => {
                 { pollId: '7' },
                 {},
             );
-            expect(result.poll.generated).toBe(expectedTrueAddr.toBase58());
+            expect(result['poll']?.generated).toBe(expectedTrueAddr.toBase58());
             expect(warnSpy).toHaveBeenCalled();
-            const [msg] = warnSpy.mock.calls[0];
+            assert.isDefined(warnSpy.mock.calls[0]);
+            const call = warnSpy.mock.calls[0];
+            assert.isDefined(call);
+            const [msg] = call;
             expect(msg).toContain('Could not evaluate conditional PDA');
         });
 
@@ -830,8 +849,8 @@ describe('createCodamaPdaProvider', () => {
                 {},
             );
 
-            expect(result.poll).toBeDefined();
-            expect(result.poll.generated).not.toBeNull();
+            assert.isDefined(result['poll']);
+            expect(result['poll'].generated).not.toBeNull();
         });
 
         describe('PMP conditional branch', () => {
@@ -856,9 +875,9 @@ describe('createCodamaPdaProvider', () => {
                     [new PublicKey(programKey).toBytes(), seedBytes],
                     PMP,
                 );
-                expect(result.metadata.generated).toBe(expectedCanonical.toBase58());
+                expect(result['metadata']?.generated).toBe(expectedCanonical.toBase58());
                 // Canonical seeds [program, seed].
-                expect(result.metadata.seeds.map(s => s.name)).toEqual(['program', 'seed']);
+                expect(result['metadata']?.seeds.map(s => s.name)).toEqual(['program', 'seed']);
             });
 
             it('should select nonCanonical branch (ifFalse) when programData is empty', async () => {
@@ -874,9 +893,9 @@ describe('createCodamaPdaProvider', () => {
                     [new PublicKey(programKey).toBytes(), new PublicKey(authorityKey).toBytes(), seedBytes],
                     PMP,
                 );
-                expect(result.metadata.generated).toBe(expectedNonCanonical.toBase58());
+                expect(result['metadata']?.generated).toBe(expectedNonCanonical.toBase58());
                 // NonCanonical seeds [program, authority, seed].
-                expect(result.metadata.seeds.map(s => s.name)).toEqual(['program', 'authority', 'seed']);
+                expect(result['metadata']?.seeds.map(s => s.name)).toEqual(['program', 'authority', 'seed']);
             });
 
             it('should treat whitespace-only programData as empty (nonCanonical)', async () => {
@@ -892,8 +911,8 @@ describe('createCodamaPdaProvider', () => {
                     [new PublicKey(programKey).toBytes(), new PublicKey(authorityKey).toBytes(), seedBytes],
                     PMP,
                 );
-                expect(result.metadata.generated).toBe(expectedNonCanonical.toBase58());
-                expect(result.metadata.seeds.map(s => s.name)).toEqual(['program', 'authority', 'seed']);
+                expect(result['metadata']?.generated).toBe(expectedNonCanonical.toBase58());
+                expect(result['metadata']?.seeds.map(s => s.name)).toEqual(['program', 'authority', 'seed']);
             });
         });
     });
@@ -930,8 +949,9 @@ describe('createCodamaPdaProvider', () => {
                 {},
                 { recursive: 'Htp9MGP8Tig923ZFY7Qf2zzbMUmYneFRAhSp7vSg4wxV' },
             );
+            assert.isDefined(result['recursive']);
 
-            expect(result.recursive.generated).toBeNull();
+            expect(result['recursive'].generated).toBeNull();
         });
 
         it('should return null for generated when two PDA accounts reference each other (A->B, B->A)', async () => {
@@ -974,9 +994,11 @@ describe('createCodamaPdaProvider', () => {
                 {},
                 { pdaA: someKey, pdaB: someKey },
             );
+            assert.isDefined(result['pdaA']);
+            assert.isDefined(result['pdaB']);
 
-            expect(result.pdaA.generated).toBeNull();
-            expect(result.pdaB.generated).toBeNull();
+            expect(result['pdaA'].generated).toBeNull();
+            expect(result['pdaB'].generated).toBeNull();
         });
 
         it('should resolve chained PDAs that do not form a cycle (level4->level3->level2->level1->signer)', async () => {
@@ -1059,8 +1081,9 @@ describe('createCodamaPdaProvider', () => {
                     {},
                     formAccounts,
                 );
+                assert.isDefined(result[level]);
 
-                expect(result[level].generated).toBe(expected.get(level));
+                expect(result[level]?.generated).toBe(expected.get(level));
                 formAccounts[level] = result[level].generated ?? undefined;
             }
         });

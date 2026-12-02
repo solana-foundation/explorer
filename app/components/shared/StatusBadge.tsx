@@ -10,7 +10,7 @@ export type StatusType = 'active' | 'inactive';
 
 interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
     status: StatusType;
-    label?: string;
+    label?: string | undefined;
     showIcon?: boolean;
 }
 

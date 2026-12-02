@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { useEffect, useState } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
@@ -83,12 +83,13 @@ export async function getAnchorVerifiableBuild(programId: PublicKey): Promise<Ve
         (b: AnchorBuild) => !b.aborted && b.state === 'Built' && b.verified === 'Verified',
     ) as AnchorBuild[];
 
-    if (latestBuilds.length === 0) {
+    // Get the latest build.
+    const latestBuild = latestBuilds[0];
+    if (!latestBuild) {
         return defaultAnchorBuild;
     }
 
-    // Get the latest build.
-    const { verified_slot, id } = latestBuilds[0];
+    const { verified_slot, id } = latestBuild;
     return {
         ...defaultAnchorBuild,
         id,

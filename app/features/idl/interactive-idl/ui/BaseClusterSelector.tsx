@@ -2,7 +2,7 @@ import { Button } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Check, Globe } from 'react-feather';
 
 import { Card } from '@/app/shared/ui/Card';

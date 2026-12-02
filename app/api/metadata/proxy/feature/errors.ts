@@ -20,7 +20,7 @@ export type ProxyErrorCode =
 type StatusErrorOptions = ErrorOptions & {
     code: ProxyErrorCode;
     context?: Record<string, unknown>;
-    retryAfter?: string;
+    retryAfter?: string | undefined;
 };
 
 // `status` is its own field so `cause` keeps its Error-chaining meaning for error reporters.
@@ -29,7 +29,7 @@ export class StatusError extends Error {
     code: ProxyErrorCode;
     context: Record<string, unknown>;
     // Upstream `Retry-After`, for the caller's retry policy; the proxy never retries.
-    retryAfter?: string;
+    retryAfter?: string | undefined;
     constructor(message: string, options: StatusErrorOptions & { status: StatusCode }) {
         super(message, options);
         this.name = 'StatusError';

@@ -30,17 +30,17 @@ export function extractRawDataBytesFromAccountData(data: unknown): Result<Readon
 
 function extractProgramDataAddress(parsedData: unknown): string | null {
     const parsedRecord = asRecord(parsedData);
-    if (asString(parsedRecord?.type) !== 'program') {
+    if (asString(parsedRecord?.['type']) !== 'program') {
         return null;
     }
-    return asString(asRecord(parsedRecord?.info)?.programData);
+    return asString(asRecord(parsedRecord?.['info'])?.['programData']);
 }
 
 export function extractProgramDataRawBase64(parsedData: unknown): string | null {
     const parsedRecord = asRecord(parsedData);
-    if (asString(parsedRecord?.type) !== 'programData') return null;
-    const info = asRecord(parsedRecord?.info);
-    const data = info?.data;
+    if (asString(parsedRecord?.['type']) !== 'programData') return null;
+    const info = asRecord(parsedRecord?.['info']);
+    const data = info?.['data'];
     if (!Array.isArray(data) || data.length < 2) return null;
     if (typeof data[0] !== 'string' || data[1] !== 'base64') return null;
     return data[0];
@@ -48,21 +48,21 @@ export function extractProgramDataRawBase64(parsedData: unknown): string | null 
 
 export function extractProgramDataInfo(parsedData: unknown): NormalizedProgramDataInfo | null {
     const parsedRecord = asRecord(parsedData);
-    if (asString(parsedRecord?.type) !== 'programData') {
+    if (asString(parsedRecord?.['type']) !== 'programData') {
         return null;
     }
 
-    const info = asRecord(parsedRecord?.info);
-    const slot = asSafeNumeric(info?.slot);
+    const info = asRecord(parsedRecord?.['info']);
+    const slot = asSafeNumeric(info?.['slot']);
     if (slot === null) {
         return null;
     }
 
-    if (info?.authority === null) {
+    if (info?.['authority'] === null) {
         return { authority: null, slot };
     }
 
-    const authority = asString(info?.authority);
+    const authority = asString(info?.['authority']);
     if (!authority) {
         return null;
     }

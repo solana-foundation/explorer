@@ -6,7 +6,7 @@ import { PublicKey } from '@solana/web3.js';
 import React from 'react';
 
 // `loaded` turns true once the mint account arrives; `name` stays undefined while it loads or when the metadata has none.
-export function useNftCollection(address: string | undefined): { loaded: boolean; name?: string } {
+export function useNftCollection(address: string | undefined): { loaded: boolean; name?: string | undefined } {
     const info = useAccountInfo(address);
     const fetchAccountInfo = useFetchAccountInfo();
 

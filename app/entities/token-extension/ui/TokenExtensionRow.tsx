@@ -18,7 +18,7 @@ import {
     PermanentDelegate,
     PermissionedBurnConfig,
     ScaledUiAmountConfig,
-    TokenExtension,
+    type TokenExtension,
     TokenGroup,
     TokenGroupMember,
     TokenMetadata,
@@ -42,8 +42,8 @@ export function TokenExtensionRow({
     tokenExtension,
 }: {
     decimals: number;
-    epoch?: bigint;
-    symbol?: string;
+    epoch?: bigint | undefined;
+    symbol?: string | undefined;
     tokenExtension: TokenExtension;
 }) {
     switch (tokenExtension.extension) {

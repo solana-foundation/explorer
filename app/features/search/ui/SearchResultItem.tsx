@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { SearchItem } from '../lib/types';
 import { VerifiedBadge } from './VerifiedBadge';
 
-function EntityIcon({ icon, label }: { icon?: string; label: string }) {
+function EntityIcon({ icon, label }: { icon?: string | undefined; label: string }) {
     const [error, setError] = useState(false);
 
     useEffect(() => {

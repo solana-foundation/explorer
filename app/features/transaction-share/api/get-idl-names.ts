@@ -2,7 +2,7 @@ import { type ProgramIdlNames, resolveProgramIdlNames } from '@entities/idl/serv
 import { matchAbortError } from '@shared/lib/errors';
 import { type ServerCluster, serverClusterUrl } from '@utils/cluster';
 import { settleWithin } from '@utils/settle-within';
-import { type BackoffOptions } from '@utils/with-backoff';
+import type { BackoffOptions } from '@utils/with-backoff';
 
 import { Logger } from '@/app/shared/lib/logger';
 

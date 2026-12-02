@@ -1,13 +1,13 @@
 import { useHoverPopover } from '@/app/components/shared/hooks';
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/components/shared/ui/popover';
 
-import { TokenVerificationResult } from '../model/use-verification-sources';
+import type { TokenVerificationResult } from '../model/use-verification-sources';
 import { TokenVerificationButton } from './TokenVerificationButton';
 import { TokenVerificationContent } from './TokenVerificationContent';
 
 export type BaseTokenVerificationBadgeProps = {
     verificationResult: TokenVerificationResult;
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
 };
 
 export function BaseTokenVerificationBadge({ verificationResult, isLoading }: BaseTokenVerificationBadgeProps) {

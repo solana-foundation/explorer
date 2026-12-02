@@ -7,12 +7,17 @@ import React from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { DashboardInfo, DashboardInfoActionType, dashboardInfoReducer, EpochInfo } from './solanaDashboardInfo';
 import {
-    PerformanceInfo,
+    type DashboardInfo,
+    DashboardInfoActionType,
+    dashboardInfoReducer,
+    type EpochInfo,
+} from './solanaDashboardInfo';
+import {
+    type PerformanceInfo,
     PerformanceInfoActionType,
     performanceInfoReducer,
-    PerformanceSample,
+    type PerformanceSample,
 } from './solanaPerformanceInfo';
 
 export const PERF_UPDATE_SEC = 5;

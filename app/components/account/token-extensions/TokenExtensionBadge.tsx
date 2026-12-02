@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useCallback } from 'react';
 
-import { ParsedTokenExtension } from '@/app/components/account/types';
+import type { ParsedTokenExtension } from '@/app/components/account/types';
 import { StatusBadge } from '@/app/components/shared/StatusBadge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/app/components/shared/ui/tooltip';
 
@@ -24,7 +24,7 @@ export function TokenExtensionBadge({
 }: {
     extension: ParsedTokenExtension;
     label?: string;
-    onClick?: ({ extensionName }: { extensionName: ParsedTokenExtension['extension'] }) => void;
+    onClick?: (({ extensionName }: { extensionName: ParsedTokenExtension['extension'] }) => void) | undefined;
 } & VariantProps<typeof badgeVariants>) {
     const { extension: extensionName, status, tooltip } = extension;
 

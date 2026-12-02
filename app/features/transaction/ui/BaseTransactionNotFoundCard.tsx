@@ -4,8 +4,8 @@ import React from 'react';
 import { Card, CardBody } from '@/app/shared/ui/Card';
 
 interface BaseTransactionNotFoundCardProps {
-    retry?: () => void;
-    subtext?: React.ReactNode;
+    retry?: (() => void) | undefined;
+    subtext?: React.ReactNode | undefined;
     buttonText?: string;
 }
 

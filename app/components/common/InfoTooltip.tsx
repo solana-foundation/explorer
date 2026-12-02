@@ -1,5 +1,5 @@
 import { cn } from '@components/shared/utils';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { HelpCircle } from 'react-feather';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/app/components/shared/ui/tooltip';
@@ -22,7 +22,9 @@ export function splitLastWord(label: string): { lead: string; lastWord: string }
     const trimmed = label.replace(/\s+$/, '');
     // eslint-disable-next-line no-restricted-syntax -- split off the last word on ANY whitespace (space/tab/NBSP) so the icon can be pinned to it
     const match = trimmed.match(/^([\s\S]*\S\s+)(\S+)$/);
-    return match ? { lastWord: match[2], lead: match[1] } : { lastWord: trimmed, lead: '' };
+    const lead = match?.[1];
+    const lastWord = match?.[2];
+    return lead !== undefined && lastWord !== undefined ? { lastWord, lead } : { lastWord: trimmed, lead: '' };
 }
 
 export function InfoTooltip({ bottom, right, text, children, withHelpIcon = true, className }: Props) {

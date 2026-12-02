@@ -2,8 +2,7 @@ import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { PublicKey } from '@solana/web3.js';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MetaplexNFTAttributesCard } from '@/app/components/account/MetaplexNFTAttributesCard';
 import { makeMetadata } from '@/app/entities/nft/lib/__tests__/make-nft-data';
@@ -189,7 +188,9 @@ describe('MetaplexNFTAttributesCard', () => {
             <MetaplexNFTAttributesCard account={makeAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
         );
         await screen.findByText('Failed to fetch attributes');
-        await userEvent.click(screen.getAllByText('Try Again')[0]);
+        const [retryButton] = screen.getAllByText('Try Again');
+        assert.isDefined(retryButton);
+        await userEvent.click(retryButton);
         rerender(
             <MetaplexNFTAttributesCard account={makeAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
         );
@@ -217,7 +218,9 @@ describe('MetaplexNFTAttributesCard', () => {
         );
         await screen.findByText('Failed to fetch attributes');
 
-        await userEvent.click(screen.getAllByText('Try Again')[0]);
+        const [retryButton] = screen.getAllByText('Try Again');
+        assert.isDefined(retryButton);
+        await userEvent.click(retryButton);
 
         expect(await screen.findByText('Blue')).toBeInTheDocument();
     });
@@ -237,7 +240,9 @@ describe('MetaplexNFTAttributesCard', () => {
         );
         await screen.findByText('Failed to fetch attributes');
 
-        await userEvent.click(screen.getAllByText('Try Again')[0]);
+        const [retryButton] = screen.getAllByText('Try Again');
+        assert.isDefined(retryButton);
+        await userEvent.click(retryButton);
 
         expect(await screen.findByText('Blue')).toBeInTheDocument();
     });

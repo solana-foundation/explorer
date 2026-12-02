@@ -2,7 +2,7 @@ import 'client-only';
 
 import React from 'react';
 
-import { type SimulationState } from './use-simulation';
+import type { SimulationState } from './use-simulation';
 
 // Captures the wall-clock time of the last finished run (the transition out of `simulating`, on success
 // OR error). The simulation model carries no timestamp; a result already cached on mount is not stamped

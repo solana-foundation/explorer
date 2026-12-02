@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
-import { AnchorProvider, Idl, Program } from '@coral-xyz/anchor';
+import { type AnchorProvider, type Idl, Program } from '@coral-xyz/anchor';
 import { clusterApiUrl, PublicKey } from '@solana/web3.js';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, vi } from 'vitest';
 
 import { Cluster } from '@/app/utils/cluster';
 
-import { type AnchorIdl } from '../../../lib/types';
+import type { AnchorIdl } from '../../../lib/types';
 import anchor029Devi from '../../../mocks/anchor/anchor-0.29.0-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import anchor030devi from '../../../mocks/anchor/anchor-0.30.1-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import anchorLegacy094ShankWave from '../../../mocks/anchor/anchor-legacy-0.9.4-shank-waveQX2yP3H1pVU8djGvEHmYg8uamQ84AuyGtpsrXTF.json';
@@ -15,7 +15,7 @@ import referenceIdl from '../../../mocks/anchor/reference-0.29.json';
 import { formatSerdeIdl, getFormattedIdl } from '../../formatters/format';
 import { IdlVariant } from '../../idl-variant';
 import { getAnchorIdls, type SourcedIdl } from '../../sourced-idl';
-import { type ProgramIdls } from '../../use-program-idls';
+import type { ProgramIdls } from '../../use-program-idls';
 import { getProvider } from '../anchor-provider';
 import { useAnchorProgram } from '../use-anchor-program';
 

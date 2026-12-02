@@ -25,10 +25,10 @@ type ExtendedBarDataset = ChartData<'bar'>['datasets'][number] & {
     // produces one, so the tooltip needs no empty-title branch.
     label: string;
     displayValue: string;
-    programName?: string;
+    programName?: string | undefined;
 };
 
-function getInstructionColor(index: number): string {
+function getInstructionColor(index: number): string | undefined {
     const colors = ['#20D79B', '#19A97A', '#137C5A', '#0C503A', '#093A2A'];
 
     // Use % to cycle through colors if there are more instructions than colors
@@ -73,9 +73,10 @@ function useCUProfileChartOptions(totalCU: number): ChartOptions<'bar'> {
                 // Capture pointer position — supports both mouse and touch events
                 if (event.native) {
                     const nativeEvent = event.native as MouseEvent | TouchEvent;
-                    if ('touches' in nativeEvent && nativeEvent.touches.length > 0) {
-                        posRef.current.x = nativeEvent.touches[0].clientX;
-                        posRef.current.y = nativeEvent.touches[0].clientY;
+                    const touch = 'touches' in nativeEvent ? nativeEvent.touches[0] : undefined;
+                    if (touch) {
+                        posRef.current.x = touch.clientX;
+                        posRef.current.y = touch.clientY;
                     } else {
                         posRef.current.x = (nativeEvent as MouseEvent).clientX;
                         posRef.current.y = (nativeEvent as MouseEvent).clientY;
@@ -106,6 +107,10 @@ function useCUProfileChartOptions(totalCU: number): ChartOptions<'bar'> {
 
                         if (tooltipModel.body) {
                             const dataPoint = tooltipModel.dataPoints[0];
+                            if (!dataPoint) {
+                                tooltipEl.style.opacity = '0';
+                                return;
+                            }
                             const color = dataPoint.dataset.backgroundColor;
                             const dataset = dataPoint.dataset as ExtendedBarDataset;
 
@@ -210,7 +215,7 @@ function createDiv(cssText: string, className?: string): HTMLDivElement {
 
 type BaseCUProfilingCardProps = {
     instructions: InstructionCUData[];
-    unitsConsumed?: number;
+    unitsConsumed?: number | undefined;
     // When true, render only the chart + legend body — no card chrome, no built-in header — so a
     // caller can supply its own section header (e.g. the inspector's header-outside layout).
     headerless?: boolean;

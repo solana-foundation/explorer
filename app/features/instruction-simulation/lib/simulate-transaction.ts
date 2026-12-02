@@ -10,7 +10,6 @@ import type {
     VersionedMessage,
 } from '@solana/web3.js';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
-import type { Cluster } from '@utils/cluster';
 import { getTransactionInstructionError, type ProgramError } from '@utils/program-err';
 
 import { withNumbersInsteadOfBigInts } from '@/app/shared/lib/bigint-to-number';
@@ -43,8 +42,7 @@ export type SimulationResult = {
 type SimulateOptions = {
     rpc: SolanaRpc;
     message: VersionedMessage;
-    cluster: Cluster;
-    accountBalances?: { preBalances: number[]; postBalances: number[] };
+    accountBalances?: { preBalances: number[]; postBalances: number[] } | undefined;
 };
 
 /**
@@ -54,7 +52,6 @@ type SimulateOptions = {
 export async function simulateTransaction({
     rpc,
     message,
-    cluster,
     accountBalances,
 }: SimulateOptions): Promise<SimulationResult> {
     let raw;
@@ -64,7 +61,7 @@ export async function simulateTransaction({
         throw (await inactiveV1GateError(rpc, message, cause)) ?? cause;
     }
 
-    const result = interpretSimulation(raw, cluster, accountBalances);
+    const result = interpretSimulation(raw, accountBalances);
 
     if (raw.simResult.err === UNSUPPORTED_VERSION) {
         const gate = await inactiveV1GateError(rpc, message);
@@ -250,7 +247,6 @@ function toLegacySimulatedAccountInfo(account: KitSimulatedAccount): SimulatedTr
  */
 function interpretSimulation(
     { accountKeys, parsedAccountsPre, simResult }: RawSimulation,
-    cluster: Cluster,
     accountBalances?: { preBalances: number[]; postBalances: number[] },
 ): SimulationResult {
     // Token balance data (raw — UI layer is responsible for generating display rows)

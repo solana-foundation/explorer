@@ -1,5 +1,6 @@
 import { nextjsParameters } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
+import type { ReactElement } from 'react';
 
 import FLAGGED_ACCOUNTS_WARNING from '../flagged-accounts';
 
@@ -15,13 +16,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FtxHackNovember2022: Story = {
-    render: () => FLAGGED_ACCOUNTS_WARNING['22Y43yTVxuUkoRKdm9thyRhQ3SdgQS7c7kB6UNCiaczD'],
+    render: () => renderWarning('22Y43yTVxuUkoRKdm9thyRhQ3SdgQS7c7kB6UNCiaczD'),
 };
 
 export const HackDecember2024: Story = {
-    render: () => FLAGGED_ACCOUNTS_WARNING['5vDufDG5qxD49SXnw72afB1c6ykUGaa6T5dE9yE9xMMs'],
+    render: () => renderWarning('5vDufDG5qxD49SXnw72afB1c6ykUGaa6T5dE9yE9xMMs'),
 };
 
 export const KnownScam: Story = {
-    render: () => FLAGGED_ACCOUNTS_WARNING['9tAViia54YAaL9gv92hBu8K4QGRBKbytCQ9TYsJ6F6or'],
+    render: () => renderWarning('9tAViia54YAaL9gv92hBu8K4QGRBKbytCQ9TYsJ6F6or'),
 };
+
+function renderWarning(address: string): ReactElement {
+    const warning = FLAGGED_ACCOUNTS_WARNING[address];
+    if (!warning) throw new Error(`No flagged account warning for ${address}`);
+    return warning;
+}

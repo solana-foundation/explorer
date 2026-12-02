@@ -67,4 +67,5 @@ export async function botIdMiddleware(request) {
     } else {
         Logger.info('[botid] Human verified', { pathname });
     }
+    return undefined;
 }

@@ -9,11 +9,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@components/shared/ui/t
 import { buildProgramName, useProgramIdls } from '@entities/idl';
 import { ProxiedImage } from '@features/metadata';
 import { useSecurityTxt } from '@features/security-txt';
-import { type UpgradeableLoaderAccountData } from '@providers/accounts';
+import type { UpgradeableLoaderAccountData } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
 import { PROGRAM_INFO_BY_ID } from '@utils/programs';
-import React from 'react';
 import { AlertCircle } from 'react-feather';
 
 // The "self-reported" warning indicates that the securityTxt metadata (name, logo, etc.)
@@ -34,8 +33,8 @@ export function ProgramHeader({
     const idlProgramName = idls && buildProgramName(idls.map(({ idl }) => idl));
     const { programName, logo, version, selfReported } = ((): {
         programName: string;
-        logo?: string;
-        version?: string;
+        logo?: string | undefined;
+        version?: string | undefined;
         selfReported?: boolean;
     } => {
         const programInfo = getOwn(PROGRAM_INFO_BY_ID, address);

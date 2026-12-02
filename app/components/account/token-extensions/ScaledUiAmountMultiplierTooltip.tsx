@@ -1,5 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/shared/ui/tooltip';
-import { type ScaledUiAmountMultiplier } from '@providers/accounts/tokens';
+import type { ScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { Info } from 'react-feather';
 
 function ScaledUiAmountMultiplierTooltip({

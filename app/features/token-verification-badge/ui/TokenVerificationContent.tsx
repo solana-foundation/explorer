@@ -4,7 +4,7 @@ import { AlertCircle, Check, X } from 'react-feather';
 import { ExternalLink } from '@/app/components/shared/ui/external-link';
 import { cn } from '@/app/components/shared/utils';
 
-import { EVerificationSource, VerificationSource } from '../lib/types';
+import { EVerificationSource, type VerificationSource } from '../lib/types';
 import { ERiskLevel } from '../model/use-rugcheck';
 import { SourceIcon } from './icons/SourceIcon';
 
@@ -84,7 +84,7 @@ export function TokenVerificationContent({
     sourcesToApply,
     verificationFoundSources,
 }: {
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
     rateLimitedSources: VerificationSource[];
     sourcesToApply: VerificationSource[];
     verificationFoundSources: VerificationSource[];

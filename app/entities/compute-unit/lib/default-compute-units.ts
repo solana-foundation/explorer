@@ -32,7 +32,10 @@ const COMPUTE_BUDGET_PROGRAM_COMPUTE_UNITS = 150;
 const CONFIG_PROGRAM_COMPUTE_UNITS = 450;
 
 export function getDefaultComputeUnits(programId: string, data?: Uint8Array): number | undefined {
-    if (programId === ZK_ELGAMAL_PROOF_PROGRAM_ID) return data && ZK_ELGAMAL_PROOF_COMPUTE_UNITS[data[0]];
+    if (programId === ZK_ELGAMAL_PROOF_PROGRAM_ID) {
+        const discriminator = data?.[0];
+        return discriminator === undefined ? undefined : ZK_ELGAMAL_PROOF_COMPUTE_UNITS.at(discriminator);
+    }
 
     return getOwn(NON_MIGRATING_BUILTIN_COMPUTE_UNITS, programId) ?? getOwn(MIGRATED_BUILTIN_COMPUTE_UNITS, programId);
 }

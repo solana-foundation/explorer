@@ -24,7 +24,7 @@ export interface TransactionStatusInfo {
     slot: number;
     result: SignatureResult;
     confirmations: Confirmations;
-    confirmationStatus?: TransactionConfirmationStatus;
+    confirmationStatus?: TransactionConfirmationStatus | undefined;
 }
 
 export interface TransactionStatus {

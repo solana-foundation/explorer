@@ -1,7 +1,7 @@
 import { address, createSolanaRpc } from '@solana/kit';
 
-import { type SupportedIdl } from '../lib/types';
-import { type ProgramIdlPair } from './types';
+import type { SupportedIdl } from '../lib/types';
+import type { ProgramIdlPair } from './types';
 
 export type ResolveProgramIdlsClientArgs = {
     programId: string;

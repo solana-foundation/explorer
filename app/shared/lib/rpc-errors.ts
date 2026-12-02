@@ -28,7 +28,9 @@ export function isMethodNotFound(error: unknown): boolean {
 
 // In production builds, `SolanaError.message` has the node message only in base64.
 // `context.__serverMessage` has the node message in every build for the standard JSON-RPC error codes.
-export function asJsonRpcError(error: unknown): { code?: number; message?: string } | undefined {
+export function asJsonRpcError(
+    error: unknown,
+): { code?: number | undefined; message?: string | undefined } | undefined {
     if (!isSolanaError(error)) return undefined;
     const { __code: code, __serverMessage: message } = error.context as {
         __code?: number;

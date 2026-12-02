@@ -22,7 +22,7 @@ export function decodePmpAccount({
      * own, so this only decides whether a BUFFER body can be decoded at all.
      */
     config?: PmpDecodeConfig;
-    cap?: number;
+    cap?: number | undefined;
 }): PmpAccountDecodeResult {
     const pmpAccountResult = readPmpAccount({ account });
 

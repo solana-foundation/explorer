@@ -26,7 +26,7 @@ type UseClusterUrlParams = {
 // the fallback endpoint. Fetch through `connectableUrl`; read `url` to display or link.
 export function useClusterUrl({ cluster, searchParams, onReplaceSearchParams }: UseClusterUrlParams): {
     connectableUrl: ConnectableUrl | undefined;
-    pendingCustomUrl?: RpcEndpoint;
+    pendingCustomUrl?: RpcEndpoint | undefined;
     selection: ClusterSelection;
     url: string;
 } {

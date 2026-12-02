@@ -51,10 +51,10 @@ async function fetchSquadsLambdaInfo(authority: string): Promise<Result<LambdaRe
     } catch (error) {
         return err(toError(error));
     }
-    if (!data || 'error' in data || !data.isSquad) return ok(null);
-    const version = data.version;
+    if (!data || 'error' in data || !data['isSquad']) return ok(null);
+    const version = data['version'];
     if (version !== 'v3' && version !== 'v4') return ok(null);
-    const multisig = asString(data.multisig);
+    const multisig = asString(data['multisig']);
     if (!multisig) return ok(null);
     return ok({ isSquad: true, multisig, version });
 }
@@ -83,16 +83,16 @@ async function fetchDecodedMultisigAccount(
 
 // V3 `Ms.keys` is pubkey[]; V4 `Multisig.members` is { key, permissions }[] — both land as base58 strings.
 function extractMembers(version: SquadsVersion, account: Record<string, unknown>): string[] {
-    const raw = version === 'v3' ? account.keys : account.members;
+    const raw = version === 'v3' ? account['keys'] : account['members'];
     if (!Array.isArray(raw)) return [];
     return raw.flatMap(entry => {
-        const key = version === 'v3' ? asString(entry) : asString(asRecord(entry)?.key);
+        const key = version === 'v3' ? asString(entry) : asString(asRecord(entry)?.['key']);
         return key ? [key] : [];
     });
 }
 
 function toMultisigDetails(version: SquadsVersion, account: Record<string, unknown>): MultisigDetails | null {
-    const threshold = asSafeNumeric(account.threshold);
+    const threshold = asSafeNumeric(account['threshold']);
     if (typeof threshold !== 'number' || threshold <= 0) return null;
 
     const members = extractMembers(version, account);

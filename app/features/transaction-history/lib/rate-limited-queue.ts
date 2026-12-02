@@ -48,12 +48,13 @@ export function createRateLimitedQueue({
                 await sleep(pausedUntil - now);
                 continue;
             }
-            while (starts.length > 0 && now - starts[0] >= windowMs) starts.shift();
-            if (starts.length < budget) {
+            while (starts[0] !== undefined && now - starts[0] >= windowMs) starts.shift();
+            const oldest = starts[0];
+            if (oldest === undefined || starts.length < budget) {
                 starts.push(now);
                 return;
             }
-            await sleep(starts[0] + windowMs - now);
+            await sleep(oldest + windowMs - now);
         }
     }
 

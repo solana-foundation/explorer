@@ -1,5 +1,5 @@
 import { type BlockData, isBlockTransaction } from '@entities/block-data/@x/compute-unit';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 
 import { getMaxComputeUnitsInBlock } from '@/app/utils/epoch-schedule';
 

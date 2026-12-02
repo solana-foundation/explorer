@@ -67,6 +67,7 @@ describe('TransactionNotFoundCard', () => {
         const retry = vi.fn();
         render(<TransactionNotFoundCard signature={DEFAULT_SIGNATURE} retry={retry} />);
         const btn = screen.getAllByText('Try Again')[0];
+        assert.isDefined(btn);
         await user.click(btn);
         expect(retry).toHaveBeenCalledTimes(1);
     });

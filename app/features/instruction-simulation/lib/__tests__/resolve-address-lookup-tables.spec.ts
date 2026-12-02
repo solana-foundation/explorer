@@ -32,8 +32,8 @@ describe('resolveAddressLookupTables', () => {
         const result = await resolveAddressLookupTables(rpc, msg);
 
         expect(result).toHaveLength(1);
-        expect(result[0].key.toBase58()).toBe(ALT_KEY_1.toBase58());
-        expect(result[0].state.addresses.map(a => a.toBase58())).toEqual(ALT_3_EXPECTED_ADDRESSES);
+        expect(result[0]?.key.toBase58()).toBe(ALT_KEY_1.toBase58());
+        expect(result[0]?.state.addresses.map(a => a.toBase58())).toEqual(ALT_3_EXPECTED_ADDRESSES);
     });
 
     it('should resolve multiple lookup tables', async () => {
@@ -46,9 +46,9 @@ describe('resolveAddressLookupTables', () => {
         const result = await resolveAddressLookupTables(rpc, msg);
 
         expect(result).toHaveLength(2);
-        expect(result[0].key.toBase58()).toBe(ALT_KEY_1.toBase58());
-        expect(result[1].key.toBase58()).toBe(ALT_KEY_2.toBase58());
-        expect(result[1].state.addresses.map(a => a.toBase58())).toEqual(ALT_2_EXPECTED_ADDRESSES);
+        expect(result[0]?.key.toBase58()).toBe(ALT_KEY_1.toBase58());
+        expect(result[1]?.key.toBase58()).toBe(ALT_KEY_2.toBase58());
+        expect(result[1]?.state.addresses.map(a => a.toBase58())).toEqual(ALT_2_EXPECTED_ADDRESSES);
     });
 
     /**

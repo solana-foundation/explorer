@@ -5,9 +5,8 @@ import { buildCompositeSignature, getClusterParam } from '@features/receipt/serv
 import { getTxOgImageUrl, getTxOpenGraph, getTxPageUrl } from '@features/transaction-share/server';
 import { IMAGE_SIZE } from '@shared/lib/og/image-size';
 import { Cluster, clusterFromSlug, clusterSlug } from '@utils/cluster';
-import { SignatureProps } from '@utils/index';
-import { Metadata } from 'next/types';
-import React from 'react';
+import type { SignatureProps } from '@utils/index';
+import type { Metadata } from 'next/types';
 
 import { TransactionDetailsPageClient } from './page-client';
 
@@ -26,7 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const isCustomCluster = cluster === Cluster.Custom;
     const clusterEnum = cluster === Cluster.Custom ? undefined : cluster;
 
-    const isReceiptView = searchParams.view === 'receipt' && isReceiptEnabled;
+    const isReceiptView = searchParams['view'] === 'receipt' && isReceiptEnabled;
 
     if (isReceiptView) {
         const title = `Receipt | ${signature.slice(0, 16)}... | Solana`;

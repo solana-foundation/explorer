@@ -2,7 +2,6 @@ import type { SolanaRpc } from '@entities/cluster';
 import { type AddressLookupTableAccount, Keypair, PublicKey, type VersionedMessage } from '@solana/web3.js';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
-import { Cluster } from '@utils/cluster';
 import BN from 'bn.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -732,7 +731,6 @@ function simulate(
 ) {
     return simulateTransaction({
         accountBalances,
-        cluster: Cluster.Devnet,
         message: message ?? createMockMessage(),
         rpc,
     });

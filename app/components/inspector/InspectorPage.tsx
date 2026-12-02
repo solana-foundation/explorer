@@ -90,13 +90,15 @@ export type TransactionData = {
      */
     version?: 1;
     /** Message-level resource limits; v1 only, and only when the message sets at least one. */
-    transactionConfig?: V1TransactionConfig;
-    signatures?: (string | undefined)[];
-    accountBalances?: {
-        preBalances: number[];
-        postBalances: number[];
-    };
-    compiledInnerInstructions?: CompiledInnerInstruction[];
+    transactionConfig?: V1TransactionConfig | undefined;
+    signatures?: (string | undefined)[] | undefined;
+    accountBalances?:
+        | {
+              preBalances: number[];
+              postBalances: number[];
+          }
+        | undefined;
+    compiledInnerInstructions?: CompiledInnerInstruction[] | undefined;
 };
 
 export type SquadsProposalAccountData = {
@@ -713,7 +715,7 @@ function InspectorOverviewCard({
     onClear: () => void;
     signature?: string;
     isV1?: boolean;
-    transactionConfig?: V1TransactionConfig;
+    transactionConfig?: V1TransactionConfig | undefined;
 }) {
     const fee = message.header.numRequiredSignatures * DEFAULT_FEES.lamportsPerSignature;
     const feePayerValidator = createFeePayerValidator(fee);
@@ -755,7 +757,7 @@ function InspectorOverviewCard({
         {
             label: 'Fee payer',
             value:
-                message.staticAccountKeys.length === 0 ? (
+                message.staticAccountKeys[0] === undefined ? (
                     'No Fee Payer'
                 ) : (
                     <AddressWithContext

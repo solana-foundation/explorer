@@ -58,7 +58,7 @@ function envLabel() {
 }
 
 function levelOf(evt: Record<string, unknown>) {
-    const level = typeof evt.level === 'string' ? evt.level.toLowerCase() : 'info';
+    const level = typeof evt['level'] === 'string' ? evt['level'].toLowerCase() : 'info';
     return LEVELS.has(level) ? level : 'info';
 }
 
@@ -69,7 +69,7 @@ function tsNs(ms: number) {
 // One Loki stream per (source, level) pair; the whole event stays the line so nothing is lost to a schema.
 function toLokiStreams(body: string): LokiStream[] {
     const env = envLabel();
-    const byStream = new Map<string, [string, string][]>();
+    const byStream = new Map<string, { level: string; source: string; values: [string, string][] }>();
     for (const line of body.split('\n')) {
         if (!line.trim()) {
             continue;
@@ -80,17 +80,18 @@ function toLokiStreams(body: string): LokiStream[] {
         } catch {
             continue;
         }
-        const tsMs = Number(evt.timestamp ?? evt.timestampInMs ?? Date.now());
-        const source = typeof evt.source === 'string' ? evt.source : 'unknown';
-        const key = `${source}|${levelOf(evt)}`;
-        const bucket = byStream.get(key) ?? [];
-        bucket.push([tsNs(tsMs), line]);
+        const tsMs = Number(evt['timestamp'] ?? evt['timestampInMs'] ?? Date.now());
+        const source = typeof evt['source'] === 'string' ? evt['source'] : 'unknown';
+        const level = levelOf(evt);
+        const key = `${source}|${level}`;
+        const bucket = byStream.get(key) ?? { level, source, values: [] };
+        bucket.values.push([tsNs(tsMs), line]);
         byStream.set(key, bucket);
     }
-    return Array.from(byStream.entries()).map(([key, values]) => {
-        const [source, level] = key.split('|');
-        return { stream: { env, level, service: SERVICE, source }, values };
-    });
+    return Array.from(byStream.values()).map(({ level, source, values }) => ({
+        stream: { env, level, service: SERVICE, source },
+        values,
+    }));
 }
 
 async function pushToLoki(streams: LokiStream[]) {

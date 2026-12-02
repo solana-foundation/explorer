@@ -8,7 +8,6 @@ import {
 import { INITIAL_VIEWPORTS } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { Cluster, ClusterStatus } from '@utils/cluster';
-import React from 'react';
 import { expect, within } from 'storybook/test';
 
 import type { SavedCluster } from '../../lib/cluster-storage';
@@ -19,7 +18,7 @@ const CUSTOM_URL = 'https://my-node.example/rpc?api-key=not-a-real-key';
 
 // What the two-line saved pill has to survive: a plain entry, an endpoint whose key lives in the query
 // and must not reach the visible line, and a name long enough to truncate over a host that also truncates.
-const SAVED: SavedCluster[] = [
+const SAVED: [SavedCluster, SavedCluster, SavedCluster] = [
     { name: 'My Local', url: 'http://localhost:8899' },
     { name: 'Staging', url: 'https://staging.example.com/rpc?api-key=not-a-real-key' },
     {

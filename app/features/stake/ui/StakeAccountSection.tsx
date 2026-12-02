@@ -9,7 +9,6 @@ import { getOwn } from '@shared/lib/object';
 import { PublicKey } from '@solana/web3.js';
 import { displayTimestampUtc, unixTimestampToMs } from '@utils/date';
 import { capitalizeFirstLetter, lamportsToSol } from '@utils/index';
-import React from 'react';
 
 import { Skeleton } from '@/app/components/shared/ui/skeleton';
 import { toKitAddress } from '@/app/shared/lib/web3js-compat';
@@ -50,7 +49,7 @@ export function StakeAccountSection({
     account: Account;
     stakeAccount: StakeAccountInfo;
     stakeAccountType: StakeAccountType;
-    activation?: StakeActivationData;
+    activation?: StakeActivationData | undefined;
 }) {
     // Price is only fetched on Mainnet (the hook returns undefined elsewhere), so USD values
     // simply don't render on other clusters.
@@ -114,7 +113,7 @@ function StakeOverviewCard({
     account: Account;
     stakeAccount: StakeAccountInfo;
     stakeAccountType: StakeAccountType;
-    activation?: StakeActivationData;
+    activation?: StakeActivationData | undefined;
     solPrice: number | null;
 }) {
     const refresh = useRefreshAccount();
@@ -162,7 +161,7 @@ export function DelegationCard({
     totalReward,
 }: {
     stakeAccount: StakeAccountInfo;
-    activation?: StakeActivationData;
+    activation?: StakeActivationData | undefined;
     solPrice: number | null;
     totalReward: TotalRewardState;
 }) {

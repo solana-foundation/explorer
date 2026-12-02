@@ -1,4 +1,4 @@
-import { Infer, nullable, optional, string, type } from 'superstruct';
+import { type Infer, nullable, optional, string, type } from 'superstruct';
 
 export const DigitalAssetSchema = type({
     content: nullable(

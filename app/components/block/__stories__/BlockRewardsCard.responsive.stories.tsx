@@ -13,11 +13,11 @@ const PUBKEYS = [
     'SysvarRent111111111111111111111111111111111',
 ];
 
-const sampleReward = (i: number): Reward => ({
+const sampleReward = (pubkey: string, i: number): Reward => ({
     commission: 5,
     lamports: BigInt(1_500_000 + i * 1_000),
     postBalance: lamports(BigInt(12_345_678_900 + i * 1_000_000)),
-    pubkey: address(PUBKEYS[i % PUBKEYS.length]),
+    pubkey: address(pubkey),
     rewardType: i % 2 === 0 ? 'Staking' : 'Voting',
 });
 
@@ -40,7 +40,7 @@ const block: BlockData = {
     blockhash: blockhash('11111111111111111111111111111111'),
     parentSlot: 0n,
     previousBlockhash: blockhash('11111111111111111111111111111111'),
-    rewards: Array.from({ length: 4 }, (_, index) => sampleReward(index)),
+    rewards: PUBKEYS.map((pubkey, index) => sampleReward(pubkey, index)),
     transactions: [],
 };
 const args = { block };

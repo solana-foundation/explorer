@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { createProgramClient, type ProgramClient } from '@codama/dynamic-client';
-import { expect } from 'vitest';
+import { assert, expect } from 'vitest';
 
 import ammV3Idl from '@explorer/test-idl-program-amm-v3/idl';
 import exampleNativeTokenTransfersIdl from '@explorer/test-idl-program-example-native-token-transfers/idl';
@@ -124,7 +124,9 @@ export async function buildInstruction(idl: CodamaIdlInput, name: string): Promi
     const node = root.program.instructions.find(item => item.name === name);
     if (!node) throw new Error(`${name} must be declared by the IDL`);
     const accounts = Object.fromEntries(node.accounts.map(item => [item.name, DEFAULT_ADDRESS]));
-    const built = await createProgramClient<ProgramClient>(root).methods[name]().accounts(accounts).instruction();
+    const method = createProgramClient<ProgramClient>(root).methods[name];
+    assert.isDefined(method);
+    const built = await method().accounts(accounts).instruction();
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- bridges codama tooling's instruction shape with kit's
     return built as Instruction;
 }

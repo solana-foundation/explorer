@@ -1,7 +1,7 @@
 import { lamports } from '@solana/kit';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StakingSection } from '../StakingSection';
 
@@ -85,7 +85,9 @@ describe('StakingSection', () => {
         useSupply.mockReturnValue({ kind: 'failed', retry });
 
         render(<StakingSection />);
-        await userEvent.click(screen.getAllByText('Try Again')[0]);
+        const [retryButton] = screen.getAllByText('Try Again');
+        assert.isDefined(retryButton);
+        await userEvent.click(retryButton);
 
         expect(retry).toHaveBeenCalledOnce();
     });
@@ -95,7 +97,9 @@ describe('StakingSection', () => {
         useVoteAccounts.mockReturnValue({ kind: 'failed', retry });
 
         render(<StakingSection />);
-        await userEvent.click(screen.getAllByText('Try Again')[0]);
+        const [retryButton] = screen.getAllByText('Try Again');
+        assert.isDefined(retryButton);
+        await userEvent.click(retryButton);
 
         expect(retry).toHaveBeenCalledOnce();
     });

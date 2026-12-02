@@ -1,11 +1,11 @@
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import React from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import { ProgramMetadataProgramName } from '@/app/entities/program-metadata';
 
 import { AnchorProgramName } from './anchor';
-import { Cluster } from './cluster';
+import type { Cluster } from './cluster';
 import { programLabel } from './tx';
 
 export function ProgramName({ programId, cluster, url }: { programId: PublicKey; cluster: Cluster; url: string }) {

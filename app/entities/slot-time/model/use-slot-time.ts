@@ -1,7 +1,7 @@
 'use client';
 
 import { type ConnectableUrl, shouldUseDirectRpc, useCluster } from '@entities/cluster/@x/slot-time';
-import { type Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import useSWR from 'swr';
 
 import { fetchSlotTimeFromRoute, fetchSlotTimeFromRpc, isRetryableSlotTimeError } from '../api/fetch-slot-time';

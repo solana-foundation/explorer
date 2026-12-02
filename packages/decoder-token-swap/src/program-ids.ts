@@ -1,6 +1,6 @@
-import { address } from '@solana/kit';
+import { type Address, address } from '@solana/kit';
 
-export const TOKEN_SWAP_PROGRAM_IDS = [
+export const TOKEN_SWAP_PROGRAM_IDS: readonly [Address, ...Address[]] = [
     address('SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8'), // mainnet / testnet / devnet
     address('9qvG1zUp8xF1Bi4m6UdRNby1BAAuaDrUxSpv4CmRRMjL'), // mainnet - legacy
     address('2n2dsFSgmPcZ8jkmBZLGUM2nzuFqcBGQ3JEEj6RJJcEg'), // testnet - legacy
@@ -11,4 +11,4 @@ export const TOKEN_SWAP_PROGRAM_IDS = [
     address('CMoteLxSPVPoc7Drcggf3QPg3ue8WPpxYyZTg77UGqHo'), // devnet - legacy
     address('EEuPz4iZA5reBUeZj6x1VzoiHfYeHMppSCnHZasRFhYo'), // devnet - legacy
     address('5rdpyt5iGfr68qt28hkefcFyF4WtyhTwqKDmHSBG8GZx'), // localnet
-] as const;
+];

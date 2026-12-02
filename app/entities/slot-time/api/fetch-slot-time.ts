@@ -1,13 +1,13 @@
 import { type ConnectableUrl, getRpc } from '@entities/cluster/@x/slot-time';
 import { Logger } from '@shared/lib/logger';
 import { ROUTE_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS } from '@shared/lib/timeouts';
-import { type Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 
 import { MEASURED_SAMPLES, parseSlotTimePayload, toMsPerSlot } from '../lib/slot-time';
 
 /** Carries whether asking again could answer differently, judged where the response is in hand. */
 export class SlotTimeFetchError extends Error {
-    readonly name = 'SlotTimeFetchError';
+    override readonly name = 'SlotTimeFetchError';
     readonly retryable: boolean;
 
     constructor(message: string, options: { retryable: boolean }) {

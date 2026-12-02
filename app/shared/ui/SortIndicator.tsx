@@ -1,12 +1,12 @@
 import { ChevronDown, ChevronUp } from 'react-feather';
 
 import { cn } from '@/app/components/shared/utils';
-import { type SortDirection } from '@/app/shared/lib/sort-direction';
+import type { SortDirection } from '@/app/shared/lib/sort-direction';
 
 // A dim up/down chevron pair marking a sortable header; the arrow for the active direction lights up
 // white. `direction` undefined marks an inactive column, so a caller never passes a stale direction.
 // Absolutely positioned in an `h-4`/`w-1` box so the taller glyph stack doesn't grow the row.
-export function SortIndicator({ direction }: { direction?: SortDirection }) {
+export function SortIndicator({ direction }: { direction?: SortDirection | undefined }) {
     return (
         <span className="relative inline-block h-4 w-1">
             <span className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center leading-none">

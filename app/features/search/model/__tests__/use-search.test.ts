@@ -4,7 +4,7 @@ import { toConnectableUrl } from '@entities/cluster';
 import { useCluster, useEpochInfo } from '@providers/cluster';
 import { renderHook } from '@testing-library/react';
 import useSWR from 'swr';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { Cluster, clusterSelection, ClusterStatus } from '@/app/utils/cluster';
@@ -233,7 +233,9 @@ describe('useSearch', () => {
     it('should omit the epoch from the SWR key for a non-numeric query', () => {
         renderHook(() => useSearch('someaddress'));
 
-        const [key] = vi.mocked(useSWR).mock.calls[0];
+        const call = vi.mocked(useSWR).mock.calls[0];
+        assert.isDefined(call);
+        const [key] = call;
         expect(key).toEqual(['search', 'someaddress', Cluster.Mainnet, 'genesis-hash', undefined]);
     });
 
@@ -248,7 +250,9 @@ describe('useSearch', () => {
 
         renderHook(() => useSearch('600'));
 
-        const [key] = vi.mocked(useSWR).mock.calls[0];
+        const call = vi.mocked(useSWR).mock.calls[0];
+        assert.isDefined(call);
+        const [key] = call;
         expect(key).toEqual(['search', '600', Cluster.Mainnet, 'genesis-hash', '500']);
     });
 });

@@ -1,6 +1,6 @@
 import { Cluster } from '@/app/utils/cluster';
 
-import { type UpcomingFeature } from './partition-features';
+import type { UpcomingFeature } from './partition-features';
 
 /**
  * Filter an upcoming features list to those relevant for the given cluster.

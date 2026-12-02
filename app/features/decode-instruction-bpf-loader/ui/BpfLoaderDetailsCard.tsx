@@ -7,7 +7,6 @@ import {
     text,
 } from '@entities/instruction-card';
 import { wrap } from '@utils/index';
-import React from 'react';
 import { is } from 'superstruct';
 
 import type { BpfLoaderParsed } from '../lib/bpf-loader-parser';

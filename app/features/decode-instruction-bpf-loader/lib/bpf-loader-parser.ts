@@ -51,6 +51,7 @@ const writeDataDecoder = getStructDecoder([
 export function parseBpfLoaderKitInstruction(ix: KitInstruction): BpfLoaderParsed | undefined {
     try {
         const [account] = ix.accounts;
+        if (!account) return undefined;
         switch (discriminantDecoder.decode(ix.data)) {
             case WRITE_DISCRIMINANT: {
                 const { bytes, offset } = writeDataDecoder.decode(ix.data);

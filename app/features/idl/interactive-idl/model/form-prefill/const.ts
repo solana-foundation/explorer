@@ -14,11 +14,11 @@ import { generateNameVariations } from './providers/utils/generate-name-variatio
  * 2. Add an array of name patterns that should match this program
  * 3. Patterns are matched case-insensitively and support common naming conventions
  */
-const SYSTEM = ['system', 'program'];
-const ASSOCIATED_TOKEN = ['associated', 'token', 'program'];
-const ATA = ['ata', 'program'];
-const TOKEN = ['token', 'program'];
-const WSOL = ['wsol', 'mint'];
+const SYSTEM: [string, string] = ['system', 'program'];
+const ASSOCIATED_TOKEN: [string, string, string] = ['associated', 'token', 'program'];
+const ATA: [string, string] = ['ata', 'program'];
+const TOKEN: [string, string] = ['token', 'program'];
+const WSOL: [string, string] = ['wsol', 'mint'];
 const AUTHORITY = ['authority'];
 
 export const WALLET_ACCOUNT_PATTERNS: readonly string[] = generateNameVariations(AUTHORITY, []);

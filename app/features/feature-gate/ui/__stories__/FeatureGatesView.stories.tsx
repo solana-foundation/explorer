@@ -73,6 +73,7 @@ export const WithCountdown: Story = {
         const canvas = within(canvasElement);
         const [label] = canvas.getAllByText(content => content.startsWith('Mainnet:'));
         const [countdown] = canvas.getAllByText(content => content.startsWith('in ~'));
+        if (!label || !countdown) throw new Error('Expected a cluster label and a countdown');
         expect(getComputedStyle(countdown).fontSize).toBe(getComputedStyle(label).fontSize);
     },
 };

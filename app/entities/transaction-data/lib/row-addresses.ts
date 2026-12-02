@@ -1,4 +1,4 @@
-import { type AddressLookupTableAccount, type VersionedMessage } from '@solana/web3.js';
+import type { AddressLookupTableAccount, VersionedMessage } from '@solana/web3.js';
 
 type ResolvedLookupTable = readonly [AddressLookupTableAccount | string | undefined, unknown] | undefined;
 

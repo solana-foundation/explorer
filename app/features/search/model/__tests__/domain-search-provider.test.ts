@@ -47,8 +47,8 @@ describe('domainSearchProvider', () => {
 
         const results = await domainSearchProvider.search('TOLY.sns', ctx);
 
-        expect(results[0].options[0].label).toBe('toly.sns');
-        expect(results[0].options[0].value).toEqual(['toly.sns', mockOwner]);
+        expect(results[0]?.options[0]?.label).toBe('toly.sns');
+        expect(results[0]?.options[0]?.value).toEqual(['toly.sns', mockOwner]);
 
         vi.restoreAllMocks();
     });
@@ -63,8 +63,8 @@ describe('domainSearchProvider', () => {
         const results = await domainSearchProvider.search('TOLY.SNS', ctx);
 
         expect(results).toHaveLength(1);
-        expect(results[0].options[0].label).toBe('toly.sns');
-        expect(results[0].options[0].value).toEqual(['toly.sns', mockOwner]);
+        expect(results[0]?.options[0]?.label).toBe('toly.sns');
+        expect(results[0]?.options[0]?.value).toEqual(['toly.sns', mockOwner]);
 
         vi.restoreAllMocks();
     });

@@ -17,7 +17,7 @@ export type AutocompleteItem = {
      * - `'Sysvar'` - For system variables
      * - `undefined` - For items that shouldn't be grouped
      */
-    group?: string;
+    group?: string | undefined;
     /** Optional array of strings used for search/filtering. If not provided, the autocomplete will still work but may be less discoverable via search. */
     keywords?: string[];
 };

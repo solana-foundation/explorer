@@ -2,7 +2,7 @@ import { fromBase64, isValidBase64 } from './bytes';
 
 export interface DownloadOptions {
     /** MIME type for the file */
-    type?: string;
+    type?: string | undefined;
     /** Maximum file size in bytes. Prevents DoS by limiting memory usage. */
     maxSize?: number;
 }

@@ -83,182 +83,182 @@ function instructionFields(type: MetaplexInstructionType, info: Record<string, u
     switch (type) {
         case 'createMetadataAccountV3':
             return [
-                account('Metadata', info.metadata),
-                account('Mint', info.mint),
-                account('Mint Authority', info.mintAuthority),
-                account('Payer', info.payer),
-                account('Update Authority', info.updateAuthority),
-                data('Name', info.name),
-                data('Symbol', info.symbol),
-                data('URI', info.uri),
-                royalty(info.sellerFeeBasisPoints),
-                data('Mutable', info.isMutable),
+                account('Metadata', info['metadata']),
+                account('Mint', info['mint']),
+                account('Mint Authority', info['mintAuthority']),
+                account('Payer', info['payer']),
+                account('Update Authority', info['updateAuthority']),
+                data('Name', info['name']),
+                data('Symbol', info['symbol']),
+                data('URI', info['uri']),
+                royalty(info['sellerFeeBasisPoints']),
+                data('Mutable', info['isMutable']),
             ];
         case 'createV1':
             return [
-                account('Metadata', info.metadata),
-                account('Master Edition', info.masterEdition),
-                account('Mint', info.mint),
-                account('Authority', info.authority),
-                account('Payer', info.payer),
-                account('Update Authority', info.updateAuthority),
-                data('Name', info.name),
-                data('Symbol', info.symbol),
-                data('URI', info.uri),
-                data('Token Standard', info.tokenStandard),
-                royalty(info.sellerFeeBasisPoints),
-                data('Mutable', info.isMutable),
+                account('Metadata', info['metadata']),
+                account('Master Edition', info['masterEdition']),
+                account('Mint', info['mint']),
+                account('Authority', info['authority']),
+                account('Payer', info['payer']),
+                account('Update Authority', info['updateAuthority']),
+                data('Name', info['name']),
+                data('Symbol', info['symbol']),
+                data('URI', info['uri']),
+                data('Token Standard', info['tokenStandard']),
+                royalty(info['sellerFeeBasisPoints']),
+                data('Mutable', info['isMutable']),
             ];
         case 'updateMetadataAccountV2':
             return [
-                account('Metadata', info.metadata),
-                account('Update Authority', info.updateAuthority),
-                account('New Update Authority', info.newUpdateAuthority),
-                data('Name', info.name),
-                data('Symbol', info.symbol),
-                data('URI', info.uri),
-                data('Primary Sale Happened', info.primarySaleHappened),
-                data('Mutable', info.isMutable),
+                account('Metadata', info['metadata']),
+                account('Update Authority', info['updateAuthority']),
+                account('New Update Authority', info['newUpdateAuthority']),
+                data('Name', info['name']),
+                data('Symbol', info['symbol']),
+                data('URI', info['uri']),
+                data('Primary Sale Happened', info['primarySaleHappened']),
+                data('Mutable', info['isMutable']),
             ];
         case 'createMasterEditionV3':
             return [
-                account('Edition', info.edition),
-                account('Mint', info.mint),
-                account('Update Authority', info.updateAuthority),
-                account('Mint Authority', info.mintAuthority),
-                account('Payer', info.payer),
-                account('Metadata', info.metadata),
-                data('Max Supply', info.maxSupply ?? 'Unlimited'),
+                account('Edition', info['edition']),
+                account('Mint', info['mint']),
+                account('Update Authority', info['updateAuthority']),
+                account('Mint Authority', info['mintAuthority']),
+                account('Payer', info['payer']),
+                account('Metadata', info['metadata']),
+                data('Max Supply', info['maxSupply'] ?? 'Unlimited'),
             ];
         case 'mintNewEditionFromMasterEditionViaToken':
             return [
-                account('New Edition', info.newEdition),
-                account('New Mint', info.newMint),
-                account('Master Edition', info.masterEdition),
-                account('New Mint Authority', info.newMintAuthority),
-                account('New Update Authority', info.newUpdateAuthority),
-                account('Original Metadata', info.originalMetadata),
-                account('Token Account Owner', info.tokenAccountOwner),
-                data('Edition Number', info.edition),
+                account('New Edition', info['newEdition']),
+                account('New Mint', info['newMint']),
+                account('Master Edition', info['masterEdition']),
+                account('New Mint Authority', info['newMintAuthority']),
+                account('New Update Authority', info['newUpdateAuthority']),
+                account('Original Metadata', info['originalMetadata']),
+                account('Token Account Owner', info['tokenAccountOwner']),
+                data('Edition Number', info['edition']),
             ];
         case 'burnV1':
             return [
-                account('Metadata', info.metadata),
-                account('Authority', info.authority),
-                account('Mint', info.mint),
-                account('Token', info.token),
-                account('Master Edition', info.masterEdition),
+                account('Metadata', info['metadata']),
+                account('Authority', info['authority']),
+                account('Mint', info['mint']),
+                account('Token', info['token']),
+                account('Master Edition', info['masterEdition']),
             ];
         case 'burnNft':
             return [
-                account('Metadata', info.metadata),
-                account('Owner', info.owner),
-                account('Mint', info.mint),
-                account('Token Account', info.tokenAccount),
-                account('Master Edition', info.masterEditionAccount),
-                account('Collection Metadata', info.collectionMetadata),
+                account('Metadata', info['metadata']),
+                account('Owner', info['owner']),
+                account('Mint', info['mint']),
+                account('Token Account', info['tokenAccount']),
+                account('Master Edition', info['masterEditionAccount']),
+                account('Collection Metadata', info['collectionMetadata']),
             ];
         case 'burnEditionNft':
             return [
-                account('Metadata', info.metadata),
-                account('Owner', info.owner),
-                account('Mint', info.mint),
-                account('Print Edition', info.printEdition),
-                account('Master Edition Mint', info.masterEditionMint),
-                account('Master Token Account', info.masterTokenAccount),
-                account('Master Edition', info.masterEdition),
-                account('Edition Marker', info.editionMarker),
+                account('Metadata', info['metadata']),
+                account('Owner', info['owner']),
+                account('Mint', info['mint']),
+                account('Print Edition', info['printEdition']),
+                account('Master Edition Mint', info['masterEditionMint']),
+                account('Master Token Account', info['masterTokenAccount']),
+                account('Master Edition', info['masterEdition']),
+                account('Edition Marker', info['editionMarker']),
             ];
         case 'transferV1':
             return [
-                account('Mint', info.mint),
-                account('Source Token', info.sourceToken),
-                account('Authority', info.authority),
-                account('Destination Token', info.destinationToken),
-                account('Destination Owner', info.destinationOwner),
-                account('Metadata', info.metadata),
-                account('Source Owner', info.sourceOwner),
+                account('Mint', info['mint']),
+                account('Source Token', info['sourceToken']),
+                account('Authority', info['authority']),
+                account('Destination Token', info['destinationToken']),
+                account('Destination Owner', info['destinationOwner']),
+                account('Metadata', info['metadata']),
+                account('Source Owner', info['sourceOwner']),
             ];
         case 'mintV1':
             return [
-                account('Mint', info.mint),
-                account('Metadata', info.metadata),
-                account('Token', info.token),
-                account('Master Edition', info.masterEdition),
-                account('Authority', info.authority),
-                account('Payer', info.payer),
-                account('Token Owner', info.tokenOwner),
+                account('Mint', info['mint']),
+                account('Metadata', info['metadata']),
+                account('Token', info['token']),
+                account('Master Edition', info['masterEdition']),
+                account('Authority', info['authority']),
+                account('Payer', info['payer']),
+                account('Token Owner', info['tokenOwner']),
             ];
         case 'updateV1':
             return [
-                account('Authority', info.authority),
-                account('Metadata', info.metadata),
-                account('Mint', info.mint),
-                account('Master Edition', info.masterEdition),
+                account('Authority', info['authority']),
+                account('Metadata', info['metadata']),
+                account('Mint', info['mint']),
+                account('Master Edition', info['masterEdition']),
             ];
         case 'lockV1':
         case 'unlockV1':
             return [
-                account('Authority', info.authority),
-                account('Mint', info.mint),
-                account('Token', info.token),
-                account('Metadata', info.metadata),
-                account('Token Owner', info.tokenOwner),
+                account('Authority', info['authority']),
+                account('Mint', info['mint']),
+                account('Token', info['token']),
+                account('Metadata', info['metadata']),
+                account('Token Owner', info['tokenOwner']),
             ];
         case 'useV1':
             return [
-                account('Authority', info.authority),
-                account('Mint', info.mint),
-                account('Token', info.token),
-                account('Metadata', info.metadata),
+                account('Authority', info['authority']),
+                account('Mint', info['mint']),
+                account('Token', info['token']),
+                account('Metadata', info['metadata']),
             ];
         case 'signMetadata':
-            return [account('Metadata', info.metadata), account('Creator', info.creator)];
+            return [account('Metadata', info['metadata']), account('Creator', info['creator'])];
         case 'verifyCollection':
         case 'setAndVerifyCollection':
             return [
-                account('Metadata', info.metadata),
-                account('Payer', info.payer),
-                account('Update Authority', info.updateAuthority),
-                account('Collection Authority', info.collectionAuthority),
-                account('Collection', info.collection),
-                account('Collection Master Edition', info.collectionMasterEditionAccount),
+                account('Metadata', info['metadata']),
+                account('Payer', info['payer']),
+                account('Update Authority', info['updateAuthority']),
+                account('Collection Authority', info['collectionAuthority']),
+                account('Collection', info['collection']),
+                account('Collection Master Edition', info['collectionMasterEditionAccount']),
             ];
         case 'unverifyCollection':
             return [
-                account('Metadata', info.metadata),
-                account('Update Authority', info.updateAuthority),
-                account('Collection Authority', info.collectionAuthority),
-                account('Collection Mint', info.collectionMint),
-                account('Collection Metadata', info.collectionMetadata),
-                account('Collection Master Edition', info.collectionMasterEditionAccount),
+                account('Metadata', info['metadata']),
+                account('Update Authority', info['updateAuthority']),
+                account('Collection Authority', info['collectionAuthority']),
+                account('Collection Mint', info['collectionMint']),
+                account('Collection Metadata', info['collectionMetadata']),
+                account('Collection Master Edition', info['collectionMasterEditionAccount']),
             ];
         case 'verifySizedCollectionItem':
         case 'setAndVerifySizedCollectionItem':
             return [
-                account('Metadata', info.metadata),
-                account('Payer', info.payer),
-                account('Update Authority', info.updateAuthority),
-                account('Collection Authority', info.collectionAuthority),
-                account('Collection', info.collection),
-                account('Collection Master Edition', info.collectionMasterEditionAccount),
-                account('Collection Mint', info.collectionMint),
+                account('Metadata', info['metadata']),
+                account('Payer', info['payer']),
+                account('Update Authority', info['updateAuthority']),
+                account('Collection Authority', info['collectionAuthority']),
+                account('Collection', info['collection']),
+                account('Collection Master Edition', info['collectionMasterEditionAccount']),
+                account('Collection Mint', info['collectionMint']),
             ];
         case 'unverifySizedCollectionItem':
             return [
-                account('Metadata', info.metadata),
-                account('Payer', info.payer),
-                account('Update Authority', info.updateAuthority),
-                account('Collection Authority', info.collectionAuthority),
-                account('Collection Mint', info.collectionMint),
-                account('Collection Master Edition', info.collectionMasterEditionAccount),
-                account('Collection Metadata', info.collectionMetadata),
+                account('Metadata', info['metadata']),
+                account('Payer', info['payer']),
+                account('Update Authority', info['updateAuthority']),
+                account('Collection Authority', info['collectionAuthority']),
+                account('Collection Mint', info['collectionMint']),
+                account('Collection Master Edition', info['collectionMasterEditionAccount']),
+                account('Collection Metadata', info['collectionMetadata']),
             ];
         case 'updatePrimarySaleHappenedViaToken':
             return [
-                account('Metadata', info.metadata),
-                account('Owner', info.owner),
-                account('Token Account', info.tokenAccount),
+                account('Metadata', info['metadata']),
+                account('Owner', info['owner']),
+                account('Token Account', info['tokenAccount']),
             ];
         case 'delegateCollectionV1':
         case 'delegateDataV1':
@@ -277,36 +277,36 @@ function instructionFields(type: MetaplexInstructionType, info: Record<string, u
         case 'revokeTransferV1':
         case 'revokeUtilityV1':
             return [
-                account('Delegate Record', info.delegateRecord),
-                account('Delegate', info.delegate),
-                account('Metadata', info.metadata),
-                account('Master Edition', info.masterEdition),
-                account('Token Record', info.tokenRecord),
-                account('Mint', info.mint),
-                account('Token', info.token),
-                account('Authority', info.authority),
-                account('Payer', info.payer),
-                account('Authorization Rules', info.authorizationRules),
+                account('Delegate Record', info['delegateRecord']),
+                account('Delegate', info['delegate']),
+                account('Metadata', info['metadata']),
+                account('Master Edition', info['masterEdition']),
+                account('Token Record', info['tokenRecord']),
+                account('Mint', info['mint']),
+                account('Token', info['token']),
+                account('Authority', info['authority']),
+                account('Payer', info['payer']),
+                account('Authorization Rules', info['authorizationRules']),
             ];
         case 'printV1':
         case 'printV2':
             return [
-                account('Edition Metadata', info.editionMetadata),
-                account('Edition', info.edition),
-                account('Edition Mint', info.editionMint),
-                account('Edition Token Account Owner', info.editionTokenAccountOwner),
-                account('Edition Token Account', info.editionTokenAccount),
-                account('Edition Mint Authority', info.editionMintAuthority),
-                account('Edition Token Record', info.editionTokenRecord),
-                account('Master Edition', info.masterEdition),
-                account('Edition Marker', info.editionMarkerPda),
-                account('Payer', info.payer),
-                account('Master Token Account Owner', info.masterTokenAccountOwner),
-                account('Master Token Account', info.masterTokenAccount),
-                account('Master Metadata', info.masterMetadata),
-                account('Update Authority', info.updateAuthority),
-                account('Holder Delegate Record', info.holderDelegateRecord),
-                account('Delegate', info.delegate),
+                account('Edition Metadata', info['editionMetadata']),
+                account('Edition', info['edition']),
+                account('Edition Mint', info['editionMint']),
+                account('Edition Token Account Owner', info['editionTokenAccountOwner']),
+                account('Edition Token Account', info['editionTokenAccount']),
+                account('Edition Mint Authority', info['editionMintAuthority']),
+                account('Edition Token Record', info['editionTokenRecord']),
+                account('Master Edition', info['masterEdition']),
+                account('Edition Marker', info['editionMarkerPda']),
+                account('Payer', info['payer']),
+                account('Master Token Account Owner', info['masterTokenAccountOwner']),
+                account('Master Token Account', info['masterTokenAccount']),
+                account('Master Metadata', info['masterMetadata']),
+                account('Update Authority', info['updateAuthority']),
+                account('Holder Delegate Record', info['holderDelegateRecord']),
+                account('Delegate', info['delegate']),
             ];
     }
 }

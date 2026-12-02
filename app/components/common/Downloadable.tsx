@@ -1,5 +1,5 @@
-import { ComponentType, ReactNode } from 'react';
-import { Download, IconProps } from 'react-feather';
+import type { ComponentType, ReactNode } from 'react';
+import { Download, type IconProps } from 'react-feather';
 
 import { triggerDownload } from '@/app/shared/lib/triggerDownload';
 

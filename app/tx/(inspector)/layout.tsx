@@ -1,7 +1,7 @@
 import '@/app/styles/styles.css';
 
-import { Metadata } from 'next/types';
-import React from 'react';
+import type { Metadata } from 'next/types';
+import type React from 'react';
 
 export const metadata: Metadata = {
     description: 'Interactively inspect Solana transactions',

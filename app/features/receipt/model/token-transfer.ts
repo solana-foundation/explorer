@@ -13,14 +13,14 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import { extractMemoFromTransaction } from './memo';
 import { TokenTransferPayload } from './schemas';
-import { type ReceiptToken, type Transfer } from './types';
+import type { ReceiptToken, Transfer } from './types';
 
 type MultisigTransferInfo = {
     multisigAuthority: string;
 };
 
 function isMultisigTransfer(info: Record<string, unknown>): info is MultisigTransferInfo {
-    return 'multisigAuthority' in info && typeof info.multisigAuthority === 'string';
+    return 'multisigAuthority' in info && typeof info['multisigAuthority'] === 'string';
 }
 
 export type TokenReceiptOutcome =
@@ -33,9 +33,9 @@ export async function createTokenTransferReceipt(
     getTokenInfo: GetTokenInfo,
 ): Promise<TokenReceiptOutcome> {
     const located = getTokenTransferInstructions(transaction);
-    if (located.length === 0) return { kind: 'not-applicable' };
-
     const primary = located[0];
+    if (!primary) return { kind: 'not-applicable' };
+
     const raw = extractTokenTransferPayload(transaction, primary.instruction);
 
     const [err, validated] = validate(raw, TokenTransferPayload, { coerce: true });

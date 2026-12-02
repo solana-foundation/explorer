@@ -936,7 +936,7 @@ describe('inspect_entity handler', () => {
 
         const result = await handleInspectEntity({ identifier: ACCOUNT_IDENTIFIER }, dependencies);
         const envelope = parseEnvelope(result);
-        const entity = (envelope.payload as { entity: { decoded: Record<string, unknown> } }).entity;
+        const entity = (envelope['payload'] as { entity: { decoded: Record<string, unknown> } }).entity;
 
         expect(entity.decoded).toEqual({ info: { authority: 'abc' }, source: 'idl' });
     });
@@ -954,7 +954,7 @@ describe('inspect_entity handler', () => {
         const envelope = parseEnvelope(result);
 
         expect(envelope).toMatchObject({ payload: { entity: { kind: 'unknown' } } });
-        expect((envelope.payload as { entity: Record<string, unknown> }).entity).not.toHaveProperty('decoded');
+        expect((envelope['payload'] as { entity: Record<string, unknown> }).entity).not.toHaveProperty('decoded');
     });
 
     it('should keep the kind-only unknown payload when the IDL decode fails', async () => {
@@ -972,7 +972,7 @@ describe('inspect_entity handler', () => {
         const result = await handleInspectEntity({ identifier: ACCOUNT_IDENTIFIER }, dependencies);
         const envelope = parseEnvelope(result);
 
-        expect((envelope.payload as { entity: Record<string, unknown> }).entity).not.toHaveProperty('decoded');
+        expect((envelope['payload'] as { entity: Record<string, unknown> }).entity).not.toHaveProperty('decoded');
     });
 
     it('should skip the IDL decode for unknown accounts without raw bytes', async () => {

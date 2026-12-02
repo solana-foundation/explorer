@@ -1,13 +1,13 @@
 /* eslint-disable sort-keys-fix/sort-keys-fix -- `accounts` literal order drives UI row order (Object.entries); data schemas are kept in wire order only to mirror the layout */
-import {
-    type AccountMeta,
-    type Address,
-    type Instruction,
-    type InstructionWithAccounts,
-    type InstructionWithData,
-    type ReadonlyUint8Array,
+import type {
+    AccountMeta,
+    Address,
+    Instruction,
+    InstructionWithAccounts,
+    InstructionWithData,
+    ReadonlyUint8Array,
 } from '@solana/kit';
-import { bigint, enums, type Infer, mask, number, object } from 'superstruct';
+import { bigint, type Describe, enums, type Infer, mask, number, object } from 'superstruct';
 
 import { decodeInstruction } from './instruction-layout';
 
@@ -16,21 +16,29 @@ export type SerumInstruction = Instruction<string> &
     InstructionWithAccounts<readonly AccountMeta[]> &
     InstructionWithData<ReadonlyUint8Array>;
 
-export type Side = Infer<typeof Side>;
-export const Side = enums(['buy', 'sell']);
+export type Side = 'buy' | 'sell';
+export const Side: Describe<Side> = enums(['buy', 'sell']);
 
-export type OrderType = Infer<typeof OrderType>;
-export const OrderType = enums(['limit', 'ioc', 'postOnly']);
+export type OrderType = 'limit' | 'ioc' | 'postOnly';
+export const OrderType: Describe<OrderType> = enums(['limit', 'ioc', 'postOnly']);
 
-export type SelfTradeBehavior = Infer<typeof SelfTradeBehavior>;
-export const SelfTradeBehavior = enums(['decrementTake', 'cancelProvide', 'abortTransaction']);
+export type SelfTradeBehavior = 'decrementTake' | 'cancelProvide' | 'abortTransaction';
+export const SelfTradeBehavior: Describe<SelfTradeBehavior> = enums([
+    'decrementTake',
+    'cancelProvide',
+    'abortTransaction',
+]);
 
 function getOptionalKey(accounts: readonly AccountMeta[], index: number): Address | undefined {
-    if (index < accounts.length) {
-        return accounts[index].address;
-    } else {
-        return undefined;
+    return accounts[index]?.address;
+}
+
+function getKey(accounts: readonly AccountMeta[], index: number): Address {
+    const account = accounts[index];
+    if (account === undefined) {
+        throw new Error('Serum instruction account missing');
     }
+    return account.address;
 }
 
 export type InitializeMarket = {
@@ -45,13 +53,19 @@ export type InitializeMarket = {
         quoteVault: Address;
         baseMint: Address;
         quoteMint: Address;
-        openOrdersMarketAuthority?: Address;
-        pruneAuthority?: Address;
-        crankAuthority?: Address;
+        openOrdersMarketAuthority?: Address | undefined;
+        pruneAuthority?: Address | undefined;
+        crankAuthority?: Address | undefined;
     };
 };
 
-export const InitializeMarketInstruction = object({
+export const InitializeMarketInstruction: Describe<{
+    baseLotSize: bigint;
+    quoteLotSize: bigint;
+    feeRateBps: number;
+    vaultSignerNonce: bigint;
+    quoteDustThreshold: bigint;
+}> = object({
     baseLotSize: bigint(),
     quoteLotSize: bigint(),
     feeRateBps: number(),
@@ -62,20 +76,20 @@ export const InitializeMarketInstruction = object({
 export function decodeInitializeMarket(ix: SerumInstruction): InitializeMarket {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            requestQueue: ix.accounts[1].address,
-            eventQueue: ix.accounts[2].address,
-            bids: ix.accounts[3].address,
-            asks: ix.accounts[4].address,
-            baseVault: ix.accounts[5].address,
-            quoteVault: ix.accounts[6].address,
-            baseMint: ix.accounts[7].address,
-            quoteMint: ix.accounts[8].address,
+            market: getKey(ix.accounts, 0),
+            requestQueue: getKey(ix.accounts, 1),
+            eventQueue: getKey(ix.accounts, 2),
+            bids: getKey(ix.accounts, 3),
+            asks: getKey(ix.accounts, 4),
+            baseVault: getKey(ix.accounts, 5),
+            quoteVault: getKey(ix.accounts, 6),
+            baseMint: getKey(ix.accounts, 7),
+            quoteMint: getKey(ix.accounts, 8),
             openOrdersMarketAuthority: getOptionalKey(ix.accounts, 10),
             pruneAuthority: getOptionalKey(ix.accounts, 11),
             crankAuthority: getOptionalKey(ix.accounts, 12),
         },
-        data: mask(decodeInstruction(ix.data).initializeMarket, InitializeMarketInstruction),
+        data: mask(decodeInstruction(ix.data)['initializeMarket'], InitializeMarketInstruction),
     };
 }
 
@@ -89,11 +103,17 @@ export type NewOrder = {
         openOrdersOwner: Address;
         baseVault: Address;
         quoteVault: Address;
-        feeDiscountPubkey?: Address;
+        feeDiscountPubkey?: Address | undefined;
     };
 };
 
-export const NewOrderInstruction = object({
+export const NewOrderInstruction: Describe<{
+    side: Side;
+    limitPrice: bigint;
+    maxQuantity: bigint;
+    orderType: OrderType;
+    clientId: bigint;
+}> = object({
     side: Side,
     limitPrice: bigint(),
     maxQuantity: bigint(),
@@ -104,16 +124,16 @@ export const NewOrderInstruction = object({
 export function decodeNewOrder(ix: SerumInstruction): NewOrder {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            openOrders: ix.accounts[1].address,
-            requestQueue: ix.accounts[2].address,
-            payer: ix.accounts[3].address,
-            openOrdersOwner: ix.accounts[4].address,
-            baseVault: ix.accounts[5].address,
-            quoteVault: ix.accounts[6].address,
+            market: getKey(ix.accounts, 0),
+            openOrders: getKey(ix.accounts, 1),
+            requestQueue: getKey(ix.accounts, 2),
+            payer: getKey(ix.accounts, 3),
+            openOrdersOwner: getKey(ix.accounts, 4),
+            baseVault: getKey(ix.accounts, 5),
+            quoteVault: getKey(ix.accounts, 6),
             feeDiscountPubkey: getOptionalKey(ix.accounts, 9),
         },
-        data: mask(decodeInstruction(ix.data).newOrder, NewOrderInstruction),
+        data: mask(decodeInstruction(ix.data)['newOrder'], NewOrderInstruction),
     };
 }
 
@@ -128,20 +148,20 @@ export type MatchOrders = {
     };
 };
 
-export const MatchOrdersInstruction = object({
+export const MatchOrdersInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
 export function decodeMatchOrders(ix: SerumInstruction): MatchOrders {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            requestQueue: ix.accounts[1].address,
-            eventQueue: ix.accounts[2].address,
-            bids: ix.accounts[3].address,
-            asks: ix.accounts[4].address,
+            market: getKey(ix.accounts, 0),
+            requestQueue: getKey(ix.accounts, 1),
+            eventQueue: getKey(ix.accounts, 2),
+            bids: getKey(ix.accounts, 3),
+            asks: getKey(ix.accounts, 4),
         },
-        data: mask(decodeInstruction(ix.data).matchOrders, MatchOrdersInstruction),
+        data: mask(decodeInstruction(ix.data)['matchOrders'], MatchOrdersInstruction),
     };
 }
 
@@ -154,7 +174,7 @@ export type ConsumeEvents = {
     };
 };
 
-export const ConsumeEventsInstruction = object({
+export const ConsumeEventsInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
@@ -162,10 +182,10 @@ export function decodeConsumeEvents(ix: SerumInstruction): ConsumeEvents {
     return {
         accounts: {
             openOrders: ix.accounts.slice(0, -4).map(account => account.address),
-            market: ix.accounts[ix.accounts.length - 4].address,
-            eventQueue: ix.accounts[ix.accounts.length - 3].address,
+            market: getKey(ix.accounts, ix.accounts.length - 4),
+            eventQueue: getKey(ix.accounts, ix.accounts.length - 3),
         },
-        data: mask(decodeInstruction(ix.data).consumeEvents, ConsumeEventsInstruction),
+        data: mask(decodeInstruction(ix.data)['consumeEvents'], ConsumeEventsInstruction),
     };
 }
 
@@ -179,7 +199,7 @@ export type CancelOrder = {
     };
 };
 
-export const CancelOrderInstruction = object({
+export const CancelOrderInstruction: Describe<{ side: Side; orderId: bigint; openOrdersSlot: number }> = object({
     side: Side,
     orderId: bigint(),
     openOrdersSlot: number(),
@@ -188,12 +208,12 @@ export const CancelOrderInstruction = object({
 export function decodeCancelOrder(ix: SerumInstruction): CancelOrder {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            openOrders: ix.accounts[1].address,
-            requestQueue: ix.accounts[2].address,
-            openOrdersOwner: ix.accounts[3].address,
+            market: getKey(ix.accounts, 0),
+            openOrders: getKey(ix.accounts, 1),
+            requestQueue: getKey(ix.accounts, 2),
+            openOrdersOwner: getKey(ix.accounts, 3),
         },
-        data: mask(decodeInstruction(ix.data).cancelOrder, CancelOrderInstruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrder'], CancelOrderInstruction),
     };
 }
 
@@ -207,21 +227,21 @@ export type SettleFunds = {
         baseWallet: Address;
         quoteWallet: Address;
         vaultSigner: Address;
-        referrerQuoteWallet?: Address;
+        referrerQuoteWallet?: Address | undefined;
     };
 };
 
 export function decodeSettleFunds(ix: SerumInstruction): SettleFunds {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            openOrders: ix.accounts[1].address,
-            openOrdersOwner: ix.accounts[2].address,
-            baseVault: ix.accounts[3].address,
-            quoteVault: ix.accounts[4].address,
-            baseWallet: ix.accounts[5].address,
-            quoteWallet: ix.accounts[6].address,
-            vaultSigner: ix.accounts[7].address,
+            market: getKey(ix.accounts, 0),
+            openOrders: getKey(ix.accounts, 1),
+            openOrdersOwner: getKey(ix.accounts, 2),
+            baseVault: getKey(ix.accounts, 3),
+            quoteVault: getKey(ix.accounts, 4),
+            baseWallet: getKey(ix.accounts, 5),
+            quoteWallet: getKey(ix.accounts, 6),
+            vaultSigner: getKey(ix.accounts, 7),
             referrerQuoteWallet: getOptionalKey(ix.accounts, 9),
         },
     };
@@ -237,19 +257,19 @@ export type CancelOrderByClientId = {
     };
 };
 
-export const CancelOrderByClientIdInstruction = object({
+export const CancelOrderByClientIdInstruction: Describe<{ clientId: bigint }> = object({
     clientId: bigint(),
 });
 
 export function decodeCancelOrderByClientId(ix: SerumInstruction): CancelOrderByClientId {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            openOrders: ix.accounts[1].address,
-            requestQueue: ix.accounts[2].address,
-            openOrdersOwner: ix.accounts[3].address,
+            market: getKey(ix.accounts, 0),
+            openOrders: getKey(ix.accounts, 1),
+            requestQueue: getKey(ix.accounts, 2),
+            openOrdersOwner: getKey(ix.accounts, 3),
         },
-        data: mask(decodeInstruction(ix.data).cancelOrderByClientId, CancelOrderByClientIdInstruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrderByClientId'], CancelOrderByClientIdInstruction),
     };
 }
 
@@ -266,11 +286,20 @@ export type NewOrderV3 = {
         openOrdersOwner: Address;
         baseVault: Address;
         quoteVault: Address;
-        feeDiscountPubkey?: Address;
+        feeDiscountPubkey?: Address | undefined;
     };
 };
 
-export const NewOrderV3Instruction = object({
+export const NewOrderV3Instruction: Describe<{
+    side: Side;
+    limitPrice: bigint;
+    maxBaseQuantity: bigint;
+    maxQuoteQuantity: bigint;
+    selfTradeBehavior: SelfTradeBehavior;
+    orderType: OrderType;
+    clientId: bigint;
+    limit: number;
+}> = object({
     side: Side,
     limitPrice: bigint(),
     maxBaseQuantity: bigint(),
@@ -284,19 +313,19 @@ export const NewOrderV3Instruction = object({
 export function decodeNewOrderV3(ix: SerumInstruction): NewOrderV3 {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            openOrders: ix.accounts[1].address,
-            requestQueue: ix.accounts[2].address,
-            eventQueue: ix.accounts[3].address,
-            bids: ix.accounts[4].address,
-            asks: ix.accounts[5].address,
-            payer: ix.accounts[6].address,
-            openOrdersOwner: ix.accounts[7].address,
-            baseVault: ix.accounts[8].address,
-            quoteVault: ix.accounts[9].address,
+            market: getKey(ix.accounts, 0),
+            openOrders: getKey(ix.accounts, 1),
+            requestQueue: getKey(ix.accounts, 2),
+            eventQueue: getKey(ix.accounts, 3),
+            bids: getKey(ix.accounts, 4),
+            asks: getKey(ix.accounts, 5),
+            payer: getKey(ix.accounts, 6),
+            openOrdersOwner: getKey(ix.accounts, 7),
+            baseVault: getKey(ix.accounts, 8),
+            quoteVault: getKey(ix.accounts, 9),
             feeDiscountPubkey: getOptionalKey(ix.accounts, 12),
         },
-        data: mask(decodeInstruction(ix.data).newOrderV3, NewOrderV3Instruction),
+        data: mask(decodeInstruction(ix.data)['newOrderV3'], NewOrderV3Instruction),
     };
 }
 
@@ -312,7 +341,7 @@ export type CancelOrderV2 = {
     };
 };
 
-export const CancelOrderV2Instruction = object({
+export const CancelOrderV2Instruction: Describe<{ side: Side; orderId: bigint }> = object({
     side: Side,
     orderId: bigint(),
 });
@@ -320,14 +349,14 @@ export const CancelOrderV2Instruction = object({
 export function decodeCancelOrderV2(ix: SerumInstruction): CancelOrderV2 {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            bids: ix.accounts[1].address,
-            asks: ix.accounts[2].address,
-            openOrders: ix.accounts[3].address,
-            openOrdersOwner: ix.accounts[4].address,
-            eventQueue: ix.accounts[5].address,
+            market: getKey(ix.accounts, 0),
+            bids: getKey(ix.accounts, 1),
+            asks: getKey(ix.accounts, 2),
+            openOrders: getKey(ix.accounts, 3),
+            openOrdersOwner: getKey(ix.accounts, 4),
+            eventQueue: getKey(ix.accounts, 5),
         },
-        data: mask(decodeInstruction(ix.data).cancelOrderV2, CancelOrderV2Instruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrderV2'], CancelOrderV2Instruction),
     };
 }
 
@@ -343,21 +372,21 @@ export type CancelOrderByClientIdV2 = {
     };
 };
 
-export const CancelOrderByClientIdV2Instruction = object({
+export const CancelOrderByClientIdV2Instruction: Describe<{ clientId: bigint }> = object({
     clientId: bigint(),
 });
 
 export function decodeCancelOrderByClientIdV2(ix: SerumInstruction): CancelOrderByClientIdV2 {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            bids: ix.accounts[1].address,
-            asks: ix.accounts[2].address,
-            openOrders: ix.accounts[3].address,
-            openOrdersOwner: ix.accounts[4].address,
-            eventQueue: ix.accounts[5].address,
+            market: getKey(ix.accounts, 0),
+            bids: getKey(ix.accounts, 1),
+            asks: getKey(ix.accounts, 2),
+            openOrders: getKey(ix.accounts, 3),
+            openOrdersOwner: getKey(ix.accounts, 4),
+            eventQueue: getKey(ix.accounts, 5),
         },
-        data: mask(decodeInstruction(ix.data).cancelOrderByClientIdV2, CancelOrderByClientIdV2Instruction),
+        data: mask(decodeInstruction(ix.data)['cancelOrderByClientIdV2'], CancelOrderByClientIdV2Instruction),
     };
 }
 
@@ -373,10 +402,10 @@ export type CloseOpenOrders = {
 export function decodeCloseOpenOrders(ix: SerumInstruction): CloseOpenOrders {
     return {
         accounts: {
-            openOrders: ix.accounts[0].address,
-            openOrdersOwner: ix.accounts[1].address,
-            rentReceiver: ix.accounts[2].address,
-            market: ix.accounts[3].address,
+            openOrders: getKey(ix.accounts, 0),
+            openOrdersOwner: getKey(ix.accounts, 1),
+            rentReceiver: getKey(ix.accounts, 2),
+            market: getKey(ix.accounts, 3),
         },
     };
 }
@@ -386,16 +415,16 @@ export type InitOpenOrders = {
         openOrders: Address;
         openOrdersOwner: Address;
         market: Address;
-        openOrdersMarketAuthority?: Address;
+        openOrdersMarketAuthority?: Address | undefined;
     };
 };
 
 export function decodeInitOpenOrders(ix: SerumInstruction): InitOpenOrders {
     return {
         accounts: {
-            openOrders: ix.accounts[0].address,
-            openOrdersOwner: ix.accounts[1].address,
-            market: ix.accounts[2].address,
+            openOrders: getKey(ix.accounts, 0),
+            openOrdersOwner: getKey(ix.accounts, 1),
+            market: getKey(ix.accounts, 2),
             openOrdersMarketAuthority: getOptionalKey(ix.accounts, 4),
         },
     };
@@ -414,22 +443,22 @@ export type Prune = {
     };
 };
 
-export const PruneInstruction = object({
+export const PruneInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
 export function decodePrune(ix: SerumInstruction): Prune {
     return {
         accounts: {
-            market: ix.accounts[0].address,
-            bids: ix.accounts[1].address,
-            asks: ix.accounts[2].address,
-            pruneAuthority: ix.accounts[3].address,
-            openOrders: ix.accounts[4].address,
-            openOrdersOwner: ix.accounts[5].address,
-            eventQueue: ix.accounts[6].address,
+            market: getKey(ix.accounts, 0),
+            bids: getKey(ix.accounts, 1),
+            asks: getKey(ix.accounts, 2),
+            pruneAuthority: getKey(ix.accounts, 3),
+            openOrders: getKey(ix.accounts, 4),
+            openOrdersOwner: getKey(ix.accounts, 5),
+            eventQueue: getKey(ix.accounts, 6),
         },
-        data: mask(decodeInstruction(ix.data).prune, PruneInstruction),
+        data: mask(decodeInstruction(ix.data)['prune'], PruneInstruction),
     };
 }
 
@@ -443,7 +472,7 @@ export type ConsumeEventsPermissioned = {
     };
 };
 
-export const ConsumeEventsPermissionedInstruction = object({
+export const ConsumeEventsPermissionedInstruction: Describe<{ limit: number }> = object({
     limit: number(),
 });
 
@@ -451,23 +480,23 @@ export function decodeConsumeEventsPermissioned(ix: SerumInstruction): ConsumeEv
     return {
         accounts: {
             openOrders: ix.accounts.slice(0, -3).map(account => account.address),
-            market: ix.accounts[ix.accounts.length - 3].address,
-            eventQueue: ix.accounts[ix.accounts.length - 2].address,
-            crankAuthority: ix.accounts[ix.accounts.length - 1].address,
+            market: getKey(ix.accounts, ix.accounts.length - 3),
+            eventQueue: getKey(ix.accounts, ix.accounts.length - 2),
+            crankAuthority: getKey(ix.accounts, ix.accounts.length - 1),
         },
-        data: mask(decodeInstruction(ix.data).consumeEventsPermissioned, ConsumeEventsPermissionedInstruction),
+        data: mask(decodeInstruction(ix.data)['consumeEventsPermissioned'], ConsumeEventsPermissionedInstruction),
     };
 }
 
 export function parseSerumInstructionKey(instruction: InstructionWithData<ReadonlyUint8Array>): string {
     const decoded = decodeInstruction(instruction.data);
-    const keys = Object.keys(decoded);
+    const [key] = Object.keys(decoded);
 
-    if (keys.length < 1) {
+    if (key === undefined) {
         throw new Error('Serum instruction key not decoded');
     }
 
-    return keys[0];
+    return key;
 }
 
 // Codes 7/8/9/13 (disableMarket, sweepFees, newOrderV2, sendTake) have no vendored layout,

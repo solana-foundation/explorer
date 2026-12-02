@@ -2,7 +2,7 @@ import { gen } from '@__fixtures__/gen';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { useSearchParams } from 'next/navigation';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
 import { FeatureAccountSection } from '@/app/components/account/FeatureAccountSection';
@@ -89,6 +89,7 @@ describe('FeatureAccountSection', () => {
 
     it('should show a feature not activated yet as a chip, with a dash for its activation epoch', () => {
         const gate = FEATURE_GATES[0];
+        assert.isDefined(gate);
         // An account the feature program doesn't own reads as a known feature that hasn't been activated.
         render(
             <FeatureAccountSection

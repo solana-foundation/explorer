@@ -1,6 +1,6 @@
 import { DEFAULT_RPC_URL } from '@__fixtures__/gen';
 import { rootNodeFromAnchor } from '@codama/nodes-from-anchor';
-import { type AnchorIdl, type CodamaIdl, type ProgramIdls } from '@entities/idl';
+import type { AnchorIdl, CodamaIdl, ProgramIdls } from '@entities/idl';
 import { IdlVariant } from '@entities/idl/@x/program-metadata';
 import anchorModernIdl from '@entities/idl/mocks/anchor/anchor-0.30.1-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import anchorLegacyIdl from '@entities/idl/mocks/anchor/anchor-legacy-account_compression-compr6CUsB5m2jS4Y3831ztGSTnDpnKJTKS95d64XVq.json';

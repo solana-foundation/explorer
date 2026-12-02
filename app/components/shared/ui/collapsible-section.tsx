@@ -2,7 +2,7 @@
 import { Button } from '@components/shared/ui/button';
 import { cn, cnPrefixed } from '@components/shared/utils';
 import { cva } from 'class-variance-authority';
-import { ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { ChevronDown } from 'react-feather';
 
 import { baseCardVariants } from '@/app/shared/ui/Card';
@@ -49,15 +49,15 @@ const bodyClipVariants = cva('', {
 });
 
 type CollapsibleSectionProps = {
-    id?: string;
+    id?: string | undefined;
     title: ReactNode;
-    actions?: ReactNode;
+    actions?: ReactNode | undefined;
     /** Full-width content stacked under the title row, inside the same (always-visible) title group. */
-    belowTitle?: ReactNode;
+    belowTitle?: ReactNode | undefined;
     children: ReactNode;
-    defaultExpanded?: boolean;
+    defaultExpanded?: boolean | undefined;
     /** When false, the collapse toggle is hidden and the body is always shown. Defaults to true. */
-    collapsible?: boolean;
+    collapsible?: boolean | undefined;
     /** How the actions sit against the title; see `titleRowVariants`. Defaults to `inline`. */
     actionsLayout?: 'inline' | 'top' | 'wrap';
     /** Stretch to the grid cell's height and leave the spacing to the container's gap. Defaults to false. */
@@ -65,8 +65,8 @@ type CollapsibleSectionProps = {
     /** Let the body's content show past the section's sides. Only with `collapsible={false}`. Defaults to false. */
     bleed?: boolean;
     className?: string;
-    titleClassName?: string;
-    sectionClassName?: string;
+    titleClassName?: string | undefined;
+    sectionClassName?: string | undefined;
 };
 
 export function CollapsibleSection({

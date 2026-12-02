@@ -4,7 +4,7 @@ import type { Address } from '@solana/kit';
 import { getBase16Encoder, getUtf8Encoder } from '@solana/kit';
 import { Compression, Encoding, Format, getBufferEncoder } from '@solana-program/program-metadata';
 import { deflate, gzip } from 'pako';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { concat } from '@/app/shared/lib/bytes';
 import { sha256Hex } from '@/app/shared/lib/hash';
@@ -115,7 +115,7 @@ describe('resolveBufferConfigFromBytes', () => {
     // which is exactly the shape that used to be reported as `Compression.None`.
     it('should report a gzip stream with a corrupt checksum as unpack-error', () => {
         const damaged = gzip(utf8(JSON_DOC));
-        damaged[damaged.length - 5] ^= 0xff;
+        flipByte(damaged, damaged.length - 5);
 
         expect(resolveBufferConfigFromBytes(damaged)).toEqual({
             kind: 'unpack-error',
@@ -125,14 +125,14 @@ describe('resolveBufferConfigFromBytes', () => {
 
     it('should report a gzip stream with a corrupt body as unpack-error', () => {
         const damaged = gzip(utf8(JSON_DOC));
-        damaged[Math.floor(damaged.length / 2)] ^= 0xff;
+        flipByte(damaged, Math.floor(damaged.length / 2));
 
         expect(resolveBufferConfigFromBytes(damaged)).toMatchObject({ kind: 'unpack-error' });
     });
 
     it('should report a zlib stream with a corrupt checksum as unpack-error', () => {
         const damaged = deflate(utf8(JSON_DOC));
-        damaged[damaged.length - 3] ^= 0xff;
+        flipByte(damaged, damaged.length - 3);
 
         expect(resolveBufferConfigFromBytes(damaged)).toMatchObject({ kind: 'unpack-error' });
     });
@@ -271,7 +271,7 @@ describe('isCompressed', () => {
     // the whole reason it can be asked after an inflate has already failed.
     it('should still accept a damaged stream, because it reads the header and not the body', () => {
         const damaged = gzip(utf8(JSON_DOC));
-        damaged[damaged.length - 5] ^= 0xff;
+        flipByte(damaged, damaged.length - 5);
 
         expect(isCompressed(damaged)).toBe(true);
     });
@@ -348,3 +348,9 @@ describe('isConfigFromBytesResolutionUncertain', () => {
         expect(isConfigFromBytesResolutionUncertain({ kind: 'empty' })).toBe(false);
     });
 });
+
+function flipByte(bytes: Uint8Array, index: number): void {
+    const byte = bytes[index];
+    assert.isDefined(byte);
+    bytes[index] = byte ^ 0xff;
+}

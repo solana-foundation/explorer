@@ -7,7 +7,7 @@ import {
     hasPmpPayload,
 } from '../lib/config-resolution/resolve-buffer-config-from-bytes';
 import { BUFFER_CONFIG_FIELDS, BUFFER_HEADER_FIELDS } from '../lib/pmp-field-descriptors';
-import { ConfigResolutionFromBytesState } from '../model/use-resolve-buffer-config-from-bytes';
+import type { ConfigResolutionFromBytesState } from '../model/use-resolve-buffer-config-from-bytes';
 import type { ConfigResolutionOnchainState } from '../model/use-resolve-buffer-config-onchain';
 import {
     BasePmpAccountDataCard,

@@ -4,7 +4,7 @@ import Image from 'next/image';
 
 type BaseConnectWalletButtonProps = {
     displayAddress: string;
-    onClick?: () => void;
+    onClick?: (() => void) | undefined;
     isVisible?: boolean;
 };
 

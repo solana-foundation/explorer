@@ -1,6 +1,6 @@
 'use client';
 
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import { mutate } from 'swr';
 
@@ -9,7 +9,7 @@ import { Logger } from '@/app/shared/lib/logger';
 import { fetchTokenInfosFromApi, getTokenInfoSwrKey } from '../api/fetch-token-infos-from-api';
 
 type RequestTokenInfo = (address: string, cluster: Cluster, genesisHash?: string) => void;
-type BatchRequest = { address: string; cluster: Cluster; genesisHash?: string };
+type BatchRequest = { address: string; cluster: Cluster; genesisHash?: string | undefined };
 
 export const TokenInfoBatchContext = createContext<RequestTokenInfo | undefined>(undefined);
 
@@ -50,15 +50,12 @@ export function TokenInfoBatchProvider({ children }: { children: React.ReactNode
         const requests = Array.from(pending.current.values());
         pending.current.clear();
 
-        const groups = new Map<string, BatchRequest[]>();
+        const groups = new Map<string, [BatchRequest, ...BatchRequest[]]>();
         for (const req of requests) {
             const key = batchKey(req.cluster, req.genesisHash);
-            let group = groups.get(key);
-            if (!group) {
-                group = [];
-                groups.set(key, group);
-            }
-            group.push(req);
+            const group = groups.get(key);
+            if (group) group.push(req);
+            else groups.set(key, [req]);
         }
 
         for (const batch of groups.values()) {

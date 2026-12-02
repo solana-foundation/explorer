@@ -1,7 +1,7 @@
 import { IX_TITLES, TokenInstructionType } from '@components/instruction/token/types';
-import { type TransactionWithMeta } from '@entities/transaction-data';
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import { getOwn } from '@shared/lib/object';
-import { ConfirmedSignatureInfo, ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { ConfirmedSignatureInfo, ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { ParsedInfo } from '@validators/index';
 import { create } from 'superstruct';
 
@@ -42,7 +42,11 @@ export class InstructionContainer {
 
         if (transactionWithMeta.meta?.innerInstructions) {
             for (const inner of transactionWithMeta.meta.innerInstructions) {
-                this.instructions[inner.index].inner.push(...inner.instructions);
+                const outer = this.instructions[inner.index];
+                if (!outer) {
+                    throw new Error('Unexpected inner instruction index');
+                }
+                outer.inner.push(...inner.instructions);
             }
         }
     }

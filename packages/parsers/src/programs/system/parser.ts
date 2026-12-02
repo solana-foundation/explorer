@@ -37,7 +37,22 @@ import {
     WithdrawNonceInfo,
 } from './validators.js';
 
-const INFO_BY_TYPE = {
+const INFO_BY_TYPE: {
+    advanceNonce: typeof AdvanceNonceInfo;
+    allocate: typeof AllocateInfo;
+    allocateWithSeed: typeof AllocateWithSeedInfo;
+    assign: typeof AssignInfo;
+    assignWithSeed: typeof AssignWithSeedInfo;
+    authorizeNonce: typeof AuthorizeNonceInfo;
+    createAccount: typeof CreateAccountInfo;
+    createAccountAllowPrefund: typeof CreateAccountAllowPrefundInfo;
+    createAccountWithSeed: typeof CreateAccountWithSeedInfo;
+    initializeNonce: typeof InitializeNonceInfo;
+    transfer: typeof TransferInfo;
+    transferWithSeed: typeof TransferWithSeedInfo;
+    upgradeNonce: typeof UpgradeNonceInfo;
+    withdrawFromNonce: typeof WithdrawNonceInfo;
+} = {
     advanceNonce: AdvanceNonceInfo,
     allocate: AllocateInfo,
     allocateWithSeed: AllocateWithSeedInfo,
@@ -176,13 +191,15 @@ function toCreateAccountInfo(parsed: ReturnType<typeof parseCreateAccountInstruc
  */
 function parseCreateAccountWithSeed(ix: KitInstruction): CreateAccountWithSeedInfo {
     const decoded = getCreateAccountWithSeedInstructionDataDecoder().decode(ix.data);
+    const [source, newAccount] = ix.accounts;
+    if (!source || !newAccount) throw new Error('CreateAccountWithSeed needs a source and a new account');
     return {
         base: decoded.base,
         lamports: safeNumber(decoded.amount),
-        newAccount: ix.accounts[1].address,
+        newAccount: newAccount.address,
         owner: decoded.programAddress,
         seed: decoded.seed,
-        source: ix.accounts[0].address,
+        source: source.address,
         space: safeNumber(decoded.space),
     };
 }

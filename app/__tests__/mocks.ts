@@ -1,11 +1,11 @@
 import {
     Message,
-    MessageArgs,
+    type MessageArgs,
     MessageV0,
-    MessageV0Args,
+    type MessageV0Args,
     PublicKey,
     TransactionMessage,
-    VersionedMessage,
+    type VersionedMessage,
 } from '@solana/web3.js';
 import { expect } from 'vitest';
 
@@ -17,7 +17,7 @@ export function decompileStubInstruction(stub: string, index: number, { programI
     const instruction = TransactionMessage.decompile(message, {
         addressLookupTableAccounts: resolveAddressLookupTables(message.addressTableLookups),
     }).instructions[index];
-    expect(instruction.programId.toBase58()).toBe(programId);
+    expect(instruction?.programId.toBase58()).toBe(programId);
     return { instruction, message };
 }
 

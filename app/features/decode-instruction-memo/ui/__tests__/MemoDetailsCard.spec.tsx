@@ -2,7 +2,6 @@ import { toInstructionNode } from '@entities/instruction-card';
 import { createInstructionParserDispatcher } from '@entities/instruction-parser';
 import { type ParsedInstruction, PublicKey } from '@solana/web3.js';
 import { screen, waitFor } from '@testing-library/react';
-import React from 'react';
 import { vi } from 'vitest';
 
 import { readCardRows, renderTxCard } from '@/app/__tests__/card-harness';

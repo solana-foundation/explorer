@@ -1,7 +1,5 @@
-import React from 'react';
-
 import { useLastSimulatedAt } from '../model/use-last-simulated-at';
-import { type SimulationState } from '../model/use-simulation';
+import type { SimulationState } from '../model/use-simulation';
 
 export function LastSimulatedAtLabel({ at }: { at: Date }) {
     return (

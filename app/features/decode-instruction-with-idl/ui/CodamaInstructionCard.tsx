@@ -1,4 +1,4 @@
-import { parseInstruction } from '@codama/dynamic-parsers';
+import type { parseInstruction } from '@codama/dynamic-parsers';
 import {
     DecodedInstructionCard,
     parseCodamaArgs,
@@ -18,7 +18,7 @@ export function CodamaInstructionCard({
         return <UnknownDetailsCard node={node} />;
     }
     const lastNode = parsedIx.path[parsedIx.path.length - 1];
-    if (lastNode.kind !== 'instructionNode') {
+    if (lastNode?.kind !== 'instructionNode') {
         return <UnknownDetailsCard node={node} />;
     }
 

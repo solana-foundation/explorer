@@ -1,8 +1,8 @@
 import { CopyableMonoText, StatusBar } from './StatusBar';
 
 type TxSimulationStatusProps =
-    | { status: 'success'; unitsConsumed: number | undefined; date: Date; link?: string }
-    | { status: 'error'; message?: string; date: Date; link?: string };
+    | { status: 'success'; unitsConsumed: number | undefined; date: Date; link?: string | undefined }
+    | { status: 'error'; message?: string | undefined; date: Date; link?: string | undefined };
 
 export function TxSimulationStatus(props: TxSimulationStatusProps) {
     if (props.status === 'success') {

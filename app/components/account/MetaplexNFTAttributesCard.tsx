@@ -1,6 +1,6 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
-import { Account, isTokenProgramData } from '@providers/accounts';
+import { type Account, isTokenProgramData } from '@providers/accounts';
 import React from 'react';
 
 import { useCluster } from '@/app/providers/cluster';
@@ -29,7 +29,13 @@ const COLUMNS: ReadonlyArray<GridTableColumn<Attribute>> = [
     },
 ];
 
-export function MetaplexNFTAttributesCard({ account, onNotFound }: { account?: Account; onNotFound: () => never }) {
+export function MetaplexNFTAttributesCard({
+    account,
+    onNotFound,
+}: {
+    account?: Account | undefined;
+    onNotFound: () => never;
+}) {
     const { url } = useCluster();
     const compressedNft = useCompressedNft({ address: account?.pubkey.toString() ?? '', url });
 

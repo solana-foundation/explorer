@@ -5,10 +5,10 @@ export type InstructionNode = {
     /** The frame reads `ix`. A card must not read `ix`, so a change to the shape of `ix` touches no card. */
     ix: ParsedInstruction | TransactionInstruction;
     index: number;
-    childIndex?: number;
+    childIndex?: number | undefined;
     /** Raw form of the instruction. Only the router sets it, so a node that the page builds has none. */
-    raw?: TransactionInstruction;
-    children?: ReadonlyArray<InstructionNode | undefined>;
+    raw?: TransactionInstruction | undefined;
+    children?: ReadonlyArray<InstructionNode | undefined> | undefined;
 };
 
 export type InstructionPosition = Pick<InstructionNode, 'index' | 'childIndex'>;

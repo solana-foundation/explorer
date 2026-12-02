@@ -1,5 +1,5 @@
 import { PublicKeyFromString } from '@validators/pubkey';
-import { Infer, number, string, type } from 'superstruct';
+import { type Infer, number, string, type } from 'superstruct';
 
 export type WriteInfo = Infer<typeof WriteInfo>;
 export const WriteInfo = type({

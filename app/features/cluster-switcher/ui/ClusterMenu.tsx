@@ -18,7 +18,7 @@ import { Cluster, clusterName, CLUSTERS, clusterSlug, ClusterStatus, DEFAULT_CLU
 import { useAtom } from 'jotai';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'react-feather';
 
 import { describeSaveError } from '../lib/cluster-storage';

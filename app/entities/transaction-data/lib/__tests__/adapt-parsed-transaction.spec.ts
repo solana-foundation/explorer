@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { SystemProgram } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { adaptParsedTransaction, type RpcParsedTransaction } from '../adapt-parsed-transaction';
 
@@ -95,26 +95,28 @@ describe('adaptParsedTransaction', () => {
         const result = adaptParsedTransaction(createResponse());
         const [feePayer, recipient] = result.transaction.message.accountKeys;
 
-        expect(feePayer.pubkey.toBase58()).toBe(FEE_PAYER);
-        expect(feePayer.source).toBe('transaction');
-        expect(recipient.source).toBe('lookupTable');
-        expect(result.meta?.loadedAddresses?.writable[0].toBase58()).toBe(FEE_PAYER);
-        expect(result.meta?.loadedAddresses?.readonly[0].toBase58()).toBe(RECIPIENT);
+        expect(feePayer?.pubkey.toBase58()).toBe(FEE_PAYER);
+        expect(feePayer?.source).toBe('transaction');
+        expect(recipient?.source).toBe('lookupTable');
+        expect(result.meta?.loadedAddresses?.writable[0]?.toBase58()).toBe(FEE_PAYER);
+        expect(result.meta?.loadedAddresses?.readonly[0]?.toBase58()).toBe(RECIPIENT);
     });
 
     it('should adapt parsed and partially decoded instructions, including inner ones', () => {
         const result = adaptParsedTransaction(createResponse());
         const [instruction] = result.transaction.message.instructions;
-        const [innerInstruction] = result.meta?.innerInstructions?.[0].instructions ?? [];
+        const [innerInstruction] = result.meta?.innerInstructions?.[0]?.instructions ?? [];
+        assert.isDefined(innerInstruction);
 
         expect(instruction).toMatchObject({ parsed: { type: 'transfer' }, program: 'system' });
-        expect(instruction.programId.toBase58()).toBe(SYSTEM_PROGRAM);
+        expect(instruction?.programId.toBase58()).toBe(SYSTEM_PROGRAM);
         expect(innerInstruction).toMatchObject({ data: '3Bxs4' });
-        expect('accounts' in innerInstruction && innerInstruction.accounts[0].toBase58()).toBe(FEE_PAYER);
+        expect('accounts' in innerInstruction && innerInstruction.accounts[0]?.toBase58()).toBe(FEE_PAYER);
     });
 
     it('should pass token balances through with their stringified amounts intact', () => {
         const [postTokenBalance] = adaptParsedTransaction(createResponse()).meta?.postTokenBalances ?? [];
+        assert.isDefined(postTokenBalance);
 
         expect(postTokenBalance).toEqual({
             accountIndex: 1,
@@ -147,6 +149,7 @@ describe('adaptParsedTransaction', () => {
 
     it('should convert numbers nested inside a parsed instruction', () => {
         const [instruction] = adaptParsedTransaction(createResponse()).transaction.message.instructions;
+        assert.isDefined(instruction);
 
         expect('parsed' in instruction && instruction.parsed.info.lamports).toBe(100_000_000);
     });

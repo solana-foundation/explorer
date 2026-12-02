@@ -36,10 +36,10 @@ const sampleParsedExtensions: ParsedTokenExtension[] = [
     },
 ];
 
-const sampleExtensions: TokenExtension[] = [
-    { extension: 'tokenMetadata', state: sampleParsedExtensions[0].parsed },
-    { extension: 'permanentDelegate', state: sampleParsedExtensions[1].parsed },
-];
+const sampleExtensions: TokenExtension[] = sampleParsedExtensions.map(({ extension, parsed }) => ({
+    extension,
+    state: parsed,
+}));
 
 const meta = {
     component: TokenExtensionsSection,

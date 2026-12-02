@@ -39,7 +39,7 @@ const WRITABLE = 1;
  */
 function toLocalTransactionInstruction(instruction: KitInstruction): TransactionInstruction {
     return new TransactionInstructionClass({
-        data: instruction.data ? toBuffer(instruction.data) : undefined,
+        ...(instruction.data && { data: toBuffer(instruction.data) }),
         keys: (instruction.accounts ?? []).map(account => ({
             isSigner: account.role === WRITABLE_SIGNER || account.role === READONLY_SIGNER,
             isWritable: account.role === WRITABLE_SIGNER || account.role === WRITABLE,

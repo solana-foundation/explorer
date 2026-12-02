@@ -73,7 +73,8 @@ export function computeFilterArgs(results: SearchOptions[], activeFilter: Filter
     // Hide "All" when its count would duplicate the only non-"all" tab.
     const hideAll = nonAllWithCounts.length === 1;
     const visibleTabs = hideAll ? nonAllWithCounts : FILTER_TABS.filter(t => t.id === 'all' || counts[t.id] > 0);
-    const effectiveActive: FilterId = hideAll && activeFilter === 'all' ? nonAllWithCounts[0].id : activeFilter;
+    const effectiveActive: FilterId =
+        hideAll && activeFilter === 'all' && nonAllWithCounts[0] ? nonAllWithCounts[0].id : activeFilter;
 
     const activeGroups = FILTER_TABS.find(t => t.id === effectiveActive)?.groups;
     const filtered = activeGroups ? results.filter(g => activeGroups.includes(g.label as SearchGroup)) : results;
@@ -86,15 +87,15 @@ export function computeFilterArgs(results: SearchOptions[], activeFilter: Filter
 
     // Tokens first
     const tokensIdx = reordered.findIndex(g => g.label === SearchGroup.Tokens);
-    if (tokensIdx > 0) reordered.unshift(reordered.splice(tokensIdx, 1)[0]);
+    if (tokensIdx > 0) reordered.unshift(...reordered.splice(tokensIdx, 1));
 
     // Domain Owners go first because the group is present only when the query resolves to an owner.
     const domainsIdx = reordered.findIndex(g => g.label === SearchGroup.DomainOwners);
-    if (domainsIdx > 0) reordered.unshift(reordered.splice(domainsIdx, 1)[0]);
+    if (domainsIdx > 0) reordered.unshift(...reordered.splice(domainsIdx, 1));
 
     // Feature Gates last
     const fgIndex = reordered.findIndex(g => g.label === SearchGroup.FeatureGates);
-    if (fgIndex !== -1 && fgIndex < reordered.length - 1) reordered.push(reordered.splice(fgIndex, 1)[0]);
+    if (fgIndex !== -1 && fgIndex < reordered.length - 1) reordered.push(...reordered.splice(fgIndex, 1));
 
     return { activeFilter: effectiveActive, counts, filteredResults: reordered, visibleTabs };
 }

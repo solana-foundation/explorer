@@ -1,17 +1,17 @@
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import { Suspense } from 'react';
 
 import { ExternalLink, ExternalLinkMark } from '@/app/components/shared/ui/external-link';
 import { useCluster } from '@/app/providers/cluster';
-import { CompressedNft, useCompressedNft, useMetadataJsonLink } from '@/app/providers/compressed-nft';
+import { type CompressedNft, useCompressedNft, useMetadataJsonLink } from '@/app/providers/compressed-nft';
 import { getProxiedUri } from '@/app/shared/lib/metadata-proxy';
 import { type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
 
 import { Address } from '../common/Address';
 import { LoadingArtPlaceholder } from '../common/LoadingArtPlaceholder';
-import { type NftHeaderModel } from './nft-header/model';
+import type { NftHeaderModel } from './nft-header/model';
 import { Muted, NftHeaderLayout } from './nft-header/NftHeaderVariants';
 import { nftCreatorsOverviewRow, nftOverviewRows } from './nft-header/overview-rows';
 import { useNftCollection } from './nft-header/use-nft-collection';
@@ -87,7 +87,7 @@ export function CompressedNFTHeader({ compressedNft }: { compressedNft: Compress
 
 export function compressedNftHeaderModel(
     compressedNft: CompressedNft,
-    { collectionName, image }: { collectionName?: string; image?: string } = {},
+    { collectionName, image }: { collectionName?: string | undefined; image?: string } = {},
 ): NftHeaderModel {
     const { name, symbol } = compressedNft.content.metadata;
     const collectionAddress = compressedNft.grouping.find(group => group.group_key === 'collection')?.group_value;

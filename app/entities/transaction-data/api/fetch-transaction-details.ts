@@ -18,7 +18,7 @@ import type { TransactionWithMeta } from '../model/types';
 export async function fetchTransactionDetails(
     url: string,
     signature: string,
-    options?: { abortSignal?: AbortSignal },
+    options?: { abortSignal?: AbortSignal | undefined },
 ): Promise<TransactionWithMeta | null> {
     const response = await getRpc(url)
         .getTransaction(createSignature(signature), {
@@ -26,7 +26,7 @@ export async function fetchTransactionDetails(
             encoding: 'jsonParsed',
             maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
         })
-        .send({ abortSignal: options?.abortSignal });
+        .send({ ...(options?.abortSignal !== undefined && { abortSignal: options.abortSignal }) });
 
     if (response === null) {
         // The cache providers distinguish "fetched, not found" from "not fetched yet" by null vs undefined.

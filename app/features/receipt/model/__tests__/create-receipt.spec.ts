@@ -39,7 +39,7 @@ import {
     buildTokenTransferCheckedIx,
 } from '../__fixtures__/builders';
 import { createReceipt } from '../create-receipt';
-import { type ReceiptResult } from '../receipt-data';
+import type { ReceiptResult } from '../receipt-data';
 
 vi.mock('../../api/get-tx');
 vi.mock('@entities/token-info/server', async () => ({
@@ -486,7 +486,9 @@ describe('createReceipt', () => {
 
             await createReceipt(mockSignature);
 
-            const [mint] = vi.mocked(getTokenInfo).mock.calls[0];
+            const call = vi.mocked(getTokenInfo).mock.calls[0];
+            assert.isDefined(call);
+            const [mint] = call;
             expect(logWarn).toHaveBeenCalledWith('[receipt] Token info lookup failed', {
                 cluster: Cluster.Devnet,
                 error: lookupError,
@@ -503,7 +505,9 @@ describe('createReceipt', () => {
 
             await createReceipt(mockSignature);
 
-            const [mint] = vi.mocked(getTokenInfo).mock.calls[0];
+            const call = vi.mocked(getTokenInfo).mock.calls[0];
+            assert.isDefined(call);
+            const [mint] = call;
             expect(logError).toHaveBeenCalledWith(
                 expect.objectContaining({ cause: lookupError, message: '[receipt] Token info lookup failed' }),
                 { sentry: true, sentryExtras: { cluster: Cluster.Devnet, mint } },

@@ -5,17 +5,17 @@ import { useAccountFetching, useRefreshAccount } from '@entities/account';
 import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { useCluster } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { useMemo } from 'react';
 import useSWR from 'swr';
 
 import { Card, CardBody } from '@/app/shared/ui/Card';
 import { populatePartialParsedTokenExtension } from '@/app/utils/token-extension';
-import { TokenExtension } from '@/app/validators/accounts/token-extension';
+import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
 import { LoadingCard } from '../common/LoadingCard';
 import { TokenExtensionsSection } from './TokenExtensionsSection';
-import { ParsedTokenExtension } from './types';
+import type { ParsedTokenExtension } from './types';
 
 async function fetchTokenInfo([_, address, cluster, url]: ['get-token-info', string, Cluster, string]) {
     return await fetchTokenInfoFromApi(new PublicKey(address), cluster, url);

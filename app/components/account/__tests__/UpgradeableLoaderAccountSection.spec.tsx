@@ -1,9 +1,9 @@
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { type Account } from '@/app/providers/accounts';
+import type { Account } from '@/app/providers/accounts';
 import { useSquadsMultisigLookup } from '@/app/providers/squadsMultisig';
 import { Cluster } from '@/app/utils/cluster';
 

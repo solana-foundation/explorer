@@ -3,15 +3,15 @@ import { isSome } from '@metaplex-foundation/umi';
 
 export type NftCreator = { address: string; verified: boolean; share: number };
 
-export type NftCollection = { address: string; name?: string };
+export type NftCollection = { address: string; name?: string | undefined };
 
 export type NftHeaderModel = {
     typeLabel: string;
-    image?: string;
+    image?: string | undefined;
     name: string;
-    symbol?: string;
-    edition?: string;
-    collection?: NftCollection;
+    symbol?: string | undefined;
+    edition?: string | undefined;
+    collection?: NftCollection | undefined;
     compressed: boolean;
     /** Only set for Metaplex NFTs; the DAS path also backs fungible and core assets, where a market row is meaningless. */
     primarySaleHappened?: boolean;

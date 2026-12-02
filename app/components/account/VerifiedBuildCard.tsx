@@ -1,8 +1,8 @@
 import { ErrorCard } from '@components/common/ErrorCard';
-import { UpgradeableLoaderAccountData } from '@providers/accounts';
+import type { UpgradeableLoaderAccountData } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import Link from 'next/link';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ExternalLink, Info } from 'react-feather';
 
 import { Badge } from '@/app/components/shared/ui/badge';
@@ -12,7 +12,7 @@ import { CardBody } from '@/app/shared/ui/Card';
 import { CopyableCode } from '@/app/shared/ui/CopyableCode';
 import { ExternalLinkValue, KeyValue, TextValue } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
-import { OSEC_URL, OsecRegistryInfo, useVerifiedProgram, VerificationStatus } from '@/app/utils/verified-builds';
+import { OSEC_URL, type OsecRegistryInfo, useVerifiedProgram, VerificationStatus } from '@/app/utils/verified-builds';
 import { VERIFIED_BUILDS_GUIDE_URL } from '@/app/utils/verified-builds-url';
 
 import { Address } from '../common/Address';

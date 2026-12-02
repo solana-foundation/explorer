@@ -6,7 +6,7 @@ import { fetchOsecStatusAll, orderVerifiedEntries, TRUSTED_SIGNERS } from '@expl
 import type { Address } from '@solana/kit';
 import type { ServerCluster } from '@utils/cluster';
 import { getOsecRegistryUrl } from '@utils/verified-builds-url';
-import { boolean, Infer, is, optional, string, type } from 'superstruct';
+import { boolean, type Infer, is, optional, string, type } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -26,7 +26,7 @@ export type ProgramProvenance = {
     idlUploaded: MarkerState;
     securityTxt: MarkerState;
     verified: VerifiedLookup;
-    name?: string;
+    name?: string | undefined;
 };
 
 export async function getProgramProvenance(
@@ -78,7 +78,7 @@ function boundBySignal<T>(op: Promise<T>, signal: AbortSignal, fallback: T): Pro
     });
 }
 
-type IdlResult = { name?: string; uploaded: MarkerState };
+type IdlResult = { name?: string | undefined; uploaded: MarkerState };
 
 const UNKNOWN_IDL: IdlResult = { uploaded: 'unknown' };
 

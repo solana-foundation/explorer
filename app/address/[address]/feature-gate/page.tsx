@@ -1,7 +1,7 @@
 import { FeatureGateCard } from '@components/account/FeatureGateCard';
 import { FeatureGateMarkdown } from '@components/account/FeatureGateMarkdown';
-import getReadableTitleFromAddress, { AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
-import { Metadata } from 'next/types';
+import getReadableTitleFromAddress, { type AddressPageMetadataProps } from '@utils/get-readable-title-from-address';
+import type { Metadata } from 'next/types';
 
 import { AddressTabContent } from '@/app/address/[address]/AddressTabContent';
 import { ExternalLink } from '@/app/components/shared/ui/external-link';
@@ -43,7 +43,7 @@ export default async function FeatureGatePage(props: Props) {
     );
 }
 
-function ProposalUnavailable({ url }: { url?: string }) {
+function ProposalUnavailable({ url }: { url?: string | undefined }) {
     return (
         <p className="m-0 text-sm text-outer-space-300">
             Proposal text unavailable

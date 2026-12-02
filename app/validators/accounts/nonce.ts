@@ -1,5 +1,5 @@
 import { PublicKeyFromString } from '@validators/pubkey';
-import { enums, Infer, string, type } from 'superstruct';
+import { enums, type Infer, string, type } from 'superstruct';
 
 export type NonceAccountType = Infer<typeof NonceAccountType>;
 export const NonceAccountType = enums(['uninitialized', 'initialized']);

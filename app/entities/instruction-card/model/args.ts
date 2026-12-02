@@ -36,8 +36,8 @@ function parseArg(name: string, value: unknown): InstructionArg {
     if (isStruct(value)) {
         const children = parseFields(value);
         // An enum variant without a payload is a plain value.
-        if (typeof value.__kind === 'string' && children.length === 0) {
-            return { kind: 'leaf', name, type: 'enum', value: { kind: 'text', value: value.__kind } };
+        if (typeof value['__kind'] === 'string' && children.length === 0) {
+            return { kind: 'leaf', name, type: 'enum', value: { kind: 'text', value: value['__kind'] } };
         }
         return group({ children, name, type: groupType(value) });
     }
@@ -60,11 +60,11 @@ function group({ name, type, children }: { name: string; type: string; children:
 }
 
 function groupType(value: Record<string, unknown>): string {
-    if (value.__kind) {
-        return String(value.__kind);
+    if (value['__kind']) {
+        return String(value['__kind']);
     }
-    if (value.__option) {
-        return `Option(${String(value.__option)})`;
+    if (value['__option']) {
+        return `Option(${String(value['__option'])})`;
     }
     return 'object';
 }

@@ -2,7 +2,7 @@ import { Slot } from '@components/common/Slot';
 
 import { GridTableCard, type GridTableColumn } from '@/app/shared/ui/grid-table';
 
-import { Vote, VoteAccount } from '../lib/validators';
+import type { Vote, VoteAccount } from '../lib/validators';
 
 const COLUMNS: ReadonlyArray<GridTableColumn<Vote>> = [
     {

@@ -16,12 +16,12 @@ import { type AccountMeta, PublicKey } from '@solana/web3.js';
 import { capitalizeFirstLetter, normalizeTokenAmount } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import React from 'react';
-import { create, is, Struct } from 'superstruct';
+import { create, is, type Struct } from 'superstruct';
 import useSWR from 'swr';
 
 import { useCluster } from '@/app/providers/cluster';
 import { toKitAddress } from '@/app/shared/lib/web3js-compat';
-import { Cluster } from '@/app/utils/cluster';
+import type { Cluster } from '@/app/utils/cluster';
 import { TOKEN_IDS } from '@/app/utils/programs';
 
 import { IX_STRUCTS, IX_TITLES, TokenAmountUi, TokenInstructionType } from './types';
@@ -154,8 +154,10 @@ function splitAccounts(
 
     const args = [...rows];
     const accountNames = keys.map(({ pubkey }) => {
-        const index = args.findIndex(({ value }) => value.kind === 'address' && value.address === pubkey.toBase58());
-        return index === -1 ? '' : args.splice(index, 1)[0].name;
+        const row = args.find(({ value }) => value.kind === 'address' && value.address === pubkey.toBase58());
+        if (!row) return '';
+        args.splice(args.indexOf(row), 1);
+        return row.name;
     });
     return { accountNames, args };
 }

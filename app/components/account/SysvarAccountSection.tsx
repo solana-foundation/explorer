@@ -3,8 +3,8 @@ import { Epoch } from '@components/common/Epoch';
 import { Slot } from '@components/common/Slot';
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
-import {
+import type { Account } from '@providers/accounts';
+import type {
     SysvarAccount,
     SysvarClockAccount,
     SysvarEpochScheduleAccount,
@@ -16,7 +16,6 @@ import {
     SysvarSlotHistoryAccount,
     SysvarStakeHistoryAccount,
 } from '@validators/accounts/sysvar';
-import React from 'react';
 
 import { Timestamp } from '@/app/components/shared/ui/timestamp';
 import { type KeyValueRow, KeyValueRows, StackedList } from '@/app/shared/ui/key-value';
@@ -91,7 +90,7 @@ function SysvarAccountSlotHistory({
         {
             length: 100,
         },
-        (v, k) => sysvarAccount.info.nextSlot - k,
+        (_, k) => sysvarAccount.info.nextSlot - k,
     );
     const rows: KeyValueRow[] = [
         {

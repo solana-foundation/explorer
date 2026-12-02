@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Cluster, clusterSelection, clusterSlug } from '@/app/utils/cluster';
 
@@ -64,11 +64,15 @@ describe('useDasImage', () => {
         renderHook(() => useDasImage('SomeMintAddress'));
 
         // useSWR is mocked, so drive the fetcher it was handed with the produced key.
-        const [key, fetcher] = vi.mocked(useSWR).mock.calls[0];
+        const swrCall = vi.mocked(useSWR).mock.calls[0];
+        assert.isDefined(swrCall);
+        const [key, fetcher] = swrCall;
         await (fetcher as unknown as (k: unknown) => Promise<unknown>)(key);
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        const requestedUrl = String(fetchMock.mock.calls[0][0]);
+        const fetchCall = fetchMock.mock.calls[0];
+        assert.isDefined(fetchCall);
+        const requestedUrl = String(fetchCall[0]);
         expect(requestedUrl).toContain('cluster=custom');
         expect(requestedUrl).not.toContain('customUrl');
     });

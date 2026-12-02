@@ -1,11 +1,11 @@
 // Mirrors the Triton `getTransactionsForAddress` `filters` object one-to-one, so the
 // UI/URL layer and the RPC payload share the same shape and field names. The UI only
 // surfaces range bounds (gte/lte); the RPC also accepts gt/lt/eq which we don't use yet.
-export type RangeFilter = { gte?: number; lte?: number };
+export type RangeFilter = { gte?: number | undefined; lte?: number | undefined };
 export type HistoryFilters = {
-    slot?: RangeFilter; // filters.slot
-    blockTime?: RangeFilter; // filters.blockTime (unix seconds)
-    status?: HistoryStatus; // filters.status (omit for "any")
+    slot?: RangeFilter | undefined; // filters.slot
+    blockTime?: RangeFilter | undefined; // filters.blockTime (unix seconds)
+    status?: HistoryStatus | undefined; // filters.status (omit for "any")
 };
 
 // The status filter is shared with the block transactions list (which filters client-side), so both
@@ -24,10 +24,10 @@ export function isHistoryStatus(value: string): value is HistoryStatus {
 export function buildRpcFilters(filters: HistoryFilters): Record<string, unknown> | undefined {
     const out: Record<string, unknown> = {};
     const slot = pruneRange(filters.slot);
-    if (slot) out.slot = slot;
+    if (slot) out['slot'] = slot;
     const blockTime = pruneRange(filters.blockTime);
-    if (blockTime) out.blockTime = blockTime;
-    if (filters.status) out.status = filters.status;
+    if (blockTime) out['blockTime'] = blockTime;
+    if (filters.status) out['status'] = filters.status;
     return Object.keys(out).length > 0 ? out : undefined;
 }
 

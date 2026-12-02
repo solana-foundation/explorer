@@ -22,7 +22,12 @@ export function StickyHeader({ children, className }: Props) {
 
         // threshold:1 fires as soon as the sentinel is no longer fully visible,
         // which is the exact moment the header becomes sticky.
-        const observer = new IntersectionObserver(([entry]) => setIsStuck(!entry.isIntersecting), { threshold: [1] });
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry) setIsStuck(!entry.isIntersecting);
+            },
+            { threshold: [1] },
+        );
         observer.observe(sentinel);
 
         return () => observer.disconnect();

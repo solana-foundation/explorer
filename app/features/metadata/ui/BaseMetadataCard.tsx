@@ -31,10 +31,11 @@ export function BaseMetadataCard({ sections }: { sections: MetadataSection[] }) 
 }
 
 function TabsMetadataCard({ sections }: { sections: MetadataSection[] }) {
-    const [activeId, setActiveId] = useState(sections[0].id);
+    const [activeId, setActiveId] = useState(sections[0]?.id);
     const active = sections.find(section => section.id === activeId) ?? sections[0];
     const [copyState, copy] = useCopyToClipboard(1000);
     const idBase = useId();
+    if (!active) return undefined;
     const hasTabs = sections.length > 1;
     return (
         <div className="w-full overflow-hidden rounded-lg border border-solid border-outer-space-800 bg-outer-space-900">

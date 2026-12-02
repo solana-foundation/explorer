@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,12 +76,14 @@ describe('NftokenCollectionGrid', () => {
 
         showTile(1);
 
+        const nft = MAINNET_NFT_ACCOUNTS[1];
+        assert.isDefined(nft);
         expect(await screen.findByRole('link', { name: 'Genesis: friends.glow' })).toHaveAttribute(
             'href',
-            `/address/${MAINNET_NFT_ACCOUNTS[1].address}`,
+            `/address/${nft.address}`,
         );
         expect(mocks.fetchNftokenMetadata).toHaveBeenCalledOnce();
-        expect(mocks.fetchNftokenMetadata).toHaveBeenCalledWith(MAINNET_NFT_ACCOUNTS[1].metadata_url);
+        expect(mocks.fetchNftokenMetadata).toHaveBeenCalledWith(nft.metadata_url);
         expect(screen.getAllByRole('link', { name: 'Loading...' })).toHaveLength(2);
     });
 
@@ -206,9 +208,9 @@ describe('NftokenCollectionGrid', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
 
-        await waitFor(() =>
-            expect(Logger.error).toHaveBeenCalledWith(error, { uri: MAINNET_NFT_ACCOUNTS[0].metadata_url }),
-        );
+        const nft = MAINNET_NFT_ACCOUNTS[0];
+        assert.isDefined(nft);
+        await waitFor(() => expect(Logger.error).toHaveBeenCalledWith(error, { uri: nft.metadata_url }));
         expect(screen.getByRole('link', { name: 'Genesis: friends.glow' })).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Failed to load metadata' })).not.toBeInTheDocument();
     });
@@ -310,7 +312,9 @@ describe('NftokenCollectionGrid', () => {
         showTile(0);
 
         await screen.findByRole('link', { name: 'Failed to load metadata' });
-        expect(Logger.error).toHaveBeenCalledWith(error, { uri: MAINNET_NFT_ACCOUNTS[0].metadata_url });
+        const nft = MAINNET_NFT_ACCOUNTS[0];
+        assert.isDefined(nft);
+        expect(Logger.error).toHaveBeenCalledWith(error, { uri: nft.metadata_url });
     });
 
     it('should list the NFTs again when the user retries a failed request', async () => {
@@ -323,7 +327,9 @@ describe('NftokenCollectionGrid', () => {
         renderGrid();
 
         await screen.findByText('Failed to load NFTs');
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(await screen.findAllByRole('link', { name: 'Loading...' })).toHaveLength(MAINNET_NFT_ACCOUNTS.length);
         expect(mocks.fetchCollectionNfts).toHaveBeenCalledTimes(2);

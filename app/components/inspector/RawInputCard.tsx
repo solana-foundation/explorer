@@ -50,7 +50,7 @@ export function RawInput({
     value,
     setTransactionData,
 }: {
-    value?: string;
+    value?: string | undefined;
     setTransactionData: (param: InspectorData | undefined) => void;
 }) {
     const rawInput = React.useRef<HTMLTextAreaElement>(null);
@@ -89,16 +89,17 @@ export function RawInput({
         // First try to parse as an account address
         try {
             const accounts = parseAccountAddresses(input);
-            if (accounts.length > 0) {
+            const account = accounts[0];
+            if (account !== undefined) {
                 if (accounts.length > 1) {
                     setError('Please provide only one account address');
                     return;
                 }
 
                 // Necessary to validate the account address
-                new PublicKey(accounts[0]);
+                new PublicKey(account);
 
-                setTransactionData({ account: accounts[0] });
+                setTransactionData({ account });
                 setError(undefined);
                 return;
             }

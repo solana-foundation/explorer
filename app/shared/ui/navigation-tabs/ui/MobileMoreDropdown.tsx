@@ -7,13 +7,13 @@ import { ChevronDown } from 'react-feather';
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/components/shared/ui/popover';
 import { cn } from '@/app/components/shared/utils';
 import { useNavigationTabsContext } from '@/app/shared/ui/navigation-tabs/model/navigation-tabs-context';
-import { type NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
+import type { NavigationTab } from '@/app/shared/ui/navigation-tabs/model/types';
 
 import { tabLinkClassName } from './TabLink';
 
 type MobileMoreDropdownProps = {
     disabledPaths?: Set<string>;
-    onSelectChange?: (path: string) => void;
+    onSelectChange?: ((path: string) => void) | undefined;
     tabs: NavigationTab[];
 };
 

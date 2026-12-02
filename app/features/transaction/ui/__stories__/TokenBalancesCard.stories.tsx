@@ -5,7 +5,6 @@ import { MockTokenInfoBatchProvider } from '@storybook-config/__mocks__/MockToke
 import { nextjsParameters } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { BigNumber } from 'bignumber.js';
-import React from 'react';
 
 import { DEFAULT_SIGNATURE, MOCK_PARSED_TX, MOCK_STATUS, RECIPIENT, TOKEN_MINT } from '../__fixtures__/transaction';
 import { withTransactionProviders } from '../__fixtures__/withTransactionProviders';
@@ -91,7 +90,7 @@ export const Inner_MultipleRows: StoryObj<typeof TokenBalancesCardInner> = {
 
 export const Inner_PositiveDelta: StoryObj<typeof TokenBalancesCardInner> = {
     args: {
-        rows: [SAMPLE_ROWS[0]],
+        rows: SAMPLE_ROWS.slice(0, 1),
     },
     render: args => (
         <ClusterProvider>
@@ -106,7 +105,7 @@ export const Inner_PositiveDelta: StoryObj<typeof TokenBalancesCardInner> = {
 
 export const Inner_NegativeDelta: StoryObj<typeof TokenBalancesCardInner> = {
     args: {
-        rows: [SAMPLE_ROWS[1]],
+        rows: SAMPLE_ROWS.slice(1, 2),
     },
     render: args => (
         <ClusterProvider>

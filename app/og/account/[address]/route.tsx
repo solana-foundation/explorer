@@ -2,7 +2,7 @@ import { BaseAccountImage, getAccountShareData, loadOgGlows } from '@features/ac
 import { isAddress } from '@solana/kit';
 import { Cluster, clusterFromSlug, type ServerCluster } from '@utils/cluster';
 import { ImageResponse } from 'next/og';
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { loadOgFonts, type OgFontOption } from '@/app/shared/lib/og/fonts';

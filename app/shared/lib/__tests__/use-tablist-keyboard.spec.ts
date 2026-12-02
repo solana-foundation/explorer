@@ -2,7 +2,7 @@
 
 import { renderHook } from '@testing-library/react';
 import type { KeyboardEvent } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { useTablistKeyboard } from '../use-tablist-keyboard';
 
@@ -35,6 +35,7 @@ describe('useTablistKeyboard', () => {
         const tabs = [0, 1, 2].map(() => document.createElement('button'));
         document.body.append(...tabs);
         tabs.forEach((tab, index) => result.current.setTabRef(index)(tab));
+        assert.isDefined(tabs[1]);
         tabs[1].focus();
 
         result.current.onKeyDown(keyEvent('ArrowRight'));

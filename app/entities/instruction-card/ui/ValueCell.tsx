@@ -13,7 +13,7 @@ import { BaseTable } from '@/app/shared/ui/Table';
 import type { FieldValue } from '../model/fields';
 import { InstructionAddress } from './InstructionAddress';
 
-export function ValueCell({ value, colSpan }: { value: FieldValue; colSpan?: number }) {
+export function ValueCell({ value, colSpan }: { value: FieldValue; colSpan?: number | undefined }) {
     return (
         <BaseTable.Cell colSpan={colSpan}>
             <Value value={value} />

@@ -2,7 +2,6 @@ import { FetchStatus } from '@providers/cache';
 import { mockRawTransactionDetails, mockTransactionStatus } from '@storybook-config/__fixtures__/transactions';
 import { MockTransactionsProvider } from '@storybook-config/__mocks__/MockTransactionsProvider';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 
 import { AUTO_REFRESH_INTERVAL, AutoRefresh } from '@/app/shared/lib/use-auto-refresh';
 
@@ -56,7 +55,9 @@ describe('SummaryCard raw retry', () => {
     it('should retry the raw fetch from the not-found card', () => {
         renderSummary({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND, status: STATUS_NOT_FOUND });
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(fetchRaw).toHaveBeenCalledWith(DEFAULT_SIGNATURE);
     });
@@ -64,7 +65,9 @@ describe('SummaryCard raw retry', () => {
     it('should retry the raw fetch from the error card', () => {
         renderSummary({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND, status: STATUS_FAILED });
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(fetchRaw).toHaveBeenCalledWith(DEFAULT_SIGNATURE);
     });
@@ -92,7 +95,7 @@ describe('SummaryCard raw retry', () => {
         rerender({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND });
         await tick();
 
-        expect(fetchRaw).toHaveBeenCalledOnce();
+        expect(fetchRaw)['toHaveBeenCalledOnce']();
     });
 
     it('should not retry the raw fetch for a signature the cluster does not have', async () => {
@@ -110,7 +113,7 @@ describe('SummaryCard raw retry', () => {
         rerender({ autoRefresh: AutoRefresh.Inactive, raw: RAW_NOT_FOUND });
         await tick();
 
-        expect(fetchRaw).toHaveBeenCalledOnce();
+        expect(fetchRaw)['toHaveBeenCalledOnce']();
     });
 
     it('should retry again after an endpoint switch clears the raw cache', async () => {

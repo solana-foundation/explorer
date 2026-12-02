@@ -16,7 +16,7 @@ export type BlockTransactionMeta = Pick<
     Partial<Pick<NonNullable<TransactionForFullBase64<1>['meta']>, 'innerInstructions' | 'loadedAddresses'>> &
     Readonly<{
         /** Served by RPC nodes, but not yet included in kit's transaction meta type. */
-        costUnits?: bigint;
+        costUnits?: bigint | undefined;
     }>;
 
 export type BlockTransaction = Readonly<{

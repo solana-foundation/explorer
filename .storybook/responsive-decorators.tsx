@@ -4,7 +4,6 @@
  * pulled into every story via the main decorators.tsx.
  */
 import { Connection } from '@solana/web3.js';
-import React from 'react';
 import { INITIAL_VIEWPORTS, type InitialViewportKeys } from 'storybook/viewport';
 
 import type { Decorator, StoryContext } from './types';
@@ -46,7 +45,7 @@ function getViewportStyles(
     context: StoryContext,
     fallbackKey?: InitialViewportKeys,
 ): { width: string; height: string } | undefined {
-    const viewport = context.globals.viewport;
+    const viewport = context.globals['viewport'];
     const key = typeof viewport === 'object' ? viewport?.value : viewport;
     const isRotated = typeof viewport === 'object' ? viewport?.isRotated : false;
     const def =

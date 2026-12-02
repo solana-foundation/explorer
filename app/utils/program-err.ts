@@ -1,3 +1,6 @@
+import type { TransactionError as KitTransactionError } from '@solana/kit';
+import type { TransactionError as Web3TransactionError } from '@solana/web3.js';
+
 const instructionErrorMessage: Map<string, string> = new Map([
     ['GenericError', 'generic instruction error'],
     ['InvalidArgument', 'invalid program argument'],
@@ -56,8 +59,7 @@ export type ProgramError = {
     message: string;
 };
 
-export type SupportedTransactionError =
-    import('@solana/kit').TransactionError | import('@solana/web3.js').TransactionError;
+export type SupportedTransactionError = KitTransactionError | Web3TransactionError;
 
 export function getTransactionInstructionError(error?: SupportedTransactionError | null): ProgramError | undefined {
     if (!error) {
@@ -77,6 +79,7 @@ export function getTransactionInstructionError(error?: SupportedTransactionError
             message: getInstructionError(instructionError),
         };
     }
+    return undefined;
 }
 
 function getInstructionError(error: unknown): string {
