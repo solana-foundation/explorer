@@ -72,18 +72,13 @@ The route SHALL set `Cache-Control` for the browser and the CDN by outcome: 24 h
 - **WHEN** the `address` path segment is not a valid public key
 - **THEN** the route SHALL answer `400` with `no-store`
 
-### Requirement: The route SHALL log a Squads API failure as a warning without Sentry
+### Requirement: The route SHALL log a Squads API failure as a warning, and report JSON that fails validation to Sentry
 
 The route SHALL log a non-OK status, a body that is not JSON, an `error` body, a timeout or a network error with `Logger.warn` and without Sentry. The route SHALL report JSON that fails validation with `Logger.error` and Sentry.
 
-#### Scenario: Squads API answers 502
+#### Scenario: Vault check fails for a reason other than validation
 
-- **WHEN** the Squads API answers `502`
-- **THEN** the route SHALL log a warning and SHALL NOT report to Sentry
-
-#### Scenario: Squads API answers a body that is not JSON
-
-- **WHEN** the Squads API answers `200` with a body that is not JSON
+- **WHEN** the Squads API answers a non-OK status, answers a body that is not JSON, answers a body with an `error` field, does not answer in time, or cannot be reached
 - **THEN** the route SHALL log a warning and SHALL NOT report to Sentry
 
 #### Scenario: Squads API body fails validation
