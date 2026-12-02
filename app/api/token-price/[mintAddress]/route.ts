@@ -3,6 +3,8 @@ import { PublicKey } from '@solana/web3.js';
 import { NextResponse } from 'next/server';
 import { is, number, object, optional, record, refine, string, type, unknown } from 'superstruct';
 
+import { isRetryableFetchError } from '@/app/shared/lib/errors';
+import { ERROR_CACHE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { CACHE_HEADERS, JUPITER_PRICE_ENDPOINT, NO_STORE_HEADERS } from './config';
@@ -78,6 +80,16 @@ export async function GET(_request: Request, props: Params) {
 
         return NextResponse.json({ price: token.usdPrice }, { headers: CACHE_HEADERS });
     } catch (error) {
+        if (isRetryableFetchError(error)) {
+            Logger.warn('[api:jupiter-price] Upstream connection failed', {
+                sentry: true,
+                sentryExtras: { mintAddress },
+            });
+            return NextResponse.json(
+                { error: 'Upstream connection failed' },
+                { headers: ERROR_CACHE_HEADERS, status: 502 },
+            );
+        }
         Logger.panic(new Error('Jupiter price API error', { cause: error }));
         return NextResponse.json({ error: 'Failed to fetch price data' }, { headers: NO_STORE_HEADERS, status: 500 });
     }

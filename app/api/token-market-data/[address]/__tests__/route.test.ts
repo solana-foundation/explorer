@@ -141,6 +141,24 @@ describe('Token Market Data API Route', () => {
         expect((await callRoute(VALID_ADDRESS)).status).toBe(500);
     });
 
+    it('should return 502 with short negative cache when the upstream connection times out', async () => {
+        const connectTimeoutError = Object.assign(new Error('Connect Timeout Error'), {
+            code: 'UND_ERR_CONNECT_TIMEOUT',
+        });
+        fetchMock.mockRejectedValueOnce(new TypeError('fetch failed', { cause: connectTimeoutError }));
+
+        const response = await callRoute(VALID_ADDRESS);
+
+        expect(response.status).toBe(502);
+        expect(await response.json()).toEqual({ error: 'Upstream connection failed' });
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=30');
+        expect(Logger.warn).toHaveBeenCalledWith('[api:token-market-data] Upstream connection failed', {
+            sentry: true,
+            sentryExtras: { address: VALID_ADDRESS },
+        });
+        expect(Logger.panic).not.toHaveBeenCalled();
+    });
+
     it('should use the public API when COINGECKO_API_KEY is unset', async () => {
         vi.stubEnv('COINGECKO_API_KEY', '');
         mockFetchResponse(200, createCoinGeckoMarketData({ market_data: {} }));

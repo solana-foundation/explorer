@@ -85,6 +85,21 @@ describe('Ping API Route', () => {
             expect(await response.json()).toEqual({ error: 'Failed to fetch ping data' });
             expect(Logger.panic).toHaveBeenCalledTimes(1);
         });
+
+        it('should return 502 with short negative cache when the upstream connection times out', async () => {
+            const connectTimeoutError = Object.assign(new Error('Connect Timeout Error'), {
+                code: 'UND_ERR_CONNECT_TIMEOUT',
+            });
+            fetchMock.mockRejectedValue(new TypeError('fetch failed', { cause: connectTimeoutError }));
+
+            const response = await callRoute('mainnet');
+
+            expect(response.status).toBe(502);
+            expect(await response.json()).toEqual({ error: 'Upstream connection failed' });
+            expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=30');
+            expect(Logger.warn).toHaveBeenCalledWith('[api:ping] Upstream connection failed', { sentry: true });
+            expect(Logger.panic).not.toHaveBeenCalled();
+        });
     });
 });
 

@@ -65,6 +65,24 @@ describe('GET /api/domain-info/[domain]', () => {
         );
     });
 
+    it('should warn and return null with short negative cache when the RPC connection times out', async () => {
+        const connectTimeoutError = Object.assign(new Error('Connect Timeout Error'), {
+            code: 'UND_ERR_CONNECT_TIMEOUT',
+        });
+        vi.mocked(resolveDomain).mockRejectedValueOnce(new TypeError('fetch failed', { cause: connectTimeoutError }));
+
+        const response = await GET(mockRequest, { params: Promise.resolve({ domain: 'test.sns' }) });
+
+        expect(response.status).toBe(502);
+        expect(await response.json()).toBeNull();
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=30');
+        expect(Logger.warn).toHaveBeenCalledWith('[api:domain-info] Upstream connection failed', {
+            sentry: true,
+            sentryExtras: { domain: 'test.sns' },
+        });
+        expect(Logger.panic).not.toHaveBeenCalled();
+    });
+
     it.each([
         'notadomain',
         'invalid',

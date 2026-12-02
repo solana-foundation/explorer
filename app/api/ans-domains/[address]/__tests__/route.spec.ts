@@ -72,5 +72,25 @@ describe('GET /api/ans-domains/[address]', () => {
                 { sentryExtras: { address: VALID_ADDRESS } },
             );
         });
+
+        it('should warn and return empty domains with short negative cache when the RPC connection times out', async () => {
+            const connectTimeoutError = Object.assign(new Error('Connect Timeout Error'), {
+                code: 'UND_ERR_CONNECT_TIMEOUT',
+            });
+            vi.mocked(fetchAnsDomains).mockRejectedValueOnce(
+                new TypeError('fetch failed', { cause: connectTimeoutError }),
+            );
+
+            const response = await GET(mockRequest, { params: Promise.resolve({ address: VALID_ADDRESS }) });
+
+            expect(response.status).toBe(502);
+            expect(await response.json()).toEqual({ domains: [] });
+            expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=30');
+            expect(Logger.warn).toHaveBeenCalledWith('[api:ans-domains] Upstream connection failed', {
+                sentry: true,
+                sentryExtras: { address: VALID_ADDRESS },
+            });
+            expect(Logger.panic).not.toHaveBeenCalled();
+        });
     });
 });

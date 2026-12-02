@@ -6,6 +6,7 @@ import {
     SolscanRequestError,
     SolscanResponseError,
 } from '@entities/stake-rewards/server';
+import { isRetryableFetchError } from '@shared/lib/errors';
 import { type Address, isAddress } from '@solana/kit';
 import { Cluster, clusterSlug, serverClusterUrl } from '@utils/cluster';
 import { NextResponse } from 'next/server';
@@ -77,6 +78,14 @@ function errorResponse(error: unknown, address: Address): NextResponse {
         return NextResponse.json(
             { error: 'Upstream request timed out' },
             { headers: ERROR_CACHE_HEADERS, status: 504 },
+        );
+    }
+
+    if (isRetryableFetchError(error)) {
+        Logger.warn('[api:stake-rewards] Upstream connection failed', { sentry: true, sentryExtras: { address } });
+        return NextResponse.json(
+            { error: 'Upstream connection failed' },
+            { headers: ERROR_CACHE_HEADERS, status: 502 },
         );
     }
 

@@ -122,6 +122,24 @@ describe('Jupiter API Route', () => {
         });
         expect(Logger.panic).not.toHaveBeenCalled();
     });
+
+    it('should return 502 with short negative cache when the upstream connection times out', async () => {
+        const connectTimeoutError = Object.assign(new Error('Connect Timeout Error'), {
+            code: 'UND_ERR_CONNECT_TIMEOUT',
+        });
+        fetchMock.mockRejectedValueOnce(new TypeError('fetch failed', { cause: connectTimeoutError }));
+
+        const response = await callRoute(VALID_MINT);
+
+        expect(response.status).toBe(502);
+        expect(await response.json()).toEqual({ error: 'Upstream connection failed' });
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=30');
+        expect(Logger.warn).toHaveBeenCalledWith('[api:jupiter] Upstream connection failed', {
+            sentry: true,
+            sentryExtras: { mintAddress: VALID_MINT },
+        });
+        expect(Logger.panic).not.toHaveBeenCalled();
+    });
 });
 
 function mockFetchResponse(status: number, body: unknown = []) {
