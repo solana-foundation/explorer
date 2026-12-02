@@ -77,6 +77,23 @@ describe('resolveSquadsMultisigReference', () => {
                 status: 'unknown',
             });
         });
+
+        it('should return unknown and warn without a request when the authority is not an address', async () => {
+            const fetchMock = stubLambdaPayload({ isSquad: false });
+            const dependencies = createDependencies();
+
+            await expect(resolveSquadsMultisigReference('not-an-address', MAINNET, dependencies)).resolves.toEqual({
+                reason: 'source_unavailable',
+                status: 'unknown',
+            });
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(dependencies.logger.warn).toHaveBeenCalledWith(
+                expect.stringContaining('squads lambda lookup failed'),
+                expect.objectContaining({
+                    error: expect.objectContaining({ message: 'Upgrade authority is not an address' }),
+                }),
+            );
+        });
     });
 
     describe('lambda detection', () => {
