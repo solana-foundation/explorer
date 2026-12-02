@@ -827,7 +827,6 @@ export default tseslint.config(
             'app/providers/accounts/rewards.tsx',
             'app/providers/compressed-nft.tsx',
             'app/providers/epoch.tsx',
-            'app/providers/squadsMultisig.tsx',
             'app/providers/stats/solanaClusterStats.tsx',
             'app/providers/stats/solanaPerformanceInfo.tsx',
             'app/providers/transactions/index.tsx',
@@ -971,7 +970,6 @@ export default tseslint.config(
 
             // app/providers (pre-FSD legacy)
             'app/providers/accounts/index.tsx',
-            'app/providers/squadsMultisig.tsx',
 
             // app/utils (pre-FSD legacy)
             'app/utils/anchor.tsx',

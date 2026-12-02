@@ -1,10 +1,10 @@
+import { useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type Account } from '@/app/providers/accounts';
-import { useSquadsMultisigLookup } from '@/app/providers/squadsMultisig';
 import { Cluster } from '@/app/utils/cluster';
 
 import { UpgradeableProgramSection } from '../UpgradeableLoaderAccountSection';
@@ -22,7 +22,7 @@ vi.mock('@/app/utils/url', async importOriginal => ({
     ...(await importOriginal<typeof import('@/app/utils/url')>()),
     useClusterPath: ({ pathname }: { pathname: string }) => pathname,
 }));
-vi.mock('@/app/providers/squadsMultisig', () => ({ useSquadsMultisigLookup: vi.fn() }));
+vi.mock('@entities/squads-multisig', () => ({ useSquadsMultisigLookup: vi.fn() }));
 
 const PROGRAM = PublicKey.unique();
 

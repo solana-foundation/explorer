@@ -5,9 +5,11 @@ import { InfoTooltip } from '@components/common/InfoTooltip';
 import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
 import { useRefreshAccount } from '@entities/account';
+import { useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { AccountCard } from '@features/account';
 import { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
+import { address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { addressLabel } from '@utils/tx';
 import { hashProgramBuffer } from '@utils/verified-builds';
@@ -23,7 +25,6 @@ import React, { Suspense } from 'react';
 import { Badge } from '@/app/components/shared/ui/badge';
 import { ProgramSecurityTXTBadge } from '@/app/features/security-txt/ui/SecurityTXTBadge';
 import { ProgramSecurityTXTLabel } from '@/app/features/security-txt/ui/SecurityTXTLabel';
-import { useSquadsMultisigLookup } from '@/app/providers/squadsMultisig';
 import { KeyValueRows } from '@/app/shared/ui/key-value';
 import { Cluster } from '@/app/utils/cluster';
 import { useClusterPath } from '@/app/utils/url';
@@ -147,7 +148,7 @@ export function UpgradeableProgramSection({
 
 function MultisigBadge({ authority, pubkey }: { authority: PublicKey; pubkey: PublicKey }) {
     const { cluster } = useCluster();
-    const { data: squadMapInfo } = useSquadsMultisigLookup(authority, cluster);
+    const { data: squadMapInfo } = useSquadsMultisigLookup(address(authority.toBase58()), cluster);
     const programMultisigTabPath = useClusterPath({ pathname: `/address/${pubkey.toBase58()}/program-multisig` });
     if (!squadMapInfo?.isSquad) return null;
     return (

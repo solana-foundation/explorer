@@ -40,6 +40,7 @@
 | Dynamic | `/api/security-txt` | — | — |
 | Dynamic | `/api/slot-time` | — | — |
 | Dynamic | `/api/sns-domains/[address]` | — | — |
+| Dynamic | `/api/squads-vault-check/[address]` | — | — |
 | Dynamic | `/api/stake-rewards/[address]` | — | — |
 | Dynamic | `/api/supply` | — | — |
 | Dynamic | `/api/token-image/[mintAddress]` | — | — |

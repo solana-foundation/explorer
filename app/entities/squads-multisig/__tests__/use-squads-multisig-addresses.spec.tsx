@@ -1,3 +1,4 @@
+import type { SquadsAccountType } from '@explorer/decoder-squads/detection';
 import { generated, getVaultPda } from '@sqds/multisig';
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -5,9 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { swrWrapper, waitForHook } from '@/app/__tests__/swr-hook';
 import { Logger } from '@/app/shared/lib/logger';
 
-import type { SquadsAccountType } from '../SquadsAccountSection';
-import { useSquadsMultisigAddresses } from '../use-squads-multisig-addresses';
-import { BATCH_DATA, makeSquadsAccount, VAULT_TRANSACTION_DATA } from './__fixtures__/squads-accounts';
+import { BATCH_DATA, makeSquadsAccount, VAULT_TRANSACTION_DATA } from '../__fixtures__/squads-accounts';
+import { useSquadsMultisigAddresses } from '../model/use-squads-multisig-addresses';
 
 describe('useSquadsMultisigAddresses', () => {
     afterEach(() => {
