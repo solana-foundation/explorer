@@ -9,7 +9,7 @@ import { useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { AccountCard } from '@features/account';
 import { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { address } from '@solana/kit';
+import { toKitAddress } from '@shared/lib/web3js-compat';
 import { PublicKey } from '@solana/web3.js';
 import { addressLabel } from '@utils/tx';
 import { hashProgramBuffer } from '@utils/verified-builds';
@@ -148,7 +148,7 @@ export function UpgradeableProgramSection({
 
 function MultisigBadge({ authority, pubkey }: { authority: PublicKey; pubkey: PublicKey }) {
     const { cluster } = useCluster();
-    const { data: squadMapInfo } = useSquadsMultisigLookup(address(authority.toBase58()), cluster);
+    const { data: squadMapInfo } = useSquadsMultisigLookup(toKitAddress(authority), cluster);
     const programMultisigTabPath = useClusterPath({ pathname: `/address/${pubkey.toBase58()}/program-multisig` });
     if (!squadMapInfo?.isSquad) return null;
     return (

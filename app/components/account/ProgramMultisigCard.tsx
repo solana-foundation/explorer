@@ -1,7 +1,7 @@
 import { getAnchorAccountIdls, useAnchorProgram } from '@entities/idl';
 import { useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { SQUADS_V3_ADDRESS, SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
-import { address } from '@solana/kit';
+import { toKitAddress } from '@shared/lib/web3js-compat';
 import { PublicKey } from '@solana/web3.js';
 import { Suspense } from 'react';
 
@@ -30,7 +30,7 @@ export function ProgramMultisigCard({ data }: { data: UpgradeableLoaderAccountDa
 function ProgramMultisigCardInner({ programAuthority }: { programAuthority: PublicKey | null | undefined }) {
     const { cluster, url } = useCluster();
     const { data: squadMapInfo } = useSquadsMultisigLookup(
-        programAuthority ? address(programAuthority.toBase58()) : undefined,
+        programAuthority ? toKitAddress(programAuthority) : undefined,
         cluster,
     );
     const squadsAddress = squadMapInfo?.version === 'v3' ? SQUADS_V3_ADDRESS : SQUADS_V4_ADDRESS;

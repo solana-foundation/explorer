@@ -47,8 +47,9 @@ import FLAGGED_ACCOUNTS_WARNING from '@providers/accounts/flagged-accounts';
 import { CacheEntry, FetchStatus, isFetchingWithoutData } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
+import { toKitAddress } from '@shared/lib/web3js-compat';
 import { SOLANA_ATTESTATION_SERVICE_PROGRAM_ADDRESS as SAS_PROGRAM_ID } from '@solana/attestation';
-import { Address, address } from '@solana/kit';
+import { Address } from '@solana/kit';
 import { PROGRAM_ID as ACCOUNT_COMPRESSION_ID } from '@solana/spl-account-compression';
 import { PublicKey } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
@@ -306,7 +307,7 @@ function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: Ful
 
     // Squads v4 Batch / VaultTransaction accounts aren't RPC-parsed; detect them by
     // discriminator so we can surface a direct "Inspect" link to the transaction inspector.
-    const squadsAccountType = rawData ? detectSquadsAccountType(address(account.owner.toBase58()), rawData) : undefined;
+    const squadsAccountType = rawData ? detectSquadsAccountType(toKitAddress(account.owner), rawData) : undefined;
 
     // TODO: adopt @explorer/entity-inspector's accounts module (src/accounts: classifyAccountKindBase + kinds.ts; needs a browser-safe ./accounts subpath) instead of this inline kind chain
     if (isParsedAccountProgram(parsedData, BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL)) {
@@ -520,7 +521,7 @@ function CompressedNftTabs({ pubkey }: { pubkey: PublicKey }) {
 function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undefined }) {
     const { cluster } = useCluster();
     const { data: squadMapInfo, error } = useSquadsMultisigLookup(
-        authority ? address(authority.toBase58()) : undefined,
+        authority ? toKitAddress(authority) : undefined,
         cluster,
     );
 
