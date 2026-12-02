@@ -4,8 +4,8 @@ import { address } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchSquadsMultisigLookup } from '../api/fetch-squads-multisig-lookup';
 import { jsonResponse } from '../__fixtures__/squads-accounts';
+import { fetchSquadsMultisigLookup } from '../api/fetch-squads-multisig-lookup';
 
 const AUTHORITY = address(gen.address(1));
 const MULTISIG = gen.address(2);
