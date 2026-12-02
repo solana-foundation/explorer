@@ -35,7 +35,7 @@ export type InstructionCardSpec<I> = {
  *                 fields={[
  *                     address('From', info.source),
  *                     // Decimals arrive asynchronously, so show the raw amount until they land.
- *                     text('Amount', mint ? normalizeTokenAmount(info.amount, mint.decimals) : info.amount),
+ *                     text('Amount', mint ? formatTokenAmount(parseTokenAmount(info.amount, mint.decimals)) : info.amount),
  *                 ]}
  *             />
  *         </InstructionCardView>

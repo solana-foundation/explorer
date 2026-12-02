@@ -6,7 +6,12 @@ import ScaledUiAmountMultiplierTooltip from '../ScaledUiAmountMultiplierTooltip'
 
 describe('ScaledUiAmountMultiplierTooltip', () => {
     it('should say that the multiplier is unknown when the status is unknown', async () => {
-        render(<ScaledUiAmountMultiplierTooltip rawAmount="1000" scaledUiAmountMultiplier={{ status: 'unknown' }} />);
+        render(
+            <ScaledUiAmountMultiplierTooltip
+                rawAmount={{ amount: 1000n, decimals: 0 }}
+                scaledUiAmountMultiplier={{ status: 'unknown' }}
+            />,
+        );
 
         await userEvent.hover(screen.getByRole('button'));
 

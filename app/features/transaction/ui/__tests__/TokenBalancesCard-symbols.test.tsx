@@ -22,7 +22,7 @@ vi.mock('@entities/token-info', async importOriginal => ({
 }));
 vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
     ...(await importOriginal<typeof import('@/app/providers/accounts/tokens')>()),
-    useScaledUiAmountMultiplier: () => ({ multiplier: '1', status: 'known' }),
+    useScaledUiAmountMultiplier: () => ({ multiplier: undefined, status: 'known' }),
 }));
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
 vi.mock('@components/common/BalanceDelta', () => ({ BalanceDelta: () => <span>delta</span> }));

@@ -5,6 +5,7 @@ import { Badge } from '@components/shared/ui/badge';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Skeleton } from '@components/shared/ui/skeleton';
 import { Timestamp } from '@components/shared/ui/timestamp';
+import type { TokenAmount } from '@entities/token-amount';
 import { RetryButton } from '@features/transaction-history/ui/RetryButton';
 import type { ScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { HistoryCardFooterContent } from '@shared/ui/HistoryCard';
@@ -28,10 +29,10 @@ export type TokenTransferRowView = {
     destination: PublicKey;
     /** Amount after the mint's scaled UI amount multiplier. */
     amount: string;
-    /** Amount before scaling, shown in the multiplier tooltip. */
-    rawAmount: string;
+    /** Amount before scaling, shown in the multiplier tooltip. `undefined` when the decimals are unknown. */
+    rawAmount: TokenAmount | undefined;
     scaledUiAmountMultiplier: ScaledUiAmountMultiplier;
-    /** Token symbol; `undefined` while the token info is still loading. */
+    /** Token symbol, or `raw` for an amount without decimals; `undefined` while the token info is still loading. */
     units: string | undefined;
 };
 
@@ -169,10 +170,12 @@ function TransferAmount({ row }: { row: TokenTransferRowView }) {
             ) : (
                 <span>{row.units}</span>
             )}
-            <ScaledUiAmountMultiplierTooltip
-                rawAmount={row.rawAmount}
-                scaledUiAmountMultiplier={row.scaledUiAmountMultiplier}
-            />
+            {row.rawAmount && (
+                <ScaledUiAmountMultiplierTooltip
+                    rawAmount={row.rawAmount}
+                    scaledUiAmountMultiplier={row.scaledUiAmountMultiplier}
+                />
+            )}
         </div>
     );
 }

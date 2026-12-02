@@ -4,6 +4,7 @@ import { Address } from '@components/common/Address';
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { cn } from '@components/shared/utils';
+import { formatUiAmount, type TokenAmount } from '@entities/token-amount';
 import { deriveScaledUiAmountMultiplier, orderMintsByVerification, type TokenInfo } from '@entities/token-info';
 import { useTokenInfos } from '@entities/token-info/client';
 import { TokenInfoWithPubkey, useAccountOwnedTokens, useFetchAccountOwnedTokens } from '@providers/accounts/tokens';
@@ -124,9 +125,9 @@ function HoldingsCard({ display, tokens }: { display: Display; tokens: TokenInfo
             header: isDetail ? 'Total Balance' : 'Balance',
             render: ({ token, tokenInfo }) => (
                 <>
-                    {token.amount} {tokenInfo?.symbol}
+                    {formatUiAmount(token.amount)} {tokenInfo?.symbol}
                     <ScaledUiAmountMultiplierTooltip
-                        rawAmount={new BigNumber(token.rawAmount).shiftedBy(-(token.decimals || 0)).toString()}
+                        rawAmount={token.rawAmount}
                         scaledUiAmountMultiplier={{ multiplier: token.scaledUiAmountMultiplier, status: 'known' }}
                     />
                 </>
@@ -171,11 +172,10 @@ type TokenRowData = {
 };
 
 type MappedToken = {
-    amount: string;
-    decimals: number;
+    amount: BigNumber;
     pubkey: string;
-    rawAmount: string;
-    scaledUiAmountMultiplier: string;
+    rawAmount: TokenAmount;
+    scaledUiAmountMultiplier: string | undefined;
 };
 
 function TokenLogo({ tokenInfo }: { tokenInfo: TokenInfo | undefined }) {
@@ -197,27 +197,15 @@ function aggregateByMint(tokens: TokenInfoWithPubkey[]): Map<string, MappedToken
     for (const { info: token, pubkey } of tokens) {
         const mintAddress = token.mint.toBase58();
         const existing = byMint.get(mintAddress);
-        const decimals = token.tokenAmount.decimals;
-
-        let amount = token.tokenAmount.uiAmountString;
-        // Accumulated alongside `amount` so the tooltip's pre-scaling value matches the total the row renders.
-        let rawAmount = token.tokenAmount.amount;
-        if (existing) {
-            amount = new BigNumber(existing.amount).plus(token.tokenAmount.uiAmountString).toString();
-            rawAmount = new BigNumber(existing.rawAmount).plus(token.tokenAmount.amount).toString();
-        }
+        const { amount, decimals, uiAmountString } = token.tokenAmount;
 
         byMint.set(mintAddress, {
-            amount,
-            decimals,
+            amount: existing ? existing.amount.plus(uiAmountString) : new BigNumber(uiAmountString),
             pubkey: pubkey.toBase58(),
-            rawAmount,
+            // Accumulated alongside `amount` so the tooltip's pre-scaling value matches the total the row renders.
+            rawAmount: { amount: (existing?.rawAmount.amount ?? 0n) + amount, decimals },
             // Multiplier is a per-mint ratio, so one account's raw/ui pair is enough to derive it.
-            scaledUiAmountMultiplier: deriveScaledUiAmountMultiplier(
-                token.tokenAmount.amount,
-                decimals,
-                token.tokenAmount.uiAmountString,
-            ),
+            scaledUiAmountMultiplier: deriveScaledUiAmountMultiplier(amount, decimals, uiAmountString),
         });
     }
 

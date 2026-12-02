@@ -2,7 +2,6 @@
 
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
-import { parseTokenBalance } from '@entities/token-amount';
 import { CUProfilingSection } from '@features/cu-profiling';
 import { Receipt } from '@features/receipt';
 import { isReceiptEnabled } from '@features/receipt';
@@ -145,11 +144,7 @@ function DetailsSection({ signature }: SignatureProps) {
         meta?.preTokenBalances &&
         meta?.postTokenBalances &&
         accountKeys &&
-        generateTokenBalanceRows(
-            meta.preTokenBalances.map(parseTokenBalance),
-            meta.postTokenBalances.map(parseTokenBalance),
-            accountKeys,
-        ).length > 0;
+        generateTokenBalanceRows(meta.preTokenBalances, meta.postTokenBalances, accountKeys).length > 0;
 
     const baseTabs = hasTokens ? ALL_TRANSACTION_TABS : ALL_TRANSACTION_TABS.filter(t => t.path !== 'tokens');
     const tabs = isXxl

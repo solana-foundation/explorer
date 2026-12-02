@@ -1,11 +1,10 @@
-import type { TokenBalance } from '@solana/web3.js';
-import { DigitString } from '@validators/number';
-import { bigint, coerce, create, integer, min, object, union } from 'superstruct';
+import { BigIntFromUnsignedInteger } from '@validators/number';
+import { create, integer, min, object } from 'superstruct';
 
 import type { TokenAmount, TransactionTokenBalance } from './types';
 
 const TokenAmountStruct = object({
-    amount: coerce(bigint(), union([DigitString, min(integer(), 0)]), value => BigInt(value)),
+    amount: BigIntFromUnsignedInteger,
     decimals: min(integer(), 0),
 });
 
@@ -13,6 +12,18 @@ export function parseTokenAmount(amount: string | number, decimals: number): Tok
     return create({ amount, decimals }, TokenAmountStruct);
 }
 
-export function parseTokenBalance({ accountIndex, mint, owner, uiTokenAmount }: TokenBalance): TransactionTokenBalance {
+export function parseTokenBalance({
+    accountIndex,
+    mint,
+    owner,
+    uiTokenAmount,
+}: RawTokenBalance): TransactionTokenBalance {
     return { accountIndex, mint, owner, tokenAmount: parseTokenAmount(uiTokenAmount.amount, uiTokenAmount.decimals) };
 }
+
+type RawTokenBalance = {
+    accountIndex: number;
+    mint: string;
+    owner?: string;
+    uiTokenAmount: { amount: string; decimals: number };
+};

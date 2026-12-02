@@ -69,8 +69,8 @@ export const ScaledUiAmount: Story = {
     args: {
         rows: [
             transferRow(1, {
-                amount: '2500',
-                rawAmount: '1,250.000000',
+                amount: '2,500',
+                rawAmount: { amount: 1_250_000_000n, decimals: 6 },
                 scaledUiAmountMultiplier: { multiplier: '2', status: 'known' },
             }),
         ],

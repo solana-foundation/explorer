@@ -2,7 +2,6 @@ import { gen } from '@__fixtures__/gen';
 import { GENESIS_HASHES } from '@entities/chain-id/lib/const';
 import { tokenInfo } from '@entities/token-info/__fixtures__/token-info';
 import type { TransactionWithMeta } from '@entities/transaction-data';
-import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { renderHook } from '@testing-library/react';
 import { Cluster, ClusterStatus } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -165,8 +164,7 @@ function tokenTransfer(mint = MINT.toBase58()): TransactionWithMeta {
                 accountIndex: accountKeys.indexOf(destination),
                 mint,
                 owner: receiver.toBase58(),
-                programId: TOKEN_PROGRAM_ADDRESS,
-                uiTokenAmount: { amount: '1000000', decimals: 6, uiAmount: 1, uiAmountString: '1' },
+                tokenAmount: { amount: 1000000n, decimals: 6 },
             },
         ],
     });

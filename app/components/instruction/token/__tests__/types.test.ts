@@ -231,3 +231,28 @@ describe('token instruction types: RPC info', () => {
         }
     });
 });
+
+describe('token instruction types: tokenAmount', () => {
+    const transferChecked = (tokenAmount: object) => ({
+        destination: randomAddress(),
+        mint: randomAddress(),
+        source: randomAddress(),
+        tokenAmount,
+    });
+
+    it('should parse the amount of a transferChecked to a bigint', () => {
+        const parsed = create(
+            transferChecked({ amount: '18446744073709551615', decimals: 6, uiAmountString: '18446744073709.551615' }),
+            IX_STRUCTS.transferChecked,
+        );
+
+        expect(parsed.tokenAmount.amount).toBe(18446744073709551615n);
+    });
+
+    it.each([
+        ['an amount that is not a digit string', { amount: '0x10', decimals: 6, uiAmountString: '0' }],
+        ['negative decimals', { amount: '1', decimals: -1, uiAmountString: '0' }],
+    ])('should reject a transferChecked with %s', (_, tokenAmount) => {
+        expect(() => create(transferChecked(tokenAmount), IX_STRUCTS.transferChecked)).toThrow();
+    });
+});

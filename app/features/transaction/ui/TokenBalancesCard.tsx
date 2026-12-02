@@ -4,7 +4,7 @@ import ScaledUiAmountMultiplierTooltip from '@components/account/token-extension
 import { Address } from '@components/common/Address';
 import { BalanceDelta } from '@components/common/BalanceDelta';
 import { cn } from '@components/shared/utils';
-import { formatTokenAmount, parseTokenBalance, toUiAmount, type TransactionTokenBalance } from '@entities/token-amount';
+import { formatUiAmount, toUiAmount, type TransactionTokenBalance } from '@entities/token-amount';
 import { fetchTokenInfosFromApi, getChainId } from '@entities/token-info';
 import { useTransactionDetails } from '@providers/transactions';
 import { invariant } from '@shared/lib/invariant';
@@ -44,11 +44,7 @@ export function TokenBalancesCard({ signature }: SignatureProps) {
         return null;
     }
 
-    const rows = generateTokenBalanceRows(
-        preTokenBalances.map(parseTokenBalance),
-        postTokenBalances.map(parseTokenBalance),
-        accountKeys,
-    );
+    const rows = generateTokenBalanceRows(preTokenBalances, postTokenBalances, accountKeys);
 
     if (rows.length < 1) {
         return null;
@@ -156,9 +152,9 @@ function TokenBalanceRow({
                 <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap text-right">
                     <BalanceDelta delta={scaledDelta} />
                     <span>
-                        {scaledBalance.toFixed()} {units}
+                        {formatUiAmount(scaledBalance)} {units}
                         <ScaledUiAmountMultiplierTooltip
-                            rawAmount={formatTokenAmount({ amount: postAmount, decimals })}
+                            rawAmount={{ amount: postAmount, decimals }}
                             scaledUiAmountMultiplier={scaledUiAmountMultiplier}
                         />
                     </span>

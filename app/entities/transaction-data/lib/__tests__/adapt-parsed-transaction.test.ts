@@ -113,28 +113,26 @@ describe('adaptParsedTransaction', () => {
         expect('accounts' in innerInstruction && innerInstruction.accounts[0].toBase58()).toBe(FEE_PAYER);
     });
 
-    it('should pass token balances through with their stringified amounts intact', () => {
+    it('should parse a token balance to its exact amount', () => {
         const [postTokenBalance] = adaptParsedTransaction(createResponse()).meta?.postTokenBalances ?? [];
 
         expect(postTokenBalance).toEqual({
             accountIndex: 1,
             mint: MINT,
             owner: RECIPIENT,
-            programId: SYSTEM_PROGRAM,
-            uiTokenAmount: { amount: '15000000', decimals: 6, uiAmount: 15, uiAmountString: '15' },
+            tokenAmount: { amount: 15000000n, decimals: 6 },
         });
-        expect(typeof postTokenBalance.uiTokenAmount.uiAmount).toBe('number');
     });
 
     // Cards render these payloads with JSON.stringify, which throws on a bigint, and the receipt
     // model validates them against superstruct `number()` schemas.
-    it('should leave no bigint anywhere in the adapted transaction', () => {
+    it('should leave no bigint in the adapted transaction outside the token balances', () => {
         const result = adaptParsedTransaction(
             createResponse({ meta: createMeta({ err: { InstructionError: [1n, { Custom: 6001n }] } }) }),
         );
+        const meta = { ...result.meta, postTokenBalances: undefined, preTokenBalances: undefined };
 
-        expect(() => JSON.stringify(result)).not.toThrow();
-        expect(findBigIntPath(result)).toBeUndefined();
+        expect(findBigIntPath({ ...result, meta })).toBeUndefined();
     });
 
     it('should convert instruction error indices and codes so the error formatters can do arithmetic', () => {

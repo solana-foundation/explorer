@@ -1,4 +1,4 @@
-import { type TransactionTokenBalance } from '@entities/token-amount';
+import { type TokenAmount, type TransactionTokenBalance } from '@entities/token-amount';
 import { type ParsedMessageAccount, PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
@@ -9,7 +9,7 @@ const MINT = 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W';
 const OTHER_MINT = 'So11111111111111111111111111111111111111112';
 const ACCOUNTS: ParsedMessageAccount[] = [{ pubkey: new PublicKey(OTHER_MINT), signer: false, writable: true }];
 
-const mocks = vi.hoisted(() => ({ multiplier: '1' }));
+const mocks = vi.hoisted<{ multiplier: string | undefined }>(() => ({ multiplier: undefined }));
 
 vi.mock('@/app/providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Custom, genesisHash: undefined }) }));
 vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
@@ -18,8 +18,8 @@ vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
 }));
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
 vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', () => ({
-    default: ({ rawAmount }: { rawAmount?: string }) => (
-        <span data-raw-amount={rawAmount} data-testid="scaled-tooltip" />
+    default: ({ rawAmount }: { rawAmount: TokenAmount }) => (
+        <span data-raw-amount={String(rawAmount.amount)} data-testid="scaled-tooltip" />
     ),
 }));
 
@@ -62,11 +62,12 @@ describe('TokenBalancesCard amounts', () => {
         expect(container.textContent).toContain('33.97297093 tokens');
     });
 
-    it('should not show a small balance in exponential notation', () => {
-        mocks.multiplier = '1';
+    it('should not show a small balance or change in exponential notation', () => {
+        mocks.multiplier = undefined;
 
-        const { container } = renderRow({ decimals: 8, postAmount: 5n, preAmount: 5n });
+        const { container } = renderRow({ decimals: 8, postAmount: 5n, preAmount: 0n });
 
+        expect(container.textContent).toContain('+0.00000005');
         expect(container.textContent).toContain('0.00000005 tokens');
     });
 
@@ -75,7 +76,7 @@ describe('TokenBalancesCard amounts', () => {
 
         renderRow({ decimals: 8, postAmount: 3372093639n, preAmount: 3378096731n });
 
-        expect(screen.getByTestId('scaled-tooltip')).toHaveAttribute('data-raw-amount', '33.72093639');
+        expect(screen.getByTestId('scaled-tooltip')).toHaveAttribute('data-raw-amount', '3372093639');
     });
 });
 

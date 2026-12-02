@@ -4,13 +4,15 @@ import { buildFormattedReceipt } from '../__fixtures__/formatted-receipt';
 import { getReceiptAmount, getReceiptMint, getReceiptSymbol } from '../lib';
 import type { FormattedReceiptToken } from '../types';
 
-const SOL_RECEIPT = buildFormattedReceipt({ total: { formatted: '1.5', raw: 1_500_000_000, unit: 'SOL' } });
+const SOL_RECEIPT = buildFormattedReceipt({
+    total: { baseUnits: '1500000000', formatted: '1.5', raw: 1_500_000_000, unit: 'SOL' },
+});
 
 const TOKEN_FIELDS: Partial<FormattedReceiptToken> = {
     kind: 'token',
     mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
     symbol: 'USDC',
-    total: { formatted: '143.25', raw: 143.25, unit: 'USDC' },
+    total: { baseUnits: '143250000', formatted: '143.25', raw: 143.25, unit: 'USDC' },
 };
 
 const TOKEN_RECEIPT = buildFormattedReceipt(TOKEN_FIELDS);

@@ -21,8 +21,8 @@ describe('getCurrentTokenScaledUiAmountMultiplier', () => {
             description: 'extensions do not include scaledUiAmountConfig',
             extensions: [{ extension: 'transferFeeConfig', state: {} }],
         },
-    ])('should return 1 when $description', ({ extensions }) => {
-        expect(getCurrentTokenScaledUiAmountMultiplier(extensions)).toBe('1');
+    ])('should return no multiplier when $description', ({ extensions }) => {
+        expect(getCurrentTokenScaledUiAmountMultiplier(extensions)).toBeUndefined();
     });
 
     it.each([

@@ -120,7 +120,7 @@ export async function generateMultiTransferPdf(
             ? [...receipt.transfers].sort((a, b) => b.amount.raw - a.amount.raw)
             : [
                   {
-                      amount: { formatted: receipt.total.formatted, raw: receipt.total.raw, unit: receipt.total.unit },
+                      amount: receipt.total,
                       receiver: receipt.receiver,
                       sender: receipt.sender,
                   },

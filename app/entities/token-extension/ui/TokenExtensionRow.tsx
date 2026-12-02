@@ -1,5 +1,5 @@
 import { Address } from '@components/common/Address';
-import { normalizeTokenAmount } from '@utils/index';
+import { formatTokenAmount } from '@entities/token-amount/@x/token-extension';
 import {
     ConfidentialMintBurn,
     ConfidentialTransferAccount,
@@ -68,9 +68,7 @@ export function TokenExtensionRow({
                 <BaseTable.Row>
                     <BaseTable.Cell>Withheld Amount {typeof symbol === 'string' && `(${symbol})`}</BaseTable.Cell>
                     <BaseTable.Cell className="md:text-right">
-                        {normalizeTokenAmount(extension.withheldAmount, decimals).toLocaleString('en-US', {
-                            maximumFractionDigits: 20,
-                        })}
+                        {formatTokenAmount({ amount: extension.withheldAmount, decimals })}
                     </BaseTable.Cell>
                 </BaseTable.Row>
             );
@@ -99,12 +97,7 @@ export function TokenExtensionRow({
                             {typeof symbol === 'string' && `(${symbol})`}
                         </BaseTable.Cell>
                         <BaseTable.Cell className="md:text-right">
-                            {normalizeTokenAmount(extension.olderTransferFee.maximumFee, decimals).toLocaleString(
-                                'en-US',
-                                {
-                                    maximumFractionDigits: 20,
-                                },
-                            )}
+                            {formatTokenAmount({ amount: extension.olderTransferFee.maximumFee, decimals })}
                         </BaseTable.Cell>
                     </BaseTable.Row>
                     <BaseTable.Row>
@@ -125,12 +118,7 @@ export function TokenExtensionRow({
                             {typeof symbol === 'string' && `(${symbol})`}
                         </BaseTable.Cell>
                         <BaseTable.Cell className="md:text-right">
-                            {normalizeTokenAmount(extension.newerTransferFee.maximumFee, decimals).toLocaleString(
-                                'en-US',
-                                {
-                                    maximumFractionDigits: 20,
-                                },
-                            )}
+                            {formatTokenAmount({ amount: extension.newerTransferFee.maximumFee, decimals })}
                         </BaseTable.Cell>
                     </BaseTable.Row>
                     <BaseTable.Row>
@@ -150,9 +138,7 @@ export function TokenExtensionRow({
                     <BaseTable.Row>
                         <BaseTable.Cell>Withheld Amount {typeof symbol === 'string' && `(${symbol})`}</BaseTable.Cell>
                         <BaseTable.Cell className="md:text-right">
-                            {normalizeTokenAmount(extension.withheldAmount, decimals).toLocaleString('en-US', {
-                                maximumFractionDigits: 20,
-                            })}
+                            {formatTokenAmount({ amount: extension.withheldAmount, decimals })}
                         </BaseTable.Cell>
                     </BaseTable.Row>
                 </>

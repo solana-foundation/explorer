@@ -196,8 +196,8 @@ describe('getAmountMultiplier', () => {
         expect(getAmountMultiplier({ multiplier: '2', status: 'known' })).toBe('2');
     });
 
-    it.each(['loading', 'unknown'] as const)('should return 1 when the status is %s', status => {
-        expect(getAmountMultiplier({ status })).toBe('1');
+    it.each(['loading', 'unknown'] as const)('should return no multiplier when the status is %s', status => {
+        expect(getAmountMultiplier({ status })).toBeUndefined();
     });
 });
 

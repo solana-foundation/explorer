@@ -1,10 +1,10 @@
+import { parseTokenBalance } from '@entities/token-amount/@x/transaction-data';
 import type { TransactionVersion } from '@solana/kit';
 import {
     type ParsedInstruction,
     type ParsedMessageAccount,
     type PartiallyDecodedInstruction,
     PublicKey,
-    type TokenBalance,
     type TransactionError,
 } from '@solana/web3.js';
 
@@ -139,9 +139,9 @@ function adaptMeta(meta: RpcMeta | null): TransactionWithMeta['meta'] {
         },
         logMessages: meta.logMessages && [...meta.logMessages],
         postBalances: meta.postBalances.map(Number),
-        postTokenBalances: meta.postTokenBalances?.map(adaptTokenBalance),
+        postTokenBalances: meta.postTokenBalances?.map(parseTokenBalance),
         preBalances: meta.preBalances.map(Number),
-        preTokenBalances: meta.preTokenBalances?.map(adaptTokenBalance),
+        preTokenBalances: meta.preTokenBalances?.map(parseTokenBalance),
     };
 }
 /* eslint-enable unicorn/no-null */
@@ -171,29 +171,6 @@ function adaptInstruction(instruction: RpcInstruction): ParsedInstruction | Part
     };
 }
 
-function adaptTokenBalance(tokenBalance: RpcTokenBalance): TokenBalance {
-    return {
-        accountIndex: tokenBalance.accountIndex,
-        mint: tokenBalance.mint,
-        owner: tokenBalance.owner,
-        programId: tokenBalance.programId,
-        uiTokenAmount: {
-            amount: tokenBalance.uiTokenAmount.amount,
-            decimals: tokenBalance.uiTokenAmount.decimals,
-            // `uiAmount` is not on kit's allow-list, so a whole-number balance arrives as a
-            // bigint while a fractional one stays a number.
-            uiAmount: toNullableNumber(tokenBalance.uiTokenAmount.uiAmount),
-            uiAmountString: tokenBalance.uiTokenAmount.uiAmountString,
-        },
-    };
-}
-
 function toOptionalNumber(value: number | bigint | undefined): number | undefined {
     return value === undefined ? undefined : Number(value);
-}
-
-function toNullableNumber(value: number | bigint | null): number | null {
-    // web3.js types `uiAmount` as `number | null`, so null is the contract here.
-    // eslint-disable-next-line unicorn/no-null
-    return value === null ? null : Number(value);
 }

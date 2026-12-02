@@ -22,7 +22,7 @@ describe('toUiAmount', () => {
     });
 
     it('should keep every digit of an amount above 2^53 that has no multiplier', () => {
-        const uiAmount = toUiAmount({ amount: 18446744073709551615n, decimals: 9, multiplier: '1' });
+        const uiAmount = toUiAmount({ amount: 18446744073709551615n, decimals: 9 });
 
         expect(uiAmount.toFixed()).toBe('18446744073.709551615');
     });

@@ -29,6 +29,6 @@ export default function isMetaplexNFT(
         parsedData.parsed.type === 'mint' &&
         parsedData.nftData &&
         mintInfo?.decimals === 0 &&
-        (parseInt(mintInfo.supply) === 1 || (tokenStandard != null && NFT_TOKEN_STANDARDS.includes(tokenStandard)))
+        (mintInfo.supply === 1n || (tokenStandard != null && NFT_TOKEN_STANDARDS.includes(tokenStandard)))
     );
 }

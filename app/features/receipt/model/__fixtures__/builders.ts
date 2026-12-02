@@ -1,8 +1,9 @@
 import { DEFAULT_SIGNATURE } from '@__fixtures__/gen';
+import { toUiAmount, type TransactionTokenBalance } from '@entities/token-amount';
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import {
     type ParsedInnerInstruction,
     type ParsedInstruction,
-    type ParsedTransactionWithMeta,
     PartiallyDecodedInstruction,
     PublicKey,
     SystemProgram,
@@ -67,7 +68,7 @@ export function buildTokenTransferCheckedIx(opts: {
     decimals: number;
     tokenProgramId?: PublicKey;
 }): ParsedInstruction {
-    const uiAmount = Number(opts.amount) / Math.pow(10, opts.decimals);
+    const uiAmount = toUiAmount({ amount: BigInt(opts.amount), decimals: opts.decimals });
     return {
         parsed: {
             info: {
@@ -78,8 +79,8 @@ export function buildTokenTransferCheckedIx(opts: {
                 tokenAmount: {
                     amount: opts.amount,
                     decimals: opts.decimals,
-                    uiAmount,
-                    uiAmountString: String(uiAmount),
+                    uiAmount: uiAmount.toNumber(),
+                    uiAmountString: uiAmount.toFixed(),
                 },
             },
             type: 'transferChecked',
@@ -105,22 +106,14 @@ export function buildInnerGroup(index: number, instructions: ParsedInstruction[]
     return { index, instructions };
 }
 
-export type ParsedTokenBalance = {
-    accountIndex: number;
-    mint: string;
-    owner: string;
-    programId: string;
-    uiTokenAmount: { amount: string; decimals: number; uiAmount: number; uiAmountString: string };
-};
-
 export function buildParsedTransaction(opts: {
     accountKeys: PublicKey[];
     instructions: (ParsedInstruction | PartiallyDecodedInstruction)[];
     innerInstructions?: ParsedInnerInstruction[];
-    postTokenBalances?: ParsedTokenBalance[];
+    postTokenBalances?: TransactionTokenBalance[];
     fee?: number;
     blockTime?: number;
-}): ParsedTransactionWithMeta {
+}): TransactionWithMeta {
     return {
         blockTime: opts.blockTime ?? 1768831450,
         meta: {
@@ -149,5 +142,5 @@ export function buildParsedTransaction(opts: {
             signatures: [DEFAULT_SIGNATURE],
         },
         version: 'legacy',
-    } satisfies ParsedTransactionWithMeta;
+    } satisfies TransactionWithMeta;
 }

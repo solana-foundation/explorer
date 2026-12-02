@@ -127,7 +127,7 @@ export function useFetchAccountOwnedTokens() {
 }
 
 export type ScaledUiAmountMultiplier =
-    { multiplier: string; status: 'known' } | { status: 'loading' } | { status: 'unknown' };
+    { multiplier: string | undefined; status: 'known' } | { status: 'loading' } | { status: 'unknown' };
 
 export function useScaledUiAmountMultiplier(address: string | undefined): ScaledUiAmountMultiplier {
     const mint = useAccountInfo(address);
@@ -150,6 +150,6 @@ export function useScaledUiAmountMultiplier(address: string | undefined): Scaled
 }
 
 // An amount stays raw when the multiplier is not known.
-export function getAmountMultiplier(scaledUiAmountMultiplier: ScaledUiAmountMultiplier): string {
-    return scaledUiAmountMultiplier.status === 'known' ? scaledUiAmountMultiplier.multiplier : '1';
+export function getAmountMultiplier(scaledUiAmountMultiplier: ScaledUiAmountMultiplier): string | undefined {
+    return scaledUiAmountMultiplier.status === 'known' ? scaledUiAmountMultiplier.multiplier : undefined;
 }

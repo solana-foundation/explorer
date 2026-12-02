@@ -1,3 +1,4 @@
+import { type TokenAmount } from '@entities/token-amount';
 import { type TransactionWithMeta } from '@entities/transaction-data';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { FetchStatus } from '@providers/cache';
@@ -37,8 +38,8 @@ vi.mock('@entities/token-info', async importOriginal => ({
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
 vi.mock('@components/common/Signature', () => ({ Signature: () => <span>signature</span> }));
 vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', () => ({
-    default: ({ rawAmount }: { rawAmount?: string }) => (
-        <span data-raw-amount={rawAmount} data-testid="scaled-tooltip" />
+    default: ({ rawAmount }: { rawAmount: TokenAmount }) => (
+        <span data-raw-amount={String(rawAmount.amount)} data-testid="scaled-tooltip" />
     ),
 }));
 vi.mock('@/app/components/shared/ui/refresh-button', () => ({ RefreshButton: () => null }));
@@ -51,7 +52,7 @@ describe('TokenTransfersCard amounts', () => {
 
         render(<TokenTransfersCard address={MINT} />);
 
-        await screen.findAllByText('1243.72680936');
+        await screen.findAllByText('1,243.72680936');
     });
 
     it('should scale the raw amount of a transferChecked, not the UI amount', async () => {
@@ -80,14 +81,28 @@ describe('TokenTransfersCard amounts', () => {
         render(<TokenTransfersCard address={MINT} />);
 
         const tooltips = await screen.findAllByTestId('scaled-tooltip');
-        expect(tooltips[0]).toHaveAttribute('data-raw-amount', '1234.5');
+        expect(tooltips[0]).toHaveAttribute('data-raw-amount', '123450000000');
+    });
+
+    // The mint filter keeps a transfer only when a token balance names its account, so the decimals are
+    // unknown only when that balance has none.
+    it('should show the raw amount of a transfer when the decimals are unknown', async () => {
+        mocks.history = toHistory(
+            { parsed: { info: { amount: '1500000', destination: DESTINATION, source: SOURCE }, type: 'transfer' } },
+            { amount: '0' },
+        );
+
+        render(<TokenTransfersCard address={MINT} />);
+
+        await screen.findAllByText('1,500,000');
+        expect(screen.getAllByText('raw')).not.toHaveLength(0);
     });
 });
 
-function toHistory(instruction: { parsed: unknown }) {
+function toHistory(instruction: { parsed: unknown }, tokenAmount: object = { amount: 0n, decimals: 8 }) {
     const transactionWithMeta = {
         meta: {
-            postTokenBalances: [{ accountIndex: 0, mint: MINT, uiTokenAmount: { amount: '0', decimals: 8 } }],
+            postTokenBalances: [{ accountIndex: 0, mint: MINT, tokenAmount }],
         },
         transaction: {
             message: {
