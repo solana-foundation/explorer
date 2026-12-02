@@ -1,16 +1,13 @@
 import { getAnchorAccountIdls, useAnchorProgram } from '@entities/idl';
+import { useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
+import { SQUADS_V3_ADDRESS, SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
+import { address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { Suspense } from 'react';
 
 import { Skeleton } from '@/app/components/shared/ui/skeleton';
 import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
 import { useCluster } from '@/app/providers/cluster';
-import {
-    SQUADS_V3_ADDRESS,
-    SQUADS_V4_ADDRESS,
-    useSquadsMultisig,
-    useSquadsMultisigLookup,
-} from '@/app/providers/squadsMultisig';
 import { KeyValueRows } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 
@@ -32,7 +29,10 @@ export function ProgramMultisigCard({ data }: { data: UpgradeableLoaderAccountDa
 
 function ProgramMultisigCardInner({ programAuthority }: { programAuthority: PublicKey | null | undefined }) {
     const { cluster, url } = useCluster();
-    const { data: squadMapInfo } = useSquadsMultisigLookup(programAuthority, cluster);
+    const { data: squadMapInfo } = useSquadsMultisigLookup(
+        programAuthority ? address(programAuthority.toBase58()) : undefined,
+        cluster,
+    );
     const squadsAddress = squadMapInfo?.version === 'v3' ? SQUADS_V3_ADDRESS : SQUADS_V4_ADDRESS;
     const { program: anchorProgram } = useAnchorProgram({
         cluster,

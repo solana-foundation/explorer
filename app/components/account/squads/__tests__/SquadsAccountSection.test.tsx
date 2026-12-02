@@ -1,3 +1,9 @@
+import {
+    BATCH_DATA,
+    makeSquadsAccount,
+    VAULT_TRANSACTION_DATA,
+} from '@entities/squads-multisig/__fixtures__/squads-accounts';
+import type { SquadsAccountType } from '@explorer/decoder-squads/detection';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -5,8 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { swrWrapper } from '@/app/__tests__/swr-hook';
 import { Logger } from '@/app/shared/lib/logger';
 
-import { SquadsAccountSection, type SquadsAccountType } from '../SquadsAccountSection';
-import { BATCH_DATA, makeSquadsAccount, VAULT_TRANSACTION_DATA } from './__fixtures__/squads-accounts';
+import { SquadsAccountSection } from '../SquadsAccountSection';
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 vi.mock('@providers/cluster', async importOriginal => ({
