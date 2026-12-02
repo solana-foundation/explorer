@@ -79,7 +79,7 @@ For protocol integrations, tests must verify that the specific protocol data is 
 
 The Lighthouse test suite at the path below illustrates the pattern:
 
--   `app/components/instruction/lighthouse/__tests__/LighthouseDetailsCard.test.tsx`
+-   `app/features/decode-instruction-lighthouse/ui/__tests__/LighthouseDetailsCard.test.tsx`
 
 This test suite demonstrates:
 

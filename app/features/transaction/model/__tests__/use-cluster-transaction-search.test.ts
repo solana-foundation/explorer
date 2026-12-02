@@ -91,7 +91,7 @@ describe('useClusterTransactionSearch', () => {
     it('should never probe an endpoint from the query string', async () => {
         // Sending the signature the visitor is viewing to a link-supplied node would disclose what they are
         // looking at to whoever wrote the link, ahead of any consent. See the same case in
-        // `use-cluster-resource-search.spec.ts`.
+        // `use-cluster-resource-search.test.ts`.
         vi.mocked(useSearchParams).mockReturnValue(
             new URLSearchParams('cluster=custom&customUrl=https://attacker.example/rpc') as ReturnType<
                 typeof useSearchParams

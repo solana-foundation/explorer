@@ -1,7 +1,7 @@
 // Functional sweep of the codama engine over EXTERNAL real-program IDLs — codama's own
 // dynamic-client test IDLs (external-fixtures.ts binds each to its buildable instruction) plus the
-// memo PMP snapshot. The convert counterpart is convert-sweep.functional.spec.ts; the typed routes
-// over these IDLs live in __tests__/readme-flows.integration.spec.ts.
+// memo PMP snapshot. The convert counterpart is convert-sweep.functional.test.ts; the typed routes
+// over these IDLs live in __tests__/readme-flows.integration.test.ts.
 import type { Instruction } from '@solana/kit';
 import { getLastNodeFromPath } from 'codama';
 import { describe, expect, it } from 'vitest';

@@ -84,7 +84,7 @@ const ROUTE: PartiallyDecodedInstruction = {
 };
 
 // Stands in for a real discriminator table, which is a byte-prefix compare. The table itself is tested in
-// `instruction-name-table.spec.ts`; what matters here is that the map reaches stage 3 intact.
+// `instruction-name-table.test.ts`; what matters here is that the map reaches stage 3 intact.
 const jupiterNames = {
     programName: 'Jupiter Aggregator V6',
     resolveInstructionName: (data: Uint8Array) => (data[0] === 1 ? 'Route' : undefined),

@@ -359,7 +359,7 @@ describe('ClusterModal endpoint consent', () => {
     });
 });
 
-// The field's rules live in the hook's own spec (`model/__tests__/use-custom-url-draft.spec.tsx`). What
+// The field's rules live in the hook's own spec (`model/__tests__/use-custom-url-draft.test.tsx`). What
 // is left here is the wiring: the value the hook reports is the value the input shows.
 describe('ClusterModal custom URL field', () => {
     beforeEach(() => {

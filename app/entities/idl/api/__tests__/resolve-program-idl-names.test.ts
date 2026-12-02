@@ -17,7 +17,7 @@ const PROGRAM = gen.address(7);
 // `maxRetries: 1` is what the OG image will actually pass.
 const BACKOFF = { initialDelay: 0, maxRetries: 1 };
 
-// The overlapping pair from `instruction-name-table.spec.ts`: the program-metadata IDL claims u8 `1` at
+// The overlapping pair from `instruction-name-table.test.ts`: the program-metadata IDL claims u8 `1` at
 // offset 0, and this Anchor IDL's 8-byte discriminator starts with that same byte, so both tables name
 // the same instruction data and precedence is visible in the returned name.
 const OVERLAPPING_DATA = Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]);
