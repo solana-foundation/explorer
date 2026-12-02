@@ -120,11 +120,19 @@ describe('useTokenInfos', () => {
         expect(lookupTokenInfo).toHaveBeenCalledTimes(from.mints.length + lookups);
     });
 
+    it('should keep the listed mints when the lookup of another mint failed', async () => {
+        listAndFailOthers(MINT_A);
+
+        const { result } = renderTokenInfos({ mints: [MINT_A, MINT_B] });
+
+        await waitForHook(() =>
+            expect(result.current).toEqual({ kind: 'unavailable', tokenInfos: new Map([[MINT_A, tokenInfo(MINT_A)]]) }),
+        );
+    });
+
     it('should look up again on a remount after the lookup of one mint failed', async () => {
         const cache = sharedCache();
-        vi.mocked(lookupTokenInfo).mockImplementation(async ({ mint }) =>
-            mint === MINT_A ? { kind: 'listed', token: tokenInfo(mint) } : { kind: 'unavailable' },
-        );
+        listAndFailOthers(MINT_A);
         await renderSettledThenUnmount({ mints: [MINT_A, MINT_B] }, cache);
 
         listOnly([tokenInfo(MINT_A), tokenInfo(MINT_B)]);
@@ -343,4 +351,10 @@ function listOnly(tokens: TokenInfo[]): void {
         const token = tokens.find(entry => entry.address === mint);
         return token ? { kind: 'listed', token } : { kind: 'not-listed' };
     });
+}
+
+function listAndFailOthers(listedMint: string): void {
+    vi.mocked(lookupTokenInfo).mockImplementation(async ({ mint }) =>
+        mint === listedMint ? { kind: 'listed', token: tokenInfo(mint) } : { kind: 'unavailable' },
+    );
 }

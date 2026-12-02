@@ -70,7 +70,7 @@ export function useTokenInfos({
         () => fetchListedTokenInfos({ cluster, genesisHash, includeOnChainFallback, mints }),
         { shouldRetryOnError: false },
     );
-    const tokenInfos = useMemo(() => toTokenInfoMap(data), [data]);
+    const tokenInfos = useMemo(() => toTokenInfoMap(data ?? listedTokenInfos(error)), [data, error]);
 
     return { kind: key === undefined ? 'idle' : toTokenInfosKind({ data, error, isLoading }), tokenInfos };
 }
@@ -147,6 +147,10 @@ function toFailureKind(error: unknown): LookupFailureKind {
     return error instanceof TokenInfosLookupError ? error.kind : 'unavailable';
 }
 
+function listedTokenInfos(error: unknown): TokenInfo[] | undefined {
+    return error instanceof TokenInfosLookupError ? error.tokens : undefined;
+}
+
 function toTokenInfoMap(tokens: TokenInfo[] | undefined): ReadonlyMap<string, TokenInfo> {
     return tokens ? new Map(tokens.map(token => [token.address, token])) : NO_TOKEN_INFOS;
 }
@@ -167,11 +171,12 @@ async function fetchListedTokenInfos({
     const lookups = await Promise.all(
         mints.map(mint => lookupTokenInfo({ cluster, genesisHash, includeOnChainFallback, mint })),
     );
+    const tokens = lookups.flatMap(lookup => (lookup.kind === 'listed' ? [lookup.token] : []));
     if (!lookups.every(isSettled)) {
         const rateLimited = lookups.some(lookup => lookup.kind === 'rate-limited');
-        throw new TokenInfosLookupError(rateLimited ? 'rate-limited' : 'unavailable');
+        throw new TokenInfosLookupError(rateLimited ? 'rate-limited' : 'unavailable', tokens);
     }
-    return lookups.flatMap(lookup => (lookup.kind === 'listed' ? [lookup.token] : []));
+    return tokens;
 }
 
 function isSettled(lookup: TokenInfoLookup): boolean {
@@ -185,7 +190,10 @@ async function fetchVerifiedTokenInfos(mints: readonly string[]): Promise<TokenI
 }
 
 class TokenInfosLookupError extends Error {
-    constructor(readonly kind: LookupFailureKind) {
+    constructor(
+        readonly kind: LookupFailureKind,
+        readonly tokens: TokenInfo[] = [],
+    ) {
         super('[token-info] A token info lookup failed');
     }
 }
