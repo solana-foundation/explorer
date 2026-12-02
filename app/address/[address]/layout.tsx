@@ -517,7 +517,7 @@ function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undef
         cluster,
     );
 
-    if (!squadMapInfo || error || !squadMapInfo.isSquad) {
+    if (!squadMapInfo || error) {
         return null;
     }
 

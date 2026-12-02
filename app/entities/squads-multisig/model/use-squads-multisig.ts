@@ -1,9 +1,10 @@
 import type { Program } from '@coral-xyz/anchor';
 import type { SquadsVersion } from '@explorer/decoder-squads/vault-check';
+import { Logger } from '@shared/lib/logger';
 import { getOwn } from '@shared/lib/object';
 import type { Commitment } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { is } from 'superstruct';
+import { StructError, validate } from 'superstruct';
 import useSWRImmutable from 'swr/immutable';
 
 import { type MinimalMultisigInfo, SquadsV3MultisigAccount, SquadsV4MultisigAccount } from './types';
@@ -14,7 +15,10 @@ const NO_MULTISIG = null;
 
 type AnchorAccountClient = { fetch(address: string, commitment: Commitment): Promise<unknown> };
 
-/** Parses the threshold and members of a Squads multisig account into a `MinimalMultisigInfo`. Mainnet only. */
+/**
+ * Fetches a Squads multisig account over RPC and validates its threshold and members as a `MinimalMultisigInfo`.
+ * Mainnet only.
+ */
 export function useSquadsMultisig(
     anchorProgram: Program | null | undefined,
     multisig: string | undefined,
@@ -26,10 +30,15 @@ export function useSquadsMultisig(
         async ([_prefix, multisig, cluster]: [string, string | undefined, Cluster]) => {
             if (cluster !== Cluster.Mainnet || !multisig || !version) return NO_MULTISIG;
             const account = await fetchMultisigAccount(anchorProgram, version, multisig);
-            if (version === 'v4') {
-                return is(account, SquadsV4MultisigAccount) ? { multisig: account, version } : NO_MULTISIG;
+            const multisigInfo = toMinimalMultisigInfo(version, account);
+            if (multisigInfo instanceof StructError) {
+                Logger.error(new Error('[squads-multisig] Multisig account does not match its Squads schema'), {
+                    sentry: 'always',
+                    sentryExtras: { multisig, validationError: multisigInfo.message, version },
+                });
+                return NO_MULTISIG;
             }
-            return is(account, SquadsV3MultisigAccount) ? { multisig: account, version } : NO_MULTISIG;
+            return multisigInfo;
         },
     );
 }
@@ -43,4 +52,13 @@ function fetchMultisigAccount(
     const accountClient = getOwn(accountClients, version === 'v4' ? 'multisig' : 'ms');
     if (!accountClient) throw new Error(`Squads ${version} account client is not loaded`);
     return accountClient.fetch(multisig, 'confirmed');
+}
+
+function toMinimalMultisigInfo(version: SquadsVersion, account: unknown): MinimalMultisigInfo | StructError {
+    if (version === 'v4') {
+        const [error, multisig] = validate(account, SquadsV4MultisigAccount);
+        return error ?? { multisig, version };
+    }
+    const [error, multisig] = validate(account, SquadsV3MultisigAccount);
+    return error ?? { multisig, version };
 }
