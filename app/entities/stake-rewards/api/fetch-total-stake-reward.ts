@@ -1,4 +1,5 @@
 import { type Address } from '@solana/kit';
+import { SOL_DECIMALS } from '@utils/index';
 import { create } from 'superstruct';
 
 import { fetchUpstream } from '@/app/shared/lib/http-utils';
@@ -30,7 +31,6 @@ const MAX_PAGES = 30;
 const MAINNET_GENESIS_UNIX = 1_584_316_800;
 
 /** SOL is always 9 decimals. Any other value means `amount` is not in lamports. */
-const SOL_DECIMALS = 9;
 
 export type StakeRewardTotal = {
     /** Lifetime inflation reward, in lamports. */
