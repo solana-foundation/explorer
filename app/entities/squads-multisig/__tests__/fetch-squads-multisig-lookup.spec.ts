@@ -16,7 +16,6 @@ describe('fetchSquadsMultisigLookup', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         vi.clearAllMocks();
-        fetchMock.mockReset();
     });
 
     it('should request the Explorer route on mainnet with a 10 second budget and return the multisig of a vault', async () => {
@@ -59,7 +58,18 @@ describe('fetchSquadsMultisigLookup', () => {
         fetchMock.mockResolvedValue(Response.json({ error: 'Failed' }, { status: 500 }));
 
         await expect(fetchSquadsMultisigLookup(AUTHORITY, Cluster.Mainnet)).resolves.toBeNull();
-        expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route returned 500');
+        expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route returned 500', {
+            programAuthority: AUTHORITY,
+        });
+    });
+
+    it('should return null and warn for a route body that is neither a vault check answer nor an unknown result', async () => {
+        fetchMock.mockResolvedValue(Response.json({ isSquad: 'maybe' }));
+
+        await expect(fetchSquadsMultisigLookup(AUTHORITY, Cluster.Mainnet)).resolves.toBeNull();
+        expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route answered an unexpected body', {
+            programAuthority: AUTHORITY,
+        });
     });
 
     it('should return null and warn with the error for a network error', async () => {
@@ -67,6 +77,9 @@ describe('fetchSquadsMultisigLookup', () => {
         fetchMock.mockRejectedValue(error);
 
         await expect(fetchSquadsMultisigLookup(AUTHORITY, Cluster.Mainnet)).resolves.toBeNull();
-        expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route request failed', { error });
+        expect(Logger.warn).toHaveBeenCalledWith('[squads-multisig] Vault check route request failed', {
+            error,
+            programAuthority: AUTHORITY,
+        });
     });
 });
