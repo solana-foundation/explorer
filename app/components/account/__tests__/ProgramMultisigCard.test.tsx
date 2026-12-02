@@ -31,7 +31,9 @@ const PROGRAM_DATA: UpgradeableLoaderAccountData = {
 
 describe('ProgramMultisigCard', () => {
     beforeEach(() => {
-        vi.mocked(useSquadsMultisig).mockClear();
+        vi.mocked(useSquadsMultisig)
+            .mockClear()
+            .mockReturnValue({ data: undefined } as ReturnType<typeof useSquadsMultisig>);
         vi.mocked(useSquadsMultisigLookup).mockReturnValue({ data: null } as ReturnType<
             typeof useSquadsMultisigLookup
         >);
@@ -67,6 +69,17 @@ describe('ProgramMultisigCard', () => {
         );
 
         expect(screen.queryByText('Multisig Vault')).not.toBeInTheDocument();
+    });
+
+    it('should show the approval threshold as unavailable when the multisig account cannot be read', () => {
+        vi.mocked(useSquadsMultisigLookup).mockReturnValue({
+            data: { isSquad: true, multisig: gen.address(2), version: 'v4' },
+        } as ReturnType<typeof useSquadsMultisigLookup>);
+        vi.mocked(useSquadsMultisig).mockReturnValue({ data: null } as ReturnType<typeof useSquadsMultisig>);
+
+        render(<ProgramMultisigCard data={PROGRAM_DATA} />);
+
+        expect(screen.getByText('Unavailable')).toBeInTheDocument();
     });
 
     it('should decode the multisig with the IDL from the Anchor IDL account over the PMP IDL', () => {

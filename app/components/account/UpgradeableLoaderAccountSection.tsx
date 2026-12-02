@@ -150,7 +150,7 @@ function MultisigBadge({ authority, pubkey }: { authority: PublicKey; pubkey: Pu
     const { cluster } = useCluster();
     const { data: squadMapInfo } = useSquadsMultisigLookup(toKitAddress(authority), cluster);
     const programMultisigTabPath = useClusterPath({ pathname: `/address/${pubkey.toBase58()}/program-multisig` });
-    if (!squadMapInfo?.isSquad) return null;
+    if (!squadMapInfo) return null;
     return (
         <Badge ui="tw" tone="soft" variant="success" className="shrink-0" asChild>
             <Link href={programMultisigTabPath}>Program Multisig</Link>

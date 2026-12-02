@@ -1,5 +1,5 @@
 import { getAnchorAccountIdls, useAnchorProgram } from '@entities/idl';
-import { useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
+import { type MinimalMultisigInfo, useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { SQUADS_V3_ADDRESS, SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import { toKitAddress } from '@shared/lib/web3js-compat';
 import { PublicKey } from '@solana/web3.js';
@@ -54,9 +54,6 @@ function ProgramMultisigCardInner({ programAuthority }: { programAuthority: Publ
         members = squadInfo?.multisig.keys ?? [];
     }
 
-    const memberCount =
-        squadInfo?.version === 'v4' ? squadInfo?.multisig.members.length : squadInfo?.multisig.keys.length;
-
     return (
         <OverviewCard title="Upgrade Authority Multisig Information">
             <KeyValueRows
@@ -74,23 +71,19 @@ function ProgramMultisigCardInner({ programAuthority }: { programAuthority: Publ
                             />
                         ),
                     },
-                    squadMapInfo?.isSquad && {
+                    squadMapInfo && {
                         label: 'Multisig Account',
                         value: <Address pubkey={new PublicKey(squadMapInfo.multisig)} link />,
                     },
                     // Only a vault can sign for a multisig, so a Squads upgrade authority is always one of its vaults
-                    squadMapInfo?.isSquad &&
+                    squadMapInfo &&
                         programAuthority && {
                             label: 'Multisig Vault',
                             value: <Address pubkey={programAuthority} link />,
                         },
                     {
                         label: 'Multisig Approval Threshold',
-                        value: squadInfo ? (
-                            `${squadInfo.multisig.threshold} of ${memberCount}`
-                        ) : (
-                            <Skeleton className="h-4 w-16" />
-                        ),
+                        value: <ApprovalThreshold squadInfo={squadInfo} />,
                     },
                     ...members.map((member, idx) => ({
                         label: `Multisig Member ${idx + 1}`,
@@ -100,4 +93,11 @@ function ProgramMultisigCardInner({ programAuthority }: { programAuthority: Publ
             />
         </OverviewCard>
     );
+}
+
+function ApprovalThreshold({ squadInfo }: { squadInfo: MinimalMultisigInfo | null | undefined }) {
+    if (squadInfo === undefined) return <Skeleton className="h-4 w-16" />;
+    if (squadInfo === null) return <span className="text-outer-space-300">Unavailable</span>;
+    const memberCount = squadInfo.version === 'v4' ? squadInfo.multisig.members.length : squadInfo.multisig.keys.length;
+    return `${squadInfo.multisig.threshold} of ${memberCount}`;
 }
