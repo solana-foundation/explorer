@@ -57,6 +57,7 @@
         "@explorer/decoder-nftoken": "workspace:*",
         "@explorer/decoder-pyth": "workspace:*",
         "@explorer/decoder-serum": "workspace:*",
+        "@explorer/decoder-squads": "workspace:*",
         "@explorer/decoder-token-swap": "workspace:*",
         "@explorer/decoder-wormhole": "workspace:*",
         "@explorer/entity-inspector": "workspace:*",
