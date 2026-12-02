@@ -106,7 +106,7 @@ enabled cluster has none.
 ## Smoke test
 
 The `initialize` → `tools/call ping` round-trip is exercised by
-`packages/entity-inspector/src/mcp/__tests__/handler.integration.spec.ts`; curl equivalents for a live deployment are
+`packages/entity-inspector/src/mcp/__tests__/handler.integration.test.ts`; curl equivalents for a live deployment are
 documented on its `negotiatedToolRequest` helper.
 
 ## Agent config

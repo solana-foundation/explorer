@@ -105,7 +105,7 @@ The dispatcher and every slice parser MUST NOT mutate the input `TransactionInst
 
 ### Requirement: Cross-pipeline equivalence
 
-A contract test SHALL assert, for every program with both `fromTransaction` and `fromParsed`, that the two paths produce equivalent field values for the same logical instruction. The test lives at `app/tx/__tests__/instruction-parser-contract.spec.ts` (the composition layer, so it may import feature slices without crossing the FSD entity→feature boundary) and MUST extend for every new slice that publishes both paths.
+A contract test SHALL assert, for every program with both `fromTransaction` and `fromParsed`, that the two paths produce equivalent field values for the same logical instruction. The test lives at `app/tx/__tests__/instruction-parser-contract.test.ts` (the composition layer, so it may import feature slices without crossing the FSD entity→feature boundary) and MUST extend for every new slice that publishes both paths.
 
 The assertion takes one of two shapes depending on whether the two paths share an output shape:
 

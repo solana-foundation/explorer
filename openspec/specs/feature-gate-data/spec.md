@@ -14,12 +14,12 @@ A test that loads the committed JSON through the schema SHALL exist and run in C
 #### Scenario: Cron writes a JSON record missing a required field
 
 - **WHEN** `scripts/update-feature-gates.ts` produces a record without a field the schema marks non-optional
-- **THEN** `pnpm test` fails on `feature-gates-schema.spec.ts` before the cron-generated PR can be merged
+- **THEN** `pnpm test` fails on `feature-gates-schema.test.ts` before the cron-generated PR can be merged
 
 #### Scenario: Cron writes a record whose key is not a valid base58 address
 
 - **WHEN** `scripts/update-feature-gates.ts` produces a record whose `key` is not a base58-encoded Solana address (e.g. a stray wiki heading parsed into the key column)
-- **THEN** `create()` in `writeFeatureGates` rejects it at cron time, and `feature-gates-schema.spec.ts` fails in CI for any such row that reaches the committed JSON — rather than the address being trusted by a UI consumer
+- **THEN** `create()` in `writeFeatureGates` rejects it at cron time, and `feature-gates-schema.test.ts` fails in CI for any such row that reaches the committed JSON — rather than the address being trusted by a UI consumer
 
 #### Scenario: UI imports the typed schema, not a hand-rolled shape
 
@@ -148,7 +148,7 @@ The pipeline MUST NOT depend on a Python runtime. The pipeline's stage helpers S
 #### Scenario: Schedule parser is changed
 
 - **WHEN** a contributor modifies `scripts/feature-gates/lib/schedule.ts`
-- **THEN** `scripts/feature-gates/lib/__tests__/schedule.spec.ts` SHALL exercise the change against the committed `agave-schedule.json` / `real-agave-schedule.json` fixtures without making a network call
+- **THEN** `scripts/feature-gates/lib/__tests__/schedule.test.ts` SHALL exercise the change against the committed `agave-schedule.json` / `real-agave-schedule.json` fixtures without making a network call
 
 ### Requirement: Feature-gate ingestion SHALL read Anza's machine-readable schedule JSON
 

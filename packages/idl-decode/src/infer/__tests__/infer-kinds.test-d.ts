@@ -80,7 +80,7 @@ describe('CodamaValue per-kind decode shapes', () => {
         expectTypeOf<Value<{ kind: 'definedTypeLinkNode'; name: 'chainId' }>>().toEqualTypeOf<Record<string, never>>();
     });
 
-    // one case per parent-mapped kind (MAPPED_VIA_PARENT in infer-vocabulary.spec.ts)
+    // one case per parent-mapped kind (MAPPED_VIA_PARENT in infer-vocabulary.test.ts)
     describe('variant kinds mapped via the parent enum/struct', () => {
         // variants only decode as {__kind} members inside a MIXED enum — an all-empty enum is scalar
         type Mixed = Value<{

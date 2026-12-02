@@ -4,7 +4,7 @@ import { Cluster, DEFAULT_CLUSTER } from '../cluster';
 import { decideCustomUrl, isCustomUrlCarryable, parseQuery } from '../resolve-cluster';
 
 // The whitelist is deployment configuration, empty unless a deployment sets it, so every case that
-// depends on it says so. whitelisted-rpcs.spec.ts covers parsing the variable itself.
+// depends on it says so. whitelisted-rpcs.test.ts covers parsing the variable itself.
 function whitelist(hostnames: string) {
     vi.stubEnv('NEXT_PUBLIC_WHITELISTED_RPCS', hostnames);
 }

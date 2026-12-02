@@ -78,7 +78,7 @@ describe('feature-gate scrape pipeline (real schedule snapshot)', () => {
     });
 
     // Not asserted here: a multi-SIMD row. Whether one is currently pending is
-    // upstream's business — `schedule.spec.ts` covers that mapping on the
+    // upstream's business — `schedule.test.ts` covers that mapping on the
     // synthetic fixture instead.
     it('should resolve at least one real SIMD link from the live data', () => {
         expect(features.some(feature => feature.simd_link.some(link => link !== ''))).toBe(true);

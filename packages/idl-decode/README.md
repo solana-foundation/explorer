@@ -150,7 +150,7 @@ Two axes decide what the decode routes can type: the IDL's standard, and when yo
 | **Anchor** | pair anchor's satellite type, or convert to a codama root at build time for the full inference | same as Codama — the node is created from the JSON internally  |
 
 JSON imports widen and lose inference, so the build-time column needs TS source. Every sample below
-is executable: [`__tests__/readme-flows.integration.spec.ts`](./__tests__/readme-flows.integration.spec.ts)
+is executable: [`__tests__/readme-flows.integration.test.ts`](./__tests__/readme-flows.integration.test.ts)
 runs them with type assertions.
 
 ### Codama IDLs · build time
@@ -430,7 +430,7 @@ for (const instruction of walkInstructions({ compiledMessage, loadedAddresses, m
 For a single call with no CPI traversal, `getInstructionsFromCompiledTransactionMessage(compiledMessage)`
 resolves the outer instructions from a compiled message alone — no meta needed, except that v0
 messages loading accounts from lookup tables still need `loadedAddresses`. Both routes are executable:
-[`__tests__/transaction-introspection.integration.spec.ts`](./__tests__/transaction-introspection.integration.spec.ts)
+[`__tests__/transaction-introspection.integration.test.ts`](./__tests__/transaction-introspection.integration.test.ts)
 runs them over in-memory transactions, inference intact. Assembling those inputs from a fetched
 transaction is introspection's territory — its
 [guide](https://www.solanakit.com/docs/advanced-guides/transaction-introspection) and

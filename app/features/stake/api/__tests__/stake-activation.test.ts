@@ -12,7 +12,7 @@ describe('getStakeActivation', () => {
     });
 
     // These pipeline tests cover each branch of deriveStatus. Per-branch math edges live in
-    // lib/__tests__/stake-activation-math.spec.ts; these only verify status derivation +
+    // lib/__tests__/stake-activation-math.test.ts; these only verify status derivation +
     // lamports/rent arithmetic + JSON parsing wire together for each status string.
 
     it('should derive "activating" status one epoch after activation', async () => {

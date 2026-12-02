@@ -1,7 +1,7 @@
 // The @explorer/idl-decode client in action — consumer-style flows over the BUILT package ('@explorer/idl-decode'
 // resolves to dist/ — build first). Creation/summary/naming sections group by client capability;
 // decoding sections group by IDL flavor (modern Anchor / converted / Codama).
-// Runtime flows over real IDLs — the typed acquisition routes are demonstrated in readme-flows.integration.spec.ts.
+// Runtime flows over real IDLs — the typed acquisition routes are demonstrated in readme-flows.integration.test.ts.
 // All IDLs are real:
 //   tokenkeg  — SPL Token's PMP-stored Codama root (mainnet snapshot)
 //   converted — the generated Anchor IDL normalized with nodes-from-anchor

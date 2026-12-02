@@ -11,7 +11,7 @@ const MINT_A = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const MINT_B = 'So11111111111111111111111111111111111111112';
 const RPC = 'https://rpc.example.com';
 const NULL_CHAR = String.fromCharCode(0);
-// A well-known valid CIDv0, as in app/features/metadata/__tests__/utils.spec.ts.
+// A well-known valid CIDv0, as in app/features/metadata/__tests__/utils.test.ts.
 const VALID_CID = 'QmWATWQ7fVPP2EFGu71UkfnqhYXDYH566qy47CnJDgvs8u';
 
 const mocks = vi.hoisted(() => ({

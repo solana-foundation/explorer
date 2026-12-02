@@ -19,10 +19,10 @@ export default defineConfig({
         projects: [
             {
                 test: {
-                    include: ['src/**/*.spec.ts'],
+                    include: ['src/**/*.test.ts'],
                     name: 'unit',
                     // type suites execute nothing (no line coverage) but must still run and gate
-                    typecheck: { enabled: true, include: ['src/**/*.spec-d.ts'] },
+                    typecheck: { enabled: true, include: ['src/**/*.test-d.ts'] },
                 },
             },
             {
@@ -34,7 +34,7 @@ export default defineConfig({
                         { find: '@explorer/idl-decode', replacement: src('index.ts') },
                     ],
                 },
-                test: { include: ['__tests__/**/*.spec.ts'], name: 'integration' },
+                test: { include: ['__tests__/**/*.test.ts'], name: 'integration' },
             },
         ],
     },
