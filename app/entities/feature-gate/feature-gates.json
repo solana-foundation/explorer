@@ -1884,7 +1884,7 @@
     "min_jito_versions": [],
     "planned_testnet_order": null,
     "testnet_activation_epoch": 1097,
-    "devnet_activation_epoch": 1088,
+    "devnet_activation_epoch": 1224,
     "comms_required": null,
     "mainnet_activation_epoch": null,
     "description": "Disable deployment of SBPFv0, SBPFv1 and SBPFv2."
@@ -1932,7 +1932,7 @@
     "testnet_activation_epoch": 977,
     "devnet_activation_epoch": 1092,
     "comms_required": null,
-    "mainnet_activation_epoch": null,
+    "mainnet_activation_epoch": 1103,
     "description": "Introduce a sol_sha512 syscall with an identical interface to sol_sha256, producing SHA-512 hashes and outputting the 64-byte result."
   },
   {
@@ -2004,7 +2004,7 @@
     "testnet_activation_epoch": 981,
     "devnet_activation_epoch": 1099,
     "comms_required": null,
-    "mainnet_activation_epoch": null,
+    "mainnet_activation_epoch": 1102,
     "description": "Serialize pointers for instruction accounts to allow direct account access without requiring parsing of the account section."
   },
   {
@@ -2360,7 +2360,7 @@
   {
     "comms_required": null,
     "description": "Reduce lamports_per_byte incrementally from 6960 to 696 via five steps: 6333, 5080, 2575, 1322, and 696. This proposal supersedes SIMD-0436, providing a more granular reduction schedule.",
-    "devnet_activation_epoch": null,
+    "devnet_activation_epoch": 1222,
     "key": "rntCigrTppP5JdZz7K8TyN9sMzLdAcXp8SejYpVpX6D",
     "mainnet_activation_epoch": null,
     "min_agave_versions": [
@@ -2412,7 +2412,7 @@
   {
     "comms_required": null,
     "description": "This SIMD proposes changing the default behavior of program upgrades to automatically resize the program data account so that its ELF region matches the length of the ELF being deployed. The total account size remains the program data metadata header plus the ELF length. If the\u2026",
-    "devnet_activation_epoch": null,
+    "devnet_activation_epoch": 1223,
     "key": "EhisBfVtGvEA8bVCVN5VMaYEaX6iTfoUrmcDi8LY7Kxy",
     "mainnet_activation_epoch": null,
     "min_agave_versions": [
@@ -2590,5 +2590,83 @@
     ],
     "testnet_activation_epoch": null,
     "title": "SIMD-0437-4: Set lamports per byte to 1322"
+  },
+  {
+    "comms_required": null,
+    "description": "Shred validation currently allows certain shreds that seem like they should be invalid. This leads to lots of corner cases when a new client bases their behavior on what Agave implicitly allows rather than easily specified behavior. This SIMD provides the spec.",
+    "devnet_activation_epoch": null,
+    "key": "s5o4YoA9zUrw9j4v335ncdG5PpznDBsrgM6CvUGrasA",
+    "mainnet_activation_epoch": null,
+    "min_agave_versions": [
+      "v4.5.0-beta.0"
+    ],
+    "min_fd_versions": [
+      "v26.11.0"
+    ],
+    "min_jito_versions": [],
+    "owners": [
+      "alexpyattaev"
+    ],
+    "planned_testnet_order": null,
+    "simd_link": [
+      "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0504-stricter-shred-validation.md"
+    ],
+    "simds": [
+      "0504"
+    ],
+    "testnet_activation_epoch": null,
+    "title": "SIMD-0504: Stricter shred validation"
+  },
+  {
+    "comms_required": null,
+    "description": "Replace floating-point arithmetic in consensus-critical inflation and rent calculations with deterministic integer arithmetic.",
+    "devnet_activation_epoch": null,
+    "key": "7AzqUCKQjoCKhWDDHgEYkTY8iRwWtuuxHogcmx1UJzR8",
+    "mainnet_activation_epoch": null,
+    "min_agave_versions": [
+      "v4.5.0-beta.0"
+    ],
+    "min_fd_versions": [
+      "v26.11.0"
+    ],
+    "min_jito_versions": [],
+    "owners": [
+      "apfitzge"
+    ],
+    "planned_testnet_order": null,
+    "simd_link": [
+      "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0607-remove-runtime-float-ops.md"
+    ],
+    "simds": [
+      "0607"
+    ],
+    "testnet_activation_epoch": null,
+    "title": "SIMD-0607: Remove floating point from runtime inflation"
+  },
+  {
+    "comms_required": null,
+    "description": "Reduce the inflation schedule by increasing the disinflation rate from the current -15% rate to -30%.",
+    "devnet_activation_epoch": null,
+    "key": "ddibiks7RHZR69QXYMCmk4EZNt6WckspTqEEWv6cS38",
+    "mainnet_activation_epoch": null,
+    "min_agave_versions": [
+      "v4.5.0-beta.0"
+    ],
+    "min_fd_versions": [
+      "v26.11.0"
+    ],
+    "min_jito_versions": [],
+    "owners": [
+      "apfitzge"
+    ],
+    "planned_testnet_order": null,
+    "simd_link": [
+      "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0550-double-disinflation.md"
+    ],
+    "simds": [
+      "0550"
+    ],
+    "testnet_activation_epoch": null,
+    "title": "SIMD-0550: Double disinflation rate"
   }
 ]
