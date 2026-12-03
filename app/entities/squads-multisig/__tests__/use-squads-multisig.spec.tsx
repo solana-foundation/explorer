@@ -57,11 +57,17 @@ describe('useSquadsMultisig', () => {
         );
     });
 
-    it.each([
-        ['the Anchor program is still loading', null],
-        ['the Anchor program has no v4 account client', programWithAccountClients({})],
-    ])('should report an error and no data when %s', async (_, anchorProgram) => {
-        const { result } = renderMultisigHook(anchorProgram, 'v4');
+    it('should fetch the multisig once the Anchor program loads', async () => {
+        const fetchAccount = vi.fn().mockResolvedValue(V4_ACCOUNT);
+        const { result, rerender } = renderMultisigHook(null, 'v4');
+
+        rerender({ anchorProgram: programWithAccountClients({ multisig: fetchAccount }) });
+
+        await waitForHook(() => expect(result.current.data).toEqual({ multisig: V4_ACCOUNT, version: 'v4' }));
+    });
+
+    it('should report an error and no data when the Anchor program has no v4 account client', async () => {
+        const { result } = renderMultisigHook(programWithAccountClients({}), 'v4');
 
         await waitForHook(() =>
             expect(result.current.error).toEqual(new Error('Squads v4 account client is not loaded')),
@@ -84,7 +90,8 @@ describe('useSquadsMultisig', () => {
 });
 
 function renderMultisigHook(anchorProgram: Program | null, version: SquadsVersion, cluster = Cluster.Mainnet) {
-    return renderHook(() => useSquadsMultisig(anchorProgram, MULTISIG, cluster, version), {
+    return renderHook(props => useSquadsMultisig(props.anchorProgram, MULTISIG, cluster, version), {
+        initialProps: { anchorProgram },
         wrapper: swrWrapper({ shouldRetryOnError: false }),
     });
 }

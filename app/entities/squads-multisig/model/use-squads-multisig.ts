@@ -26,7 +26,8 @@ export function useSquadsMultisig(
     version: SquadsVersion | undefined,
 ) {
     return useSWRImmutable<MinimalMultisigInfo | null>(
-        ['squadsMultisig', multisig, cluster],
+        // The account client comes from the Anchor program, so the request waits until the program loads.
+        anchorProgram ? ['squadsMultisig', multisig, cluster] : undefined,
         async ([_prefix, multisig, cluster]: [string, string | undefined, Cluster]) => {
             if (cluster !== Cluster.Mainnet || !multisig || !version) return NO_MULTISIG;
             const account = await fetchMultisigAccount(anchorProgram, version, multisig);
