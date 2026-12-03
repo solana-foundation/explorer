@@ -3,10 +3,15 @@ import {
     pairLogsWithInstructions,
     type ParsedProgramLogs,
 } from '@entities/program-logs/@x/compute-unit';
+import {
+    getDefaultComputeUnits,
+    getNonMigratingBuiltinComputeUnits,
+    isPrecompile,
+} from '@explorer/parsers/programs/compute-budget';
+import type { Address } from '@solana/kit';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { getDefaultComputeUnits, getNonMigratingBuiltinComputeUnits, isPrecompile } from './default-compute-units';
 import type { InstructionComputeUnits, InstructionCUData, InstructionCUInput, TransactionOutcome } from './types';
 
 export function toInstructionCUData({
@@ -62,7 +67,10 @@ function toComputeUnits({
     logsTruncated: boolean;
     programId: string;
 }): InstructionComputeUnits {
-    if (isPrecompile(programId)) return 0;
+    // A cast, not address(): doesn't need validating, and a throw would break render for no gain.
+    const programAddress = programId as Address;
+
+    if (isPrecompile(programAddress)) return 0;
     if (execution === 'not-executed') return 'not-executed';
     if (invocation?.computeUnits !== undefined) return invocation.computeUnits;
 
@@ -71,7 +79,9 @@ function toComputeUnits({
 
     // A migrated builtin logs a figure after its migration. Truncated logs can end before that figure.
     // So a migrated builtin gets no figure here, even when it ran before its migration and had a fixed cost.
-    return logsTruncated ? getNonMigratingBuiltinComputeUnits(programId) : getDefaultComputeUnits(programId, data);
+    return logsTruncated
+        ? getNonMigratingBuiltinComputeUnits(programAddress)
+        : getDefaultComputeUnits(programAddress, data);
 }
 
 type Execution = 'completed' | 'not-executed' | 'unknown';

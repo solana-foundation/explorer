@@ -1,5 +1,5 @@
+import { isZkElGamalProofProgram } from '@explorer/parsers/programs/zk-elgamal-proof';
 import { getOwn } from '@shared/lib/object';
-import { ZK_ELGAMAL_PROOF_PROGRAM_ID } from '@utils/programs';
 
 // Human-readable names for ZK ElGamal Proof Program instructions, indexed by the
 // 1-byte discriminator (0..=12) at the start of the instruction data.
@@ -18,10 +18,6 @@ const INSTRUCTION_NAMES: readonly string[] = [
     'Verify Grouped Ciphertext (3 handles)',
     'Verify Batched Grouped Ciphertext (3 handles)',
 ];
-
-export function isZkElGamalProofProgram(programId: string): boolean {
-    return programId === ZK_ELGAMAL_PROOF_PROGRAM_ID;
-}
 
 export function getZkElGamalProofInstructionName(discriminator: number): string {
     return getOwn(INSTRUCTION_NAMES, discriminator) ?? 'Unknown Instruction';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getZkElGamalProofInstructionName, isZkElGamalProofProgram, resolveZkElGamalProofName } from '../instruction';
+import { getZkElGamalProofInstructionName, resolveZkElGamalProofName } from '../instruction';
 
 const ZK_PROGRAM_ID = 'ZkE1Gama1Proof11111111111111111111111111111';
 const OTHER_PROGRAM_ID = '11111111111111111111111111111111';
@@ -17,16 +17,6 @@ describe('getZkElGamalProofInstructionName', () => {
 
     it('should fall back to Unknown Instruction for the empty-data sentinel (-1)', () => {
         expect(getZkElGamalProofInstructionName(-1)).toBe('Unknown Instruction');
-    });
-});
-
-describe('isZkElGamalProofProgram', () => {
-    it('should return true for the ZK ElGamal Proof program id', () => {
-        expect(isZkElGamalProofProgram(ZK_PROGRAM_ID)).toBe(true);
-    });
-
-    it('should return false for any other program id', () => {
-        expect(isZkElGamalProofProgram(OTHER_PROGRAM_ID)).toBe(false);
     });
 });
 
