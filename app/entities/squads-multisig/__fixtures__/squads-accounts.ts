@@ -1,7 +1,7 @@
+import { SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import { PublicKey } from '@solana/web3.js';
 
 import type { Account } from '@/app/providers/accounts';
-import { SQUADS_V4_ADDRESS } from '@/app/providers/squadsMultisig';
 import { fromBase64 } from '@/app/shared/lib/bytes';
 
 // From Squads batch account Ap4q9ALq7Yr55tot7HWzfoPPpFH1bPYP1F6QWiKRJM9

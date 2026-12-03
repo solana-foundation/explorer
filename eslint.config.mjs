@@ -645,9 +645,11 @@ export default tseslint.config(
 
     // - Restrict @sentry/nextjs imports in app code
     // - Disable Jest — this project uses Vitest
+    // - Keep the Squads vault check URL out of client code
     {
         files: ['app/**/*.[jt]s?(x)'],
-        ignores: ['app/shared/lib/sentry/**', 'app/shared/lib/logger.ts'],
+        // Each ignored file is where its restricted import belongs: Sentry in the logger, the Squads URL in its proxy route.
+        ignores: ['app/shared/lib/sentry/**', 'app/shared/lib/logger.ts', 'app/api/squads-vault-check/*/route.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -661,6 +663,11 @@ export default tseslint.config(
                         {
                             name: 'jest',
                             message: 'This project uses Vitest. Import from `vitest` instead.',
+                        },
+                        {
+                            name: '@explorer/decoder-squads/vault-check-endpoint',
+                            message:
+                                'Holds the Squads vault check URL, which must not reach the browser. Call /api/squads-vault-check/[address] instead.',
                         },
                     ],
                     patterns: [
@@ -827,7 +834,6 @@ export default tseslint.config(
             'app/providers/accounts/rewards.tsx',
             'app/providers/compressed-nft.tsx',
             'app/providers/epoch.tsx',
-            'app/providers/squadsMultisig.tsx',
             'app/providers/stats/solanaClusterStats.tsx',
             'app/providers/stats/solanaPerformanceInfo.tsx',
             'app/providers/transactions/index.tsx',
@@ -971,7 +977,6 @@ export default tseslint.config(
 
             // app/providers (pre-FSD legacy)
             'app/providers/accounts/index.tsx',
-            'app/providers/squadsMultisig.tsx',
 
             // app/utils (pre-FSD legacy)
             'app/utils/anchor.tsx',

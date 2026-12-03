@@ -1,15 +1,15 @@
 import 'client-only';
 
+import type { SquadsAccountType } from '@explorer/decoder-squads/detection';
 import type { Account } from '@providers/accounts';
 import type { PublicKey } from '@solana/web3.js';
 import useSWRImmutable from 'swr/immutable';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import type { SquadsAccountType } from './SquadsAccountSection';
-
 export type SquadsMultisigAddresses = { multisig: PublicKey; vault: PublicKey };
 
+/** Finds the multisig and vault of a Squads v4 Batch or VaultTransaction account from its own data. */
 export function useSquadsMultisigAddresses(
     account: Account,
     accountType: SquadsAccountType,
