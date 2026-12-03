@@ -1,7 +1,8 @@
 import type { Program } from '@coral-xyz/anchor';
-import type { SquadsVersion } from '@explorer/decoder-squads/vault-check';
+import type { SquadsVault, SquadsVersion } from '@explorer/decoder-squads/vault-check';
 import { Logger } from '@shared/lib/logger';
 import { getOwn } from '@shared/lib/object';
+import type { Address } from '@solana/kit';
 import type { Commitment } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import { StructError, validate } from 'superstruct';
@@ -21,15 +22,14 @@ type AnchorAccountClient = { fetch(address: string, commitment: Commitment): Pro
  */
 export function useSquadsMultisig(
     anchorProgram: Program | null | undefined,
-    multisig: string | undefined,
+    vault: Pick<SquadsVault, 'multisig' | 'version'>,
     cluster: Cluster,
-    version: SquadsVersion | undefined,
 ) {
     return useSWRImmutable<MinimalMultisigInfo | null>(
         // The account client comes from the Anchor program, so the request waits until the program loads.
-        anchorProgram ? ['squadsMultisig', multisig, cluster] : undefined,
-        async ([_prefix, multisig, cluster]: [string, string | undefined, Cluster]) => {
-            if (cluster !== Cluster.Mainnet || !multisig || !version) return NO_MULTISIG;
+        anchorProgram ? ['squadsMultisig', vault.multisig, vault.version, cluster] : undefined,
+        async ([_prefix, multisig, version, cluster]: [string, Address, SquadsVersion, Cluster]) => {
+            if (cluster !== Cluster.Mainnet) return NO_MULTISIG;
             const account = await fetchMultisigAccount(anchorProgram, version, multisig);
             const multisigInfo = toMinimalMultisigInfo(version, account);
             if (multisigInfo instanceof StructError) {

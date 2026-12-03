@@ -1,33 +1,19 @@
+import { gen } from '@__fixtures__/gen';
+import { address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
-import { createNextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
-import type { Decorator, Meta, StoryObj } from '@storybook-config/types';
-import { SWRConfig, unstable_serialize } from 'swr';
+import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
+import type { Meta, StoryObj } from '@storybook-config/types';
+import { expect, within } from 'storybook/test';
 
 import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
-import { Cluster } from '@/app/utils/cluster';
 
 import { ProgramMultisigCard } from '../ProgramMultisigCard';
-
-// Devnet cluster short-circuits the Squads lookups (return null on non-mainnet). Seed the SWR
-// cache for both suspenseful keys so they resolve synchronously — otherwise the "Loading multisig
-// information" Suspense fallback can win the screenshot race before the microtask settles.
-const withSquadsFallback: Decorator = Story => (
-    <SWRConfig
-        value={{
-            fallback: {
-                [unstable_serialize(['squadsReverseMap', PublicKey.default.toString(), Cluster.Devnet])]: null,
-                [unstable_serialize(['squadsMultisig', undefined, Cluster.Devnet])]: null,
-            },
-        }}
-    >
-        <Story />
-    </SWRConfig>
-);
+import { withVaultLookup } from './program-multisig-decorators';
 
 const meta = {
     component: ProgramMultisigCard,
-    decorators: [withSquadsFallback, withClusterAndAccounts],
-    parameters: createNextjsParameters({ query: { cluster: 'devnet' } }),
+    decorators: [withClusterAndAccounts],
+    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Account/ProgramMultisigCard',
 } satisfies Meta<typeof ProgramMultisigCard>;
@@ -35,19 +21,39 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const args = {
+    data: {
+        parsed: {
+            info: { programData: PublicKey.default },
+            type: 'program',
+        },
+        program: 'bpf-upgradeable-loader',
+        programData: {
+            authority: PublicKey.default,
+            data: ['', 'base64'],
+            slot: 312_000_000,
+        },
+    } satisfies UpgradeableLoaderAccountData,
+};
+
 export const Default: Story = {
-    args: {
-        data: {
-            parsed: {
-                info: { programData: PublicKey.default },
-                type: 'program',
-            },
-            program: 'bpf-upgradeable-loader',
-            programData: {
-                authority: PublicKey.default,
-                data: ['', 'base64'],
-                slot: 312_000_000,
-            },
-        } satisfies UpgradeableLoaderAccountData,
+    args,
+    decorators: [withVaultLookup({ isSquad: true, multisig: address(gen.address(1)), version: 'v4' })],
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        expect(canvas.getByText('Squads V4')).toBeInTheDocument();
+        expect(canvas.getByText('Multisig Account')).toBeInTheDocument();
+        expect(canvas.getByText('Multisig Approval Threshold')).toBeInTheDocument();
+    },
+};
+
+export const NotAvailable: Story = {
+    args,
+    decorators: [withVaultLookup(null)],
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        expect(
+            canvas.getByText('Squads multisig information is not available for this upgrade authority'),
+        ).toBeInTheDocument();
     },
 };
