@@ -3,7 +3,7 @@ import { create, define } from 'superstruct';
 
 declare const genesisHash: unique symbol;
 
-// The brand stops an RPC URL from type-checking where a genesis hash is expected.
+// The separate brand keeps a genesis hash apart from a recent blockhash.
 export type GenesisHash = string & { readonly [genesisHash]: true };
 
 export const GenesisHashFromString = define<GenesisHash>('GenesisHashFromString', value =>
