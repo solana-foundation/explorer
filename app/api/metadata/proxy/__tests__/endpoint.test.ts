@@ -317,6 +317,19 @@ describe('Metadata Proxy Route', () => {
             expect(response.status).toBe(200);
             expect(response.headers.get('content-length')).toBeNull();
         });
+
+        it('should send a GET without a Content-Type header to the upstream', async () => {
+            await setup('https://arweave.net/metadata', {
+                upstream: {
+                    data: { image: 'https://arweave.net/image' },
+                    headers: { 'Content-Type': 'application/json' },
+                },
+            });
+
+            const headers: Headers = fetchMock.mock.calls[0][1].headers;
+            expect(headers.has('content-type')).toBe(false);
+            expect(headers.get('user-agent')).toBe('Solana Explorer');
+        });
     });
 
     // Verifies that searchParams.get() is the only decode step — an extra
