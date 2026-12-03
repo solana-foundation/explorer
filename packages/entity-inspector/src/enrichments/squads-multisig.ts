@@ -103,6 +103,13 @@ export async function resolveSquadsMultisigReference(
     try {
         const account = await fetchDecodedMultisigAccount(vault.version, vault.multisig, cluster, fetchAccountInfo);
         const details = toMultisigDetails(vault.version, account);
+        if (!details) {
+            logger.warn(ns('squads multisig has no valid threshold or members'), {
+                multisigAddress: vault.multisig,
+                upgradeAuthority,
+                version: vault.version,
+            });
+        }
 
         return {
             members: details?.members ?? null,
