@@ -1,6 +1,8 @@
 import { getAnchorAccountIdls, useAnchorProgram } from '@entities/idl';
 import { type MinimalMultisigInfo, useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
-import { SQUADS_V3_ADDRESS, SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
+import { SQUADS_PROGRAM_ADDRESS } from '@explorer/decoder-squads/program-ids';
+import type { SquadsVault } from '@explorer/decoder-squads/vault-check';
+import { getOwn } from '@shared/lib/object';
 import { toKitAddress } from '@shared/lib/web3js-compat';
 import { PublicKey } from '@solana/web3.js';
 import { Suspense } from 'react';
@@ -12,12 +14,8 @@ import { KeyValueRows } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 
 import { Address } from '../common/Address';
+import { ErrorCard } from '../common/ErrorCard';
 import { LoadingCard } from '../common/LoadingCard';
-
-// The Squads program ids are static constants — decode them once at module load instead of building a
-// fresh PublicKey (base58 decode + validation) on every render.
-const SQUADS_V3_PUBKEY = new PublicKey(SQUADS_V3_ADDRESS);
-const SQUADS_V4_PUBKEY = new PublicKey(SQUADS_V4_ADDRESS);
 
 export function ProgramMultisigCard({ data }: { data: UpgradeableLoaderAccountData }) {
     return (
@@ -28,24 +26,27 @@ export function ProgramMultisigCard({ data }: { data: UpgradeableLoaderAccountDa
 }
 
 function ProgramMultisigCardInner({ programAuthority }: { programAuthority: PublicKey | null | undefined }) {
-    const { cluster, url } = useCluster();
-    const { data: squadMapInfo } = useSquadsMultisigLookup(
+    const { cluster } = useCluster();
+    const { data: vault } = useSquadsMultisigLookup(
         programAuthority ? toKitAddress(programAuthority) : undefined,
         cluster,
     );
-    const squadsAddress = squadMapInfo?.version === 'v3' ? SQUADS_V3_ADDRESS : SQUADS_V4_ADDRESS;
+    if (!vault || !programAuthority) {
+        return <ErrorCard text="Squads multisig information is not available for this upgrade authority" />;
+    }
+    return <SquadsMultisigDetails programAuthority={programAuthority} vault={vault} />;
+}
+
+function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: PublicKey; vault: SquadsVault }) {
+    const { cluster, url } = useCluster();
+    const squadsProgramAddress = getOwn(SQUADS_PROGRAM_ADDRESS, vault.version);
     const { program: anchorProgram } = useAnchorProgram({
         cluster,
-        programAddress: squadsAddress,
+        programAddress: squadsProgramAddress,
         select: getAnchorAccountIdls,
         url,
     });
-    const { data: squadInfo } = useSquadsMultisig(
-        anchorProgram,
-        squadMapInfo?.multisig,
-        cluster,
-        squadMapInfo?.version,
-    );
+    const { data: squadInfo } = useSquadsMultisig(anchorProgram, vault, cluster);
 
     let members: PublicKey[];
     if (squadInfo !== undefined && squadInfo?.version === 'v4') {
@@ -60,27 +61,21 @@ function ProgramMultisigCardInner({ programAuthority }: { programAuthority: Publ
                 rows={[
                     {
                         label: 'Multisig Program',
-                        value: squadMapInfo?.version === 'v4' ? 'Squads V4' : 'Squads V3',
+                        value: vault.version === 'v4' ? 'Squads V4' : 'Squads V3',
                     },
                     {
                         label: 'Multisig Program Id',
-                        value: (
-                            <Address
-                                pubkey={squadMapInfo?.version === 'v4' ? SQUADS_V4_PUBKEY : SQUADS_V3_PUBKEY}
-                                link
-                            />
-                        ),
+                        value: <Address address={squadsProgramAddress} link />,
                     },
-                    squadMapInfo && {
+                    {
                         label: 'Multisig Account',
-                        value: <Address pubkey={new PublicKey(squadMapInfo.multisig)} link />,
+                        value: <Address address={vault.multisig} link />,
                     },
                     // Only a vault can sign for a multisig, so a Squads upgrade authority is always one of its vaults
-                    squadMapInfo &&
-                        programAuthority && {
-                            label: 'Multisig Vault',
-                            value: <Address pubkey={programAuthority} link />,
-                        },
+                    {
+                        label: 'Multisig Vault',
+                        value: <Address pubkey={programAuthority} link />,
+                    },
                     {
                         label: 'Multisig Approval Threshold',
                         value: <ApprovalThreshold squadInfo={squadInfo} />,

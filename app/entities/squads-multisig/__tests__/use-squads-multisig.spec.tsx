@@ -1,6 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import type { Program } from '@coral-xyz/anchor';
 import type { SquadsVersion } from '@explorer/decoder-squads/vault-check';
+import { address } from '@solana/kit';
 import { renderHook } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,7 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import { useSquadsMultisig } from '../model/use-squads-multisig';
 
-const MULTISIG = gen.address(1);
+const MULTISIG = address(gen.address(1));
 const V4_ACCOUNT = { members: [{ key: gen.publicKey(2) }, { key: gen.publicKey(3) }], threshold: 2 };
 const V3_ACCOUNT = { keys: [gen.publicKey(2), gen.publicKey(3)], threshold: 1 };
 
@@ -90,7 +91,7 @@ describe('useSquadsMultisig', () => {
 });
 
 function renderMultisigHook(anchorProgram: Program | null, version: SquadsVersion, cluster = Cluster.Mainnet) {
-    return renderHook(props => useSquadsMultisig(props.anchorProgram, MULTISIG, cluster, version), {
+    return renderHook(props => useSquadsMultisig(props.anchorProgram, { multisig: MULTISIG, version }, cluster), {
         initialProps: { anchorProgram },
         wrapper: swrWrapper({ shouldRetryOnError: false }),
     });

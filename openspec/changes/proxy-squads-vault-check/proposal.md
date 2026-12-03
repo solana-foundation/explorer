@@ -43,3 +43,4 @@ The trade-off: a dashboard that counts status codes does not see Squads API fail
 - The browser waits up to 10s for the route. Before this change it waited up to 5s for the Squads API.
 - `ProgramMultisigCard` and `SquadsAccountSection` stay in `app/components/account/`. `detectSquadsAccountType` and `SquadsAccountType` move from `SquadsAccountSection` to `@explorer/decoder-squads/detection`.
 - If the multisig account does not match its schema, `ProgramMultisigCard` shows "Unavailable" as the approval threshold.
+- If the vault check finds no vault or fails, `ProgramMultisigCard` shows "Squads multisig information is not available for this upgrade authority" and no multisig rows.

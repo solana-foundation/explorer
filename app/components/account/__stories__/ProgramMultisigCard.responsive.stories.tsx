@@ -1,21 +1,31 @@
-import { DEFAULT_SLOT } from '@__fixtures__/gen';
+import { DEFAULT_SLOT, gen } from '@__fixtures__/gen';
+import { address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
-import { createNextjsParameters, withClusterAndAccounts, withTokenInfoBatch } from '@storybook-config/decorators';
+import { nextjsParameters, withClusterAndAccounts, withTokenInfoBatch } from '@storybook-config/decorators';
 import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
+import { expect, within } from 'storybook/test';
 
 import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
 
 import { ProgramMultisigCard } from '../ProgramMultisigCard';
+import { withVaultLookup } from './program-multisig-decorators';
 
 // Known: switching between Mobile/Tablet variants has a brief lag from viewport addon iframe resize + remount.
-// Devnet short-circuits useSquadsMultisigLookup so Suspense resolves without RPC calls.
 const meta = {
     component: ProgramMultisigCard,
-    decorators: [withViewportFromGlobal, withClusterAndAccounts, withTokenInfoBatch],
+    decorators: [
+        withVaultLookup({ isSquad: true, multisig: address(gen.address(1)), version: 'v4' }),
+        withViewportFromGlobal,
+        withClusterAndAccounts,
+        withTokenInfoBatch,
+    ],
     parameters: {
-        ...createNextjsParameters({ query: { cluster: 'devnet' } }),
+        ...nextjsParameters,
         viewport: { options: INITIAL_VIEWPORTS },
+    },
+    play: async ({ canvasElement }) => {
+        expect(within(canvasElement).getByText('Multisig Account')).toBeInTheDocument();
     },
     tags: ['autodocs', 'test'],
     title: 'Components/Account/ProgramMultisigCard@Media',
