@@ -637,7 +637,7 @@ importers:
     dependencies:
       '@solana/kit':
         specifier: ^8.3.0
-        version: 8.3.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
+        version: 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
     devDependencies:
       typescript:
         specifier: catalog:tooling
