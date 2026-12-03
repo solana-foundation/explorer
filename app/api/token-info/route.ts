@@ -1,16 +1,15 @@
 import { GenesisHashFromString } from '@entities/chain-id/server';
 import { isValidCluster, lookupTokenInfos, TOKEN_INFO_REQUEST_LIMIT } from '@entities/token-info/server';
-import { isAddress } from '@solana/kit';
+import type { Address } from '@solana/kit';
+import { AddressFromString } from '@validators/pubkey';
 import { NextResponse } from 'next/server';
-import { array, boolean, is, number, optional, refine, string, type } from 'superstruct';
+import { array, boolean, is, number, optional, type } from 'superstruct';
 
 import { invalidRequest, toTokenInfosResponse } from './responses';
 
 // `maxDuration` must exceed the Jupiter timeout plus `LOGO_BUDGET_MS`.
 // The RPC reads of the on-chain fallback have no timeout, so `maxDuration` is their only bound.
 export const maxDuration = 30;
-
-const AddressStruct = refine(string(), 'address', value => isAddress(value));
 
 /**
  * An accepted request body; unknown keys are ignored.
@@ -20,7 +19,7 @@ const AddressStruct = refine(string(), 'address', value => isAddress(value));
  * address cap applies after de-duplication.
  */
 const RequestStruct = type({
-    addresses: array(AddressStruct),
+    addresses: array(AddressFromString),
     cluster: number(),
     genesisHash: optional(GenesisHashFromString),
     includeOnChainFallback: optional(boolean()),
@@ -56,7 +55,7 @@ export async function POST(request: Request) {
     return toTokenInfosResponse(lookup);
 }
 
-function distinctAddresses(addresses: string[]): string[] | undefined {
+function distinctAddresses(addresses: Address[]): Address[] | undefined {
     const unique = Array.from(new Set(addresses));
     return unique.length > TOKEN_INFO_REQUEST_LIMIT ? undefined : unique;
 }

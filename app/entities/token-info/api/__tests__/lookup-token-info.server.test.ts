@@ -1,4 +1,5 @@
 import { GENESIS_HASHES } from '@entities/chain-id';
+import { type Address, address } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,9 +16,9 @@ import { getTokenInfosFromMetaplex } from '../fetch-token-metaplex';
 import { JUPITER_ROUTE_TIMEOUT_MS } from '../lookup-token-info';
 import { lookupTokenInfo, lookupTokenInfos, lookupVerifiedTokenInfos } from '../lookup-token-info.server';
 
-const MINT_A = gen.address(1);
-const MINT_B = gen.address(2);
-const MINT_C = gen.address(3);
+const MINT_A = address(gen.address(1));
+const MINT_B = address(gen.address(2));
+const MINT_C = address(gen.address(3));
 
 const dataCache = vi.hoisted(() => new Map<string, unknown>());
 
@@ -262,13 +263,13 @@ it.each([
 );
 
 function lookup(
-    addresses: string[],
+    addresses: Address[],
     options: Partial<Parameters<typeof lookupTokenInfos>[0]> = {},
 ): Promise<TokenInfosLookup> {
     return lookupTokenInfos({ addresses, cluster: Cluster.Mainnet, genesisHash: undefined, ...options });
 }
 
-function lookupVerified(addresses: string[]): Promise<TokenInfosLookup> {
+function lookupVerified(addresses: Address[]): Promise<TokenInfosLookup> {
     return lookupVerifiedTokenInfos({ addresses });
 }
 

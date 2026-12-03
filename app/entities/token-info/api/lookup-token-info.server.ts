@@ -2,7 +2,7 @@ import 'server-only';
 
 import { type ChainId, type GenesisHash, getChainId } from '@entities/chain-id/@x/token-info';
 import { Logger } from '@shared/lib/logger';
-import { isAddress } from '@solana/kit';
+import { type Address, isAddress } from '@solana/kit';
 import { Cluster, serverClusterUrl } from '@utils/cluster';
 import { unstable_cache } from 'next/cache';
 
@@ -34,7 +34,7 @@ export async function lookupTokenInfos({
     genesisHash,
     includeOnChainFallback = false,
 }: {
-    addresses: string[];
+    addresses: Address[];
     cluster: Cluster;
     genesisHash: GenesisHash | undefined;
     includeOnChainFallback?: boolean;
@@ -55,11 +55,11 @@ export async function lookupTokenInfos({
 export async function lookupVerifiedTokenInfos({
     addresses,
 }: {
-    addresses: readonly string[];
+    addresses: readonly Address[];
 }): Promise<TokenInfosLookup> {
     const result = await getVerifiedTokenInfos();
     if (result.kind !== 'resolved') return result;
-    const requested = new Set(addresses);
+    const requested = new Set<string>(addresses);
     const tokens = result.tokens.filter(token => requested.has(token.address)).map(redactTokenInfo);
     return { kind: 'resolved', tokens };
 }
