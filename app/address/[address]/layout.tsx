@@ -512,12 +512,9 @@ function CompressedNftTabs({ pubkey }: { pubkey: PublicKey }) {
 
 function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undefined }) {
     const { cluster } = useCluster();
-    const { data: squadMapInfo, error } = useSquadsMultisigLookup(
-        authority ? toKitAddress(authority) : undefined,
-        cluster,
-    );
+    const { data: squadMapInfo } = useSquadsMultisigLookup(authority ? toKitAddress(authority) : undefined, cluster);
 
-    if (!squadMapInfo || error) {
+    if (!squadMapInfo) {
         return null;
     }
 
@@ -527,7 +524,7 @@ function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undef
 function WalletSubscriptionsTab({ walletAddress }: { walletAddress: string | null }) {
     // Non-suspense: this fires on every non-executable account page, so a failing RPC
     // (e.g. getProgramAccounts disabled/rate-limited) must hide the tab, not throw and
-    // take down the whole account page. Mirrors ProgramMultisigTab's error handling.
+    // take down the whole account page.
     const { data: delegationsData, error: delegationsError } = useWalletDelegations(walletAddress, {
         suspense: false,
     });
