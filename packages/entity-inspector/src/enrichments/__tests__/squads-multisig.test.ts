@@ -215,58 +215,30 @@ describe('resolveSquadsMultisigReference', () => {
             });
             expect(tryCreateIdlClientMock.mock.calls[0]?.[0]).toBe(squadsV3Idl);
             expect(decodeAccountData).toHaveBeenCalledWith(MULTISIG_BYTES);
+            expect(dependencies.logger.warn).not.toHaveBeenCalled();
         });
 
-        it('should return null details when the v3 keys list is not an array', async () => {
+        it.each([
+            ['the v3 keys list is not an array', { keys: 'not-an-array', threshold: 2 }],
+            ['v3 keys hold no string entries', { keys: [42, null], threshold: 2 }],
+            ['the threshold is missing', { keys: ['Pubkey1111111111111111111111111111111111111'] }],
+            ['the threshold is not positive', { keys: ['Pubkey1111111111111111111111111111111111111'], threshold: 0 }],
+        ])('should return null details and warn when %s', async (_, decodedAccount) => {
             stubSquadsVault('v3');
-            stubDecodedAccount({ keys: 'not-an-array', threshold: 2 });
+            stubDecodedAccount(decodedAccount);
+            const dependencies = createDependencies();
 
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
+            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 members: null,
                 multisig_address: MULTISIG_ADDRESS,
                 status: 'is_multisig',
                 threshold: null,
                 version: 'v3',
             });
-        });
-
-        it('should return null details when v3 keys hold no string entries', async () => {
-            stubSquadsVault('v3');
-            stubDecodedAccount({ keys: [42, null], threshold: 2 });
-
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                members: null,
-                multisig_address: MULTISIG_ADDRESS,
-                status: 'is_multisig',
-                threshold: null,
-                version: 'v3',
-            });
-        });
-
-        it('should return null details when the threshold is missing', async () => {
-            stubSquadsVault('v3');
-            stubDecodedAccount({ keys: ['Pubkey1111111111111111111111111111111111111'] });
-
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                members: null,
-                multisig_address: MULTISIG_ADDRESS,
-                status: 'is_multisig',
-                threshold: null,
-                version: 'v3',
-            });
-        });
-
-        it('should return null details when the threshold is not positive', async () => {
-            stubSquadsVault('v3');
-            stubDecodedAccount({ keys: ['Pubkey1111111111111111111111111111111111111'], threshold: 0 });
-
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                members: null,
-                multisig_address: MULTISIG_ADDRESS,
-                status: 'is_multisig',
-                threshold: null,
-                version: 'v3',
-            });
+            expect(dependencies.logger.warn).toHaveBeenCalledWith(
+                expect.stringContaining('squads multisig has no valid threshold or members'),
+                { multisigAddress: MULTISIG_ADDRESS, upgradeAuthority: AUTHORITY, version: 'v3' },
+            );
         });
     });
 
