@@ -242,6 +242,31 @@ describe('transaction payload contract', () => {
         expect(entity.requested_compute_units).toEqual({ source: 'declared', value: 300_000 });
     });
 
+    it.each([
+        { computeUnitLimit: 300_000, source: 'declared' },
+        { computeUnitLimit: 5_000_000, source: 'declared' },
+        { computeUnitLimit: null, source: 'fallback' },
+    ])(
+        'should report the $source v1 request for limit $computeUnitLimit as the resource limits compute unit limit',
+        async ({ computeUnitLimit, source }) => {
+            const { entity } = JSON.parse(
+                await payloadJson(
+                    v1Envelope({
+                        computeUnitLimit,
+                        heapSize: null,
+                        loadedAccountsDataSizeLimit: null,
+                        priorityFee: null,
+                    }),
+                ),
+            );
+
+            expect(entity.requested_compute_units).toEqual({
+                source,
+                value: entity.resource_limits.compute_unit_limit,
+            });
+        },
+    );
+
     it('should report a v1 priority fee above the safe integer range as a decimal string', async () => {
         const { entity } = JSON.parse(
             await payloadJson(
