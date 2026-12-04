@@ -1,7 +1,8 @@
 import { type BlockData, isBlockTransaction } from '@entities/block-data/@x/compute-unit';
 import { Cluster } from '@utils/cluster';
 
-import { getMaxComputeUnitsInBlock } from './block-limits';
+import { getMaxComputeUnitsInBlock } from '@/app/utils/epoch-schedule';
+
 import { estimateRequestedComputeUnits } from './compute-units-schedule';
 
 // A block's aggregate compute-unit figures, all in compute units:

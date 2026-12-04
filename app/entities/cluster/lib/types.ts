@@ -1,4 +1,4 @@
-import { EpochSchedule } from '@explorer/utils';
+import { EpochSchedule } from '@utils/epoch-schedule';
 
 export interface EpochInfo {
     absoluteSlot: bigint;
