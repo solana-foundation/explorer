@@ -109,10 +109,22 @@ function v0Envelope(overrides: Record<string, unknown> = {}): Record<string, unk
     };
 }
 
-function v1Envelope(transactionConfig?: Record<string, unknown>): Record<string, unknown> {
+const TRANSFER_INSTRUCTION = { accounts: [0, 1], data: systemTransferData(500), programIdIndex: 2 };
+
+type V1EnvelopeOptions = {
+    transactionConfig?: Record<string, unknown>;
+    instructions?: unknown[];
+    computeUnitsConsumed?: number;
+};
+
+function v1Envelope({
+    transactionConfig,
+    instructions = [TRANSFER_INSTRUCTION],
+    computeUnitsConsumed = 450,
+}: V1EnvelopeOptions = {}): Record<string, unknown> {
     return {
         blockTime: 1727000222,
-        meta: { computeUnitsConsumed: 450, err: null, fee: 5000, logMessages: null },
+        meta: { computeUnitsConsumed, err: null, fee: 5000, logMessages: null },
         slot: 320146222,
         transaction: {
             message: {
@@ -122,7 +134,7 @@ function v1Envelope(transactionConfig?: Record<string, unknown>): Record<string,
                     numReadonlyUnsignedAccounts: 1,
                     numRequiredSignatures: 1,
                 },
-                instructions: [{ accounts: [0, 1], data: systemTransferData(500), programIdIndex: 2 }],
+                instructions,
                 recentBlockhash: BLOCKHASH,
                 ...(transactionConfig && { transactionConfig }),
             },
@@ -165,7 +177,18 @@ describe('transaction payload contract', () => {
     });
 
     it('should report a v1 transaction with its static accounts and decoded instruction', async () => {
-        const { entity } = JSON.parse(await payloadJson(v1Envelope()));
+        const { entity } = JSON.parse(
+            await payloadJson(
+                v1Envelope({
+                    transactionConfig: {
+                        computeUnitLimit: 1_000,
+                        heapSize: null,
+                        loadedAccountsDataSizeLimit: null,
+                        priorityFee: null,
+                    },
+                }),
+            ),
+        );
 
         expect(entity.transaction_version).toBe(1);
         expect(entity.accounts).toEqual([
@@ -192,7 +215,7 @@ describe('transaction payload contract', () => {
     });
 
     it('should report runtime defaults when a v1 message declares no resource limits', async () => {
-        const { entity } = JSON.parse(await payloadJson(v1Envelope()));
+        const { entity } = JSON.parse(await payloadJson(v1Envelope({ computeUnitsConsumed: 0, instructions: [] })));
 
         expect(entity.resource_limits).toEqual({
             compute_unit_limit: 0,
@@ -205,10 +228,12 @@ describe('transaction payload contract', () => {
     it('should report declared v1 resource limits and the runtime default for an undeclared one', async () => {
         const json = await payloadJson(
             v1Envelope({
-                computeUnitLimit: 300_000,
-                heapSize: null,
-                loadedAccountsDataSizeLimit: 65_536,
-                priorityFee: 25_000n,
+                transactionConfig: {
+                    computeUnitLimit: 300_000,
+                    heapSize: null,
+                    loadedAccountsDataSizeLimit: 65_536,
+                    priorityFee: 25_000n,
+                },
             }),
         );
 
@@ -222,7 +247,7 @@ describe('transaction payload contract', () => {
     });
 
     it('should report an undeclared v1 compute unit limit as a zero fallback request', async () => {
-        const { entity } = JSON.parse(await payloadJson(v1Envelope()));
+        const { entity } = JSON.parse(await payloadJson(v1Envelope({ computeUnitsConsumed: 0, instructions: [] })));
 
         expect(entity.requested_compute_units).toEqual({ source: 'fallback', value: 0 });
     });
@@ -231,10 +256,12 @@ describe('transaction payload contract', () => {
         const { entity } = JSON.parse(
             await payloadJson(
                 v1Envelope({
-                    computeUnitLimit: 300_000,
-                    heapSize: null,
-                    loadedAccountsDataSizeLimit: null,
-                    priorityFee: null,
+                    transactionConfig: {
+                        computeUnitLimit: 300_000,
+                        heapSize: null,
+                        loadedAccountsDataSizeLimit: null,
+                        priorityFee: null,
+                    },
                 }),
             ),
         );
@@ -245,17 +272,21 @@ describe('transaction payload contract', () => {
     it.each([
         { computeUnitLimit: 300_000, source: 'declared' },
         { computeUnitLimit: 5_000_000, source: 'declared' },
-        { computeUnitLimit: null, source: 'fallback' },
+        { computeUnitLimit: null, computeUnitsConsumed: 0, instructions: [], source: 'fallback' },
     ])(
         'should report the $source v1 request for limit $computeUnitLimit as the resource limits compute unit limit',
-        async ({ computeUnitLimit, source }) => {
+        async ({ computeUnitLimit, computeUnitsConsumed, instructions, source }) => {
             const { entity } = JSON.parse(
                 await payloadJson(
                     v1Envelope({
-                        computeUnitLimit,
-                        heapSize: null,
-                        loadedAccountsDataSizeLimit: null,
-                        priorityFee: null,
+                        computeUnitsConsumed,
+                        instructions,
+                        transactionConfig: {
+                            computeUnitLimit,
+                            heapSize: null,
+                            loadedAccountsDataSizeLimit: null,
+                            priorityFee: null,
+                        },
                     }),
                 ),
             );
@@ -271,10 +302,14 @@ describe('transaction payload contract', () => {
         const { entity } = JSON.parse(
             await payloadJson(
                 v1Envelope({
-                    computeUnitLimit: null,
-                    heapSize: null,
-                    loadedAccountsDataSizeLimit: null,
-                    priorityFee: 2n ** 63n,
+                    computeUnitsConsumed: 0,
+                    instructions: [],
+                    transactionConfig: {
+                        computeUnitLimit: null,
+                        heapSize: null,
+                        loadedAccountsDataSizeLimit: null,
+                        priorityFee: 2n ** 63n,
+                    },
                 }),
             ),
         );

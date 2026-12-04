@@ -1,4 +1,4 @@
-// Maps a json getTransaction probe to TransactionPayloadContext.
+// Validates the probe's message integrity, so a malformed RPC response throws instead of returning wrong data.
 import {
     fromRpcTransaction,
     getRequestedComputeUnits,
@@ -183,8 +183,17 @@ export function normalizeTransactionProbe(
     });
 
     const allKeys = transaction.accounts.map(account => account.address);
-    if (hasUnmatchedLookupTables(transaction)) {
-        logger.warn(ns('address table lookup counts do not match the loaded addresses'), { signature });
+    if (transaction.version === 0 && hasUnmatchedLookupTables(transaction)) {
+        const { unmatchedLookupTableAddresses, unmatchedLookupTableIndexes } = transaction;
+        logger.warn(ns('address table lookup counts do not match the loaded addresses'), {
+            signature,
+            unmatchedLookupTableAddresses,
+            unmatchedLookupTableIndexes,
+        });
+    }
+    // Without the config every v1 limit reads as the runtime default, which hides a limit the RPC dropped.
+    if (transaction.version === 1 && !transactionConfig) {
+        logger.warn(ns('v1 transaction config is missing from the RPC response'), { signature });
     }
 
     validateInnerInstructionIntegrity(instructions, innerInstructions, allKeys.length);

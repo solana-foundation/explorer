@@ -81,7 +81,7 @@ function toSourceUnavailablePayload(kind: 'account' | 'transaction'): Record<str
     };
 }
 
-function toNotFoundPayload(kind: 'account' | 'transaction'): Record<string, unknown> {
+function toKindOnlyPayload(kind: 'account' | 'transaction'): Record<string, unknown> {
     return {
         entity: {
             kind,
@@ -126,7 +126,7 @@ async function resolveAccount(
         if (normalizedAccount === null) {
             return toToolResult({
                 errors: [notFound()],
-                payload: toNotFoundPayload('account'),
+                payload: toKindOnlyPayload('account'),
             });
         }
 
@@ -364,7 +364,7 @@ async function resolveTransaction(
         if (transactionContext === null) {
             return toToolResult({
                 errors: [notFound()],
-                payload: toNotFoundPayload('transaction'),
+                payload: toKindOnlyPayload('transaction'),
             });
         }
 
@@ -404,14 +404,14 @@ async function resolveTransaction(
         if (error instanceof UnsupportedTransactionVersionError) {
             return toToolResult({
                 errors: [unsupportedTransactionVersion(error.version)],
-                payload: toNotFoundPayload('transaction'),
+                payload: toKindOnlyPayload('transaction'),
             });
         }
 
         if (error instanceof MissingLoadedAddressesError) {
             return toToolResult({
                 errors: [missingLoadedAddresses()],
-                payload: toNotFoundPayload('transaction'),
+                payload: toKindOnlyPayload('transaction'),
             });
         }
 
