@@ -80,10 +80,17 @@ describe('MCP error taxonomy', () => {
         });
     });
 
-    it('should name the unsupported transaction version in a CURRENTLY_UNSUPPORTED error', () => {
-        expect(unsupportedTransactionVersion(2)).toEqual({
+    it.each([2, 2n])('should name the unsupported transaction version %s in a CURRENTLY_UNSUPPORTED error', version => {
+        expect(unsupportedTransactionVersion(version)).toEqual({
             code: 'CURRENTLY_UNSUPPORTED',
             message: 'Transaction version 2 is not supported.',
+        });
+    });
+
+    it.each(['unknown', 'v2', null])('should keep the non-numeric version %s out of the error message', version => {
+        expect(unsupportedTransactionVersion(version)).toEqual({
+            code: 'CURRENTLY_UNSUPPORTED',
+            message: 'This transaction version is not supported.',
         });
     });
 

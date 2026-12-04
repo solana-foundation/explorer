@@ -40,7 +40,10 @@ export function currentlyUnsupported(message: string = DEFAULT_CURRENTLY_UNSUPPO
 }
 
 export function unsupportedTransactionVersion(version: unknown): McpToolError {
-    return currentlyUnsupported(`Transaction version ${String(version)} is not supported.`);
+    if (typeof version === 'number' || typeof version === 'bigint') {
+        return currentlyUnsupported(`Transaction version ${version} is not supported.`);
+    }
+    return currentlyUnsupported('This transaction version is not supported.');
 }
 
 export function internalError(message: string = DEFAULT_INTERNAL_ERROR_MESSAGE): McpToolError {

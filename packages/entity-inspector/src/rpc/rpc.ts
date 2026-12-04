@@ -36,7 +36,7 @@ function toSourceUnavailableError(error: unknown): SourceUnavailableError {
     return new SourceUnavailableError(`Upstream source is unavailable: ${detail}`, { cause: error });
 }
 
-// The -32015 error carries the version only in its message: "Transaction version (2) is not supported ...".
+// The RPC names the unsupported version only in the server message: "Transaction version (2) is not supported ...".
 const UNSUPPORTED_VERSION_MESSAGE_PATTERN = /Transaction version \((\d+)\)/;
 
 function toUnsupportedTransactionVersionError(

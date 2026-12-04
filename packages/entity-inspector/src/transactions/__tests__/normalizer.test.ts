@@ -304,6 +304,74 @@ describe('transaction normalizer', () => {
         expect(normalized.accountKeys).toEqual([SIGNER_1, PROGRAM_1]);
     });
 
+    it('should reject a v1 inner instruction that points at a loaded address slot', () => {
+        expect(() =>
+            normalize(
+                makeFullEnvelope({
+                    meta: {
+                        err: null,
+                        fee: 5000,
+                        innerInstructions: [
+                            { index: 0, instructions: [{ accounts: [2], data: 'abc', programIdIndex: 1 }] },
+                        ],
+                        loadedAddresses: { readonly: [LOADED_READONLY_1], writable: [LOADED_WRITABLE_1] },
+                    },
+                    transaction: {
+                        message: {
+                            accountKeys: [SIGNER_1, PROGRAM_1],
+                            header: {
+                                numReadonlySignedAccounts: 0,
+                                numReadonlyUnsignedAccounts: 1,
+                                numRequiredSignatures: 1,
+                            },
+                            instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+                            recentBlockhash: BLOCKHASH,
+                        },
+                    },
+                    version: 1,
+                }),
+            ),
+        ).toThrow('inner instruction index out of bounds (programIdIndex=1, accounts=[2], accountKeyCount=2)');
+    });
+
+    it('should warn when a v1 response has no transaction config', () => {
+        mustNormalize(makeFullEnvelope({ version: 1 }));
+
+        expect(logger.warn).toHaveBeenCalledWith(
+            '[entity-inspector] v1 transaction config is missing from the RPC response',
+            { signature: 'sig' },
+        );
+    });
+
+    it('should not warn when a v1 response carries a transaction config', () => {
+        mustNormalize(
+            makeFullEnvelope({
+                transaction: {
+                    message: {
+                        accountKeys: [SIGNER_1, PROGRAM_1],
+                        header: {
+                            numReadonlySignedAccounts: 0,
+                            numReadonlyUnsignedAccounts: 1,
+                            numRequiredSignatures: 1,
+                        },
+                        instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+                        recentBlockhash: BLOCKHASH,
+                        transactionConfig: {
+                            computeUnitLimit: null,
+                            heapSize: null,
+                            loadedAccountsDataSizeLimit: null,
+                            priorityFee: null,
+                        },
+                    },
+                },
+                meta: { err: null, fee: 5000 },
+                version: 1,
+            }),
+        );
+
+        expect(logger.warn).not.toHaveBeenCalled();
+    });
+
     it('should omit requested compute units and resource limits for legacy and v0 transactions', () => {
         for (const version of ['legacy', 0]) {
             const normalized = mustNormalize(makeFullEnvelope({ version }));
@@ -780,6 +848,7 @@ describe('transaction normalizer', () => {
         expect(normalized.resolvedAccounts[3]).toEqual(
             lookupTableAccount({ address: LOADED_READONLY_1, signer: false, writable: false }, LOOKUP_TABLE_A),
         );
+        expect(logger.warn).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -787,35 +856,48 @@ describe('transaction normalizer', () => {
             case: 'more loaded addresses than lookup indexes',
             loaded: [LOADED_WRITABLE_1, LOADED_WRITABLE_2],
             indexes: [0],
+            unmatched: { unmatchedLookupTableAddresses: [LOADED_WRITABLE_2] },
         },
-        { case: 'more lookup indexes than loaded addresses', loaded: [LOADED_WRITABLE_1], indexes: [0, 1] },
-    ])('should warn when the lookup counts mismatch with $case', ({ indexes, loaded }) => {
-        mustNormalize(
-            makeFullEnvelope({
-                meta: { err: null, fee: 5000, loadedAddresses: { readonly: [], writable: loaded } },
-                transaction: {
-                    message: {
-                        accountKeys: [SIGNER_1],
-                        addressTableLookups: [
-                            { accountKey: LOOKUP_TABLE_A, readonlyIndexes: [], writableIndexes: indexes },
-                        ],
-                        header: {
-                            numReadonlySignedAccounts: 0,
-                            numReadonlyUnsignedAccounts: 0,
-                            numRequiredSignatures: 1,
+        {
+            case: 'more lookup indexes than loaded addresses',
+            loaded: [LOADED_WRITABLE_1],
+            indexes: [0, 1],
+            unmatched: {
+                unmatchedLookupTableIndexes: [
+                    { accountKey: LOOKUP_TABLE_A, readonlyIndexes: [], writableIndexes: [1] },
+                ],
+            },
+        },
+    ])(
+        'should warn with the unmatched lookups when the lookup counts mismatch with $case',
+        ({ indexes, loaded, unmatched }) => {
+            mustNormalize(
+                makeFullEnvelope({
+                    meta: { err: null, fee: 5000, loadedAddresses: { readonly: [], writable: loaded } },
+                    transaction: {
+                        message: {
+                            accountKeys: [SIGNER_1],
+                            addressTableLookups: [
+                                { accountKey: LOOKUP_TABLE_A, readonlyIndexes: [], writableIndexes: indexes },
+                            ],
+                            header: {
+                                numReadonlySignedAccounts: 0,
+                                numReadonlyUnsignedAccounts: 0,
+                                numRequiredSignatures: 1,
+                            },
+                            instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 0 }],
                         },
-                        instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 0 }],
                     },
-                },
-                version: 0,
-            }),
-        );
+                    version: 0,
+                }),
+            );
 
-        expect(logger.warn).toHaveBeenCalledWith(
-            '[entity-inspector] address table lookup counts do not match the loaded addresses',
-            { signature: 'sig' },
-        );
-    });
+            expect(logger.warn).toHaveBeenCalledWith(
+                '[entity-inspector] address table lookup counts do not match the loaded addresses',
+                { signature: 'sig', ...unmatched },
+            );
+        },
+    );
 
     it('should validate v0 instruction indices against the merged key range', () => {
         const envelope = (instructions: unknown, loadedAddresses: unknown) =>

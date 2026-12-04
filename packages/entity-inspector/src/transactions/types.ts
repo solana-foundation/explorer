@@ -122,12 +122,7 @@ export type TransactionResourceLimitsEntry = {
     priority_fee_lamports: number | string;
 };
 
-/**
- * `null` means the RPC response had no `version` field.
- * Each v1 limit is the declared value, or the runtime default where the message declares none.
- * The compute unit limit is capped at the maximum.
- * `requested_compute_units` is `declared` for the message's own limit, or a `fallback` of zero when it declares none.
- */
+/** `null` means the RPC response had no `version` field. */
 export type TransactionVersionEntity =
     | {
           transaction_version: 1;

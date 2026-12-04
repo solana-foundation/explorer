@@ -170,6 +170,51 @@ describe('inspect_entity handler', () => {
         expect(dependencies.fetchAsset).not.toHaveBeenCalled();
     });
 
+    it('should report the v1 version, compute unit request and resource limits in the envelope', async () => {
+        const probe = transactionProbe({
+            transaction: {
+                message: {
+                    accountKeys: [TX_SIGNER, TX_PROGRAM],
+                    header: {
+                        numReadonlySignedAccounts: 0,
+                        numReadonlyUnsignedAccounts: 1,
+                        numRequiredSignatures: 1,
+                    },
+                    instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+                    recentBlockhash: 'GHtXQBbU',
+                    transactionConfig: {
+                        computeUnitLimit: 300_000,
+                        heapSize: 65_536,
+                        loadedAccountsDataSizeLimit: 1_024,
+                        priorityFee: 7_000n,
+                    },
+                },
+            },
+            version: 1,
+        });
+        const dependencies = createDependencies({ fetchTransaction: vi.fn().mockResolvedValue(probe) });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+
+        expect(result.isError).toBe(false);
+        expect(parseEnvelope(result)).toMatchObject({
+            errors: [],
+            payload: {
+                entity: {
+                    kind: 'transaction',
+                    requested_compute_units: { source: 'declared', value: 300_000 },
+                    resource_limits: {
+                        compute_unit_limit: 300_000,
+                        heap_size_bytes: 65_536,
+                        loaded_accounts_data_size_limit_bytes: 1_024,
+                        priority_fee_lamports: 7_000,
+                    },
+                    transaction_version: 1,
+                },
+            },
+        });
+    });
+
     it('should return NOT_FOUND when the transaction probe is null', async () => {
         const dependencies = createDependencies({
             fetchTransaction: vi.fn().mockResolvedValue(null),

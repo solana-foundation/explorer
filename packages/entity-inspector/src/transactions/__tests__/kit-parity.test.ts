@@ -55,10 +55,9 @@ function normalize(envelope: Record<string, unknown>): TransactionPayloadContext
     return context;
 }
 
-// The normalizer resolves accounts through @explorer/parsers/transaction, which mirrors kit's
-// account-meta ordering because kit keeps it internal (getAccountMetas and getAddressLookupMetas are
-// not exported). These suites derive their expectations from kit's public decompileTransactionMessage
-// instead, an independent oracle that a wrong resolver refactor cannot co-update.
+// @explorer/parsers/transaction takes static roles from kit but mirrors the lookup table ordering, because kit
+// keeps getAddressLookupMetas internal. These suites derive their expectations from kit's public
+// decompileTransactionMessage, an independent oracle that a wrong resolver refactor cannot co-update.
 //
 // The v0 json envelope flattens loaded addresses writable-first across lookups, in lookup order.
 describe('legacy account resolution against kit decompileTransactionMessage', () => {
@@ -231,13 +230,13 @@ describe('v1 account resolution against kit decompileTransactionMessage', () => 
     });
 });
 
-// Fails when kit widens its version union. Re-decide the normalizer's rejection then.
 describe('transaction version vocabulary pinned to kit', () => {
     it('should report only versions kit recognizes', () => {
         expectTypeOf<Exclude<TransactionPayloadContext['version'], null>>().toExtend<KitTransactionVersion>();
     });
 
     it('should pin the kit version vocabulary to legacy, 0 and 1', () => {
+        // Fails when kit widens its version union. Re-decide the rejection in normalizeVersion then.
         expectTypeOf<KitTransactionVersion>().toEqualTypeOf<'legacy' | 0 | 1>();
     });
 });
