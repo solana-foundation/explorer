@@ -3,7 +3,7 @@ import { Cluster } from '@utils/cluster';
 
 import { getMaxComputeUnitsInBlock } from '@/app/utils/epoch-schedule';
 
-import { estimateRequestedComputeUnits } from './compute-units-schedule';
+import { getRequestedComputeUnits } from './compute-units-schedule';
 
 // A block's aggregate compute-unit figures, all in compute units:
 // - `consumed`  — compute units actually used (sum of each transaction's `computeUnitsConsumed`).
@@ -39,7 +39,7 @@ export function summarizeBlockComputeUnits({
             incomplete = true;
             continue;
         }
-        requested += estimateRequestedComputeUnits(tx, epoch, cluster);
+        requested += getRequestedComputeUnits(tx.parsedTransaction, { cluster, epoch }).value;
         consumed += tx.meta?.computeUnitsConsumed ?? 0n;
         cost += tx.meta?.costUnits ?? 0n;
     }
