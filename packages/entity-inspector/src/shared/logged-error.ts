@@ -29,7 +29,7 @@ export function toLoggedError(error: unknown): LoggedError {
     if (!(error instanceof Error)) {
         return { message: String(error), name: 'NonError' };
     }
-    const code = asRecord(error)?.['code'];
+    const code = getSolanaErrorCode(error) ?? asRecord(error)?.['code'];
     const causeCode = getSolanaErrorCode(error.cause);
     return {
         message: error.message,

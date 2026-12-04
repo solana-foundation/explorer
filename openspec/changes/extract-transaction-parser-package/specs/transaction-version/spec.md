@@ -76,7 +76,7 @@ v1 applies no per-instruction default.
 ### Requirement: MCP payloads SHALL accept v1 and stay byte-identical for earlier versions
 
 `inspect_entity` SHALL serve v1 transactions, and its legacy and v0 payloads SHALL be unchanged by the switch
-to the shared package.
+to the shared package, except for a v0 response that reads lookup tables without `meta.loadedAddresses`.
 
 #### Scenario: A v1 signature is inspected over MCP
 

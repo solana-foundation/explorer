@@ -316,7 +316,7 @@ function ensureAccountExists(byAddress: ReadonlyMap<Address, TransactionAccount>
     return account;
 }
 
-/** Takes the RPC header field names, so every input format reports a bad header by the getTransaction names. */
+/** Uses RPC header field names, so error messages stay stable for MCP payloads. */
 function validateHeaderIntegrity(header: RpcJsonTransaction['message']['header'], staticKeyCount: number): void {
     const { numReadonlySignedAccounts, numReadonlyUnsignedAccounts, numRequiredSignatures } = header;
 

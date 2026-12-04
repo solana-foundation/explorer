@@ -17,18 +17,22 @@ export type RequestedComputeUnits = {
     source: 'declared' | 'fallback' | 'calculated';
 };
 
-/** `context` picks the reserve schedule for legacy and v0, and v1 ignores it. */
+/** v1 reads the limit from the config, so it needs no reserve schedule. */
+export function getV1RequestedComputeUnits(transaction: Extract<ParsedTransaction, { version: 1 }>): {
+    source: 'declared' | 'fallback';
+    value: number;
+} {
+    return {
+        source: transaction.config.computeUnitLimit === undefined ? 'fallback' : 'declared',
+        value: getV1ResourceLimits(transaction).computeUnitLimit,
+    };
+}
+
 export function getRequestedComputeUnits(
     transaction: ParsedTransaction,
-    context?: { cluster: ScheduleCluster; epoch: bigint | undefined },
+    context: { cluster: ScheduleCluster; epoch: bigint | undefined },
 ): RequestedComputeUnits {
-    if (transaction.version === 1) {
-        return {
-            source: transaction.config.computeUnitLimit === undefined ? 'fallback' : 'declared',
-            value: getV1ResourceLimits(transaction).computeUnitLimit,
-        };
-    }
-    if (!context) throw new TypeError('A legacy or v0 transaction needs the reserve schedule context.');
+    if (transaction.version === 1) return getV1RequestedComputeUnits(transaction);
 
     let total = 0;
     for (const instruction of transaction.instructions) {

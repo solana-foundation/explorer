@@ -40,6 +40,18 @@ describe('toLoggedError', () => {
         expect(JSON.stringify(toLoggedError(error))).not.toContain('mainnet-beta.rpc.address');
     });
 
+    it('should carry the code of a SolanaError thrown directly', () => {
+        const error = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, {
+            __serverMessage: 'Transaction version (2) is not supported by the requesting client.',
+        });
+
+        expect(toLoggedError(error)).toEqual({
+            code: SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
+            message: error.message,
+            name: 'SolanaError',
+        });
+    });
+
     it('should keep the SolanaError code of the cause and drop its message', () => {
         const cause = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, {
             __serverMessage: 'Transaction version (2) is not supported by the requesting client.',

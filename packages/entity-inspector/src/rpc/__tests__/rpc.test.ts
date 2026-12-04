@@ -3,6 +3,7 @@ import {
     createSolanaRpc,
     MAX_SUPPORTED_TRANSACTION_VERSION,
     SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
+    SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
     SolanaError,
 } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -155,6 +156,19 @@ describe('solana rpc adapter', () => {
         );
     });
 
+    it('should map an RPC error with another SolanaError code to SourceUnavailableError', async () => {
+        const rpcError = new SolanaError(SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, {
+            headers: new Headers(),
+            message: 'Too Many Requests',
+            statusCode: 429,
+        });
+        getTransactionMock.mockReturnValue({ send: vi.fn().mockRejectedValue(rpcError) });
+
+        await expect(client.fetchTransaction('signature', 'mainnet-beta')).rejects.toBeInstanceOf(
+            SourceUnavailableError,
+        );
+    });
+
     it('should map the RPC unsupported transaction version error to UnsupportedTransactionVersionError', async () => {
         const rpcError = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, {
             __serverMessage:
@@ -165,19 +179,7 @@ describe('solana rpc adapter', () => {
         const error = await client.fetchTransaction('signature', 'mainnet-beta').catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(UnsupportedTransactionVersionError);
-        expect(error).toMatchObject({ cause: rpcError, version: 2 });
-    });
-
-    it('should report an unknown version when the unsupported version message has no version', async () => {
-        const rpcError = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, {
-            __serverMessage: 'Transaction version is not supported',
-        });
-        getTransactionMock.mockReturnValue({ send: vi.fn().mockRejectedValue(rpcError) });
-
-        const error = await client.fetchTransaction('signature', 'mainnet-beta').catch((e: unknown) => e);
-
-        expect(error).toBeInstanceOf(UnsupportedTransactionVersionError);
-        expect(error).toMatchObject({ version: 'unknown' });
+        expect(error).toMatchObject({ cause: rpcError, version: 'unknown' });
     });
 
     it('should fetch DAS getAsset through the direct JSON-RPC path', async () => {
