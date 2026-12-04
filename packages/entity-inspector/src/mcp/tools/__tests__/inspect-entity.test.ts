@@ -170,41 +170,6 @@ describe('inspect_entity handler', () => {
         expect(dependencies.fetchAsset).not.toHaveBeenCalled();
     });
 
-    it('should reserve requested compute units by the schedule of the requested cluster', async () => {
-        const probe = transactionProbe({
-            slot: 800 * 432_000,
-            transaction: {
-                message: {
-                    accountKeys: [TX_SIGNER, gen.systemProgram],
-                    header: {
-                        numReadonlySignedAccounts: 0,
-                        numReadonlyUnsignedAccounts: 1,
-                        numRequiredSignatures: 1,
-                    },
-                    instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
-                    recentBlockhash: 'GHtXQBbU',
-                },
-            },
-        });
-        const dependencies = createDependencies({ fetchTransaction: vi.fn().mockResolvedValue(probe) });
-
-        const devnet = await handleInspectEntity(
-            { cluster: 'devnet', identifier: TRANSACTION_IDENTIFIER },
-            dependencies,
-        );
-        const mainnet = await handleInspectEntity(
-            { cluster: 'mainnet-beta', identifier: TRANSACTION_IDENTIFIER },
-            dependencies,
-        );
-
-        expect(parseEnvelope(devnet)).toMatchObject({
-            payload: { entity: { requested_compute_units: { source: 'calculated', value: 200_000 } } },
-        });
-        expect(parseEnvelope(mainnet)).toMatchObject({
-            payload: { entity: { requested_compute_units: { source: 'calculated', value: 3_000 } } },
-        });
-    });
-
     it('should return NOT_FOUND when the transaction probe is null', async () => {
         const dependencies = createDependencies({
             fetchTransaction: vi.fn().mockResolvedValue(null),

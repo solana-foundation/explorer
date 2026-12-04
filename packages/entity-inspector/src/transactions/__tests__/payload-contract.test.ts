@@ -140,7 +140,7 @@ async function payloadJson(
     signatureStatus: SignatureStatusEnvelope | null = statusEnvelope(),
 ): Promise<string> {
     const log = logger();
-    const context = normalizeTransactionProbe(SIGNATURE, envelope as never, signatureStatus, log, 'mainnet-beta');
+    const context = normalizeTransactionProbe(SIGNATURE, envelope as never, signatureStatus, log);
     if (context === null) {
         throw new Error('expected a normalized transaction context');
     }

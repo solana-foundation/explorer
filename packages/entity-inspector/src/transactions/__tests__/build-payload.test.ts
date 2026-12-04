@@ -1,3 +1,4 @@
+import type { RequestedComputeUnits } from '@explorer/parsers/transaction';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import type {
@@ -46,7 +47,6 @@ function makeContext(overrides: Partial<TransactionPayloadContext> = {}): Transa
         numReadonlyUnsignedAccounts: 1,
         numRequiredSignatures: 2,
         recentBlockhash: 'GHtXQBbU',
-        requestedComputeUnits: { source: 'calculated', value: 200_000 },
         resolvedAccounts: accounts,
         signature: 'sig',
         slot: 123,
@@ -138,14 +138,14 @@ describe('transaction payload builder', () => {
             confirmations: 'max',
             log_messages: ['Program log'],
             recent_blockhash: 'GHtXQBbU',
-            requested_compute_units: { source: 'calculated', value: 200_000 },
             transaction_version: 0,
         });
     });
 
-    it('should map v1 resource limits to their payload keys', () => {
+    it('should map v1 resource limits and requested compute units to their payload keys', () => {
         const result = buildTransactionPayload(
             makeContext({
+                requestedComputeUnits: { source: 'declared', value: 200_000 },
                 resourceLimits: {
                     computeUnitLimit: 200_000,
                     heapSizeBytes: 65_536,
@@ -163,10 +163,14 @@ describe('transaction payload builder', () => {
             loaded_accounts_data_size_limit_bytes: 131_072,
             priority_fee_lamports: '9007199254740993',
         });
+        expect(result.entity.requested_compute_units).toEqual({ source: 'declared', value: 200_000 });
     });
 
-    it('should omit resource_limits when the context carries none', () => {
-        expect(buildTransactionPayload(makeContext(), []).entity).not.toHaveProperty('resource_limits');
+    it('should omit the v1 keys when the context carries none', () => {
+        const { entity } = buildTransactionPayload(makeContext(), []);
+
+        expect(entity).not.toHaveProperty('requested_compute_units');
+        expect(entity).not.toHaveProperty('resource_limits');
     });
 
     it('should include the error only when the status is failed', () => {
@@ -202,7 +206,7 @@ describe('transaction payload builder', () => {
         expect(result.entity.block_time).toBe('9007199254740994');
     });
 
-    it('should define resource limits in the v1 version', () => {
+    it('should define resource limits and requested compute units in the v1 version', () => {
         expectTypeOf<
             Extract<TransactionPayloadContext, { version: 1 }>['resourceLimits']
         >().toEqualTypeOf<TransactionResourceLimits>();
@@ -212,6 +216,12 @@ describe('transaction payload builder', () => {
         >().toEqualTypeOf<TransactionResourceLimitsEntry>();
         expectTypeOf<
             Exclude<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['resource_limits']
+        >().toEqualTypeOf<undefined>();
+        expectTypeOf<
+            Extract<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['requested_compute_units']
+        >().toEqualTypeOf<{ source: RequestedComputeUnits['source']; value: number }>();
+        expectTypeOf<
+            Exclude<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['requested_compute_units']
         >().toEqualTypeOf<undefined>();
     });
 });

@@ -24,7 +24,6 @@ type TransactionPayloadContextBase = {
     blockTime: SafeNumeric;
     feeLamports: SafeNumeric;
     computeUnitsConsumed: SafeNumeric;
-    requestedComputeUnits: RequestedComputeUnits;
     logMessages: readonly string[] | null;
     recentBlockhash: string | null;
     confirmationStatus: ConfirmationStatus | null;
@@ -41,13 +40,13 @@ type TransactionPayloadContextBase = {
 /** The version the RPC reported, or `null` when the response has no `version` field. */
 export type ReportedTransactionVersion = TransactionVersion | null;
 
-/**
- * Transaction version and its specific context.
- * Only v1 carries resource limits.
- */
 export type TransactionVersionContext =
-    | { version: 1; resourceLimits: TransactionResourceLimits }
-    | { version: Exclude<ReportedTransactionVersion, 1>; resourceLimits?: never };
+    | { version: 1; requestedComputeUnits: RequestedComputeUnits; resourceLimits: TransactionResourceLimits }
+    | {
+          version: Exclude<ReportedTransactionVersion, 1>;
+          requestedComputeUnits?: never;
+          resourceLimits?: never;
+      };
 
 export type TransactionPayloadContext = TransactionPayloadContextBase &
     TransactionVersionContext &
@@ -112,12 +111,6 @@ export type TransactionPayloadEntityBase = {
     signers: string[];
     recent_blockhash: string | null;
     compute_units_consumed: SafeNumeric;
-    /**
-     * `declared` is the transaction's own limit, capped at the maximum.
-     * `calculated` sums per-instruction reserves at the slot's epoch.
-     * `fallback` marks a v1 transaction with no declared limit. The runtime budgets it zero.
-     */
-    requested_compute_units: { source: RequestedComputeUnits['source']; value: number };
     confirmation_status: ConfirmationStatus | null;
     confirmations: number | 'max' | null;
     log_messages: readonly string[] | null;
@@ -136,10 +129,19 @@ export type TransactionResourceLimitsEntry = {
  * `null` means the response had no `version` field, because the request omitted `maxSupportedTransactionVersion`.
  * Each v1 limit is the declared value, or the runtime default where the message declares none.
  * The compute unit limit is capped at the maximum.
+ * `requested_compute_units` is `declared` for the message's own limit, or a `fallback` of zero when it declares none.
  */
 export type TransactionVersionEntity =
-    | { transaction_version: 1; resource_limits: TransactionResourceLimitsEntry }
-    | { transaction_version: Exclude<ReportedTransactionVersion, 1>; resource_limits?: never };
+    | {
+          transaction_version: 1;
+          requested_compute_units: { source: RequestedComputeUnits['source']; value: number };
+          resource_limits: TransactionResourceLimitsEntry;
+      }
+    | {
+          transaction_version: Exclude<ReportedTransactionVersion, 1>;
+          requested_compute_units?: never;
+          resource_limits?: never;
+      };
 
 export type TransactionPayloadOutput = {
     entity: TransactionPayloadEntityBase &

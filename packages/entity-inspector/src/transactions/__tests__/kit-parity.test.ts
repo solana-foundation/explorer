@@ -51,7 +51,7 @@ function instructionAccounts(message: {
 }
 
 function normalize(envelope: Record<string, unknown>): TransactionPayloadContext {
-    const context = normalizeTransactionProbe('sig', envelope as never, null, logger(), 'mainnet-beta');
+    const context = normalizeTransactionProbe('sig', envelope as never, null, logger());
     if (context === null) {
         throw new Error('expected a normalized transaction context');
     }
