@@ -125,7 +125,7 @@ function HoldingsCard({ display, tokens }: { display: Display; tokens: TokenInfo
             header: isDetail ? 'Total Balance' : 'Balance',
             render: ({ token, tokenInfo }) => (
                 <>
-                    {formatUiAmount(token.amount)} {tokenInfo?.symbol}
+                    {formatUiAmount(token.uiAmount)} {tokenInfo?.symbol}
                     <ScaledUiAmountMultiplierTooltip
                         rawAmount={token.rawAmount}
                         scaledUiAmountMultiplier={{ multiplier: token.scaledUiAmountMultiplier, status: 'known' }}
@@ -172,10 +172,10 @@ type TokenRowData = {
 };
 
 type MappedToken = {
-    amount: BigNumber;
     pubkey: string;
     rawAmount: TokenAmount;
     scaledUiAmountMultiplier: string | undefined;
+    uiAmount: BigNumber;
 };
 
 function TokenLogo({ tokenInfo }: { tokenInfo: TokenInfo | undefined }) {
@@ -200,12 +200,12 @@ function aggregateByMint(tokens: TokenInfoWithPubkey[]): Map<string, MappedToken
         const { amount, decimals, uiAmountString } = token.tokenAmount;
 
         byMint.set(mintAddress, {
-            amount: existing ? existing.amount.plus(uiAmountString) : new BigNumber(uiAmountString),
             pubkey: pubkey.toBase58(),
-            // Accumulated alongside `amount` so the tooltip's pre-scaling value matches the total the row renders.
+            // Accumulated alongside `uiAmount` so the tooltip's pre-scaling value matches the total the row renders.
             rawAmount: { amount: (existing?.rawAmount.amount ?? 0n) + amount, decimals },
             // Multiplier is a per-mint ratio, so one account's raw/ui pair is enough to derive it.
             scaledUiAmountMultiplier: deriveScaledUiAmountMultiplier(amount, decimals, uiAmountString),
+            uiAmount: existing ? existing.uiAmount.plus(uiAmountString) : new BigNumber(uiAmountString),
         });
     }
 

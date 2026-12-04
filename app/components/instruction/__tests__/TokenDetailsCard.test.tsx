@@ -177,6 +177,25 @@ describe('TokenDetailsCard', () => {
         });
     });
 
+    it('should show the amount of an Unwrap Lamports', async () => {
+        renderTxCard(
+            card(
+                'unwrapLamports',
+                {
+                    amount: '1500000',
+                    authority: AUTHORITY.toBase58(),
+                    destination: DESTINATION.toBase58(),
+                    source: SOURCE.toBase58(),
+                },
+                TOKEN_2022_PROGRAM_ID,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(readCardRows()).toContainEqual(['Amount (raw)', '1,500,000']);
+        });
+    });
+
     it('should show the raw amount while the mint decimals are unknown', async () => {
         renderTxCard(transfer('1500000'));
 

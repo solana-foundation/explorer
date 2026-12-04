@@ -127,7 +127,9 @@ export function getCurrentTokenScaledUiAmountMultiplier(
         return undefined;
     }
     const currentTimestamp = Math.floor(Date.now() / 1000);
-    return currentTimestamp >= scaledUiAmountConfig.state.newMultiplierEffectiveTimestamp
-        ? scaledUiAmountConfig.state.newMultiplier
-        : scaledUiAmountConfig.state.multiplier;
+    const multiplier =
+        currentTimestamp >= scaledUiAmountConfig.state.newMultiplierEffectiveTimestamp
+            ? scaledUiAmountConfig.state.newMultiplier
+            : scaledUiAmountConfig.state.multiplier;
+    return Number(multiplier) === 1 ? undefined : multiplier;
 }

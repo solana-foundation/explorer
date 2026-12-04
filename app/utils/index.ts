@@ -1,6 +1,7 @@
-import { formatTokenAmount } from '@entities/token-amount';
+import { formatUiAmount } from '@entities/token-amount';
 import { isDigits } from '@shared/lib/digits';
 import { PublicKey, TransactionSignature } from '@solana/web3.js';
+import { BigNumber } from 'bignumber.js';
 import { HumanizeDuration, HumanizeDurationLanguage } from 'humanize-duration-ts';
 
 // Switch to web3 constant when web3 updates superstruct
@@ -18,7 +19,7 @@ export function lamportsToSol(lamports: number | bigint): number {
 }
 
 export function lamportsToSolString(lamports: number | bigint): string {
-    return formatTokenAmount({ amount: BigInt(lamports), decimals: SOL_DECIMALS });
+    return formatUiAmount(new BigNumber(lamports.toString()).shiftedBy(-SOL_DECIMALS));
 }
 
 export function numberWithSeparator(s: string): string {

@@ -21,6 +21,12 @@ describe('toUiAmount', () => {
         expect(uiAmount.toFixed()).toBe('2000000000.000000256');
     });
 
+    it('should return an infinite amount when the f64 product overflows', () => {
+        const uiAmount = toUiAmount({ amount: 18446744073709551615n, decimals: 6, multiplier: '1e300' });
+
+        expect(uiAmount.toFixed()).toBe('Infinity');
+    });
+
     it('should keep every digit of an amount above 2^53 that has no multiplier', () => {
         const uiAmount = toUiAmount({ amount: 18446744073709551615n, decimals: 9 });
 

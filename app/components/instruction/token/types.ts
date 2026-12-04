@@ -545,7 +545,7 @@ const WithdrawExcessLamports = type({
     source: PublicKeyFromString,
 });
 
-const UnwrapLamports = assign(WithdrawExcessLamports, type({ amount: optional(union([string(), number()])) }));
+const UnwrapLamports = assign(WithdrawExcessLamports, type({ amount: optional(BigIntFromUnsignedInteger) }));
 
 // Token-2022 extension instructions the RPC pre-parses under their own `type` names (agave
 // `parse_token/extension`). Authority-gated ones carry either a single or a multisig authority.

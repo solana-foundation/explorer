@@ -3,9 +3,11 @@ import { BigNumber } from 'bignumber.js';
 import type { TokenAmount } from './types';
 
 export function toUiAmount({ amount, decimals, multiplier }: TokenAmount & { multiplier?: string }): BigNumber {
-    const scaledRawAmount =
-        multiplier === undefined
-            ? new BigNumber(amount.toString())
-            : new BigNumber(BigInt(Math.trunc(Number(amount) * Number(multiplier))).toString());
-    return scaledRawAmount.shiftedBy(-decimals);
+    return scaleRawAmount(amount, multiplier).shiftedBy(-decimals);
+}
+
+function scaleRawAmount(amount: bigint, multiplier: string | undefined): BigNumber {
+    if (multiplier === undefined) return new BigNumber(amount.toString());
+    const product = Math.trunc(Number(amount) * Number(multiplier));
+    return Number.isFinite(product) ? new BigNumber(BigInt(product).toString()) : new BigNumber(product);
 }

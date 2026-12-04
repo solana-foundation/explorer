@@ -30,8 +30,6 @@ const MAX_PAGES = 30;
  */
 const MAINNET_GENESIS_UNIX = 1_584_316_800;
 
-/** SOL is always 9 decimals. Any other value means `amount` is not in lamports. */
-
 export type StakeRewardTotal = {
     /** Lifetime inflation reward, in lamports. */
     lamports: number;

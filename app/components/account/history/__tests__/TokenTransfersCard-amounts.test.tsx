@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TokenTransfersCard } from '../TokenTransfersCard';
 
 const MINT = 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W';
+const OTHER_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const SOURCE = 'GsbwXfJraMomNxBcpR3DBr9yoWR2PmN93PEaYJz7MSTN';
 const DESTINATION = '9noXzpXnkyEcKF3AeXqUHTdR59V5uvrRBUZ9bwfQwxNq';
 const SIGNATURE = 'signature';
@@ -84,25 +85,21 @@ describe('TokenTransfersCard amounts', () => {
         expect(tooltips[0]).toHaveAttribute('data-raw-amount', '123450000000');
     });
 
-    // The mint filter keeps a transfer only when a token balance names its account, so the decimals are
-    // unknown only when that balance has none.
-    it('should show the raw amount of a transfer when the decimals are unknown', async () => {
-        mocks.history = toHistory(
-            { parsed: { info: { amount: '1500000', destination: DESTINATION, source: SOURCE }, type: 'transfer' } },
-            { amount: '0' },
-        );
+    it('should leave out a transfer of another mint', async () => {
+        mocks.history = toHistory({
+            parsed: { info: { amount: '123450000000', destination: DESTINATION, source: SOURCE }, type: 'transfer' },
+        });
 
-        render(<TokenTransfersCard address={MINT} />);
+        render(<TokenTransfersCard address={OTHER_MINT} />);
 
-        await screen.findAllByText('1,500,000');
-        expect(screen.getAllByText('raw')).not.toHaveLength(0);
+        await screen.findAllByText('No transfers found');
     });
 });
 
-function toHistory(instruction: { parsed: unknown }, tokenAmount: object = { amount: 0n, decimals: 8 }) {
+function toHistory(instruction: { parsed: unknown }) {
     const transactionWithMeta = {
         meta: {
-            postTokenBalances: [{ accountIndex: 0, mint: MINT, tokenAmount }],
+            postTokenBalances: [{ accountIndex: 0, mint: MINT, tokenAmount: { amount: 0n, decimals: 8 } }],
         },
         transaction: {
             message: {

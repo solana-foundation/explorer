@@ -20,7 +20,6 @@ import { useCluster } from '@providers/cluster';
 import { address as toAddress } from '@solana/kit';
 import { ParsedInstruction, PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { numberWithSeparator } from '@utils/index';
 import { InstructionContainer } from '@utils/instruction';
 import React, { useMemo } from 'react';
 import { create } from 'superstruct';
@@ -45,12 +44,8 @@ async function fetchTokenInfo([_, address, cluster, url]: ['get-token-info', str
     return await fetchTokenInfoFromApi(new PublicKey(address), cluster, url);
 }
 
-// A transfer with unknown decimals shows the raw integer, so the units name it in place of the token symbol.
-const UNITS_WITHOUT_DECIMALS = 'raw';
-
 export function TokenTransfersCard({ address }: { address: string }) {
     const { cluster, url } = useCluster();
-    const pubkey = useMemo(() => new PublicKey(address), [address]);
     const history = useAccountHistory(address);
     const fetchAccountHistory = useFetchAccountHistory(PAGE_SIZE);
     const fetchUnfetchedTransactions = useFetchUnfetchedTransactions();
@@ -92,7 +87,7 @@ export function TokenTransfersCard({ address }: { address: string }) {
             extractMintDetails(transactionWithMeta, mintMap);
 
             // Extract all transfers from transaction
-            let transfers: IndexedTransfer[] = [];
+            const transfers: IndexedTransfer[] = [];
             InstructionContainer.create(transactionWithMeta).instructions.forEach(({ instruction, inner }, index) => {
                 const transfer = getTransfer(instruction, cluster, signature);
                 if (transfer) {
@@ -113,34 +108,18 @@ export function TokenTransfersCard({ address }: { address: string }) {
                 });
             });
 
-            // Filter out transfers not belonging to this mint
-            transfers = transfers.filter(({ transfer }) => {
-                const sourceKey = transfer.source.toBase58();
-                const destinationKey = transfer.destination.toBase58();
-
-                if ('tokenAmount' in transfer && transfer.mint.equals(pubkey)) {
-                    return true;
-                } else if (mintMap.has(sourceKey) && mintMap.get(sourceKey)?.mint === address) {
-                    return true;
-                } else if (mintMap.has(destinationKey) && mintMap.get(destinationKey)?.mint === address) {
-                    return true;
-                }
-
-                return false;
-            });
-
             transfers.forEach(({ transfer, index, childIndex }) => {
+                const details = getTransferMintDetails(transfer, mintMap);
+                if (details?.mint !== address) return;
+
                 // `undefined` while the token info loads: the card holds the symbol's place until it arrives.
                 const units = tokenInfo?.symbol || (tokenInfoLoading ? undefined : 'Tokens');
                 const multiplier = getAmountMultiplier(scaledUiAmountMultiplier);
                 const amount = 'tokenAmount' in transfer ? transfer.tokenAmount.amount : transfer.amount;
-                const decimals = getDecimals(transfer, mintMap);
-                const rawAmount = decimals === undefined ? undefined : { amount, decimals };
+                const rawAmount = { amount, decimals: details.decimals };
 
                 allTransfers.push({
-                    amount: rawAmount
-                        ? formatTokenAmount({ ...rawAmount, multiplier })
-                        : numberWithSeparator(String(amount)),
+                    amount: formatTokenAmount({ ...rawAmount, multiplier }),
                     blockTime: blockTime || undefined,
                     destination: transfer.destination,
                     key: `${signature}:${index}:${childIndex ?? '-'}`,
@@ -149,13 +128,13 @@ export function TokenTransfersCard({ address }: { address: string }) {
                     signature,
                     source: transfer.source,
                     status: err ? 'failed' : 'success',
-                    units: rawAmount ? units : UNITS_WITHOUT_DECIMALS,
+                    units,
                 });
             });
         });
 
         return allTransfers;
-    }, [history, transactionRows, tokenInfo, pubkey, address, cluster, tokenInfoLoading, scaledUiAmountMultiplier]);
+    }, [history, transactionRows, tokenInfo, address, cluster, tokenInfoLoading, scaledUiAmountMultiplier]);
 
     if (!history) {
         return null;
@@ -191,9 +170,12 @@ export function TokenTransfersCard({ address }: { address: string }) {
     );
 }
 
-function getDecimals(transfer: Transfer | TransferChecked, mintMap: Map<string, MintDetails>): number | undefined {
-    if ('tokenAmount' in transfer) return transfer.tokenAmount.decimals;
-    return (mintMap.get(transfer.source.toBase58()) ?? mintMap.get(transfer.destination.toBase58()))?.decimals;
+function getTransferMintDetails(
+    transfer: Transfer | TransferChecked,
+    mintMap: Map<string, MintDetails>,
+): MintDetails | undefined {
+    if ('tokenAmount' in transfer) return { decimals: transfer.tokenAmount.decimals, mint: transfer.mint.toBase58() };
+    return mintMap.get(transfer.source.toBase58()) ?? mintMap.get(transfer.destination.toBase58());
 }
 
 function getTransfer(

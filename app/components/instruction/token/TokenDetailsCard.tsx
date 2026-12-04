@@ -14,7 +14,7 @@ import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info'
 import { useFetchAccountInfo, useMintAccountInfo, useTokenAccountInfo } from '@providers/accounts';
 import { getOwn } from '@shared/lib/object';
 import { type AccountMeta, PublicKey } from '@solana/web3.js';
-import { capitalizeFirstLetter, numberWithSeparator } from '@utils/index';
+import { capitalizeFirstLetter } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import React from 'react';
 import { create, is, Struct } from 'superstruct';
@@ -208,7 +208,7 @@ function tokenAmountRows({ amount, decimals }: TokenAmountUi, format: AmountForm
 }
 
 function amountRow(name: string, value: bigint, format: AmountFormat): InfoRow {
-    const rawAmount = numberWithSeparator(String(value));
+    const rawAmount = formatTokenAmount({ amount: value, decimals: 0 });
     if (format.kind === 'raw') {
         return infoRow(name, value, { kind: 'text', value: rawAmount });
     }

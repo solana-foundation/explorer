@@ -29,10 +29,10 @@ export type TokenTransferRowView = {
     destination: PublicKey;
     /** Amount after the mint's scaled UI amount multiplier. */
     amount: string;
-    /** Amount before scaling, shown in the multiplier tooltip. `undefined` when the decimals are unknown. */
-    rawAmount: TokenAmount | undefined;
+    /** Amount before scaling, shown in the multiplier tooltip. */
+    rawAmount: TokenAmount;
     scaledUiAmountMultiplier: ScaledUiAmountMultiplier;
-    /** Token symbol, or `raw` for an amount without decimals; `undefined` while the token info is still loading. */
+    /** Token symbol; `undefined` while the token info is still loading. */
     units: string | undefined;
 };
 
@@ -170,12 +170,10 @@ function TransferAmount({ row }: { row: TokenTransferRowView }) {
             ) : (
                 <span>{row.units}</span>
             )}
-            {row.rawAmount && (
-                <ScaledUiAmountMultiplierTooltip
-                    rawAmount={row.rawAmount}
-                    scaledUiAmountMultiplier={row.scaledUiAmountMultiplier}
-                />
-            )}
+            <ScaledUiAmountMultiplierTooltip
+                rawAmount={row.rawAmount}
+                scaledUiAmountMultiplier={row.scaledUiAmountMultiplier}
+            />
         </div>
     );
 }
