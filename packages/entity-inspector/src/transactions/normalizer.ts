@@ -12,7 +12,7 @@ import {
 import { err, ok, type Result } from '@explorer/utils';
 
 import { type InspectorLogger, ns } from '../logger.js';
-import { asRecord, asSafeNumeric } from '../shared/parse-helpers.js';
+import { asRecord, asSafeNumeric, bigintToSafeNumeric } from '../shared/parse-helpers.js';
 import type {
     CompiledInnerInstruction,
     CompiledInstruction,
@@ -121,7 +121,7 @@ function normalizeTransactionError(rawErr: unknown): Result<Record<string, unkno
 }
 
 function toSafeResourceLimits(limits: V1ResourceLimits): TransactionResourceLimits {
-    return { ...limits, priorityFeeLamports: asSafeNumeric(limits.priorityFeeLamports) };
+    return { ...limits, priorityFeeLamports: bigintToSafeNumeric(limits.priorityFeeLamports) };
 }
 
 function toVersionContext(
