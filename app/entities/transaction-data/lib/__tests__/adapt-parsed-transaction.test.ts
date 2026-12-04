@@ -124,8 +124,7 @@ describe('adaptParsedTransaction', () => {
         });
     });
 
-    // Cards render these payloads with JSON.stringify, which throws on a bigint, and the receipt
-    // model validates them against superstruct `number()` schemas.
+    // The receipt model validates the parsed instructions against superstruct `number()` schemas.
     it('should leave no bigint in the adapted transaction outside the token balances', () => {
         const result = adaptParsedTransaction(
             createResponse({ meta: createMeta({ err: { InstructionError: [1n, { Custom: 6001n }] } }) }),
