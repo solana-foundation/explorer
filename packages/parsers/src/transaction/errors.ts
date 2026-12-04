@@ -1,8 +1,8 @@
 export class UnsupportedTransactionVersionError extends Error {
     readonly version: unknown;
 
-    constructor(version: unknown) {
-        super(`Unsupported transaction version: ${String(version)}`);
+    constructor(version: unknown, options?: ErrorOptions) {
+        super(`Unsupported transaction version: ${String(version)}`, options);
         this.name = 'UnsupportedTransactionVersionError';
         this.version = version;
     }
