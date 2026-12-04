@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asBoolean, asRecord, asSafeNumeric, asString } from '../parse-helpers.js';
+import { asBoolean, asRecord, asSafeNumeric, asString, bigintToSafeNumeric } from '../parse-helpers.js';
 
 describe('parse helpers', () => {
     it('should narrow unknown to record or null', () => {
@@ -41,6 +41,11 @@ describe('parse helpers', () => {
         expect(asSafeNumeric(null)).toBeNull();
         expect(asSafeNumeric(undefined)).toBeNull();
         expect(asSafeNumeric({})).toBeNull();
+    });
+
+    it('should convert a bigint to a number when safe and to an exact decimal string otherwise', () => {
+        expect(bigintToSafeNumeric(25_000n)).toBe(25_000);
+        expect(bigintToSafeNumeric(BigInt(Number.MAX_SAFE_INTEGER) + 1n)).toBe('9007199254740992');
     });
 
     it('should narrow unknown to boolean or null', () => {

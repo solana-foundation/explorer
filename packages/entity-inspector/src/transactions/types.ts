@@ -1,4 +1,4 @@
-import type { RequestedComputeUnits, TransactionVersion } from '@explorer/parsers/transaction';
+import type { RequestedComputeUnits, TransactionVersion, V1ResourceLimits } from '@explorer/parsers/transaction';
 
 import type { CompiledInnerInstruction, CompiledInstruction, ConfirmationStatus } from '../rpc/types.js';
 import type { SafeNumeric } from '../shared/types.js';
@@ -11,11 +11,8 @@ export type ResolvedAccount = {
     lookupTableAddress?: string;
 };
 
-export type TransactionResourceLimits = {
-    computeUnitLimit: number;
-    heapSizeBytes: number;
-    loadedAccountsDataSizeLimitBytes: number;
-    priorityFeeLamports: SafeNumeric;
+export type TransactionResourceLimits = Omit<V1ResourceLimits, 'priorityFeeLamports'> & {
+    priorityFeeLamports: number | string;
 };
 
 type TransactionPayloadContextBase = {
@@ -122,7 +119,7 @@ export type TransactionResourceLimitsEntry = {
     compute_unit_limit: number;
     heap_size_bytes: number;
     loaded_accounts_data_size_limit_bytes: number;
-    priority_fee_lamports: SafeNumeric;
+    priority_fee_lamports: number | string;
 };
 
 /**
