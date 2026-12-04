@@ -1,3 +1,4 @@
+import { MissingLoadedAddressesError } from '@explorer/parsers/transaction';
 import { SolanaError } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -899,7 +900,7 @@ describe('transaction normalizer', () => {
                     version: 0,
                 }),
             ),
-        ).toThrow('Missing loadedAddresses');
+        ).toThrow(MissingLoadedAddressesError);
     });
 
     it('should validate the header against the static key count, not the merged total', () => {

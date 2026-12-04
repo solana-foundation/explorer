@@ -9,6 +9,7 @@ import {
     internalError,
     invalidArgument,
     MCP_TOOL_ERROR_CODES,
+    missingLoadedAddresses,
     notFound,
     sanitizeToolError,
     toToolResult,
@@ -70,6 +71,13 @@ describe('MCP error taxonomy', () => {
         });
         expect(internalError('custom detail')).toEqual({ code: 'INTERNAL_ERROR', message: 'custom detail' });
         expect(sanitizeToolError(notFoundError)).toBe(notFoundError);
+    });
+
+    it('should report missing lookup table addresses as an INTERNAL_ERROR', () => {
+        expect(missingLoadedAddresses()).toEqual({
+            code: 'INTERNAL_ERROR',
+            message: 'Lookup table addresses are missing from the RPC response.',
+        });
     });
 
     it('should name the unsupported transaction version in a CURRENTLY_UNSUPPORTED error', () => {
