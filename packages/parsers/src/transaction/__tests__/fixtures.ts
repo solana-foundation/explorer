@@ -195,10 +195,11 @@ export function v1MessageBytesWithHalfSetPriorityFeeMask(): Uint8Array {
 }
 
 /** `undefined` produces a v1 message with no config at all, for the absent-limit fallback case. */
-export function v1TransactionWithConfig(overrides: { computeUnitLimit: number } | undefined): ParsedTransaction {
-    if (!overrides) return fromCompiledMessage(v1CompiledWithConfig({ configMask: 0, configValues: [] }));
-
-    return fromCompiledMessage(v1CompiledWithConfig(computeUnitLimitConfig(overrides.computeUnitLimit)));
+export function v1TransactionWithConfig(
+    overrides: { computeUnitLimit: number } | undefined,
+): Extract<ParsedTransaction, { version: 1 }> {
+    const config = overrides ? computeUnitLimitConfig(overrides.computeUnitLimit) : { configMask: 0, configValues: [] };
+    return fromCompiledMessage(v1CompiledWithConfig(config)) as Extract<ParsedTransaction, { version: 1 }>;
 }
 
 /** A transaction built from bare instructions. */

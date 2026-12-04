@@ -4,7 +4,6 @@ import {
     isSolanaError,
     MAX_SUPPORTED_TRANSACTION_VERSION,
     SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
-    type SolanaError,
 } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
@@ -34,17 +33,6 @@ function toSourceUnavailableError(error: unknown): SourceUnavailableError {
     }
     const detail = error instanceof Error ? error.message : String(error);
     return new SourceUnavailableError(`Upstream source is unavailable: ${detail}`, { cause: error });
-}
-
-// The RPC names the unsupported version only in the server message: "Transaction version (2) is not supported ...".
-const UNSUPPORTED_VERSION_MESSAGE_PATTERN = /Transaction version \((\d+)\)/;
-
-function toUnsupportedTransactionVersionError(
-    error: SolanaError<typeof SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION>,
-): UnsupportedTransactionVersionError {
-    const { __serverMessage: serverMessage } = error.context;
-    const match = UNSUPPORTED_VERSION_MESSAGE_PATTERN.exec(serverMessage);
-    return new UnsupportedTransactionVersionError(match ? Number(match[1]) : 'unknown', { cause: error });
 }
 
 // DAS error codes that mean "this account is simply not an NFT", not a provider outage:
@@ -143,7 +131,8 @@ export function createRpcClient(rpcEndpoints: Record<SupportedCluster, string>):
             return await sendWithTimeout(request, RPC_REQUEST_TIMEOUT_MS);
         } catch (error) {
             if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION)) {
-                throw toUnsupportedTransactionVersionError(error);
+                // The RPC sends the version number only inside its message text, so the error names no version.
+                throw new UnsupportedTransactionVersionError('unknown', { cause: error });
             }
             throw toSourceUnavailableError(error);
         }

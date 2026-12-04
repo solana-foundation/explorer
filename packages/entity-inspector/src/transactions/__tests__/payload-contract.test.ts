@@ -1,5 +1,6 @@
 // Byte-level pin on the transaction payload. The snapshots hold JSON text, not objects, so a change in
 // key order fails here too. Regenerate them only when the MCP contract itself changes.
+import { MAX_COMPUTE_UNITS } from '@explorer/parsers/programs/compute-budget';
 import { getBase58Decoder } from '@solana/kit';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -111,6 +112,13 @@ function v0Envelope(overrides: Record<string, unknown> = {}): Record<string, unk
 
 const TRANSFER_INSTRUCTION = { accounts: [0, 1], data: systemTransferData(500), programIdIndex: 2 };
 
+const UNDECLARED_V1_CONFIG = {
+    computeUnitLimit: null,
+    heapSize: null,
+    loadedAccountsDataSizeLimit: null,
+    priorityFee: null,
+};
+
 type V1EnvelopeOptions = {
     transactionConfig?: Record<string, unknown>;
     instructions?: unknown[];
@@ -215,7 +223,11 @@ describe('transaction payload contract', () => {
     });
 
     it('should report runtime defaults when a v1 message declares no resource limits', async () => {
-        const { entity } = JSON.parse(await payloadJson(v1Envelope({ computeUnitsConsumed: 0, instructions: [] })));
+        const { entity } = JSON.parse(
+            await payloadJson(
+                v1Envelope({ computeUnitsConsumed: 0, instructions: [], transactionConfig: UNDECLARED_V1_CONFIG }),
+            ),
+        );
 
         expect(entity.resource_limits).toEqual({
             compute_unit_limit: 0,
@@ -247,7 +259,11 @@ describe('transaction payload contract', () => {
     });
 
     it('should report an undeclared v1 compute unit limit as a zero fallback request', async () => {
-        const { entity } = JSON.parse(await payloadJson(v1Envelope({ computeUnitsConsumed: 0, instructions: [] })));
+        const { entity } = JSON.parse(
+            await payloadJson(
+                v1Envelope({ computeUnitsConsumed: 0, instructions: [], transactionConfig: UNDECLARED_V1_CONFIG }),
+            ),
+        );
 
         expect(entity.requested_compute_units).toEqual({ source: 'fallback', value: 0 });
     });
@@ -270,12 +286,12 @@ describe('transaction payload contract', () => {
     });
 
     it.each([
-        { computeUnitLimit: 300_000, source: 'declared' },
-        { computeUnitLimit: 5_000_000, source: 'declared' },
-        { computeUnitLimit: null, computeUnitsConsumed: 0, instructions: [], source: 'fallback' },
+        { computeUnitLimit: 300_000, source: 'declared', value: 300_000 },
+        { computeUnitLimit: 5_000_000, source: 'declared', value: MAX_COMPUTE_UNITS },
+        { computeUnitLimit: null, computeUnitsConsumed: 0, instructions: [], source: 'fallback', value: 0 },
     ])(
         'should report the $source v1 request for limit $computeUnitLimit as the resource limits compute unit limit',
-        async ({ computeUnitLimit, computeUnitsConsumed, instructions, source }) => {
+        async ({ computeUnitLimit, computeUnitsConsumed, instructions, source, value }) => {
             const { entity } = JSON.parse(
                 await payloadJson(
                     v1Envelope({
@@ -291,10 +307,8 @@ describe('transaction payload contract', () => {
                 ),
             );
 
-            expect(entity.requested_compute_units).toEqual({
-                source,
-                value: entity.resource_limits.compute_unit_limit,
-            });
+            expect(entity.requested_compute_units).toEqual({ source, value });
+            expect(entity.resource_limits.compute_unit_limit).toBe(value);
         },
     );
 

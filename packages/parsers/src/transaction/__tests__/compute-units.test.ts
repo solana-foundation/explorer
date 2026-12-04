@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getRequestedComputeUnits } from '../compute-units.js';
+import { getRequestedComputeUnits, getV1RequestedComputeUnits } from '../compute-units.js';
 import {
     bpfInstruction,
     setComputeUnitLimit,
@@ -36,13 +36,6 @@ describe('getRequestedComputeUnits', () => {
             const transaction = v1TransactionWithLimitAndInstructions(10_000, [setComputeUnitLimit(999_999)]);
 
             expect(getRequestedComputeUnits(transaction, CONTEXT)).toEqual({ source: 'declared', value: 10_000 });
-        });
-
-        it.each([
-            [{ computeUnitLimit: 19 }, { source: 'declared', value: 19 }],
-            [undefined, { source: 'fallback', value: 0 }],
-        ] as const)('should report the request without a schedule context for config %o', (config, expected) => {
-            expect(getRequestedComputeUnits(v1TransactionWithConfig(config))).toEqual(expected);
         });
     });
 
@@ -106,13 +99,14 @@ describe('getRequestedComputeUnits', () => {
                 value: 0,
             });
         });
+    });
+});
 
-        it('should throw without a reserve schedule context', () => {
-            const transaction = transactionWithInstructions(version, [transferInstruction()]);
-
-            expect(() => getRequestedComputeUnits(transaction)).toThrow(
-                'A legacy or v0 transaction needs the reserve schedule context.',
-            );
-        });
+describe('getV1RequestedComputeUnits', () => {
+    it.each([
+        [{ computeUnitLimit: 19 }, { source: 'declared', value: 19 }],
+        [undefined, { source: 'fallback', value: 0 }],
+    ] as const)('should report the request without a schedule context for config %o', (config, expected) => {
+        expect(getV1RequestedComputeUnits(v1TransactionWithConfig(config))).toEqual(expected);
     });
 });

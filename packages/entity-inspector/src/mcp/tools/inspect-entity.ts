@@ -44,9 +44,9 @@ import type { McpAnalyticsEvent } from '../../types.js';
 import {
     currentlyUnsupported,
     internalError,
-    missingLoadedAddresses,
     invalidArgument,
     type McpToolError,
+    missingLoadedAddresses,
     notFound,
     sanitizeToolError,
     toToolResult,

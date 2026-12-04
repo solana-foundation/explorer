@@ -1,7 +1,7 @@
 // Validates the probe's message integrity, so a malformed RPC response throws instead of returning wrong data.
 import {
     fromRpcTransaction,
-    getRequestedComputeUnits,
+    getV1RequestedComputeUnits,
     getV1ResourceLimits,
     hasUnmatchedLookupTables,
     normalizeVersion,
@@ -130,7 +130,7 @@ function toVersionContext(
 ): TransactionVersionContext {
     if (transaction.version === 1) {
         return {
-            requestedComputeUnits: getRequestedComputeUnits(transaction),
+            requestedComputeUnits: getV1RequestedComputeUnits(transaction),
             resourceLimits: toSafeResourceLimits(getV1ResourceLimits(transaction)),
             version: 1,
         };
@@ -191,6 +191,7 @@ export function normalizeTransactionProbe(
             unmatchedLookupTableIndexes,
         });
     }
+    // Agave sends the config on every v1 message, so only a non-Agave RPC reaches this warning.
     // Without the config every v1 limit reads as the runtime default, which hides a limit the RPC dropped.
     if (transaction.version === 1 && !transactionConfig) {
         logger.warn(ns('v1 transaction config is missing from the RPC response'), { signature });

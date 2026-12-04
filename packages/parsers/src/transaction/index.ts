@@ -37,5 +37,5 @@ export {
     hasUnmatchedLookupTables,
     isRpcParsedInstruction,
 } from './parse.js';
-export { getRequestedComputeUnits, type RequestedComputeUnits } from './compute-units.js';
+export { getRequestedComputeUnits, getV1RequestedComputeUnits, type RequestedComputeUnits } from './compute-units.js';
 export { getV1ResourceLimits, type V1ResourceLimits } from './resource-limits.js';
