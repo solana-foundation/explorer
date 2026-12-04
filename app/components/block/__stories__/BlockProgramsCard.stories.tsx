@@ -26,10 +26,10 @@ const PROGRAM_IDS = [
     'So11111111111111111111111111111111111111112',
 ];
 
-// Build the Kit-native block shape consumed by BlockProgramsCard. Program j
-// appears in every (j+1)-th transaction, giving a descending usage distribution; every 5th tx is
-// marked failed (`err`) so Success Rate lands below 100%. All txs carry `meta`, so the Success Rate
-// column shows.
+// Build the `BlockData` consumed by BlockProgramsCard.
+// Program j appears in every (j+1)-th transaction, so usage descends across rows.
+// Every 5th tx is marked failed (`err`), so Success Rate lands below 100%.
+// All txs carry `meta`, so the Success Rate column shows.
 function makeBlock(txCount: number): BlockData {
     const keys = PROGRAM_IDS.map(address);
     const transactions: BlockTransaction[] = Array.from({ length: txCount }, (_, k) => {

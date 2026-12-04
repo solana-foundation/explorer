@@ -1,16 +1,15 @@
 import {
     getReservedComputeUnits as getPackageReservedComputeUnits,
     MAX_COMPUTE_UNITS,
+    readComputeUnitLimitFromInstruction,
 } from '@explorer/parsers/programs/compute-budget';
+import {
+    getRequestedComputeUnits as getPackageRequestedComputeUnits,
+    type ParsedTransaction,
+    type RequestedComputeUnits,
+} from '@explorer/parsers/transaction';
 import { type Address, address, getBase58Encoder } from '@solana/kit';
 import { type ParsedInstruction, type PartiallyDecodedInstruction } from '@solana/web3.js';
-import {
-    COMPUTE_BUDGET_PROGRAM_ADDRESS,
-    ComputeBudgetInstruction,
-    identifyComputeBudgetInstruction,
-    parseRequestUnitsInstruction,
-    parseSetComputeUnitLimitInstruction,
-} from '@solana-program/compute-budget';
 import { type Cluster, clusterSlug } from '@utils/cluster';
 
 const BASE58_ENCODER = getBase58Encoder();
@@ -33,39 +32,16 @@ export function getReservedComputeUnits({
     });
 }
 
-/**
- * Helper to extract compute units from a compute budget instruction
- */
-function extractComputeUnitsFromInstruction(instruction: { programAddress: Address; data: Uint8Array }): number | null {
-    if (instruction.programAddress !== COMPUTE_BUDGET_PROGRAM_ADDRESS) {
-        return null;
-    }
-
-    try {
-        const ix = {
-            accounts: [],
-            data: instruction.data,
-            programAddress: instruction.programAddress,
-        };
-
-        const type = identifyComputeBudgetInstruction(ix);
-
-        if (type === ComputeBudgetInstruction.SetComputeUnitLimit) {
-            const parsed = parseSetComputeUnitLimitInstruction(ix);
-            return parsed.data.units;
-        } else if (type === ComputeBudgetInstruction.RequestUnits) {
-            const parsed = parseRequestUnitsInstruction(ix);
-            return parsed.data.units;
-        }
-    } catch {
-        // Instruction is not a recognized compute budget instruction
-    }
-
-    return null;
+/** Maps the app's `Cluster` enum to the package's `ScheduleCluster` in one place. */
+export function getRequestedComputeUnits(
+    transaction: ParsedTransaction,
+    { cluster, epoch }: { cluster: Cluster; epoch: bigint | undefined },
+): RequestedComputeUnits {
+    return getPackageRequestedComputeUnits(transaction, { cluster: clusterSlug(cluster), epoch });
 }
 
 /**
- * Estimates requested compute units for a parsed transaction.
+ * Estimates requested compute units for a web3.js parsed transaction.
  * Checks for compute budget instructions and extracts the units if available.
  */
 export function estimateRequestedComputeUnitsForParsedTransaction(
@@ -81,12 +57,12 @@ export function estimateRequestedComputeUnitsForParsedTransaction(
     for (const instruction of parsedTransaction.message.instructions) {
         // For partially decoded instructions, we need the raw data
         if ('data' in instruction && typeof instruction.data === 'string') {
-            const requestedUnits = extractComputeUnitsFromInstruction({
+            const requestedUnits = readComputeUnitLimitFromInstruction({
                 data: new Uint8Array(BASE58_ENCODER.encode(instruction.data)),
                 programAddress: address(instruction.programId.toBase58()),
             });
 
-            if (requestedUnits !== null) {
+            if (requestedUnits !== undefined) {
                 totalReservedUnits = requestedUnits;
                 break;
             }

@@ -15,11 +15,9 @@ const emptyBlock: BlockData = {
     transactions: [],
 };
 
-// Programs the synthetic transactions invoke. Deliberately excludes the Compute Budget program so
-// `getRequestedComputeUnits` never tries to parse the (empty) instruction data — it just adds the
-// per-program reserved units, which is enough to populate the "Reserved CUs" column. Vote is last so it
-// can be added only as a *secondary* program (never alone) — otherwise the card's default "All Except
-// Votes" filter would hide those rows and the counts would look off.
+// Programs the synthetic transactions invoke.
+// Vote is last so it can be added only as a secondary program, never alone.
+// Otherwise the card's default "All Except Votes" filter would hide those rows.
 const PROGRAM_IDS = [
     '11111111111111111111111111111111',
     'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',

@@ -190,12 +190,14 @@ describe('BlockHistoryCard filters', () => {
 });
 
 describe('BlockHistoryCard invoked programs', () => {
-    it('should resolve an inner instruction program loaded from a lookup table', () => {
+    it('should count the invocations of an inner instruction program loaded from a lookup table', () => {
         search = '';
         render(<BlockHistoryCard block={makeBlockWithLookupTableProgram()} epoch={500n} />);
 
         expect(screen.getAllByText(OUTER_PROGRAM)).toHaveLength(2);
         expect(screen.getAllByText(LOADED_READONLY)).toHaveLength(2);
+        expect(screen.getAllByText('1 ×')).toHaveLength(2);
+        expect(screen.getAllByText('2 ×')).toHaveLength(2);
     });
 });
 
@@ -226,8 +228,8 @@ function makeTransaction(
     return makeBlockTransaction({
         index,
         message: {
-            instructions: [{ accountIndices: [1], data: new Uint8Array(), programAddressIndex: 0 }],
-            staticAccounts: [address(program), address(ACCOUNT)],
+            instructions: [{ accountIndices: [2], data: new Uint8Array(), programAddressIndex: 1 }],
+            staticAccounts: [FEE_PAYER, address(program), address(ACCOUNT)],
             version,
         },
         meta: {
@@ -245,7 +247,7 @@ function makeBlockWithLookupTableProgram(): BlockData {
     const message = compileV0TransactionMessage(FEE_PAYER, {
         accounts: [
             { address: LOADED_WRITABLE, addressIndex: 0, lookupTableAddress: LOOKUP_TABLE, role: AccountRole.WRITABLE },
-            { address: LOADED_READONLY, addressIndex: 0, lookupTableAddress: LOOKUP_TABLE, role: AccountRole.READONLY },
+            { address: LOADED_READONLY, addressIndex: 1, lookupTableAddress: LOOKUP_TABLE, role: AccountRole.READONLY },
         ],
         data: new Uint8Array([9]),
         programAddress: OUTER_PROGRAM,
@@ -262,6 +264,7 @@ function makeBlockWithLookupTableProgram(): BlockData {
                     {
                         index: 0,
                         instructions: [
+                            { accounts: [], data: '' as Base58EncodedBytes, programIdIndex: LOADED_READONLY_INDEX },
                             { accounts: [], data: '' as Base58EncodedBytes, programIdIndex: LOADED_READONLY_INDEX },
                         ],
                     },

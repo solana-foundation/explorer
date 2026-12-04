@@ -23,6 +23,7 @@ const NON_SIGNER_READONLY = address(gen.address(4));
 const LOOKUP_TABLE_ADDRESS = address(gen.address(5));
 const LOADED_READONLY = address(gen.address(6));
 const PROGRAM = address(gen.address(7));
+const LOADED_WRITABLE = address(gen.address(8));
 const BLOCKHASH = blockhash(gen.blockhash(11));
 
 function buildBlock(): BlockData {
@@ -37,6 +38,12 @@ function buildBlock(): BlockData {
                 addressIndex: 0,
                 lookupTableAddress: LOOKUP_TABLE_ADDRESS,
                 role: AccountRole.READONLY,
+            },
+            {
+                address: LOADED_WRITABLE,
+                addressIndex: 1,
+                lookupTableAddress: LOOKUP_TABLE_ADDRESS,
+                role: AccountRole.WRITABLE,
             },
         ],
         data: new Uint8Array([1]),
@@ -54,7 +61,7 @@ function buildBlock(): BlockData {
                 index: 0,
                 meta: { err: null, fee: lamports(5_000n), logMessages: [] },
                 parsedTransaction: fromCompiledMessage(message, {
-                    loadedAddresses: { readonly: [LOADED_READONLY], writable: [] },
+                    loadedAddresses: { readonly: [LOADED_READONLY], writable: [LOADED_WRITABLE] },
                 }),
             },
         ],
@@ -87,6 +94,7 @@ describe('BlockAccountsCard account roles', () => {
             [NON_SIGNER_WRITABLE, true],
             [NON_SIGNER_READONLY, false],
             [LOADED_READONLY, false],
+            [LOADED_WRITABLE, true],
         ];
         for (const [accountAddress, isWritable] of expected) {
             const row = findRow(container, accountAddress);

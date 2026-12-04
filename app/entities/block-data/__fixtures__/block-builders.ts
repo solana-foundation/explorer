@@ -1,3 +1,4 @@
+import { gen } from '@__fixtures__/gen';
 import { fromCompiledMessage } from '@explorer/parsers/transaction';
 import {
     blockhash,
@@ -12,14 +13,14 @@ type Message = CompiledTransactionMessage & CompiledTransactionMessageWithLifeti
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 const BLOCKHASH = blockhash('11111111111111111111111111111111');
-// The package rejects a message without a signer, so the first static account is the fee payer.
+// A message needs a fee payer, so the first static account signs.
 const FEE_PAYER_ONLY = { numReadonlyNonSignerAccounts: 0, numReadonlySignerAccounts: 0, numSignerAccounts: 1 };
 
 export function makeBlockTransaction({
     index = 0,
     message,
     meta = {},
-    signatures,
+    signatures = [gen.signature(index)],
 }: {
     index?: number;
     message: DistributiveOmit<Message, 'header' | 'lifetimeToken'> & { header?: Message['header'] };

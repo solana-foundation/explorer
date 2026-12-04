@@ -1,3 +1,4 @@
+import { gen } from '@__fixtures__/gen';
 import {
     type Address,
     appendTransactionMessageInstruction,
@@ -11,8 +12,6 @@ import {
     setTransactionMessageFeePayer,
     setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit';
-
-import { gen } from './gen';
 
 const LIFETIME = { blockhash: blockhash(gen.blockhash()), lastValidBlockHeight: 100n };
 

@@ -1,11 +1,13 @@
 import { gen } from '@__fixtures__/gen';
 import { createV0TransactionBytes } from '@__fixtures__/transaction-message';
 import { type BlockData, type BlockTransaction, isBlockTransaction } from '@entities/block-data';
+import { InvalidTransactionConfigError } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address } from '@solana/kit';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
 import { fromBase64, toBase64 } from '@/app/shared/lib/bytes';
+import { Logger } from '@/app/shared/lib/logger';
 
 import { LEGACY_BLOCK_RESPONSE, V1_BLOCK_RESPONSE } from '../../__fixtures__/block-responses';
 import { fetchBlock } from '../fetch-block';
@@ -15,6 +17,11 @@ vi.mock('@solana/kit', async importOriginal => await importOriginal());
 const URL = 'https://mock.rpc';
 const SLOT = 440_572_822;
 const { respondWith, requestBody } = stubRpcFetch();
+const loggerError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
+
+afterEach(() => {
+    loggerError.mockClear();
+});
 
 function getTransaction(block: BlockData | null | undefined, index = 0): BlockTransaction {
     const transaction = block?.transactions[index];
@@ -26,6 +33,9 @@ const V0_FEE_PAYER = address(gen.address(11));
 const V0_PROGRAM = address(gen.address(12));
 const V0_LOOKUP_TABLE = address(gen.address(13));
 const V0_LOADED_ADDRESS = address(gen.address(14));
+const V0_EXTRA_LOADED_ADDRESS = address(gen.address(15));
+const V1_CONFIG_MASK_BYTE_OFFSET = 4;
+const UNKNOWN_CONFIG_MASK_BIT = 0x20;
 
 const V0_TRANSACTION_BYTES = createV0TransactionBytes(V0_FEE_PAYER, {
     accounts: [
@@ -57,7 +67,7 @@ function v0BlockResponse(loadedAddresses: { readonly: Address[]; writable: Addre
 function v1WithUnknownConfigBit() {
     const [transaction] = V1_BLOCK_RESPONSE.transactions;
     const wireBytes = fromBase64(transaction.transaction[0]);
-    wireBytes[4] |= 0x20;
+    wireBytes[V1_CONFIG_MASK_BYTE_OFFSET] |= UNKNOWN_CONFIG_MASK_BIT;
     return { ...V1_BLOCK_RESPONSE, transactions: [{ ...transaction, transaction: [toBase64(wireBytes), 'base64'] }] };
 }
 
@@ -121,12 +131,46 @@ describe('fetchBlock', () => {
         respondWith({ ...response, transactions: [{ ...response.transactions[0], meta: null }] });
 
         expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
+        expect(loggerError).toHaveBeenCalledWith(
+            expect.objectContaining({ message: expect.stringContaining('Missing loadedAddresses') }),
+            expect.anything(),
+        );
+    });
+
+    it('should retain an unavailable row when the loaded addresses outnumber the lookup table slots', async () => {
+        respondWith(v0BlockResponse({ readonly: [V0_EXTRA_LOADED_ADDRESS], writable: [V0_LOADED_ADDRESS] }));
+
+        expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
+        expect(loggerError).toHaveBeenCalledWith(
+            expect.objectContaining({ message: expect.stringContaining('lookup table slots') }),
+            expect.anything(),
+        );
+    });
+
+    it('should retain an unavailable row when an inner instruction program index is outside the accounts', async () => {
+        const response = v0BlockResponse({ readonly: [], writable: [V0_LOADED_ADDRESS] });
+        const [transaction] = response.transactions;
+        const innerInstructions = [{ index: 0, instructions: [{ accounts: [], data: '', programIdIndex: 3 }] }];
+        respondWith({
+            ...response,
+            transactions: [{ ...transaction, meta: { ...transaction.meta, innerInstructions } }],
+        });
+
+        expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
+        expect(loggerError).toHaveBeenCalledWith(
+            expect.objectContaining({ message: expect.stringContaining('program index 3') }),
+            expect.anything(),
+        );
     });
 
     it('should retain an unavailable row when a v1 config mask sets an unknown bit', async () => {
         respondWith(v1WithUnknownConfigBit());
 
         expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
+        expect(loggerError).toHaveBeenCalledWith(expect.any(InvalidTransactionConfigError), {
+            sentry: true,
+            sentryExtras: { index: 0, slot: SLOT, version: 1 },
+        });
     });
 
     it('should keep RPC quantities as bigints', async () => {

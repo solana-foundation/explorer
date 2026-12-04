@@ -1,7 +1,19 @@
+import { gen } from '@__fixtures__/gen';
+import { makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
+import { address, getBase58Decoder } from '@solana/kit';
+import { PublicKey } from '@solana/web3.js';
+import { COMPUTE_BUDGET_PROGRAM_ADDRESS, getSetComputeUnitLimitInstruction } from '@solana-program/compute-budget';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { Cluster } from '@utils/cluster';
 
-import { getReservedComputeUnits } from '../compute-units-schedule';
+import {
+    estimateRequestedComputeUnitsForParsedTransaction,
+    getRequestedComputeUnits,
+    getReservedComputeUnits,
+} from '../compute-units-schedule';
+
+const NON_BUILTIN_PROGRAM_ADDRESS = gen.address(2);
+const BASE58_DECODER = getBase58Decoder();
 
 describe('getReservedComputeUnits', () => {
     it.each([
@@ -25,3 +37,77 @@ describe('getReservedComputeUnits', () => {
         );
     });
 });
+
+describe('getRequestedComputeUnits', () => {
+    it.each([
+        { epoch: 841n, expected: 200_000 },
+        { epoch: 842n, expected: 3_000 },
+    ])('should apply the devnet builtin gate to a system-only transaction at epoch $epoch', ({ epoch, expected }) => {
+        const { parsedTransaction } = makeBlockTransaction({
+            message: {
+                instructions: [{ programAddressIndex: 1 }],
+                staticAccounts: [address(gen.address(1)), SYSTEM_PROGRAM_ADDRESS],
+                version: 'legacy',
+            },
+        });
+
+        expect(getRequestedComputeUnits(parsedTransaction, { cluster: Cluster.Devnet, epoch }).value).toBe(expected);
+    });
+});
+
+describe('estimateRequestedComputeUnitsForParsedTransaction', () => {
+    it('should replace the summed reserves with the limit a compute budget instruction sets', () => {
+        const transaction = makeWeb3ParsedTransaction([
+            { data: new Uint8Array([1]), programAddress: SYSTEM_PROGRAM_ADDRESS },
+            {
+                data: new Uint8Array(getSetComputeUnitLimitInstruction({ units: 300_000 }).data),
+                programAddress: COMPUTE_BUDGET_PROGRAM_ADDRESS,
+            },
+        ]);
+
+        expect(estimateRequestedComputeUnitsForParsedTransaction(transaction, 1000n, Cluster.Mainnet)).toBe(300_000);
+    });
+
+    it('should add the compute budget reserve when its instruction data is empty', () => {
+        const transaction = makeWeb3ParsedTransaction([
+            { data: new Uint8Array(), programAddress: COMPUTE_BUDGET_PROGRAM_ADDRESS },
+        ]);
+
+        expect(estimateRequestedComputeUnitsForParsedTransaction(transaction, 1000n, Cluster.Mainnet)).toBe(3_000);
+    });
+
+    it.each([
+        { epoch: 841n, expected: 400_000 },
+        { epoch: 842n, expected: 203_000 },
+    ])('should sum the devnet reserves of each program at epoch $epoch', ({ epoch, expected }) => {
+        const transaction = makeWeb3ParsedTransaction([
+            { data: new Uint8Array([1]), programAddress: SYSTEM_PROGRAM_ADDRESS },
+            { data: new Uint8Array([1]), programAddress: NON_BUILTIN_PROGRAM_ADDRESS },
+        ]);
+
+        expect(estimateRequestedComputeUnitsForParsedTransaction(transaction, epoch, Cluster.Devnet)).toBe(expected);
+    });
+
+    it('should cap the summed reserves at the runtime maximum', () => {
+        const transaction = makeWeb3ParsedTransaction(
+            Array.from({ length: 10 }, () => ({
+                data: new Uint8Array([1]),
+                programAddress: NON_BUILTIN_PROGRAM_ADDRESS,
+            })),
+        );
+
+        expect(estimateRequestedComputeUnitsForParsedTransaction(transaction, 1000n, Cluster.Mainnet)).toBe(1_400_000);
+    });
+});
+
+function makeWeb3ParsedTransaction(instructions: { data: Uint8Array; programAddress: string }[]) {
+    return {
+        message: {
+            instructions: instructions.map(({ data, programAddress }) => ({
+                accounts: [],
+                data: BASE58_DECODER.decode(data),
+                programId: new PublicKey(programAddress),
+            })),
+        },
+    };
+}

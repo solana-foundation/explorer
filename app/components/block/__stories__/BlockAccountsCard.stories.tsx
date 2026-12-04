@@ -35,9 +35,8 @@ const ACCOUNT_IDS = [
     'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s',
 ];
 
-// Build the Kit-native block shape consumed by BlockAccountsCard. Account j
-// is referenced in every (j+1)-th transaction (descending usage); every 3rd account is writable, so
-// the read-write / read-only split varies across rows.
+// Build the `BlockData` consumed by BlockAccountsCard.
+// Account j is referenced in every (j+1)-th transaction, so usage descends across rows.
 function makeBlock(txCount: number): BlockData {
     const keys = ACCOUNT_IDS.map(address);
     const transactions: BlockTransaction[] = Array.from({ length: txCount }, (_, k) => {

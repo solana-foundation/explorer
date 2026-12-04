@@ -2,6 +2,7 @@ export { summarizeBlockComputeUnits } from './lib/block-compute-units';
 export type { BlockComputeUnitsSummary } from './lib/block-compute-units';
 export {
     estimateRequestedComputeUnitsForParsedTransaction,
+    getRequestedComputeUnits,
     getReservedComputeUnits,
 } from './lib/compute-units-schedule';
 export { toInstructionCUData } from './lib/to-instruction-cu-data';

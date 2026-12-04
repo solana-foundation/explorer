@@ -9,8 +9,8 @@ import {
     type BlockTransactionMeta,
     isBlockTransaction,
 } from '@entities/block-data';
+import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { getLoggedComputeUnits, parseProgramLogs } from '@entities/program-logs';
-import { getRequestedComputeUnits } from '@explorer/parsers/transaction';
 import {
     type HistoryStatus,
     isHistoryStatus,
@@ -26,7 +26,6 @@ import {
     type Signature as KitSignature,
     type TransactionVersion,
 } from '@solana/kit';
-import { clusterSlug } from '@utils/cluster';
 import { displayAddress } from '@utils/tx';
 import Link from 'next/link';
 import { ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -181,10 +180,7 @@ export function BlockHistoryCard({ block, epoch }: { block: BlockData; epoch: bi
 
             const costUnits = tx.meta?.costUnits;
 
-            const reservedComputeUnits = getRequestedComputeUnits(tx.parsedTransaction, {
-                cluster: clusterSlug(cluster),
-                epoch,
-            }).value;
+            const reservedComputeUnits = getRequestedComputeUnits(tx.parsedTransaction, { cluster, epoch }).value;
 
             return {
                 computeUnits,
