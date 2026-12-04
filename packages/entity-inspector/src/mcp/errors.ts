@@ -47,6 +47,10 @@ export function internalError(message: string = DEFAULT_INTERNAL_ERROR_MESSAGE):
     return { code: 'INTERNAL_ERROR', message };
 }
 
+export function missingLoadedAddresses(): McpToolError {
+    return internalError('Lookup table addresses are missing from the RPC response.');
+}
+
 function isMcpToolError(value: unknown): value is McpToolError {
     const candidate = asRecord(value);
     if (!candidate) {

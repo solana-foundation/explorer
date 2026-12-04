@@ -335,6 +335,40 @@ describe('inspect_entity handler', () => {
         });
     });
 
+    it('should map a v0 response without loaded addresses to INTERNAL_ERROR with a kind-only payload', async () => {
+        const logger = createLoggerMock();
+        const probe = transactionProbe({
+            meta: null,
+            transaction: {
+                message: {
+                    accountKeys: [TX_SIGNER, TX_PROGRAM],
+                    addressTableLookups: [{ accountKey: gen.address(53), readonlyIndexes: [], writableIndexes: [0] }],
+                    header: {
+                        numReadonlySignedAccounts: 0,
+                        numReadonlyUnsignedAccounts: 1,
+                        numRequiredSignatures: 1,
+                    },
+                    instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+                    recentBlockhash: 'GHtXQBbU',
+                },
+            },
+            version: 0,
+        });
+        const dependencies = createDependencies({ fetchTransaction: vi.fn().mockResolvedValue(probe), logger });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+
+        expect(result.isError).toBe(true);
+        expect(parseEnvelope(result)).toEqual({
+            errors: [{ code: 'INTERNAL_ERROR', message: 'Lookup table addresses are missing from the RPC response.' }],
+            payload: { entity: { kind: 'transaction' } },
+        });
+        expect(logger.error).toHaveBeenCalledWith(
+            '[entity-inspector] inspect_entity transaction resolution failed',
+            expect.objectContaining({ error: expect.objectContaining({ name: 'MissingLoadedAddressesError' }) }),
+        );
+    });
+
     it('should return NOT_FOUND for account probes with explicit null', async () => {
         const dependencies = createDependencies({
             fetchAccountInfo: vi.fn().mockResolvedValue(notFoundAccountProbe()),

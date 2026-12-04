@@ -12,6 +12,7 @@ import { gen } from '../../__tests__/gen.js';
 import {
     InvalidTransactionConfigError,
     MalformedTransactionError,
+    MissingLoadedAddressesError,
     UnsupportedTransactionVersionError,
 } from '../errors.js';
 import {
@@ -520,7 +521,7 @@ describe('fromRpcTransaction', () => {
             { accountKey: gen.address(9), readonlyIndexes: [], writableIndexes: [3] },
         ];
 
-        expect(() => fromRpcTransaction(response)).toThrow('Missing loadedAddresses');
+        expect(() => fromRpcTransaction(response)).toThrow(MissingLoadedAddressesError);
     });
     it('should leave lookups unreported when a v0 JSON response omits them', () => {
         const transaction = fromRpcTransaction(jsonResponse(0));

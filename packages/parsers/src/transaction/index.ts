@@ -17,6 +17,7 @@ export { isV1MessageBytes, normalizeVersion } from './version.js';
 export {
     InvalidTransactionConfigError,
     MalformedTransactionError,
+    MissingLoadedAddressesError,
     UnsupportedTransactionVersionError,
 } from './errors.js';
 export { transactionSizeLimit, transactionWireSize } from './size.js';

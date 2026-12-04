@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import { resolveAccounts } from '../accounts.js';
+import { MissingLoadedAddressesError } from '../errors.js';
 
 const HEADER = { numReadonlyNonSignerAccounts: 1, numReadonlySignerAccounts: 1, numSignerAccounts: 2 };
 
@@ -178,14 +179,16 @@ describe('resolveAccounts', () => {
     it('should reject v0 lookup table slots without loaded addresses', () => {
         const staticKeys = [gen.address(1), gen.address(2), gen.address(3), gen.address(4)];
 
-        expect(() =>
+        const resolve = () =>
             resolveAccounts({
                 addressTableLookups: [{ accountKey: gen.address(9), readonlyIndexes: [1], writableIndexes: [0] }],
                 header: HEADER,
                 staticKeys,
                 version: 0,
-            }),
-        ).toThrow('Missing loadedAddresses: the v0 message loads 2 accounts from lookup tables.');
+            });
+
+        expect(resolve).toThrow(MissingLoadedAddressesError);
+        expect(resolve).toThrow('Missing loadedAddresses: the v0 message loads 2 accounts from lookup tables.');
     });
 
     it('should report every v0 lookup table slot as unmatched when the loaded addresses are empty', () => {

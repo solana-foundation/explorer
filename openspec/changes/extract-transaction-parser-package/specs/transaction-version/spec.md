@@ -88,3 +88,10 @@ to the shared package.
 
 - **WHEN** the same v0 signature is inspected before and after the package is adopted
 - **THEN** the two payloads are byte-identical
+
+#### Scenario: A v0 response without loaded addresses is inspected over MCP
+
+- **WHEN** `inspect_entity` receives a v0 transaction that reads lookup tables and its RPC response has no
+  `meta.loadedAddresses`
+- **THEN** it returns `INTERNAL_ERROR` with the message "Lookup table addresses are missing from the RPC response."
+- **AND** the payload carries only the entity kind
