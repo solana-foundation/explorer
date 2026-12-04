@@ -393,6 +393,9 @@ function asMint(account: Account): TokenProgramData | undefined {
 // `[base64, 'base64']` tuple fallback is excluded (callers branch on `Array.isArray` first).
 type ParsedAccountData = Exclude<AccountInfoWithJsonData['data'], readonly [string, string]>;
 
+// The transfer fee rows show every digit of these u64 amounts, and `Number` rounds a value above 2^53.
+const FEE_AMOUNT_KEYS: ReadonlySet<string> = new Set(['maximumFee', 'withheldAmount']);
+
 async function handleParsedAccountData(
     rpc: SolanaRpc,
     accountData: ParsedAccountData,
@@ -400,7 +403,7 @@ async function handleParsedAccountData(
 ): Promise<ParsedData | undefined> {
     // kit upcasts every integral value in the jsonParsed payload to a bigint; the superstruct
     // validators below expect plain-JSON numbers.
-    const info = create(withNumbersInsteadOfBigInts(accountData.parsed), ParsedInfo);
+    const info = create(withNumbersInsteadOfBigInts(accountData.parsed, { exceptKeys: FEE_AMOUNT_KEYS }), ParsedInfo);
     // TODO: adopt @explorer/entity-inspector's accounts module (src/accounts: classifyAccountKindBase + kinds.ts; needs a browser-safe ./accounts subpath) instead of this inline kind switch
     switch (accountData.program) {
         case BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL: {
