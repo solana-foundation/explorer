@@ -15,6 +15,12 @@ describe('UnsupportedTransactionVersionError', () => {
         expect(error.name).toBe('UnsupportedTransactionVersionError');
         expect(error.message).toContain('2');
     });
+
+    it('should carry the underlying error as its cause', () => {
+        const cause = new Error('server rejected the version');
+
+        expect(new UnsupportedTransactionVersionError(2, { cause }).cause).toBe(cause);
+    });
 });
 
 describe('MalformedTransactionError', () => {

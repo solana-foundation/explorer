@@ -1,3 +1,4 @@
+import { SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, SolanaError } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import { toLoggedError } from '../logged-error.js';
@@ -37,6 +38,20 @@ describe('toLoggedError', () => {
 
         expect(toLoggedError(error)).toEqual({ message: 'fetch failed', name: 'TypeError' });
         expect(JSON.stringify(toLoggedError(error))).not.toContain('mainnet-beta.rpc.address');
+    });
+
+    it('should keep the SolanaError code of the cause and drop its message', () => {
+        const cause = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, {
+            __serverMessage: 'Transaction version (2) is not supported by the requesting client.',
+        });
+        const logged = toLoggedError(new Error('Unsupported transaction version: 2', { cause }));
+
+        expect(logged).toEqual({
+            causeCode: SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
+            message: 'Unsupported transaction version: 2',
+            name: 'Error',
+        });
+        expect(JSON.stringify(logged)).not.toContain(cause.message);
     });
 
     it('should keep a key-bearing endpoint out of the log when the cause carries it', () => {

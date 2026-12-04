@@ -165,7 +165,7 @@ describe('solana rpc adapter', () => {
         const error = await client.fetchTransaction('signature', 'mainnet-beta').catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(UnsupportedTransactionVersionError);
-        expect(error).toMatchObject({ version: 2 });
+        expect(error).toMatchObject({ cause: rpcError, version: 2 });
     });
 
     it('should report an unknown version when the unsupported version message has no version', async () => {
