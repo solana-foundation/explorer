@@ -359,13 +359,7 @@ async function resolveTransaction(
             }),
         ]);
 
-        const transactionContext = normalizeTransactionProbe(
-            identifier,
-            transactionProbe,
-            signatureStatus,
-            logger,
-            cluster,
-        );
+        const transactionContext = normalizeTransactionProbe(identifier, transactionProbe, signatureStatus, logger);
         if (transactionContext === null) {
             return toToolResult({
                 errors: [notFound()],

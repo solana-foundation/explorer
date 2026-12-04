@@ -1,7 +1,6 @@
-import { getBase58Decoder, SolanaError } from '@solana/kit';
+import { SolanaError } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SupportedCluster } from '../../config.js';
 import type { InspectorLogger } from '../../logger.js';
 import { gen } from '../../__tests__/gen.js';
 import type { SignatureStatusEnvelope } from '../../rpc/types.js';
@@ -95,50 +94,18 @@ function singleSignerMessage(instructions: unknown) {
     };
 }
 
-const SLOTS_PER_EPOCH = 432_000;
-
-function setComputeUnitLimitData(units: number): string {
-    const data = new Uint8Array(5);
-    data[0] = 2;
-    new DataView(data.buffer).setUint32(1, units, true);
-    return getBase58Decoder().decode(data);
-}
-
-const SYSTEM_INSTRUCTION = { accounts: [0], data: '3Bxs', programIdIndex: 1 };
-
-function builtinEnvelope(slot: number, instructions: unknown[] = [SYSTEM_INSTRUCTION]): Record<string, unknown> {
-    return makeFullEnvelope({
-        meta: null,
-        slot,
-        transaction: {
-            message: {
-                accountKeys: [SIGNER_1, gen.systemProgram, gen.computeBudgetProgram],
-                header: {
-                    numReadonlySignedAccounts: 0,
-                    numReadonlyUnsignedAccounts: 2,
-                    numRequiredSignatures: 1,
-                },
-                instructions,
-                recentBlockhash: BLOCKHASH,
-            },
-        },
-    });
-}
-
 function normalize(
     envelope: Record<string, unknown> | null,
     signatureStatus?: SignatureStatusEnvelope | null,
-    cluster: SupportedCluster = 'mainnet-beta',
 ): TransactionPayloadContext | null {
-    return normalizeTransactionProbe('sig', envelope as never, signatureStatus, logger, cluster);
+    return normalizeTransactionProbe('sig', envelope as never, signatureStatus, logger);
 }
 
 function mustNormalize(
     envelope: Record<string, unknown>,
     signatureStatus?: SignatureStatusEnvelope | null,
-    cluster?: SupportedCluster,
 ): TransactionPayloadContext {
-    const normalized = normalize(envelope, signatureStatus, cluster);
+    const normalized = normalize(envelope, signatureStatus);
     if (normalized === null) {
         throw new Error('expected a normalized transaction context');
     }
@@ -336,43 +303,19 @@ describe('transaction normalizer', () => {
         expect(normalized.accountKeys).toEqual([SIGNER_1, PROGRAM_1]);
     });
 
-    it('should omit resource limits for legacy and v0 transactions', () => {
-        expect(mustNormalize(makeFullEnvelope({ version: 'legacy' }))).not.toHaveProperty('resourceLimits');
-        expect(mustNormalize(makeFullEnvelope({ version: 0 }))).not.toHaveProperty('resourceLimits');
+    it('should omit requested compute units and resource limits for legacy and v0 transactions', () => {
+        for (const version of ['legacy', 0]) {
+            const normalized = mustNormalize(makeFullEnvelope({ version }));
+
+            expect(normalized).not.toHaveProperty('requestedComputeUnits');
+            expect(normalized).not.toHaveProperty('resourceLimits');
+        }
     });
 
-    it('should reserve builtin compute units by the epoch of the transaction slot', () => {
-        expect(mustNormalize(builtinEnvelope(759 * SLOTS_PER_EPOCH - 1)).requestedComputeUnits).toEqual({
-            source: 'calculated',
-            value: 200_000,
-        });
-        expect(mustNormalize(builtinEnvelope(759 * SLOTS_PER_EPOCH)).requestedComputeUnits).toEqual({
-            source: 'calculated',
-            value: 3_000,
-        });
-    });
+    it('should report a v1 transaction without a declared limit as a zero fallback request', () => {
+        const normalized = mustNormalize(makeFullEnvelope({ version: 1 }));
 
-    it('should reserve compute units by the schedule of the given cluster', () => {
-        const envelope = builtinEnvelope(800 * SLOTS_PER_EPOCH);
-
-        expect(mustNormalize(envelope, null, 'mainnet-beta').requestedComputeUnits.value).toBe(3_000);
-        expect(mustNormalize(envelope, null, 'devnet').requestedComputeUnits.value).toBe(200_000);
-    });
-
-    it('should derive the epoch from the epoch schedule of the given cluster', () => {
-        const testnetEpoch750FirstSlot = 524_256 + (750 - 14) * SLOTS_PER_EPOCH;
-        const { requestedComputeUnits } = mustNormalize(builtinEnvelope(testnetEpoch750FirstSlot), null, 'testnet');
-
-        expect(requestedComputeUnits.value).toBe(3_000);
-    });
-
-    it('should report a Compute Budget limit instruction as the declared request', () => {
-        const limit = { accounts: [], data: setComputeUnitLimitData(150_000), programIdIndex: 2 };
-
-        expect(mustNormalize(builtinEnvelope(123, [SYSTEM_INSTRUCTION, limit])).requestedComputeUnits).toEqual({
-            source: 'declared',
-            value: 150_000,
-        });
+        expect(normalized.requestedComputeUnits).toEqual({ source: 'fallback', value: 0 });
     });
 
     it('should throw on unsupported numeric versions', () => {

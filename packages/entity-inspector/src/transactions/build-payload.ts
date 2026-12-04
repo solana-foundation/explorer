@@ -16,7 +16,6 @@ export function buildTransactionPayload(
 ): TransactionPayloadOutput {
     const safeSignerCount = Math.max(0, context.numRequiredSignatures);
     const signers = context.accountKeys.slice(0, safeSignerCount);
-    const { requestedComputeUnits } = context;
 
     const head = {
         accounts: context.resolvedAccounts,
@@ -29,15 +28,18 @@ export function buildTransactionPayload(
         kind: 'transaction' as const,
         log_messages: context.logMessages,
         recent_blockhash: context.recentBlockhash,
-        requested_compute_units: { source: requestedComputeUnits.source, value: requestedComputeUnits.value },
     };
     const tail = { signature: context.signature, signers, slot: context.slot };
 
-    // `resource_limits` sits between head and tail to keep the wire keys in alphabetical order.
+    // The v1 keys go at their alphabetical place among the base keys, and `error` and `status` stay last.
     const entity: TransactionPayloadEntityBase & TransactionVersionEntity =
         context.version === 1
             ? {
                   ...head,
+                  requested_compute_units: {
+                      source: context.requestedComputeUnits.source,
+                      value: context.requestedComputeUnits.value,
+                  },
                   resource_limits: toResourceLimitsEntry(context.resourceLimits),
                   ...tail,
                   transaction_version: 1,

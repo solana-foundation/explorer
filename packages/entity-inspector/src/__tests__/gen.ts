@@ -8,7 +8,6 @@ import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 export const gen = {
     address: addressFromSeed,
     bpfUpgradeableLoader: address('BPFLoaderUpgradeab1e11111111111111111111111'),
-    computeBudgetProgram: address('ComputeBudget111111111111111111111111111111'),
     stakeProgram: address('Stake11111111111111111111111111111111111111'),
     sysvarClock: address('SysvarC1ock11111111111111111111111111111111'),
     sysvarRent: address('SysvarRent111111111111111111111111111111111'),

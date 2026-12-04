@@ -9,9 +9,8 @@ import {
     type TransactionVersion,
     type V1ResourceLimits,
 } from '@explorer/parsers/transaction';
-import { err, getEpochForSlot, ok, type Result } from '@explorer/utils';
+import { err, ok, type Result } from '@explorer/utils';
 
-import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
 import { asRecord, asSafeNumeric } from '../shared/parse-helpers.js';
 import type {
@@ -22,7 +21,6 @@ import type {
     SignatureStatusValue,
     TransactionProbeEnvelope,
 } from '../rpc/types.js';
-import { EPOCH_SCHEDULES } from './epoch-schedule.js';
 import type {
     ReportedTransactionVersion,
     TransactionPayloadContext,
@@ -131,7 +129,11 @@ function toVersionContext(
     transaction: ParsedTransaction,
 ): TransactionVersionContext {
     if (transaction.version === 1) {
-        return { resourceLimits: toSafeResourceLimits(getV1ResourceLimits(transaction)), version: 1 };
+        return {
+            requestedComputeUnits: getRequestedComputeUnits(transaction),
+            resourceLimits: toSafeResourceLimits(getV1ResourceLimits(transaction)),
+            version: 1,
+        };
     }
     // A null reported version parses as legacy, but the payload keeps reporting null.
     return { version: reportedVersion === null ? null : transaction.version };
@@ -142,7 +144,6 @@ export function normalizeTransactionProbe(
     envelope: TransactionProbeEnvelope,
     signatureStatus: SignatureStatusEnvelope | null | undefined,
     logger: InspectorLogger,
-    cluster: SupportedCluster,
 ): TransactionPayloadContext | null {
     if (envelope === null) {
         return null;
@@ -192,8 +193,6 @@ export function normalizeTransactionProbe(
 
     const computeUnitsConsumed = meta ? asSafeNumeric(meta.computeUnitsConsumed ?? null) : null;
     const logMessages = meta?.logMessages ? Array.from(meta.logMessages) : null;
-    const epoch = getEpochForSlot(EPOCH_SCHEDULES[cluster], BigInt(slot));
-    const requestedComputeUnits = getRequestedComputeUnits(transaction, { cluster, epoch });
 
     const statusValue = signatureStatus?.value ?? null;
     const rawStatus = statusValue?.confirmationStatus ?? null;
@@ -220,7 +219,6 @@ export function normalizeTransactionProbe(
         numReadonlyUnsignedAccounts,
         numRequiredSignatures,
         recentBlockhash,
-        requestedComputeUnits,
         resolvedAccounts: [...transaction.accounts],
         signature,
         slot,
