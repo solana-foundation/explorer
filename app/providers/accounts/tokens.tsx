@@ -9,7 +9,6 @@ import { getOwn } from '@shared/lib/object';
 import { PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import { TokenAccountInfo } from '@validators/accounts/token';
-import { BigNumber } from 'bignumber.js';
 import React from 'react';
 import { create } from 'superstruct';
 
@@ -128,7 +127,7 @@ export function useFetchAccountOwnedTokens() {
 }
 
 export type ScaledUiAmountMultiplier =
-    { multiplier: string; status: 'known' } | { status: 'loading' } | { status: 'unknown' };
+    { multiplier: string | undefined; status: 'known' } | { status: 'loading' } | { status: 'unknown' };
 
 export function useScaledUiAmountMultiplier(address: string | undefined): ScaledUiAmountMultiplier {
     const mint = useAccountInfo(address);
@@ -150,13 +149,7 @@ export function useScaledUiAmountMultiplier(address: string | undefined): Scaled
     return { status: 'unknown' };
 }
 
-// A formatted amount can hold a thousands separator, so it stays a string when no multiplier applies.
-export function toScaledUiAmountString(amount: string, scaledUiAmountMultiplier: ScaledUiAmountMultiplier): string {
-    const multiplier = getAmountMultiplier(scaledUiAmountMultiplier);
-    return multiplier === '1' ? amount : new BigNumber(amount).multipliedBy(multiplier).toString();
-}
-
 // An amount stays raw when the multiplier is not known.
-export function getAmountMultiplier(scaledUiAmountMultiplier: ScaledUiAmountMultiplier): string {
-    return scaledUiAmountMultiplier.status === 'known' ? scaledUiAmountMultiplier.multiplier : '1';
+export function getAmountMultiplier(scaledUiAmountMultiplier: ScaledUiAmountMultiplier): string | undefined {
+    return scaledUiAmountMultiplier.status === 'known' ? scaledUiAmountMultiplier.multiplier : undefined;
 }

@@ -9,11 +9,12 @@ import {
     type InstructionNode,
     type RawInstructionNode,
 } from '@entities/instruction-card';
+import { formatTokenAmount } from '@entities/token-amount';
 import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
 import { useFetchAccountInfo, useMintAccountInfo, useTokenAccountInfo } from '@providers/accounts';
 import { getOwn } from '@shared/lib/object';
 import { type AccountMeta, PublicKey } from '@solana/web3.js';
-import { capitalizeFirstLetter, normalizeTokenAmount } from '@utils/index';
+import { capitalizeFirstLetter } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import React from 'react';
 import { create, is, Struct } from 'superstruct';
@@ -180,7 +181,7 @@ function infoRows({
         if (key === 'tokenAmount' && is(value, TokenAmountUi)) return tokenAmountRows(value, format);
         if (key === 'feeAmount' && is(value, TokenAmountUi)) return [amountRow(key, value.amount, format)];
         if (value instanceof PublicKey) return [addressRow(key, value)];
-        if (key === 'amount' && isNumeric(value)) return [amountRow(key, value, format)];
+        if (key === 'amount' && typeof value === 'bigint') return [amountRow(key, value, format)];
         if (stringFields.has(key) && typeof value === 'string') return [infoRow(key, value, { kind: 'string', value })];
         if (isNumeric(value)) return [infoRow(key, value, { kind: 'text', value })];
         if (typeof value === 'boolean') return [infoRow(key, value, { kind: 'text', value: String(value) })];
@@ -206,19 +207,13 @@ function tokenAmountRows({ amount, decimals }: TokenAmountUi, format: AmountForm
     return [amountRow('amount', amount, format), infoRow('decimals', decimals, { kind: 'text', value: decimals })];
 }
 
-function amountRow(name: string, value: string | number, format: AmountFormat): InfoRow {
-    const raw = value as number | Intl.StringNumericLiteral;
+function amountRow(name: string, value: bigint, format: AmountFormat): InfoRow {
+    const rawAmount = formatTokenAmount({ amount: value, decimals: 0 });
     if (format.kind === 'raw') {
-        return infoRow(name, value, { kind: 'text', value: new Intl.NumberFormat('en-US').format(raw) });
+        return infoRow(name, value, { kind: 'text', value: rawAmount });
     }
     const { decimals, tokenSymbol } = format;
-    const amount =
-        decimals === undefined
-            ? new Intl.NumberFormat('en-US').format(raw)
-            : new Intl.NumberFormat('en-US', {
-                  maximumFractionDigits: decimals,
-                  minimumFractionDigits: decimals,
-              }).format(normalizeTokenAmount(value, decimals));
+    const amount = decimals === undefined ? rawAmount : formatTokenAmount({ amount: value, decimals });
 
     return infoRow(decimals === undefined ? `${name} (raw)` : name, value, {
         kind: 'text',

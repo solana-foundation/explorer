@@ -9,7 +9,7 @@ export function buildFormattedReceipt(overrides: Partial<FormattedReceipt> = {})
         network: 'mainnet-beta',
         receiver: { address: 'ReceiverAddr2222222222222222222222222222222', truncated: 'Recv...2222' },
         sender: { address: 'SenderAddr111111111111111111111111111111111', truncated: 'Send...1111' },
-        total: { formatted: '1.0', raw: 1000000000, unit: 'SOL' },
+        total: { baseUnits: '1000000000', formatted: '1.0', raw: 1000000000, unit: 'SOL' },
         ...overrides,
     };
 }

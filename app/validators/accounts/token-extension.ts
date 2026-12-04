@@ -1,3 +1,4 @@
+import { BigIntFromUnsignedInteger } from '@validators/number';
 import { PublicKeyFromString } from '@validators/pubkey';
 import {
     any,
@@ -60,7 +61,7 @@ export const TokenExtension = type({
 
 const TransferFee = type({
     epoch: number(),
-    maximumFee: number(),
+    maximumFee: BigIntFromUnsignedInteger,
     transferFeeBasisPoints: number(),
 });
 
@@ -69,11 +70,11 @@ export const TransferFeeConfig = type({
     olderTransferFee: TransferFee,
     transferFeeConfigAuthority: nullable(PublicKeyFromString),
     withdrawWithheldAuthority: nullable(PublicKeyFromString),
-    withheldAmount: number(),
+    withheldAmount: BigIntFromUnsignedInteger,
 });
 
 export const TransferFeeAmount = type({
-    withheldAmount: number(),
+    withheldAmount: BigIntFromUnsignedInteger,
 });
 
 export const MintCloseAuthority = type({

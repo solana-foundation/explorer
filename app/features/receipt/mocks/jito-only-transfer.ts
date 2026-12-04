@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 /**
  * Mock transaction data for testing a Jito-only SOL transfer (single instruction: SOL transfer to a Jito tip account).
@@ -67,4 +68,4 @@ export const mockJitoOnlyTransferTransaction = {
         signatures: ['2Pp2vWG88BsebGJWn2AbXcLSkjXWUBJN8ZRYcX4gGTaHQe9h79Bsad77wBM4XB4xK4RvdChR4hsXMf8UdhR2s1Po'],
     },
     version: 'legacy' as const,
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

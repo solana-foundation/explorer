@@ -155,7 +155,7 @@ describe('instruction-parser contract', () => {
         expect(byteInfo.tokenAmount.amount).toBe(rpcInfo.tokenAmount.amount);
         expect(byteInfo.tokenAmount.decimals).toBe(rpcInfo.tokenAmount.decimals);
 
-        expect(byteInfo.tokenAmount.amount).toBe(amount.toString());
+        expect(byteInfo.tokenAmount.amount).toBe(amount);
         expect(byteInfo.tokenAmount.decimals).toBe(decimals);
         expect(byteInfo.source.equals(source)).toBe(true);
         expect(byteInfo.authority.equals(authority)).toBe(true);
@@ -229,7 +229,7 @@ describe('instruction-parser contract', () => {
         expect(byteInfo.tokenAmount.amount).toBe(rpcInfo.tokenAmount.amount);
         expect(byteInfo.tokenAmount.decimals).toBe(rpcInfo.tokenAmount.decimals);
 
-        expect(byteInfo.tokenAmount.amount).toBe(amount.toString());
+        expect(byteInfo.tokenAmount.amount).toBe(amount);
         expect(byteInfo.tokenAmount.decimals).toBe(decimals);
         expect(byteInfo.source.equals(source)).toBe(true);
         expect(byteInfo.authority.equals(authority)).toBe(true);

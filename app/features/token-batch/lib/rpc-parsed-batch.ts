@@ -2,6 +2,7 @@
 // decoded into structured JSON — a ParsedInstruction whose `parsed.type` is
 // "batch" — as opposed to the raw-bytes form handled by batch-parser.ts.
 
+import { formatUiAmount } from '@entities/token-amount';
 import { isAddress } from '@solana/kit';
 import { capitalCase } from 'change-case';
 
@@ -66,8 +67,8 @@ export function stringifyValue(value: unknown): string {
     if (Array.isArray(value)) return value.map(stringifyValue).join(', ');
     // RPC nests token amounts as { amount, decimals, uiAmount, uiAmountString }.
     if (isRecord(value)) {
-        const amount = value.uiAmountString ?? value.amount;
-        if (typeof amount === 'string' || typeof amount === 'number') return String(amount);
+        if (typeof value.uiAmountString === 'string') return formatUiAmount(value.uiAmountString);
+        if (typeof value.amount === 'string' || typeof value.amount === 'number') return String(value.amount);
         return JSON.stringify(value) ?? '';
     }
     return value === null || value === undefined ? '' : String(value);

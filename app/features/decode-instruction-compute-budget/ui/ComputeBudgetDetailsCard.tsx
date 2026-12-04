@@ -6,7 +6,7 @@ import {
     text,
 } from '@entities/instruction-card';
 import type { ParsedInstructionInfo } from '@entities/instruction-parser';
-import { microLamportsToLamportsString } from '@utils/index';
+import { formatTokenAmount } from '@entities/token-amount';
 
 import type {
     ComputeBudgetParsed,
@@ -20,6 +20,7 @@ import type {
 const TITLE_PREFIX = 'Compute Budget Program';
 
 const formatUnits = (units: number) => `${new Intl.NumberFormat('en-US').format(units)} compute units`;
+const MICRO_LAMPORT_DECIMALS = 6;
 
 const RequestUnitsCard = defineInstructionCard<RequestUnitsInfo>({
     fields: info => [
@@ -41,7 +42,10 @@ const SetComputeUnitLimitCard = defineInstructionCard<SetComputeUnitLimitInfo>({
 
 const SetComputeUnitPriceCard = defineInstructionCard<SetComputeUnitPriceInfo>({
     fields: info => [
-        text('Compute Unit Price', `${microLamportsToLamportsString(info.microLamports)} lamports per compute unit`),
+        text(
+            'Compute Unit Price',
+            `${formatTokenAmount({ amount: info.microLamports, decimals: MICRO_LAMPORT_DECIMALS })} lamports per compute unit`,
+        ),
     ],
     title: `${TITLE_PREFIX}: Set Compute Unit Price`,
 });

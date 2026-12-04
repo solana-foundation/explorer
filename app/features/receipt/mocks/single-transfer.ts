@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 import { RECEIVER, SENDER } from './addresses';
 
@@ -65,4 +66,4 @@ export const mockSingleTransferTransaction = {
         signatures: ['pBApPVmSKwvLmGahzW7ZKHmqLuPNXpwJR3n37HQ4B279AG4JmfUWJRd9NnaaQAxJZ5npdoFj6r6iZ2cvoYdorFg'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

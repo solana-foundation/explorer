@@ -1,4 +1,5 @@
 import { TokenExtension } from '@validators/accounts/token-extension';
+import { BigIntFromUnsignedInteger } from '@validators/number';
 import { PublicKeyFromString } from '@validators/pubkey';
 import { any, array, boolean, enums, Infer, nullable, number, optional, string, type } from 'superstruct';
 
@@ -9,7 +10,7 @@ export type TokenAccountState = Infer<typeof AccountState>;
 const AccountState = enums(['initialized', 'uninitialized', 'frozen']);
 
 const TokenAmount = type({
-    amount: string(),
+    amount: BigIntFromUnsignedInteger,
     decimals: number(),
     uiAmountString: string(),
 });
@@ -35,7 +36,7 @@ export const MintAccountInfo = type({
     freezeAuthority: nullable(PublicKeyFromString),
     isInitialized: boolean(),
     mintAuthority: nullable(PublicKeyFromString),
-    supply: string(),
+    supply: BigIntFromUnsignedInteger,
 });
 
 export type MultisigAccountInfo = Infer<typeof MultisigAccountInfo>;

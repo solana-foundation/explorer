@@ -375,7 +375,7 @@ describe('simulateTransaction', () => {
             expect(postTokenBalances[0]).toMatchObject({
                 mint: MINT_KEY.toBase58(),
                 owner: OWNER_KEY.toBase58(),
-                uiTokenAmount: { amount: postAmount.toString(), decimals: 6 },
+                tokenAmount: { amount: postAmount, decimals: 6 },
             });
         });
 
@@ -389,7 +389,7 @@ describe('simulateTransaction', () => {
 
             expect(result).toMatchObject({ error: undefined });
             expect(result.tokenBalanceData?.postTokenBalances[0]).toMatchObject({
-                uiTokenAmount: { amount: postAmount.toString() },
+                tokenAmount: { amount: postAmount },
             });
         });
     });

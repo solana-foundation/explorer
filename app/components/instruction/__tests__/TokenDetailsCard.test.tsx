@@ -92,7 +92,7 @@ describe('TokenDetailsCard', () => {
                 ['Destination', DESTINATION.toBase58()],
                 ['Mint', MINT.toBase58()],
                 ['Source', SOURCE.toBase58()],
-                ['Amount', '1.500000'],
+                ['Amount', '1.5'],
             ]);
         });
         expect(screen.getByText('Token Program: Transfer (Checked)')).toBeInTheDocument();
@@ -119,10 +119,10 @@ describe('TokenDetailsCard', () => {
                 PROGRAM_2022_ROW,
                 ['Authority', AUTHORITY.toBase58()],
                 ['Destination', DESTINATION.toBase58()],
-                ['FeeAmount', '0.015000'],
+                ['FeeAmount', '0.015'],
                 ['Mint', MINT.toBase58()],
                 ['Source', SOURCE.toBase58()],
-                ['Amount', '1.500000'],
+                ['Amount', '1.5'],
             ]);
         });
         expect(screen.getByText('Token-2022 Program: Transfer With Fee (Checked)')).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('TokenDetailsCard', () => {
             expect(readCardRows()).toEqual([
                 PROGRAM_ROW,
                 ['Token', MINT.toBase58()],
-                ['Amount', '1.500000 USDC'],
+                ['Amount', '1.5 USDC'],
                 ['Authority', AUTHORITY.toBase58()],
                 ['Destination', DESTINATION.toBase58()],
                 ['Source', SOURCE.toBase58()],
@@ -174,6 +174,25 @@ describe('TokenDetailsCard', () => {
                 ['Destination', DESTINATION.toBase58()],
                 ['Source', SOURCE.toBase58()],
             ]);
+        });
+    });
+
+    it('should show the amount of an Unwrap Lamports', async () => {
+        renderTxCard(
+            card(
+                'unwrapLamports',
+                {
+                    amount: '1500000',
+                    authority: AUTHORITY.toBase58(),
+                    destination: DESTINATION.toBase58(),
+                    source: SOURCE.toBase58(),
+                },
+                TOKEN_2022_PROGRAM_ID,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(readCardRows()).toContainEqual(['Amount (raw)', '1,500,000']);
         });
     });
 
@@ -494,7 +513,7 @@ describe('TokenDetailsCard with an instruction in byte form', () => {
                 ['DestinationWritable', DESTINATION.toBase58()],
                 ['AuthoritySigner', AUTHORITY.toBase58()],
                 ARGUMENT_HEADER,
-                ['amount', 'string', '1,500,000'],
+                ['amount', 'bignum', '1,500,000'],
                 ['decimals', 'number', '6'],
             ]);
         });
@@ -516,7 +535,7 @@ describe('TokenDetailsCard with an instruction in byte form', () => {
         await waitFor(() => {
             expect(readRowCells()).toContainEqual(['Token', MINT.toBase58()]);
         });
-        expect(readRowCells()).toContainEqual(['amount', 'string', shown]);
+        expect(readRowCells()).toContainEqual(['amount', 'bignum', shown]);
     });
 
     it.each([

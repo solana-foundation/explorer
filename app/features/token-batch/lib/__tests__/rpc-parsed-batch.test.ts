@@ -49,8 +49,10 @@ describe('stringifyValue', () => {
         expect(stringifyValue(true)).toBe('true');
     });
 
-    it('should unwrap RPC token-amount objects to uiAmountString', () => {
-        expect(stringifyValue({ amount: '5000000', decimals: 6, uiAmount: 5, uiAmountString: '5' })).toBe('5');
+    it('should unwrap RPC token-amount objects to the formatted uiAmountString', () => {
+        expect(stringifyValue({ amount: '1234500000', decimals: 6, uiAmount: 1234.5, uiAmountString: '1234.5' })).toBe(
+            '1,234.5',
+        );
     });
 
     it('should fall back to amount when uiAmountString is absent', () => {

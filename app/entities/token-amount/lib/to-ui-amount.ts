@@ -1,0 +1,13 @@
+import { BigNumber } from 'bignumber.js';
+
+import type { TokenAmount } from './types';
+
+export function toUiAmount({ amount, decimals, multiplier }: TokenAmount & { multiplier?: string }): BigNumber {
+    return scaleRawAmount(amount, multiplier).shiftedBy(-decimals);
+}
+
+function scaleRawAmount(amount: bigint, multiplier: string | undefined): BigNumber {
+    if (multiplier === undefined) return new BigNumber(amount.toString());
+    const product = Math.trunc(Number(amount) * Number(multiplier));
+    return Number.isFinite(product) ? new BigNumber(BigInt(product).toString()) : new BigNumber(product);
+}

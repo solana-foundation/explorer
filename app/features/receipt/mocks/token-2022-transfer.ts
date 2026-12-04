@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 const TOKEN_2022_PROGRAM_ADDRESS = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 
@@ -41,25 +42,13 @@ export const mockToken2022TransferTransaction = {
                 accountIndex: 1,
                 mint: 'AN8h2reVWuPAWXhfJQounhTMqb5bvwVKumX6pMmSK25U',
                 owner: '65MUMxiopKUaZbazs6pRUr9y774mj4Z1TdDgUh3L2Fhk',
-                programId: TOKEN_2022_PROGRAM_ADDRESS,
-                uiTokenAmount: {
-                    amount: '100000000000',
-                    decimals: 9,
-                    uiAmount: 100,
-                    uiAmountString: '100',
-                },
+                tokenAmount: { amount: 100000000000n, decimals: 9 },
             },
             {
                 accountIndex: 2,
                 mint: 'AN8h2reVWuPAWXhfJQounhTMqb5bvwVKumX6pMmSK25U',
                 owner: 'Hd3f3TdvcEqEEkCE5pV8qZxtw4CRZ82SU8ggYVR3bD5',
-                programId: TOKEN_2022_PROGRAM_ADDRESS,
-                uiTokenAmount: {
-                    amount: '900000000000',
-                    decimals: 9,
-                    uiAmount: 900,
-                    uiAmountString: '900',
-                },
+                tokenAmount: { amount: 900000000000n, decimals: 9 },
             },
         ],
         preBalances: [69075738451, 2074080, 0, 1, 1, 1159846, 449960000, 1461600, 934079540],
@@ -68,13 +57,7 @@ export const mockToken2022TransferTransaction = {
                 accountIndex: 1,
                 mint: 'AN8h2reVWuPAWXhfJQounhTMqb5bvwVKumX6pMmSK25U',
                 owner: 'Hd3f3TdvcEqEEkCE5pV8qZxtw4CRZ82SU8ggYVR3bD5',
-                programId: TOKEN_2022_PROGRAM_ADDRESS,
-                uiTokenAmount: {
-                    amount: '1000000000000',
-                    decimals: 9,
-                    uiAmount: 1000,
-                    uiAmountString: '1000',
-                },
+                tokenAmount: { amount: 1000000000000n, decimals: 9 },
             },
         ],
     },
@@ -171,4 +154,4 @@ export const mockToken2022TransferTransaction = {
         signatures: ['2oSMCYeEPGZq5LLrNcDBw8TRq2H7Dxo4uxgHvuJKTWoTyRBGN87uZFTZy7o2iRVmDeB72nvr91dAkwAciiwQWTgL'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

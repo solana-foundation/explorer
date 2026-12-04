@@ -163,7 +163,7 @@ export const WithLogos: Story = {
     // matching the key the card looks up.
     play: async ({ canvasElement }) => {
         // GridTable mobile="stack" renders the balance in both the desktop and mobile layouts.
-        const balances = await within(canvasElement).findAllByText('1234.56 USDC');
+        const balances = await within(canvasElement).findAllByText('1,234.56 USDC');
         expect(balances.length).toBeGreaterThan(0);
         await expect(canvasElement.querySelector('img')).toHaveAttribute('src', usdcTokenInfo.logoURI);
     },

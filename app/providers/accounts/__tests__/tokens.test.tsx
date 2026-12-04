@@ -32,7 +32,6 @@ import {
     TOKEN_2022_PROGRAM_ID,
     TOKEN_PROGRAM_ID,
     TokensProvider,
-    toScaledUiAmountString,
     useAccountOwnedTokens,
     useFetchAccountOwnedTokens,
     useScaledUiAmountMultiplier,
@@ -192,27 +191,13 @@ describe('useScaledUiAmountMultiplier', () => {
     });
 });
 
-describe('toScaledUiAmountString', () => {
-    it('should scale the amount as an exact decimal', () => {
-        expect(toScaledUiAmountString('0.1', { multiplier: '3', status: 'known' })).toBe('0.3');
-    });
-
-    it.each<ScaledUiAmountMultiplier>([
-        { multiplier: '1', status: 'known' },
-        { status: 'loading' },
-        { status: 'unknown' },
-    ])('should keep the formatted amount when the multiplier is %o', scaledUiAmountMultiplier => {
-        expect(toScaledUiAmountString('1,000.50', scaledUiAmountMultiplier)).toBe('1,000.50');
-    });
-});
-
 describe('getAmountMultiplier', () => {
     it('should return the multiplier when the multiplier is known', () => {
         expect(getAmountMultiplier({ multiplier: '2', status: 'known' })).toBe('2');
     });
 
-    it.each(['loading', 'unknown'] as const)('should return 1 when the status is %s', status => {
-        expect(getAmountMultiplier({ status })).toBe('1');
+    it.each(['loading', 'unknown'] as const)('should return no multiplier when the status is %s', status => {
+        expect(getAmountMultiplier({ status })).toBeUndefined();
     });
 });
 

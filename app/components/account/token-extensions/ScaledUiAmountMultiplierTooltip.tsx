@@ -1,4 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/shared/ui/tooltip';
+import { formatTokenAmount, type TokenAmount } from '@entities/token-amount';
 import { type ScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { Info } from 'react-feather';
 
@@ -6,13 +7,13 @@ function ScaledUiAmountMultiplierTooltip({
     rawAmount,
     scaledUiAmountMultiplier,
 }: {
-    rawAmount?: string;
+    rawAmount: TokenAmount;
     scaledUiAmountMultiplier: ScaledUiAmountMultiplier;
 }) {
     if (scaledUiAmountMultiplier.status === 'loading') {
         return null;
     }
-    if (scaledUiAmountMultiplier.status === 'known' && scaledUiAmountMultiplier.multiplier === '1') {
+    if (scaledUiAmountMultiplier.status === 'known' && scaledUiAmountMultiplier.multiplier === undefined) {
         return null;
     }
 
@@ -25,7 +26,7 @@ function ScaledUiAmountMultiplierTooltip({
                 <div className="min-w-36 max-w-16">
                     {scaledUiAmountMultiplier.status === 'unknown'
                         ? 'The scaled ui amount multiplier is unknown'
-                        : `Scaled ${rawAmount ? `${rawAmount} ` : ''}by ${scaledUiAmountMultiplier.multiplier} due to the scaled ui amount extension on the mint`}
+                        : `Scaled ${formatTokenAmount(rawAmount)} by ${scaledUiAmountMultiplier.multiplier} due to the scaled ui amount extension on the mint`}
                 </div>
             </TooltipContent>
         </Tooltip>

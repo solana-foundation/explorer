@@ -1,10 +1,12 @@
+import { formatUiAmount } from '@entities/token-amount';
 import { isDigits } from '@shared/lib/digits';
 import { PublicKey, TransactionSignature } from '@solana/web3.js';
+import { BigNumber } from 'bignumber.js';
 import { HumanizeDuration, HumanizeDurationLanguage } from 'humanize-duration-ts';
 
 // Switch to web3 constant when web3 updates superstruct
 export const LAMPORTS_PER_SOL = 1_000_000_000;
-export const MICRO_LAMPORTS_PER_LAMPORT = 1_000_000;
+export const SOL_DECIMALS = 9;
 
 export const INNER_INSTRUCTIONS_START_SLOT = 46915769;
 
@@ -12,49 +14,12 @@ export type SignatureProps = {
     signature: TransactionSignature;
 };
 
-export function normalizeTokenAmount(raw: string | number, decimals: number): number {
-    let rawTokens: number;
-    if (typeof raw === 'string') rawTokens = parseInt(raw);
-    else rawTokens = raw;
-    return rawTokens / Math.pow(10, decimals);
-}
-
-export function microLamportsToLamports(microLamports: number | bigint): number {
-    if (typeof microLamports === 'number') {
-        return microLamports / MICRO_LAMPORTS_PER_LAMPORT;
-    }
-
-    const microLamportsString = microLamports.toString().padStart(7, '0');
-    const splitIndex = microLamportsString.length - 6;
-    const lamportString = `${microLamportsString.slice(0, splitIndex)}.${microLamportsString.slice(splitIndex)}`;
-    return parseFloat(lamportString);
-}
-
-export function microLamportsToLamportsString(microLamports: number | bigint, maximumFractionDigits = 6): string {
-    const lamports = microLamportsToLamports(microLamports);
-    return new Intl.NumberFormat('en-US', { maximumFractionDigits }).format(lamports);
-}
-
 export function lamportsToSol(lamports: number | bigint): number {
-    if (typeof lamports === 'number') {
-        return lamports / LAMPORTS_PER_SOL;
-    }
-
-    let signMultiplier = 1;
-    if (lamports < 0) {
-        signMultiplier = -1;
-    }
-
-    const absLamports = lamports < 0 ? -lamports : lamports;
-    const lamportsString = absLamports.toString(10).padStart(10, '0');
-    const splitIndex = lamportsString.length - 9;
-    const solString = `${lamportsString.slice(0, splitIndex)}.${lamportsString.slice(splitIndex)}`;
-    return signMultiplier * parseFloat(solString);
+    return Number(lamports) / LAMPORTS_PER_SOL;
 }
 
-export function lamportsToSolString(lamports: number | bigint, maximumFractionDigits = 9): string {
-    const sol = lamportsToSol(lamports);
-    return new Intl.NumberFormat('en-US', { maximumFractionDigits }).format(sol);
+export function lamportsToSolString(lamports: number | bigint): string {
+    return formatUiAmount(new BigNumber(lamports.toString()).shiftedBy(-SOL_DECIMALS));
 }
 
 export function numberWithSeparator(s: string): string {

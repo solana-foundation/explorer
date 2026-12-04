@@ -1,3 +1,5 @@
+import { SolBalance } from '@components/common/SolBalance';
+import { formatUiAmount } from '@entities/token-amount';
 import {
     ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
     isParsedAccountProgram,
@@ -31,18 +33,20 @@ export function TokenAccountSection({ info }: { info: TokenAccountInfo }) {
         <>
             <AddressRow label="Mint" value={info.mint} />
             <AddressRow label="Owner" value={info.owner} />
-            <DetailRow label="Token Balance">{info.tokenAmount.uiAmountString}</DetailRow>
+            <DetailRow label="Token Balance">{formatUiAmount(info.tokenAmount.uiAmountString)}</DetailRow>
             {/* "active" = account can transfer tokens; "inactive" = frozen by the mint's freeze authority */}
             <DetailRow label="Status">
                 <StatusBadge status={info.state} />
             </DetailRow>
             {info.isNative && <DetailRow label="Native Wrapped SOL">Yes</DetailRow>}
             {info.rentExemptReserve && (
-                <DetailRow label="Rent-Exempt Reserve">{info.rentExemptReserve.uiAmountString}</DetailRow>
+                <DetailRow label="Rent-Exempt Reserve">
+                    <SolBalance lamports={info.rentExemptReserve.amount} />
+                </DetailRow>
             )}
             <AddressRow label="Delegate" value={info.delegate} />
             {info.delegatedAmount && (
-                <DetailRow label="Delegated Amount">{info.delegatedAmount.uiAmountString}</DetailRow>
+                <DetailRow label="Delegated Amount">{formatUiAmount(info.delegatedAmount.uiAmountString)}</DetailRow>
             )}
             <AddressRow label="Close Authority" value={info.closeAuthority} />
         </>
