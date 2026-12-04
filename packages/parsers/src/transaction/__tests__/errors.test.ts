@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     InvalidTransactionConfigError,
     MalformedTransactionError,
+    MissingLoadedAddressesError,
     UnsupportedTransactionVersionError,
 } from '../errors.js';
 
@@ -14,6 +15,12 @@ describe('UnsupportedTransactionVersionError', () => {
         expect(error.name).toBe('UnsupportedTransactionVersionError');
         expect(error.message).toContain('2');
     });
+
+    it('should carry the underlying error as its cause', () => {
+        const cause = new Error('server rejected the version');
+
+        expect(new UnsupportedTransactionVersionError(2, { cause }).cause).toBe(cause);
+    });
 });
 
 describe('MalformedTransactionError', () => {
@@ -24,6 +31,16 @@ describe('MalformedTransactionError', () => {
         expect(error.name).toBe('MalformedTransactionError');
         expect(error.message).toBe('Transaction could not be decoded.');
         expect(error.cause).toBe(cause);
+    });
+});
+
+describe('MissingLoadedAddressesError', () => {
+    it('should be a malformed transaction error', () => {
+        const error = new MissingLoadedAddressesError('Missing loadedAddresses.');
+
+        expect(error).toBeInstanceOf(MalformedTransactionError);
+        expect(error.name).toBe('MissingLoadedAddressesError');
+        expect(error.message).toBe('Missing loadedAddresses.');
     });
 });
 

@@ -9,9 +9,11 @@ import {
     internalError,
     invalidArgument,
     MCP_TOOL_ERROR_CODES,
+    missingLoadedAddresses,
     notFound,
     sanitizeToolError,
     toToolResult,
+    unsupportedTransactionVersion,
 } from '../errors.js';
 import { emptyValidationError, fieldIssueValidationError, pathlessIssueValidationError } from './zod-fixtures.js';
 
@@ -69,6 +71,27 @@ describe('MCP error taxonomy', () => {
         });
         expect(internalError('custom detail')).toEqual({ code: 'INTERNAL_ERROR', message: 'custom detail' });
         expect(sanitizeToolError(notFoundError)).toBe(notFoundError);
+    });
+
+    it('should report missing lookup table addresses as an INTERNAL_ERROR', () => {
+        expect(missingLoadedAddresses()).toEqual({
+            code: 'INTERNAL_ERROR',
+            message: 'Lookup table addresses are missing from the RPC response.',
+        });
+    });
+
+    it.each([2, 2n])('should name the unsupported transaction version %s in a CURRENTLY_UNSUPPORTED error', version => {
+        expect(unsupportedTransactionVersion(version)).toEqual({
+            code: 'CURRENTLY_UNSUPPORTED',
+            message: 'Transaction version 2 is not supported.',
+        });
+    });
+
+    it.each(['unknown', 'v2', null])('should keep the non-numeric version %s out of the error message', version => {
+        expect(unsupportedTransactionVersion(version)).toEqual({
+            code: 'CURRENTLY_UNSUPPORTED',
+            message: 'This transaction version is not supported.',
+        });
     });
 
     it('should treat non-object unknown values as INTERNAL_ERROR', () => {

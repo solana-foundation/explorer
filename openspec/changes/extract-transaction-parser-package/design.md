@@ -87,6 +87,12 @@ differs by version, so it stays and runs on the result of `fromRpcTransaction`.
 The package resolves accounts with one internal `resolveAccounts(params)` that branches on `version`. Its
 helper `resolveStaticAccounts(staticKeys, header)` classifies the static keys.
 
+A v0 response that reads lookup tables but has no `meta.loadedAddresses` throws `MissingLoadedAddressesError`.
+The deleted `resolveV0Accounts` used only the static keys and logged a warning. It failed with a generic
+`INTERNAL_ERROR` when an instruction used a loaded account, and returned a payload without the loaded accounts
+otherwise. The MCP maps the error to `INTERNAL_ERROR`, because the RPC response is incomplete.
+`CURRENTLY_UNSUPPORTED` would be wrong: v0 with lookup tables is supported.
+
 ## Usage
 
 | Consumer | Encoding | File | Entry point |

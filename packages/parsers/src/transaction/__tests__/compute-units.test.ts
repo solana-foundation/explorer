@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getRequestedComputeUnits } from '../compute-units.js';
+import { getRequestedComputeUnits, getV1RequestedComputeUnits } from '../compute-units.js';
 import {
     bpfInstruction,
     setComputeUnitLimit,
@@ -99,5 +99,14 @@ describe('getRequestedComputeUnits', () => {
                 value: 0,
             });
         });
+    });
+});
+
+describe('getV1RequestedComputeUnits', () => {
+    it.each([
+        [{ computeUnitLimit: 19 }, { source: 'declared', value: 19 }],
+        [undefined, { source: 'fallback', value: 0 }],
+    ] as const)('should report the request without a schedule context for config %o', (config, expected) => {
+        expect(getV1RequestedComputeUnits(v1TransactionWithConfig(config))).toEqual(expected);
     });
 });

@@ -1,3 +1,4 @@
+import { UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +22,8 @@ import { SourceUnavailableError } from '../../../rpc/rpc.js';
 import { handleInspectEntity, type InspectEntityDependencies, splitBuilderErrors } from '../inspect-entity.js';
 
 const ACCOUNT_IDENTIFIER = gen.systemProgram;
+const TX_SIGNER = gen.address(51);
+const TX_PROGRAM = gen.address(52);
 const TRANSACTION_IDENTIFIER =
     '4ReKprwf3WdLHRrzp4ctPWNBsQDPL3VZz3zMmoZfcGJMJCHh5Vq937mPdyxhCbw54wNnA6hZ7KfNpQdpt13yY7A9';
 
@@ -35,7 +38,7 @@ function transactionProbe(overrides: Record<string, unknown> = {}): Record<strin
         slot: 123,
         transaction: {
             message: {
-                accountKeys: ['signer-address', 'program-address'],
+                accountKeys: [TX_SIGNER, TX_PROGRAM],
                 header: {
                     numReadonlySignedAccounts: 0,
                     numReadonlyUnsignedAccounts: 1,
@@ -139,8 +142,8 @@ describe('inspect_entity handler', () => {
             payload: {
                 entity: {
                     accounts: [
-                        { address: 'signer-address', signer: true, source: 'static', writable: true },
-                        { address: 'program-address', signer: false, source: 'static', writable: false },
+                        { address: TX_SIGNER, signer: true, source: 'static', writable: true },
+                        { address: TX_PROGRAM, signer: false, source: 'static', writable: false },
                     ],
                     block_time: 456,
                     confirmation_status: 'finalized',
@@ -148,16 +151,16 @@ describe('inspect_entity handler', () => {
                     fee_lamports: 5000,
                     instructions: [
                         {
-                            accounts: ['signer-address'],
+                            accounts: [TX_SIGNER],
                             data: '3Bxs',
                             inner_instructions: [],
-                            program_id: 'program-address',
+                            program_id: TX_PROGRAM,
                             source: 'raw',
                         },
                     ],
                     kind: 'transaction',
                     signature: TRANSACTION_IDENTIFIER,
-                    signers: ['signer-address'],
+                    signers: [TX_SIGNER],
                     slot: 123,
                     status: 'success',
                 },
@@ -165,6 +168,51 @@ describe('inspect_entity handler', () => {
         });
         expect(dependencies.fetchAccountInfo).not.toHaveBeenCalled();
         expect(dependencies.fetchAsset).not.toHaveBeenCalled();
+    });
+
+    it('should report the v1 version, compute unit request and resource limits in the envelope', async () => {
+        const probe = transactionProbe({
+            transaction: {
+                message: {
+                    accountKeys: [TX_SIGNER, TX_PROGRAM],
+                    header: {
+                        numReadonlySignedAccounts: 0,
+                        numReadonlyUnsignedAccounts: 1,
+                        numRequiredSignatures: 1,
+                    },
+                    instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+                    recentBlockhash: 'GHtXQBbU',
+                    transactionConfig: {
+                        computeUnitLimit: 300_000,
+                        heapSize: 65_536,
+                        loadedAccountsDataSizeLimit: 1_024,
+                        priorityFee: 7_000n,
+                    },
+                },
+            },
+            version: 1,
+        });
+        const dependencies = createDependencies({ fetchTransaction: vi.fn().mockResolvedValue(probe) });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+
+        expect(result.isError).toBe(false);
+        expect(parseEnvelope(result)).toMatchObject({
+            errors: [],
+            payload: {
+                entity: {
+                    kind: 'transaction',
+                    requested_compute_units: { source: 'declared', value: 300_000 },
+                    resource_limits: {
+                        compute_unit_limit: 300_000,
+                        heap_size_bytes: 65_536,
+                        loaded_accounts_data_size_limit_bytes: 1_024,
+                        priority_fee_lamports: 7_000,
+                    },
+                    transaction_version: 1,
+                },
+            },
+        });
     });
 
     it('should return NOT_FOUND when the transaction probe is null', async () => {
@@ -240,9 +288,9 @@ describe('inspect_entity handler', () => {
         const envelope = parseEnvelope(result);
 
         expect(decodeInstructionFallback).toHaveBeenCalledWith({
-            accounts: [{ address: 'signer-address', signer: true, writable: true }],
+            accounts: [{ address: TX_SIGNER, signer: true, writable: true }],
             data: '3Bxs',
-            programId: 'program-address',
+            programId: TX_PROGRAM,
         });
         expect(envelope).toMatchObject({
             payload: {
@@ -294,6 +342,76 @@ describe('inspect_entity handler', () => {
             errors: [{ code: 'INTERNAL_ERROR' }],
             payload: {},
         });
+    });
+
+    it('should map an unsupported transaction version to CURRENTLY_UNSUPPORTED with a kind-only payload', async () => {
+        const logger = createLoggerMock();
+        const dependencies = createDependencies({
+            fetchTransaction: vi.fn().mockResolvedValue(transactionProbe({ version: 2 })),
+            logger,
+        });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+        const envelope = parseEnvelope(result);
+
+        expect(result.isError).toBe(true);
+        expect(envelope).toEqual({
+            errors: [{ code: 'CURRENTLY_UNSUPPORTED', message: 'Transaction version 2 is not supported.' }],
+            payload: { entity: { kind: 'transaction' } },
+        });
+        expect(logger.error).toHaveBeenCalledWith(
+            '[entity-inspector] inspect_entity transaction resolution failed',
+            expect.objectContaining({ identifier: TRANSACTION_IDENTIFIER }),
+        );
+    });
+
+    it('should map a fetch rejected for an unsupported transaction version to CURRENTLY_UNSUPPORTED', async () => {
+        const dependencies = createDependencies({
+            fetchTransaction: vi.fn().mockRejectedValue(new UnsupportedTransactionVersionError('unknown')),
+        });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+        const envelope = parseEnvelope(result);
+
+        expect(result.isError).toBe(true);
+        expect(envelope).toEqual({
+            errors: [{ code: 'CURRENTLY_UNSUPPORTED', message: 'This transaction version is not supported.' }],
+            payload: { entity: { kind: 'transaction' } },
+        });
+    });
+
+    it('should map a v0 response without loaded addresses to INTERNAL_ERROR with a kind-only payload', async () => {
+        const logger = createLoggerMock();
+        const probe = transactionProbe({
+            meta: null,
+            transaction: {
+                message: {
+                    accountKeys: [TX_SIGNER, TX_PROGRAM],
+                    addressTableLookups: [{ accountKey: gen.address(53), readonlyIndexes: [], writableIndexes: [0] }],
+                    header: {
+                        numReadonlySignedAccounts: 0,
+                        numReadonlyUnsignedAccounts: 1,
+                        numRequiredSignatures: 1,
+                    },
+                    instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+                    recentBlockhash: 'GHtXQBbU',
+                },
+            },
+            version: 0,
+        });
+        const dependencies = createDependencies({ fetchTransaction: vi.fn().mockResolvedValue(probe), logger });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+
+        expect(result.isError).toBe(true);
+        expect(parseEnvelope(result)).toEqual({
+            errors: [{ code: 'INTERNAL_ERROR', message: 'Lookup table addresses are missing from the RPC response.' }],
+            payload: { entity: { kind: 'transaction' } },
+        });
+        expect(logger.error).toHaveBeenCalledWith(
+            '[entity-inspector] inspect_entity transaction resolution failed',
+            expect.objectContaining({ error: expect.objectContaining({ name: 'MissingLoadedAddressesError' }) }),
+        );
     });
 
     it('should return NOT_FOUND for account probes with explicit null', async () => {
@@ -1010,7 +1128,7 @@ describe('inspect_entity handler', () => {
 
         await handleInspectEntity({ cluster: 'devnet', identifier: TRANSACTION_IDENTIFIER }, dependencies);
 
-        expect(resolveIdlClient).toHaveBeenCalledWith('program-address', 'devnet');
+        expect(resolveIdlClient).toHaveBeenCalledWith(TX_PROGRAM, 'devnet');
     });
 
     it('should warn through the console logger by default when DAS lookup fails', async () => {

@@ -1,4 +1,11 @@
-import { createSolanaRpc } from '@solana/kit';
+import { UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
+import {
+    createSolanaRpc,
+    MAX_SUPPORTED_TRANSACTION_VERSION,
+    SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
+    SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
+    SolanaError,
+} from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RPC_REQUEST_TIMEOUT_MS } from '../../shared/constants.js';
@@ -10,7 +17,8 @@ const { getAccountInfoMock, getSignatureStatusesMock, getTransactionMock } = vi.
     getTransactionMock: vi.fn(),
 }));
 
-vi.mock('@solana/kit', () => ({
+vi.mock('@solana/kit', async importOriginal => ({
+    ...(await importOriginal<typeof import('@solana/kit')>()),
     createSolanaRpc: vi.fn(() => ({
         getAccountInfo: getAccountInfoMock,
         getSignatureStatuses: getSignatureStatusesMock,
@@ -89,17 +97,18 @@ describe('solana rpc adapter', () => {
         expect(sendMock).toHaveBeenCalledWith({ abortSignal: timeoutSignal });
     });
 
-    it('should fetch transaction with maxSupportedTransactionVersion = 0', async () => {
+    it('should request MAX_SUPPORTED_TRANSACTION_VERSION by default', async () => {
         const sendMock = vi.fn().mockResolvedValue({ slot: 1 });
         getTransactionMock.mockReturnValue({ send: sendMock });
 
         const result = await client.fetchTransaction('signature', 'mainnet-beta');
 
+        expect(MAX_SUPPORTED_TRANSACTION_VERSION).toBe(1);
         expect(result).toEqual({ slot: 1 });
         expect(getTransactionMock).toHaveBeenCalledWith('signature', {
             commitment: 'finalized',
             encoding: 'json',
-            maxSupportedTransactionVersion: 0,
+            maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
         });
     });
 
@@ -109,13 +118,13 @@ describe('solana rpc adapter', () => {
         await client.fetchTransaction('signature', 'mainnet-beta', {
             commitment: 'confirmed',
             encoding: 'jsonParsed',
-            maxSupportedTransactionVersion: 1,
+            maxSupportedTransactionVersion: 0,
         });
 
         expect(getTransactionMock).toHaveBeenCalledWith('signature', {
             commitment: 'confirmed',
             encoding: 'jsonParsed',
-            maxSupportedTransactionVersion: 1,
+            maxSupportedTransactionVersion: 0,
         });
     });
 
@@ -145,6 +154,32 @@ describe('solana rpc adapter', () => {
         await expect(client.fetchTransaction('signature', 'mainnet-beta')).rejects.toBeInstanceOf(
             SourceUnavailableError,
         );
+    });
+
+    it('should map an RPC error with another SolanaError code to SourceUnavailableError', async () => {
+        const rpcError = new SolanaError(SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, {
+            headers: new Headers(),
+            message: 'Too Many Requests',
+            statusCode: 429,
+        });
+        getTransactionMock.mockReturnValue({ send: vi.fn().mockRejectedValue(rpcError) });
+
+        await expect(client.fetchTransaction('signature', 'mainnet-beta')).rejects.toBeInstanceOf(
+            SourceUnavailableError,
+        );
+    });
+
+    it('should map the RPC unsupported transaction version error to UnsupportedTransactionVersionError', async () => {
+        const rpcError = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, {
+            __serverMessage:
+                'Transaction version (2) is not supported by the requesting client. Please try the request again with the following configuration parameter: "maxSupportedTransactionVersion": 2',
+        });
+        getTransactionMock.mockReturnValue({ send: vi.fn().mockRejectedValue(rpcError) });
+
+        const error = await client.fetchTransaction('signature', 'mainnet-beta').catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(UnsupportedTransactionVersionError);
+        expect(error).toMatchObject({ cause: rpcError, version: 'unknown' });
     });
 
     it('should fetch DAS getAsset through the direct JSON-RPC path', async () => {
