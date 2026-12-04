@@ -1,4 +1,10 @@
-import { createSolanaRpc } from '@solana/kit';
+import { UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
+import {
+    createSolanaRpc,
+    isSolanaError,
+    MAX_SUPPORTED_TRANSACTION_VERSION,
+    SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
+} from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
 import { DAS_REQUEST_TIMEOUT_MS, RPC_REQUEST_TIMEOUT_MS } from '../shared/constants.js';
@@ -27,6 +33,14 @@ function toSourceUnavailableError(error: unknown): SourceUnavailableError {
     }
     const detail = error instanceof Error ? error.message : String(error);
     return new SourceUnavailableError(`Upstream source is unavailable: ${detail}`, { cause: error });
+}
+
+// The -32015 error carries the version only in its message: "Transaction version (2) is not supported ...".
+const UNSUPPORTED_VERSION_MESSAGE_PATTERN = /Transaction version \((\d+)\)/;
+
+function toUnsupportedTransactionVersionError(serverMessage: string): UnsupportedTransactionVersionError {
+    const match = UNSUPPORTED_VERSION_MESSAGE_PATTERN.exec(serverMessage);
+    return new UnsupportedTransactionVersionError(match ? Number(match[1]) : 'unknown');
 }
 
 // DAS error codes that mean "this account is simply not an NFT", not a provider outage:
@@ -119,10 +133,15 @@ export function createRpcClient(rpcEndpoints: Record<SupportedCluster, string>):
             const request = rpc.getTransaction(signature, {
                 commitment: options?.commitment ?? 'finalized',
                 encoding: options?.encoding ?? 'json',
-                maxSupportedTransactionVersion: options?.maxSupportedTransactionVersion ?? 0,
+                maxSupportedTransactionVersion:
+                    options?.maxSupportedTransactionVersion ?? MAX_SUPPORTED_TRANSACTION_VERSION,
             });
             return await sendWithTimeout(request, RPC_REQUEST_TIMEOUT_MS);
         } catch (error) {
+            if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION)) {
+                const { __serverMessage: serverMessage } = error.context;
+                throw toUnsupportedTransactionVersionError(serverMessage);
+            }
             throw toSourceUnavailableError(error);
         }
     }
