@@ -3,7 +3,7 @@ import { isSolanaError } from '@solana/kit';
 import { asRecord } from './parse-helpers.js';
 
 /**
- * An error reduced to what a log line needs. `code` appears only when the error carries a numeric one.
+ * An error reduced to what a log line needs. `code` is the SolanaError code, or else a numeric `code` property.
  * `causeCode` appears only when the `cause` is a SolanaError.
  */
 export type LoggedError = {

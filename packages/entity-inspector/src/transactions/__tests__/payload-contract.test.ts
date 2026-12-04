@@ -258,33 +258,6 @@ describe('transaction payload contract', () => {
         expect(json).toMatchSnapshot();
     });
 
-    it('should report an undeclared v1 compute unit limit as a zero fallback request', async () => {
-        const { entity } = JSON.parse(
-            await payloadJson(
-                v1Envelope({ computeUnitsConsumed: 0, instructions: [], transactionConfig: UNDECLARED_V1_CONFIG }),
-            ),
-        );
-
-        expect(entity.requested_compute_units).toEqual({ source: 'fallback', value: 0 });
-    });
-
-    it('should report a declared v1 compute unit limit as the declared request', async () => {
-        const { entity } = JSON.parse(
-            await payloadJson(
-                v1Envelope({
-                    transactionConfig: {
-                        computeUnitLimit: 300_000,
-                        heapSize: null,
-                        loadedAccountsDataSizeLimit: null,
-                        priorityFee: null,
-                    },
-                }),
-            ),
-        );
-
-        expect(entity.requested_compute_units).toEqual({ source: 'declared', value: 300_000 });
-    });
-
     it.each([
         { computeUnitLimit: 300_000, source: 'declared', value: 300_000 },
         { computeUnitLimit: 5_000_000, source: 'declared', value: MAX_COMPUTE_UNITS },

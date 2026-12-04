@@ -367,7 +367,7 @@ describe('inspect_entity handler', () => {
 
     it('should map a fetch rejected for an unsupported transaction version to CURRENTLY_UNSUPPORTED', async () => {
         const dependencies = createDependencies({
-            fetchTransaction: vi.fn().mockRejectedValue(new UnsupportedTransactionVersionError(2)),
+            fetchTransaction: vi.fn().mockRejectedValue(new UnsupportedTransactionVersionError('unknown')),
         });
 
         const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
@@ -375,7 +375,7 @@ describe('inspect_entity handler', () => {
 
         expect(result.isError).toBe(true);
         expect(envelope).toEqual({
-            errors: [{ code: 'CURRENTLY_UNSUPPORTED', message: 'Transaction version 2 is not supported.' }],
+            errors: [{ code: 'CURRENTLY_UNSUPPORTED', message: 'This transaction version is not supported.' }],
             payload: { entity: { kind: 'transaction' } },
         });
     });
