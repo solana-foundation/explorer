@@ -2336,7 +2336,7 @@
     "description": "The partitioned epoch rewards process currently requires all stake accounts, including inactive stakes, to be considered when computing the lattice hash and rewards partition count. But inactive stakes do not contribute to stake weight or rewards, so they shouldn't be required.",
     "devnet_activation_epoch": 1218,
     "key": "RMsTKfD6hZnBhhNvgGBeKNrqCNkeoP3DYYxNtcuWtRg",
-    "mainnet_activation_epoch": null,
+    "mainnet_activation_epoch": 1105,
     "min_agave_versions": [
       "v4.4.0-beta.0"
     ],
@@ -2388,7 +2388,7 @@
     "description": "All clients currently send 32 data + 32 coding shreds, however Turbine still allows to send and receive a variable number of shreds. With this change we will enforce sending and receiving only 32 data + 32 coding shreds.",
     "devnet_activation_epoch": 1217,
     "key": "turbzzBJLGMJJikLvgCCJu9e1hTmfxwarrbLndYAsK5",
-    "mainnet_activation_epoch": null,
+    "mainnet_activation_epoch": 1104,
     "min_agave_versions": [
       "v4.4.0-beta.0"
     ],
