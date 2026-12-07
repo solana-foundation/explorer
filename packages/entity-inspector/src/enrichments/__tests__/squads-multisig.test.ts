@@ -150,7 +150,10 @@ describe('resolveSquadsMultisigReference', () => {
         });
 
         it('should return unknown and warn when the vault check times out', async () => {
-            vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError')));
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError')),
+            );
             const dependencies = createDependencies();
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
@@ -185,7 +188,9 @@ describe('resolveSquadsMultisigReference', () => {
                 expect.stringContaining('squads vault check failed'),
                 expect.objectContaining({
                     error: expect.objectContaining({
-                        message: expect.stringContaining('Squads vault check failed: invalid-response: At path: metadata.version'),
+                        message: expect.stringContaining(
+                            'Squads vault check failed: invalid-response: At path: metadata.version',
+                        ),
                     }),
                 }),
             );
@@ -200,7 +205,9 @@ describe('resolveSquadsMultisigReference', () => {
                 'Pubkey2222222222222222222222222222222222222',
             ];
             const decodeAccountData = stubDecodedAccount({ keys: members, threshold: 2 });
-            const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }));
+            const dependencies = createDependencies(
+                rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }),
+            );
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 members,
@@ -229,7 +236,9 @@ describe('resolveSquadsMultisigReference', () => {
         ])('should return null details and warn when %s', async (_, decodedAccount) => {
             stubSquadsVault('v3');
             stubDecodedAccount(decodedAccount);
-            const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }));
+            const dependencies = createDependencies(
+                rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }),
+            );
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 members: null,
@@ -336,7 +345,9 @@ describe('resolveSquadsMultisigReference', () => {
         it('should return unknown when the idl client cannot be created', async () => {
             stubSquadsVault('v3');
             tryCreateIdlClientMock.mockReturnValue([{ code: 42 }, undefined]);
-            const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }));
+            const dependencies = createDependencies(
+                rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }),
+            );
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 reason: 'source_unavailable',
