@@ -33,7 +33,6 @@ const V0_FEE_PAYER = address(gen.address(11));
 const V0_PROGRAM = address(gen.address(12));
 const V0_LOOKUP_TABLE = address(gen.address(13));
 const V0_LOADED_ADDRESS = address(gen.address(14));
-const V0_EXTRA_LOADED_ADDRESS = address(gen.address(15));
 const V1_CONFIG_MASK_BYTE_OFFSET = 4;
 const UNKNOWN_CONFIG_MASK_BIT = 0x20;
 
@@ -133,32 +132,6 @@ describe('fetchBlock', () => {
         expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
         expect(loggerError).toHaveBeenCalledWith(
             expect.objectContaining({ message: expect.stringContaining('Missing loadedAddresses') }),
-            expect.anything(),
-        );
-    });
-
-    it('should retain an unavailable row when the loaded addresses outnumber the lookup table slots', async () => {
-        respondWith(v0BlockResponse({ readonly: [V0_EXTRA_LOADED_ADDRESS], writable: [V0_LOADED_ADDRESS] }));
-
-        expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
-        expect(loggerError).toHaveBeenCalledWith(
-            expect.objectContaining({ message: expect.stringContaining('lookup table slots') }),
-            expect.anything(),
-        );
-    });
-
-    it('should retain an unavailable row when an inner instruction program index is outside the accounts', async () => {
-        const response = v0BlockResponse({ readonly: [], writable: [V0_LOADED_ADDRESS] });
-        const [transaction] = response.transactions;
-        const innerInstructions = [{ index: 0, instructions: [{ accounts: [], data: '', programIdIndex: 3 }] }];
-        respondWith({
-            ...response,
-            transactions: [{ ...transaction, meta: { ...transaction.meta, innerInstructions } }],
-        });
-
-        expect((await fetchBlock(URL, SLOT))?.transactions).toEqual([{ index: 0, unavailable: true }]);
-        expect(loggerError).toHaveBeenCalledWith(
-            expect.objectContaining({ message: expect.stringContaining('program index 3') }),
             expect.anything(),
         );
     });

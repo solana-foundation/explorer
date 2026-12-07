@@ -1,4 +1,4 @@
-import { fromRpcTransaction, hasUnmatchedLookupTables, type ParsedTransaction } from '@explorer/parsers/transaction';
+import { fromRpcTransaction } from '@explorer/parsers/transaction';
 import {
     createSolanaRpc,
     MAX_SUPPORTED_TRANSACTION_VERSION,
@@ -14,7 +14,6 @@ import type { BlockData, BlockTransaction, BlockTransactionEntry, BlockTransacti
 
 /**
  * Fetches the fields used by the block pages and parses each wire transaction.
- * A transaction that fails validation or parsing becomes an unavailable row at its index.
  */
 /* eslint-disable unicorn/no-null -- null is part of the RPC contract. */
 export async function fetchBlock(url: string, slot: number): Promise<BlockData | null> {
@@ -78,26 +77,11 @@ function adaptTransaction({
     costUnits: bigint | number | undefined;
     index: number;
 }): BlockTransaction {
-    const meta = adaptMeta(rpcTransaction.meta, costUnits);
-    const parsedTransaction = fromRpcTransaction(rpcTransaction);
-    assertAccountListMatchesMeta(parsedTransaction, meta);
-
-    return { index, meta, parsedTransaction };
-}
-
-// Inner instruction program indexes point into this account list, so the list must match the meta.
-function assertAccountListMatchesMeta(parsedTransaction: ParsedTransaction, meta: BlockTransactionMeta | null) {
-    if (hasUnmatchedLookupTables(parsedTransaction)) {
-        throw new Error('Loaded addresses do not match the lookup table slots of the message.');
-    }
-
-    const accountsCount = parsedTransaction.accounts.length;
-    const outOfRangeIndex = meta?.innerInstructions
-        ?.flatMap(inner => inner.instructions.map(instruction => instruction.programIdIndex))
-        .find(programIdIndex => programIdIndex >= accountsCount);
-    if (outOfRangeIndex !== undefined) {
-        throw new Error(`Inner instruction program index ${outOfRangeIndex} is outside the ${accountsCount} accounts.`);
-    }
+    return {
+        index,
+        meta: adaptMeta(rpcTransaction.meta, costUnits),
+        parsedTransaction: fromRpcTransaction(rpcTransaction),
+    };
 }
 
 function adaptMeta(
@@ -115,5 +99,3 @@ function adaptMeta(
         logMessages: meta.logMessages,
     };
 }
-
-/* eslint-enable unicorn/no-null */
