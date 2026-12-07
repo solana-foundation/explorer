@@ -846,7 +846,6 @@ export default tseslint.config(
             'app/shared/ui/navigation-tabs/ui/NavigationTabLink.tsx',
 
             // app/entities (FSD entities)
-            'app/entities/compute-unit/lib/compute-units-schedule.ts',
             'app/entities/digital-asset/api.ts',
             'app/entities/domain/api/fetch-ans-domains.ts',
             'app/entities/domain/api/resolve-domain.ts',

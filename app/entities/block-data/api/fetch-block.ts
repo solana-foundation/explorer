@@ -1,13 +1,8 @@
+import { fromRpcTransaction, hasUnmatchedLookupTables, type ParsedTransaction } from '@explorer/parsers/transaction';
 import {
     createSolanaRpc,
-    getBase58Decoder,
-    getBase64Encoder,
-    getCompiledTransactionMessageDecoder,
-    getTransactionDecoder,
     MAX_SUPPORTED_TRANSACTION_VERSION,
-    signature,
     type Slot,
-    type Transaction,
     type TransactionForFullBase64,
 } from '@solana/kit';
 import { create } from 'superstruct';
@@ -17,7 +12,10 @@ import { Logger } from '@/app/shared/lib/logger';
 import { BlockResponseSchema, BlockTransactionResponseSchema } from '../model/block-response-schema';
 import type { BlockData, BlockTransaction, BlockTransactionEntry, BlockTransactionMeta } from '../model/types';
 
-/** Fetches the fields used by the block pages and decodes each wire transaction with kit. */
+/**
+ * Fetches the fields used by the block pages and parses each wire transaction.
+ * A transaction that fails validation or parsing becomes an unavailable row at its index.
+ */
 /* eslint-disable unicorn/no-null -- null is part of the RPC contract. */
 export async function fetchBlock(url: string, slot: number): Promise<BlockData | null> {
     const response = await createSolanaRpc(url)
@@ -66,7 +64,7 @@ function adaptTransactionEntry({
         const validated = create(transactionToValidate, BlockTransactionResponseSchema);
         return adaptTransaction({ costUnits: validated.meta?.costUnits, index, rpcTransaction });
     } catch (error) {
-        Logger.error(error, { sentry: true, sentryExtras: { index, slot } });
+        Logger.error(error, { sentry: true, sentryExtras: { index, slot, version: rpcTransaction.version } });
         return { index, unavailable: true };
     }
 }
@@ -80,15 +78,26 @@ function adaptTransaction({
     costUnits: bigint | number | undefined;
     index: number;
 }): BlockTransaction {
-    const wireBytes = new Uint8Array(getBase64Encoder().encode(rpcTransaction.transaction[0]));
-    const transaction = getTransactionDecoder().decode(wireBytes);
+    const meta = adaptMeta(rpcTransaction.meta, costUnits);
+    const parsedTransaction = fromRpcTransaction(rpcTransaction);
+    assertAccountListMatchesMeta(parsedTransaction, meta);
 
-    return {
-        index,
-        message: getCompiledTransactionMessageDecoder().decode(transaction.messageBytes),
-        meta: adaptMeta(rpcTransaction.meta, costUnits),
-        signatures: toBase58Signatures(transaction.signatures),
-    };
+    return { index, meta, parsedTransaction };
+}
+
+// Inner instruction program indexes point into this account list, so the list must match the meta.
+function assertAccountListMatchesMeta(parsedTransaction: ParsedTransaction, meta: BlockTransactionMeta | null) {
+    if (hasUnmatchedLookupTables(parsedTransaction)) {
+        throw new Error('Loaded addresses do not match the lookup table slots of the message.');
+    }
+
+    const accountsCount = parsedTransaction.accounts.length;
+    const outOfRangeIndex = meta?.innerInstructions
+        ?.flatMap(inner => inner.instructions.map(instruction => instruction.programIdIndex))
+        .find(programIdIndex => programIdIndex >= accountsCount);
+    if (outOfRangeIndex !== undefined) {
+        throw new Error(`Inner instruction program index ${outOfRangeIndex} is outside the ${accountsCount} accounts.`);
+    }
 }
 
 function adaptMeta(
@@ -103,16 +112,6 @@ function adaptMeta(
         err: meta.err,
         fee: meta.fee,
         innerInstructions: meta.innerInstructions ?? undefined,
-        loadedAddresses: meta.loadedAddresses ?? undefined,
         logMessages: meta.logMessages,
     };
-}
-
-/* eslint-enable unicorn/no-null */
-
-function toBase58Signatures(signatures: Transaction['signatures']) {
-    const base58Decoder = getBase58Decoder();
-    return Object.values(signatures)
-        .filter(value => value !== null)
-        .map(value => signature(base58Decoder.decode(value)));
 }
