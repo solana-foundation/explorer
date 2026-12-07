@@ -191,10 +191,6 @@ export function normalizeTransactionProbe(
             unmatchedLookupTableIndexes,
         });
     }
-    // Without the config every v1 limit reads as the runtime default, which hides a limit the RPC dropped.
-    if (transaction.version === 1 && !transactionConfig) {
-        logger.warn(ns('v1 transaction config is missing from the RPC response'), { signature });
-    }
 
     validateInnerInstructionIntegrity(instructions, innerInstructions, allKeys.length);
 

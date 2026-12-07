@@ -22,6 +22,13 @@ export class MissingLoadedAddressesError extends MalformedTransactionError {
     }
 }
 
+export class MissingTransactionConfigError extends MalformedTransactionError {
+    constructor(message: string) {
+        super(message);
+        this.name = 'MissingTransactionConfigError';
+    }
+}
+
 export class InvalidTransactionConfigError extends MalformedTransactionError {
     constructor(message: string, options?: ErrorOptions) {
         super(message, options);

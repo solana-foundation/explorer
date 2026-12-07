@@ -93,6 +93,10 @@ The deleted `resolveV0Accounts` used only the static keys and logged a warning. 
 otherwise. The MCP maps the error to `INTERNAL_ERROR`, because the RPC response is incomplete.
 `CURRENTLY_UNSUPPORTED` would be wrong: v0 with lookup tables is supported.
 
+A v1 `json` or `jsonParsed` response without `transactionConfig` throws `MissingTransactionConfigError`. Agave
+sends the field on every v1 message, and decoding reads a missing one as a config that declares no limits, so a
+limit the RPC dropped would show as the runtime default. The MCP maps the error to `INTERNAL_ERROR`.
+
 ## Usage
 
 | Consumer | Encoding | File | Entry point |

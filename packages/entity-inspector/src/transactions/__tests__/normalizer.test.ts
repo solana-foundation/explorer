@@ -1,4 +1,4 @@
-import { MissingLoadedAddressesError } from '@explorer/parsers/transaction';
+import { MissingLoadedAddressesError, MissingTransactionConfigError } from '@explorer/parsers/transaction';
 import { SolanaError } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,6 +29,22 @@ const LOADED_WRITABLE_2 = gen.address(22);
 const LOADED_WRITABLE_3 = gen.address(23);
 const LOADED_READONLY_1 = gen.address(31);
 const BLOCKHASH = gen.address(41);
+const V1_MESSAGE = {
+    accountKeys: [SIGNER_1, PROGRAM_1],
+    header: {
+        numReadonlySignedAccounts: 0,
+        numReadonlyUnsignedAccounts: 1,
+        numRequiredSignatures: 1,
+    },
+    instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
+    recentBlockhash: BLOCKHASH,
+    transactionConfig: {
+        computeUnitLimit: null,
+        heapSize: null,
+        loadedAccountsDataSizeLimit: null,
+        priorityFee: null,
+    },
+};
 
 type Role = { address: string; signer: boolean; writable: boolean };
 
@@ -242,7 +258,15 @@ describe('transaction normalizer', () => {
 
     it('should narrow a bigint version to its numeric value', () => {
         expect(mustNormalize(makeFullEnvelope({ version: BigInt(0) }))).toMatchObject({ version: 0 });
-        expect(mustNormalize(makeFullEnvelope({ version: BigInt(1) }))).toMatchObject({ version: 1 });
+        expect(
+            mustNormalize(
+                makeFullEnvelope({
+                    meta: { err: null, fee: 5000 },
+                    transaction: { message: V1_MESSAGE },
+                    version: BigInt(1),
+                }),
+            ),
+        ).toMatchObject({ version: 1 });
     });
 
     it('should report a v1 transaction and resolve its static accounts', () => {
@@ -253,18 +277,7 @@ describe('transaction normalizer', () => {
                     fee: 5000,
                     loadedAddresses: { readonly: [], writable: [] },
                 },
-                transaction: {
-                    message: {
-                        accountKeys: [SIGNER_1, PROGRAM_1],
-                        header: {
-                            numReadonlySignedAccounts: 0,
-                            numReadonlyUnsignedAccounts: 1,
-                            numRequiredSignatures: 1,
-                        },
-                        instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
-                        recentBlockhash: BLOCKHASH,
-                    },
-                },
+                transaction: { message: V1_MESSAGE },
                 version: 1,
             }),
         );
@@ -285,18 +298,7 @@ describe('transaction normalizer', () => {
                     fee: 5000,
                     loadedAddresses: { readonly: [LOADED_READONLY_1], writable: [LOADED_WRITABLE_1] },
                 },
-                transaction: {
-                    message: {
-                        accountKeys: [SIGNER_1, PROGRAM_1],
-                        header: {
-                            numReadonlySignedAccounts: 0,
-                            numReadonlyUnsignedAccounts: 1,
-                            numRequiredSignatures: 1,
-                        },
-                        instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
-                        recentBlockhash: BLOCKHASH,
-                    },
-                },
+                transaction: { message: V1_MESSAGE },
                 version: 1,
             }),
         );
@@ -316,60 +318,15 @@ describe('transaction normalizer', () => {
                         ],
                         loadedAddresses: { readonly: [LOADED_READONLY_1], writable: [LOADED_WRITABLE_1] },
                     },
-                    transaction: {
-                        message: {
-                            accountKeys: [SIGNER_1, PROGRAM_1],
-                            header: {
-                                numReadonlySignedAccounts: 0,
-                                numReadonlyUnsignedAccounts: 1,
-                                numRequiredSignatures: 1,
-                            },
-                            instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
-                            recentBlockhash: BLOCKHASH,
-                        },
-                    },
+                    transaction: { message: V1_MESSAGE },
                     version: 1,
                 }),
             ),
         ).toThrow('inner instruction index out of bounds (programIdIndex=1, accounts=[2], accountKeyCount=2)');
     });
 
-    it('should warn when a v1 response has no transaction config', () => {
-        mustNormalize(makeFullEnvelope({ version: 1 }));
-
-        expect(logger.warn).toHaveBeenCalledWith(
-            '[entity-inspector] v1 transaction config is missing from the RPC response',
-            { signature: 'sig' },
-        );
-    });
-
-    it('should not warn when a v1 response carries a transaction config', () => {
-        mustNormalize(
-            makeFullEnvelope({
-                transaction: {
-                    message: {
-                        accountKeys: [SIGNER_1, PROGRAM_1],
-                        header: {
-                            numReadonlySignedAccounts: 0,
-                            numReadonlyUnsignedAccounts: 1,
-                            numRequiredSignatures: 1,
-                        },
-                        instructions: [{ accounts: [0], data: '3Bxs', programIdIndex: 1 }],
-                        recentBlockhash: BLOCKHASH,
-                        transactionConfig: {
-                            computeUnitLimit: null,
-                            heapSize: null,
-                            loadedAccountsDataSizeLimit: null,
-                            priorityFee: null,
-                        },
-                    },
-                },
-                meta: { err: null, fee: 5000 },
-                version: 1,
-            }),
-        );
-
-        expect(logger.warn).not.toHaveBeenCalled();
+    it('should reject a v1 response without a transaction config', () => {
+        expect(() => normalize(makeFullEnvelope({ version: 1 }))).toThrow(MissingTransactionConfigError);
     });
 
     it('should omit requested compute units and resource limits for legacy and v0 transactions', () => {
@@ -382,7 +339,9 @@ describe('transaction normalizer', () => {
     });
 
     it('should report a v1 transaction without a declared limit as a zero fallback request', () => {
-        const normalized = mustNormalize(makeFullEnvelope({ version: 1 }));
+        const normalized = mustNormalize(
+            makeFullEnvelope({ meta: { err: null, fee: 5000 }, transaction: { message: V1_MESSAGE }, version: 1 }),
+        );
 
         expect(normalized.requestedComputeUnits).toEqual({ source: 'fallback', value: 0 });
     });

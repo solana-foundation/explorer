@@ -95,3 +95,9 @@ to the shared package, except for a v0 response that reads lookup tables without
   `meta.loadedAddresses`
 - **THEN** it returns `INTERNAL_ERROR` with the message "Lookup table addresses are missing from the RPC response."
 - **AND** the payload carries only the entity kind
+
+#### Scenario: A v1 response without a transaction config is inspected over MCP
+
+- **WHEN** `inspect_entity` receives a v1 transaction whose RPC response has no `transactionConfig`
+- **THEN** it returns `INTERNAL_ERROR` with the message "Transaction config is missing from the RPC response."
+- **AND** the payload carries only the entity kind

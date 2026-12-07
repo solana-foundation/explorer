@@ -4,6 +4,7 @@ import {
     InvalidTransactionConfigError,
     MalformedTransactionError,
     MissingLoadedAddressesError,
+    MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from '../errors.js';
 
@@ -41,6 +42,16 @@ describe('MissingLoadedAddressesError', () => {
         expect(error).toBeInstanceOf(MalformedTransactionError);
         expect(error.name).toBe('MissingLoadedAddressesError');
         expect(error.message).toBe('Missing loadedAddresses.');
+    });
+});
+
+describe('MissingTransactionConfigError', () => {
+    it('should be a malformed transaction error', () => {
+        const error = new MissingTransactionConfigError('Missing transactionConfig.');
+
+        expect(error).toBeInstanceOf(MalformedTransactionError);
+        expect(error.name).toBe('MissingTransactionConfigError');
+        expect(error.message).toBe('Missing transactionConfig.');
     });
 });
 

@@ -1,4 +1,8 @@
-import { MissingLoadedAddressesError, UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
+import {
+    MissingLoadedAddressesError,
+    MissingTransactionConfigError,
+    UnsupportedTransactionVersionError,
+} from '@explorer/parsers/transaction';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ReadonlyUint8Array } from '@solana/kit';
 
@@ -47,6 +51,7 @@ import {
     invalidArgument,
     type McpToolError,
     missingLoadedAddresses,
+    missingTransactionConfig,
     notFound,
     sanitizeToolError,
     toToolResult,
@@ -411,6 +416,13 @@ async function resolveTransaction(
         if (error instanceof MissingLoadedAddressesError) {
             return toToolResult({
                 errors: [missingLoadedAddresses()],
+                payload: toKindOnlyPayload('transaction'),
+            });
+        }
+
+        if (error instanceof MissingTransactionConfigError) {
+            return toToolResult({
+                errors: [missingTransactionConfig()],
                 payload: toKindOnlyPayload('transaction'),
             });
         }

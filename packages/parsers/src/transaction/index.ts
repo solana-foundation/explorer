@@ -18,6 +18,7 @@ export {
     InvalidTransactionConfigError,
     MalformedTransactionError,
     MissingLoadedAddressesError,
+    MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from './errors.js';
 export { transactionSizeLimit, transactionWireSize } from './size.js';

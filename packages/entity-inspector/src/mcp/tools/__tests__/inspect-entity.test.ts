@@ -414,6 +414,26 @@ describe('inspect_entity handler', () => {
         );
     });
 
+    it('should map a v1 response without a transaction config to INTERNAL_ERROR with a kind-only payload', async () => {
+        const logger = createLoggerMock();
+        const dependencies = createDependencies({
+            fetchTransaction: vi.fn().mockResolvedValue(transactionProbe({ version: 1 })),
+            logger,
+        });
+
+        const result = await handleInspectEntity({ identifier: TRANSACTION_IDENTIFIER }, dependencies);
+
+        expect(result.isError).toBe(true);
+        expect(parseEnvelope(result)).toEqual({
+            errors: [{ code: 'INTERNAL_ERROR', message: 'Transaction config is missing from the RPC response.' }],
+            payload: { entity: { kind: 'transaction' } },
+        });
+        expect(logger.error).toHaveBeenCalledWith(
+            '[entity-inspector] inspect_entity transaction resolution failed',
+            expect.objectContaining({ error: expect.objectContaining({ name: 'MissingTransactionConfigError' }) }),
+        );
+    });
+
     it('should return NOT_FOUND for account probes with explicit null', async () => {
         const dependencies = createDependencies({
             fetchAccountInfo: vi.fn().mockResolvedValue(notFoundAccountProbe()),

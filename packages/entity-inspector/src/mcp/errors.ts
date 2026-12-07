@@ -54,6 +54,10 @@ export function missingLoadedAddresses(): McpToolError {
     return internalError('Lookup table addresses are missing from the RPC response.');
 }
 
+export function missingTransactionConfig(): McpToolError {
+    return internalError('Transaction config is missing from the RPC response.');
+}
+
 function isMcpToolError(value: unknown): value is McpToolError {
     const candidate = asRecord(value);
     if (!candidate) {

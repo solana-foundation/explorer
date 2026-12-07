@@ -221,6 +221,12 @@ describe('v1 account resolution against kit decompileTransactionMessage', () => 
                         },
                     ],
                     recentBlockhash: lifetimeToken,
+                    transactionConfig: {
+                        computeUnitLimit: null,
+                        heapSize: null,
+                        loadedAccountsDataSizeLimit: null,
+                        priorityFee: null,
+                    },
                 },
             },
             version: 1,
