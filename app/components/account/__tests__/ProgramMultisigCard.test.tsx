@@ -42,6 +42,7 @@ describe('ProgramMultisigCard', () => {
             .mockClear()
             .mockReturnValue({ data: undefined } as ReturnType<typeof useSquadsMultisig>);
         mockVaultLookup({ isSquad: true, multisig: MULTISIG, version: 'v4' });
+        idlState.idls = [anchorIdlAccount('anchor_program')];
     });
 
     it('should show the upgrade authority as the multisig vault', () => {
@@ -95,6 +96,23 @@ describe('ProgramMultisigCard', () => {
         expect(screen.getByText('Unavailable')).toBeInTheDocument();
     });
 
+    it('should show the approval threshold as unavailable when no Squads IDL loads', () => {
+        idlState.idls = [];
+
+        render(<ProgramMultisigCard data={PROGRAM_DATA} />);
+
+        expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    });
+
+    it('should keep the approval threshold loading while the Squads IDL loads', () => {
+        idlState.idls = undefined;
+
+        render(<ProgramMultisigCard data={PROGRAM_DATA} />);
+
+        expect(screen.getByText('Multisig Approval Threshold')).toBeInTheDocument();
+        expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
+    });
+
     it('should decode the multisig with the IDL from the Anchor IDL account over the PMP IDL', () => {
         idlState.idls = [
             {
@@ -103,7 +121,7 @@ describe('ProgramMultisigCard', () => {
                 source: IdlVariant.ProgramMetadata,
                 standard: 'Anchor',
             },
-            { idl: namedIdl('anchor_program'), idlAddress: undefined, source: IdlVariant.Anchor, standard: 'Anchor' },
+            anchorIdlAccount('anchor_program'),
         ];
 
         render(<ProgramMultisigCard data={PROGRAM_DATA} />);
@@ -129,6 +147,10 @@ describe('ProgramMultisigCard', () => {
 
 function mockVaultLookup(vault: SquadsVault | null) {
     vi.mocked(useSquadsMultisigLookup).mockReturnValue({ data: vault } as ReturnType<typeof useSquadsMultisigLookup>);
+}
+
+function anchorIdlAccount(name: string): NonNullable<ProgramIdls['idls']>[number] {
+    return { idl: namedIdl(name), idlAddress: undefined, source: IdlVariant.Anchor, standard: 'Anchor' };
 }
 
 function namedIdl(name: string): AnchorIdl {

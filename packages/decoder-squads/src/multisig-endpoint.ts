@@ -9,6 +9,40 @@ export const SQUADS_VAULT_CHECK_TIMEOUT_MS = 5_000;
 
 // Minimal response structure required for identifying a Squads multisig.
 // Squads answers a vault or a multisig address with the multisig. The v3 and v4 bodies share only these fields.
+// Squads publishes no docs. Bodies measured on 2026-12-07, with samples in `__tests__/vault-check-fixtures.ts`:
+// v4:
+// {
+//     address: string,
+//     defaultVault: string,
+//     metadata: { version: 'v4' },
+//     account: {
+//         threshold: number,
+//         timeLock: number,
+//         total_signers: number,
+//         members: { key: string, permissions: { mask: number } }[],
+//         createKey: string,
+//         configAuthority: string,
+//         rentCollector: string | null,
+//         bump: number,
+//         transactionIndex: number,
+//         staleTransactionIndex: number,
+//     },
+// }
+// v3:
+// {
+//     address: string,
+//     metadata: { version: 'v3' },
+//     keys: string[],
+//     threshold: number,
+//     authority_index: number,
+//     allow_external_execute: boolean,
+//     bump: number,
+//     create_key: string,
+//     ms_change_index: number,
+//     transaction_index: number,
+// }
+// 400:
+// { status: 400, message: string }
 const SquadsMultisigResponse = type({
     address: SquadsAddress,
     metadata: type({ version: SquadsVersion }),

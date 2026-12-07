@@ -40,13 +40,15 @@ function ProgramMultisigCardInner({ programAuthority }: { programAuthority: Publ
 function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: PublicKey; vault: SquadsVault }) {
     const { cluster, url } = useCluster();
     const squadsProgramAddress = getOwn(SQUADS_PROGRAM_ADDRESS, vault.version);
-    const { program: anchorProgram } = useAnchorProgram({
+    const { isLoading: isIdlLoading, program: anchorProgram } = useAnchorProgram({
         cluster,
         programAddress: squadsProgramAddress,
         select: getAnchorAccountIdls,
         url,
     });
     const { data: squadInfo, error: squadInfoError } = useSquadsMultisig({ anchorProgram, cluster, vault });
+    // Without a Squads IDL there is no account client, so useSquadsMultisig makes no request.
+    const isSquadInfoUnavailable = squadInfoError !== undefined || (!isIdlLoading && !anchorProgram);
 
     let members: PublicKey[];
     if (squadInfo !== undefined && squadInfo?.version === 'v4') {
@@ -78,7 +80,7 @@ function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: 
                     },
                     {
                         label: 'Multisig Approval Threshold',
-                        value: <ApprovalThreshold isFetchFailed={squadInfoError !== undefined} squadInfo={squadInfo} />,
+                        value: <ApprovalThreshold isUnavailable={isSquadInfoUnavailable} squadInfo={squadInfo} />,
                     },
                     ...members.map((member, idx) => ({
                         label: `Multisig Member ${idx + 1}`,
@@ -91,13 +93,13 @@ function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: 
 }
 
 function ApprovalThreshold({
-    isFetchFailed,
+    isUnavailable,
     squadInfo,
 }: {
-    isFetchFailed: boolean;
+    isUnavailable: boolean;
     squadInfo: MinimalMultisigInfo | null | undefined;
 }) {
-    if (isFetchFailed || squadInfo === null) return <span className="text-outer-space-300">Unavailable</span>;
+    if (isUnavailable || squadInfo === null) return <span className="text-outer-space-300">Unavailable</span>;
     if (squadInfo === undefined) return <Skeleton className="h-4 w-16" />;
     const memberCount = squadInfo.version === 'v4' ? squadInfo.multisig.members.length : squadInfo.multisig.keys.length;
     return `${squadInfo.multisig.threshold} of ${memberCount}`;
