@@ -4,9 +4,8 @@ import {
     getV1RequestedComputeUnits,
     getV1ResourceLimits,
     hasUnmatchedLookupTables,
-    normalizeVersion,
     type ParsedTransaction,
-    type TransactionVersion,
+    type RpcTransactionVersion,
     type V1ResourceLimits,
 } from '@explorer/parsers/transaction';
 import { err, ok, type Result } from '@explorer/utils';
@@ -21,12 +20,7 @@ import type {
     SignatureStatusValue,
     TransactionProbeEnvelope,
 } from '../rpc/types.js';
-import type {
-    ReportedTransactionVersion,
-    TransactionPayloadContext,
-    TransactionResourceLimits,
-    TransactionVersionContext,
-} from './types.js';
+import type { TransactionPayloadContext, TransactionResourceLimits, TransactionVersionContext } from './types.js';
 
 function toAccountKeyString(accountKey: string | { pubkey: string }): string {
     if (typeof accountKey === 'string') {
@@ -125,7 +119,7 @@ function toSafeResourceLimits(limits: V1ResourceLimits): TransactionResourceLimi
 }
 
 function toVersionContext(
-    reportedVersion: ReportedTransactionVersion,
+    reportedVersion: RpcTransactionVersion | undefined,
     transaction: ParsedTransaction,
 ): TransactionVersionContext {
     if (transaction.version === 1) {
@@ -135,8 +129,8 @@ function toVersionContext(
             version: 1,
         };
     }
-    // A null reported version parses as legacy, but the payload keeps reporting null.
-    return { version: reportedVersion === null ? null : transaction.version };
+    // A missing reported version parses as legacy, but the payload keeps reporting null.
+    return { version: reportedVersion === undefined || reportedVersion === null ? null : transaction.version };
 }
 
 export function normalizeTransactionProbe(
@@ -160,11 +154,6 @@ export function normalizeTransactionProbe(
     const innerInstructions = meta?.innerInstructions ? Array.from(meta.innerInstructions) : null;
     const recentBlockhash = envelope.transaction.message.recentBlockhash ?? null;
 
-    const reportedVersion: ReportedTransactionVersion =
-        envelope.version === undefined || envelope.version === null ? null : normalizeVersion(envelope.version);
-    // Without `maxSupportedTransactionVersion` the RPC returns legacy only, so a missing version parses as legacy.
-    const parsedVersion: TransactionVersion = reportedVersion ?? 'legacy';
-
     const transaction = fromRpcTransaction({
         meta: { loadedAddresses: meta?.loadedAddresses ?? null },
         transaction: {
@@ -179,7 +168,8 @@ export function normalizeTransactionProbe(
             },
             signatures: [],
         },
-        version: parsedVersion,
+        // Without `maxSupportedTransactionVersion` the RPC returns legacy only, so a missing version parses as legacy.
+        version: envelope.version ?? 'legacy',
     });
 
     const allKeys = transaction.accounts.map(account => account.address);
@@ -227,7 +217,7 @@ export function normalizeTransactionProbe(
         resolvedAccounts: [...transaction.accounts],
         signature,
         slot,
-        ...toVersionContext(reportedVersion, transaction),
+        ...toVersionContext(envelope.version, transaction),
     };
 
     if (meta === null) {

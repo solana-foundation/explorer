@@ -84,6 +84,9 @@ version, whether the response reports it or the wire bytes encode it.
 The second half is payload work: signature statuses, `SafeNumeric` coercion, the status arm. None of it
 differs by version, so it stays and runs on the result of `fromRpcTransaction`.
 
+The MCP normalizer passes a missing version as `legacy` and reports `null`, which keeps the master payload for
+that response.
+
 The package resolves accounts with one internal `resolveAccounts(params)` that branches on `version`. Its
 helper `resolveStaticAccounts(staticKeys, header)` classifies the static keys.
 
