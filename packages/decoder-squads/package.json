@@ -25,10 +25,10 @@
             "import": "./dist/vault-check.js",
             "default": "./dist/vault-check.js"
         },
-        "./vault-check-endpoint": {
-            "types": "./dist/vault-check-endpoint.d.ts",
-            "import": "./dist/vault-check-endpoint.js",
-            "default": "./dist/vault-check-endpoint.js"
+        "./multisig-endpoint": {
+            "types": "./dist/multisig-endpoint.d.ts",
+            "import": "./dist/multisig-endpoint.js",
+            "default": "./dist/multisig-endpoint.js"
         }
     },
     "files": [

@@ -645,7 +645,7 @@ export default tseslint.config(
 
     // - Restrict @sentry/nextjs imports in app code
     // - Disable Jest — this project uses Vitest
-    // - Keep the Squads vault check URL out of client code
+    // - Keep the Squads multisig API URL out of client code
     {
         files: ['app/**/*.[jt]s?(x)'],
         // Each ignored file is where its restricted import belongs: Sentry in the logger, the Squads URL in its proxy route.
@@ -665,9 +665,9 @@ export default tseslint.config(
                             message: 'This project uses Vitest. Import from `vitest` instead.',
                         },
                         {
-                            name: '@explorer/decoder-squads/vault-check-endpoint',
+                            name: '@explorer/decoder-squads/multisig-endpoint',
                             message:
-                                'Holds the Squads vault check URL, which must not reach the browser. Call /api/squads-vault-check/[address] instead.',
+                                'Holds the Squads multisig API URL. Call /api/squads-vault-check/[address] instead, so the CDN caches each answer for all browsers.',
                         },
                     ],
                     patterns: [
@@ -779,7 +779,6 @@ export default tseslint.config(
             'app/components/account/FeatureAccountSection.tsx',
             'app/components/account/MetaplexNFTHeader.tsx',
             'app/components/account/OwnedTokensCard.tsx',
-            'app/components/account/ProgramMultisigCard.tsx',
             'app/components/account/RewardsCard.tsx',
             'app/components/account/TokenAccountSection.tsx',
             'app/components/account/TokenExtensionsSection.tsx',

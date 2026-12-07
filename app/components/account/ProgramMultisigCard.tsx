@@ -1,3 +1,4 @@
+import { ErrorCard } from '@components/common/ErrorCard';
 import { getAnchorAccountIdls, useAnchorProgram } from '@entities/idl';
 import { type MinimalMultisigInfo, useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { SQUADS_PROGRAM_ADDRESS } from '@explorer/decoder-squads/program-ids';
@@ -14,7 +15,6 @@ import { KeyValueRows } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 
 import { Address } from '../common/Address';
-import { ErrorCard } from '../common/ErrorCard';
 import { LoadingCard } from '../common/LoadingCard';
 
 export function ProgramMultisigCard({ data }: { data: UpgradeableLoaderAccountData }) {
@@ -46,7 +46,7 @@ function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: 
         select: getAnchorAccountIdls,
         url,
     });
-    const { data: squadInfo } = useSquadsMultisig(anchorProgram, vault, cluster);
+    const { data: squadInfo, error: squadInfoError } = useSquadsMultisig({ anchorProgram, cluster, vault });
 
     let members: PublicKey[];
     if (squadInfo !== undefined && squadInfo?.version === 'v4') {
@@ -78,7 +78,7 @@ function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: 
                     },
                     {
                         label: 'Multisig Approval Threshold',
-                        value: <ApprovalThreshold squadInfo={squadInfo} />,
+                        value: <ApprovalThreshold isFetchFailed={squadInfoError !== undefined} squadInfo={squadInfo} />,
                     },
                     ...members.map((member, idx) => ({
                         label: `Multisig Member ${idx + 1}`,
@@ -90,9 +90,15 @@ function SquadsMultisigDetails({ programAuthority, vault }: { programAuthority: 
     );
 }
 
-function ApprovalThreshold({ squadInfo }: { squadInfo: MinimalMultisigInfo | null | undefined }) {
+function ApprovalThreshold({
+    isFetchFailed,
+    squadInfo,
+}: {
+    isFetchFailed: boolean;
+    squadInfo: MinimalMultisigInfo | null | undefined;
+}) {
+    if (isFetchFailed || squadInfo === null) return <span className="text-outer-space-300">Unavailable</span>;
     if (squadInfo === undefined) return <Skeleton className="h-4 w-16" />;
-    if (squadInfo === null) return <span className="text-outer-space-300">Unavailable</span>;
     const memberCount = squadInfo.version === 'v4' ? squadInfo.multisig.members.length : squadInfo.multisig.keys.length;
     return `${squadInfo.multisig.threshold} of ${memberCount}`;
 }

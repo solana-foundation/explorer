@@ -1,12 +1,12 @@
-import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@explorer/decoder-squads/vault-check-endpoint';
+import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@explorer/decoder-squads/multisig-endpoint';
 import { NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { Logger } from '@shared/lib/logger';
 import { type Address, isAddress } from '@solana/kit';
 import { NextResponse } from 'next/server';
 
-const VAULT_CACHE_MAX_AGE = 24 * 60 * 60; // 24h
+const VAULT_CACHE_MAX_AGE = 24 * 60 * 60;
 const NOT_VAULT_CACHE_MAX_AGE = 4 * 60 * 60;
-const FAILED_VAULT_CHECK_CACHE_MAX_AGE = 60 * 60; // 1h
+const FAILED_VAULT_CHECK_CACHE_MAX_AGE = 60 * 60;
 
 const VAULT_CACHE_HEADERS = {
     'Cache-Control': `public, max-age=${VAULT_CACHE_MAX_AGE}, s-maxage=${VAULT_CACHE_MAX_AGE}, stale-while-revalidate=3600`,
@@ -72,8 +72,6 @@ function failureMessage(result: FailedVaultCheck): string {
     switch (result.reason) {
         case 'upstream-status':
             return `Upstream returned ${result.status}`;
-        case 'upstream-error':
-            return 'Upstream answered with an error body';
         case 'malformed-body':
             return 'Upstream answered with a non-JSON body';
         case 'invalid-response':

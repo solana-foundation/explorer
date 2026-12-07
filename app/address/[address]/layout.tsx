@@ -512,9 +512,9 @@ function CompressedNftTabs({ pubkey }: { pubkey: PublicKey }) {
 
 function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undefined }) {
     const { cluster } = useCluster();
-    const { data: squadMapInfo } = useSquadsMultisigLookup(authority ? toKitAddress(authority) : undefined, cluster);
+    const { data: vault } = useSquadsMultisigLookup(authority ? toKitAddress(authority) : undefined, cluster);
 
-    if (!squadMapInfo) {
+    if (!vault) {
         return null;
     }
 

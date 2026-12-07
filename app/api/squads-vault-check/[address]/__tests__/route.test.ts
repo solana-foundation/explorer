@@ -25,7 +25,7 @@ describe('GET /api/squads-vault-check/[address]', () => {
     });
 
     it('should answer the multisig of a vault and cache it for 24 hours', async () => {
-        fetchMock.mockResolvedValue(Response.json({ isSquad: true, multisig: MULTISIG, version: 'v3' }));
+        fetchMock.mockResolvedValue(Response.json({ address: MULTISIG, metadata: { version: 'v3' } }));
 
         const response = await callRoute(VAULT);
 
@@ -37,7 +37,9 @@ describe('GET /api/squads-vault-check/[address]', () => {
     });
 
     it('should answer an address that is not a vault and cache it for 4 hours', async () => {
-        fetchMock.mockResolvedValue(Response.json({ isSquad: false, version: '' }));
+        fetchMock.mockResolvedValue(
+            Response.json({ message: 'Bad request: Vault not found', status: 400 }, { status: 400 }),
+        );
 
         const response = await callRoute(VAULT);
 
@@ -46,21 +48,6 @@ describe('GET /api/squads-vault-check/[address]', () => {
         expect(response.headers.get('Cache-Control')).toBe(
             'public, max-age=14400, s-maxage=14400, stale-while-revalidate=3600',
         );
-    });
-
-    it('should answer an unknown result for 1 hour and warn with the error when the body is an error', async () => {
-        fetchMock.mockResolvedValue(Response.json({ error: 'Address not found' }));
-
-        const response = await callRoute(VAULT);
-
-        expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ isSquad: null });
-        expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600, s-maxage=3600');
-        expect(Logger.warn).toHaveBeenCalledWith('[api:squads-vault-check] Upstream answered with an error body', {
-            address: VAULT,
-            error: 'Address not found',
-        });
-        expect(Logger.error).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -125,7 +112,8 @@ describe('GET /api/squads-vault-check/[address]', () => {
                 sentryExtras: {
                     address: VAULT,
                     body: { unexpected: 'shape' },
-                    validationError: 'At path: isSquad -- Expected the literal `true`, but received: undefined',
+                    validationError:
+                        'At path: address -- Expected a value of type `Address`, but received: `undefined`',
                 },
             },
         );

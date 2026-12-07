@@ -1,4 +1,4 @@
-import { getSquadsVaultCheckUrl } from '@explorer/decoder-squads/vault-check-endpoint';
+import { getSquadsMultisigUrl } from '@explorer/decoder-squads/multisig-endpoint';
 import { address } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,9 +23,11 @@ vi.mock('@explorer/idl-decode', () => ({
 
 const AUTHORITY = 'AeLnXCBPaQHGWRLr2saFsEVfnMNuKixRAbWCT9P5twgZ';
 const MULTISIG_ADDRESS = 'Msig111111111111111111111111111111111111111';
+const SQUADS_V3_PROGRAM = 'SMPLecH534NA9acpos4G6x7uf3LWbCAwZQE9e8ZekMu';
 const SQUADS_V4_PROGRAM = 'SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf';
 const MAINNET = 'mainnet-beta' as const;
 const MULTISIG_BYTES = new Uint8Array([1, 2, 3, 4]);
+const VAULT_NOT_FOUND_RESPONSE = { message: 'Bad request: Vault not found', status: 400 };
 
 function createLoggerMock(): InspectorLogger {
     return { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() };
@@ -37,16 +39,14 @@ function createDependencies(
     return { fetchAccountInfo: vi.fn().mockResolvedValue(envelope), logger: createLoggerMock() };
 }
 
-function stubVaultCheckPayload(payload: unknown): ReturnType<typeof vi.fn> {
-    const fetchMock = vi
-        .fn()
-        .mockResolvedValue({ json: vi.fn().mockResolvedValue(payload), ok: true } as unknown as Response);
+function stubVaultCheckPayload(payload: unknown, status = 200): ReturnType<typeof vi.fn> {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(payload, { status }));
     vi.stubGlobal('fetch', fetchMock);
     return fetchMock;
 }
 
-function stubSquadsVault(version: string, multisig: unknown = MULTISIG_ADDRESS): ReturnType<typeof vi.fn> {
-    return stubVaultCheckPayload({ isSquad: true, multisig, version });
+function stubSquadsVault(version: string): ReturnType<typeof vi.fn> {
+    return stubVaultCheckPayload({ address: MULTISIG_ADDRESS, metadata: { version } });
 }
 
 function stubDecodedAccount(decoded: Record<string, unknown>): ReturnType<typeof vi.fn> {
@@ -79,7 +79,7 @@ describe('resolveSquadsMultisigReference', () => {
         });
 
         it('should return unknown and warn without a request when the authority is not an address', async () => {
-            const fetchMock = stubVaultCheckPayload({ isSquad: false });
+            const fetchMock = stubVaultCheckPayload(VAULT_NOT_FOUND_RESPONSE, 400);
             const dependencies = createDependencies();
 
             await expect(resolveSquadsMultisigReference('not-an-address', MAINNET, dependencies)).resolves.toEqual({
@@ -108,17 +108,17 @@ describe('resolveSquadsMultisigReference', () => {
             expect(dependencies.logger.warn).toHaveBeenCalledWith(
                 expect.stringContaining('squads vault check failed'),
                 expect.objectContaining({
-                    error: expect.objectContaining({ name: 'Error' }),
+                    error: expect.objectContaining({
+                        message: 'Squads vault check failed: unreachable: network error',
+                        name: 'Error',
+                    }),
                     upgradeAuthority: AUTHORITY,
                 }),
             );
         });
 
         it('should return unknown when the vault check responds with an HTTP error', async () => {
-            vi.stubGlobal(
-                'fetch',
-                vi.fn().mockResolvedValue({ json: vi.fn(), ok: false, status: 500 } as unknown as Response),
-            );
+            vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Internal Server Error', { status: 500 })));
             const dependencies = createDependencies();
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
@@ -133,23 +133,8 @@ describe('resolveSquadsMultisigReference', () => {
             );
         });
 
-        it('should return unknown when the vault check body is not JSON', async () => {
-            vi.stubGlobal(
-                'fetch',
-                vi.fn().mockResolvedValue({
-                    json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token')),
-                    ok: true,
-                } as unknown as Response),
-            );
-
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
-                reason: 'source_unavailable',
-                status: 'unknown',
-            });
-        });
-
-        it('should return unknown and warn when the vault check body carries an error', async () => {
-            stubVaultCheckPayload({ error: 'not found' });
+        it('should return unknown and warn when the vault check body is not JSON', async () => {
+            vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Bad Gateway</html>')));
             const dependencies = createDependencies();
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
@@ -159,13 +144,29 @@ describe('resolveSquadsMultisigReference', () => {
             expect(dependencies.logger.warn).toHaveBeenCalledWith(
                 expect.stringContaining('squads vault check failed'),
                 expect.objectContaining({
-                    error: expect.objectContaining({ message: 'Squads vault check failed: upstream-error' }),
+                    error: expect.objectContaining({ message: 'Squads vault check failed: malformed-body' }),
+                }),
+            );
+        });
+
+        it('should return unknown and warn when the vault check times out', async () => {
+            vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError')));
+            const dependencies = createDependencies();
+
+            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
+                reason: 'source_unavailable',
+                status: 'unknown',
+            });
+            expect(dependencies.logger.warn).toHaveBeenCalledWith(
+                expect.stringContaining('squads vault check failed'),
+                expect.objectContaining({
+                    error: expect.objectContaining({ message: 'Squads vault check failed: timeout' }),
                 }),
             );
         });
 
         it('should return not_multisig when the vault check says the authority is not a vault', async () => {
-            stubVaultCheckPayload({ isSquad: false, multisig: '', version: 'v4' });
+            stubVaultCheckPayload(VAULT_NOT_FOUND_RESPONSE, 400);
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
                 status: 'not_multisig',
@@ -183,7 +184,9 @@ describe('resolveSquadsMultisigReference', () => {
             expect(dependencies.logger.warn).toHaveBeenCalledWith(
                 expect.stringContaining('squads vault check failed'),
                 expect.objectContaining({
-                    error: expect.objectContaining({ message: 'Squads vault check failed: invalid-response' }),
+                    error: expect.objectContaining({
+                        message: expect.stringContaining('Squads vault check failed: invalid-response: At path: metadata.version'),
+                    }),
                 }),
             );
         });
@@ -197,7 +200,7 @@ describe('resolveSquadsMultisigReference', () => {
                 'Pubkey2222222222222222222222222222222222222',
             ];
             const decodeAccountData = stubDecodedAccount({ keys: members, threshold: 2 });
-            const dependencies = createDependencies();
+            const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }));
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 members,
@@ -207,7 +210,7 @@ describe('resolveSquadsMultisigReference', () => {
                 version: 'v3',
             });
             expect(fetchMock).toHaveBeenCalledWith(
-                getSquadsVaultCheckUrl(address(AUTHORITY)),
+                getSquadsMultisigUrl(address(AUTHORITY)),
                 expect.objectContaining({ signal: expect.any(AbortSignal) }),
             );
             expect(dependencies.fetchAccountInfo).toHaveBeenCalledWith(MULTISIG_ADDRESS, MAINNET, {
@@ -226,7 +229,7 @@ describe('resolveSquadsMultisigReference', () => {
         ])('should return null details and warn when %s', async (_, decodedAccount) => {
             stubSquadsVault('v3');
             stubDecodedAccount(decodedAccount);
-            const dependencies = createDependencies();
+            const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }));
 
             await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 members: null,
@@ -278,6 +281,32 @@ describe('resolveSquadsMultisigReference', () => {
     });
 
     describe('account decode failures', () => {
+        it.each([
+            ['v4', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'],
+            ['v3', SQUADS_V4_PROGRAM],
+        ])(
+            'should return unknown and warn without a decode when the %s multisig account has another owner',
+            async (version, owner) => {
+                stubSquadsVault(version);
+                const decodeAccountData = stubDecodedAccount({ members: [{ key: 'Mem111' }], threshold: 1 });
+                const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner }));
+
+                await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
+                    reason: 'source_unavailable',
+                    status: 'unknown',
+                });
+                expect(decodeAccountData).not.toHaveBeenCalled();
+                expect(dependencies.logger.warn).toHaveBeenCalledWith(
+                    expect.stringContaining('squads multisig resolve failed'),
+                    expect.objectContaining({
+                        error: expect.objectContaining({
+                            message: `squads multisig account is not owned by the squads ${version} program`,
+                        }),
+                    }),
+                );
+            },
+        );
+
         it('should return unknown and warn when the multisig account is not found', async () => {
             stubSquadsVault('v4');
             const dependencies = createDependencies(notFoundAccountProbe());
@@ -307,8 +336,9 @@ describe('resolveSquadsMultisigReference', () => {
         it('should return unknown when the idl client cannot be created', async () => {
             stubSquadsVault('v3');
             tryCreateIdlClientMock.mockReturnValue([{ code: 42 }, undefined]);
+            const dependencies = createDependencies(rawAccountProbe({ bytes: MULTISIG_BYTES, owner: SQUADS_V3_PROGRAM }));
 
-            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, createDependencies())).resolves.toEqual({
+            await expect(resolveSquadsMultisigReference(AUTHORITY, MAINNET, dependencies)).resolves.toEqual({
                 reason: 'source_unavailable',
                 status: 'unknown',
             });

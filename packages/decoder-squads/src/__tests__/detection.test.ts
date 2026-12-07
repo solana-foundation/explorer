@@ -31,7 +31,6 @@ describe('detectSquadsAccountType', () => {
 
     it('should return undefined for a Batch discriminator without its last byte', async () => {
         const discriminator = await anchorDiscriminator('Batch');
-        // ensure discriminator is correct for test
         expect(Array.from(discriminator)).toEqual(BATCH_DISCRIMINATOR);
 
         expect(

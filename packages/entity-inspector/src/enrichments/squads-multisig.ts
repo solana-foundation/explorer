@@ -1,7 +1,8 @@
-// Ported from explorer-mcp's squads resolver. Asks the Squads vault check API (mainnet only), then decodes the
+// Ported from explorer-mcp's squads resolver. Asks the Squads multisig API (mainnet only), then decodes the
 // multisig account with idl-decode over the bundled v3/v4 IDL stubs (no Anchor).
 import type { SquadsVault, SquadsVersion } from '@explorer/decoder-squads/vault-check';
-import { fetchSquadsVaultCheck } from '@explorer/decoder-squads/vault-check-endpoint';
+import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@explorer/decoder-squads/multisig-endpoint';
+import { SQUADS_PROGRAM_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import { type IdlClient, tryCreateIdlClient } from '@explorer/idl-decode';
 import { err, ok, type Result } from '@explorer/utils';
 import { isAddress } from '@solana/kit';
@@ -27,11 +28,23 @@ async function fetchSquadsVault(authority: string): Promise<Result<SquadsVault |
     if (!isAddress(authority)) return err(new Error('Upgrade authority is not an address'));
     const vaultCheck = await fetchSquadsVaultCheck(authority);
     if (vaultCheck.kind === 'failed') {
-        const detail =
-            vaultCheck.reason === 'upstream-status' ? `upstream-status ${vaultCheck.status}` : vaultCheck.reason;
-        return err(new Error(`Squads vault check failed: ${detail}`));
+        return err(new Error(`Squads vault check failed: ${describeFailedVaultCheck(vaultCheck)}`));
     }
     return ok(vaultCheck.kind === 'vault' ? vaultCheck.vault : null);
+}
+
+function describeFailedVaultCheck(vaultCheck: Extract<SquadsVaultCheckResult, { kind: 'failed' }>): string {
+    switch (vaultCheck.reason) {
+        case 'upstream-status':
+            return `upstream-status ${vaultCheck.status}`;
+        case 'invalid-response':
+            return `invalid-response: ${vaultCheck.validationError.message}`;
+        case 'unreachable':
+            return `unreachable: ${toLoggedError(vaultCheck.error).message}`;
+        case 'timeout':
+        case 'malformed-body':
+            return vaultCheck.reason;
+    }
 }
 
 function createSquadsClient(version: SquadsVersion): IdlClient {
@@ -47,11 +60,15 @@ async function fetchDecodedMultisigAccount(
     fetchAccountInfo: RpcClient['fetchAccountInfo'],
 ): Promise<Record<string, unknown>> {
     const probe = await fetchAccountInfo(multisigAddress, cluster, { encoding: 'base64' });
-    const bytes = normalizeAccountProbe(multisigAddress, probe)?.rawDataBytes;
-    if (!bytes) throw new Error('squads multisig account not found');
+    const account = normalizeAccountProbe(multisigAddress, probe);
+    if (!account?.rawDataBytes) throw new Error('squads multisig account not found');
+    // The Squads API names the multisig address, and the IDL decoder checks only the discriminator.
+    if (account.owner !== SQUADS_PROGRAM_ADDRESS[version]) {
+        throw new Error(`squads multisig account is not owned by the squads ${version} program`);
+    }
 
     const client = createSquadsClient(version);
-    const [error, decoded] = client.decodeAccountData<Record<string, unknown>>(bytes);
+    const [error, decoded] = client.decodeAccountData<Record<string, unknown>>(account.rawDataBytes);
     if (error) throw new Error(`squads ${version} multisig decode failed (code ${error.code})`);
     return decoded;
 }
@@ -86,7 +103,7 @@ export async function resolveSquadsMultisigReference(
         return { status: 'not_multisig' };
     }
 
-    // The Squads vault check API indexes mainnet only.
+    // The Squads multisig API takes no cluster, and its answers match mainnet accounts.
     if (cluster !== 'mainnet-beta') {
         return { reason: 'source_unavailable', status: 'unknown' };
     }

@@ -148,9 +148,9 @@ export function UpgradeableProgramSection({
 
 function MultisigBadge({ authority, pubkey }: { authority: PublicKey; pubkey: PublicKey }) {
     const { cluster } = useCluster();
-    const { data: squadMapInfo } = useSquadsMultisigLookup(toKitAddress(authority), cluster);
+    const { data: vault } = useSquadsMultisigLookup(toKitAddress(authority), cluster);
     const programMultisigTabPath = useClusterPath({ pathname: `/address/${pubkey.toBase58()}/program-multisig` });
-    if (!squadMapInfo) return null;
+    if (!vault) return null;
     return (
         <Badge ui="tw" tone="soft" variant="success" className="shrink-0" asChild>
             <Link href={programMultisigTabPath}>Program Multisig</Link>

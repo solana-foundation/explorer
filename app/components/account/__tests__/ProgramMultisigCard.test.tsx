@@ -84,6 +84,17 @@ describe('ProgramMultisigCard', () => {
         expect(screen.getByText('Unavailable')).toBeInTheDocument();
     });
 
+    it('should show the approval threshold as unavailable when the multisig account fetch fails', () => {
+        vi.mocked(useSquadsMultisig).mockReturnValue({
+            data: undefined,
+            error: new Error('Squads v4 multisig account is not owned by the Squads v4 program'),
+        } as ReturnType<typeof useSquadsMultisig>);
+
+        render(<ProgramMultisigCard data={PROGRAM_DATA} />);
+
+        expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    });
+
     it('should decode the multisig with the IDL from the Anchor IDL account over the PMP IDL', () => {
         idlState.idls = [
             {
@@ -97,7 +108,7 @@ describe('ProgramMultisigCard', () => {
 
         render(<ProgramMultisigCard data={PROGRAM_DATA} />);
 
-        expect(vi.mocked(useSquadsMultisig).mock.lastCall?.[0]?.idl.metadata.name).toBe('anchorProgram');
+        expect(vi.mocked(useSquadsMultisig).mock.lastCall?.[0]?.anchorProgram?.idl.metadata.name).toBe('anchorProgram');
     });
 
     it('should build no Program when the only Anchor IDL is the PMP IDL', () => {
@@ -112,7 +123,7 @@ describe('ProgramMultisigCard', () => {
 
         render(<ProgramMultisigCard data={PROGRAM_DATA} />);
 
-        expect(vi.mocked(useSquadsMultisig).mock.lastCall?.[0]).toBeNull();
+        expect(vi.mocked(useSquadsMultisig).mock.lastCall?.[0]?.anchorProgram).toBeNull();
     });
 });
 
