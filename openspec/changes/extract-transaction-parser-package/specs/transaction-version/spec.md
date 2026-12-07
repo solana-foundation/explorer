@@ -101,3 +101,11 @@ to the shared package, except for a v0 response that reads lookup tables without
 - **WHEN** `inspect_entity` receives a v1 transaction whose RPC response has no `transactionConfig`
 - **THEN** it returns `INTERNAL_ERROR` with the message "Transaction config is missing from the RPC response."
 - **AND** the payload carries only the entity kind
+
+#### Scenario: A transaction of unsupported version is inspected over MCP
+
+- **WHEN** `inspect_entity` receives a transaction whose RPC response reports a version other than legacy, 0
+  or 1, or the RPC rejects the request with error -32015
+- **THEN** it returns `CURRENTLY_UNSUPPORTED` with the message "Transaction version 2 is not supported." for a
+  reported version 2, or "This transaction version is not supported." for the RPC error
+- **AND** the payload carries only the entity kind
