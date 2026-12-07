@@ -9,6 +9,7 @@ import {
     text,
 } from '@entities/instruction-card';
 import type { ParsedInstructionInfo } from '@entities/instruction-parser';
+import { ED25519_INSTRUCTION_NAME } from '@explorer/decoder-ed25519';
 
 import { toBase64 } from '@/app/shared/lib/bytes';
 
@@ -23,7 +24,7 @@ const INVALID_REFERENCE = 'Invalid reference';
 
 const Ed25519VerifyCard = defineInstructionCard<Ed25519SignatureDetails[]>({
     fields: signatures => signatures.flatMap(signatureFields),
-    title: 'Ed25519: Verify Signature',
+    title: `Ed25519: ${ED25519_INSTRUCTION_NAME}`,
 });
 
 type Ed25519DetailsCardProps = {

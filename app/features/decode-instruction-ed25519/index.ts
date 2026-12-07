@@ -7,7 +7,6 @@ export {
 } from './lib/ed25519-decode';
 export { ed25519InstructionParser } from './lib/ed25519-client';
 export {
-    ED25519_PROGRAM_ADDRESS,
     ED25519_PROGRAM_LABEL,
     type Ed25519Parsed,
     type Ed25519VerifyInfo,

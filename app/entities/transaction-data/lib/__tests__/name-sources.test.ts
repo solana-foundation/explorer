@@ -1,4 +1,5 @@
 import { type ProgramIdlNames } from '@entities/idl/@x/transaction-data';
+import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 
 import { UNKNOWN_PROGRAM_NAME } from '../get-program-name';
@@ -24,6 +25,7 @@ describe('resolveNamesFromLookup', () => {
             // The raw-bytes counterpart of the memo branch in `resolveInstructionNames`. Without it a
             // simulated memo stays unnamed while an RPC-parsed one reads "Memo".
             ['Memo', [MEMO_PROGRAM, 0x67, 0x6d], 'Memo'],
+            ['Ed25519', [ED25519_PROGRAM_ADDRESS, 1, 0], 'Verify Signature'],
             // discriminator 3 = Verify Ciphertext-Commitment Equality
             ['ZK ElGamal', [ZK_PROGRAM, 3], 'Verify Ciphertext-Commitment Equality'],
             // discriminator 15 = Assert Sysvar Clock

@@ -1,3 +1,4 @@
+import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { MANGO_PROGRAM_IDS, MANGO_V3_PROGRAM_LABEL } from '@explorer/decoder-mango';
 import { PYTH_ORACLE_PROGRAM_IDS, PYTH_ORACLE_PROGRAM_LABEL } from '@explorer/decoder-pyth/detection';
 import {
@@ -199,7 +200,7 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: [Cluster.Mainnet],
         name: SERUM_DEX_V2_PROGRAM_LABEL,
     },
-    Ed25519SigVerify111111111111111111111111111: {
+    [ED25519_PROGRAM_ADDRESS]: {
         deployments: ALL_CLUSTERS,
         name: PROGRAM_NAMES.ED25519,
     },

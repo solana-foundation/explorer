@@ -1,3 +1,4 @@
+import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@explorer/parsers/programs/zk-elgamal-proof';
 import { COMPUTE_BUDGET_PROGRAM_ADDRESS } from '@solana-program/compute-budget';
 import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
@@ -20,12 +21,12 @@ export const NON_ANCHOR_PROGRAMS = new Set<string>([
     ...SUPPORTED_MEMO_PROGRAM_ADDRESSES,
     STAKE_PROGRAM_ADDRESS,
     ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS,
+    ED25519_PROGRAM_ADDRESS,
     ...Object.keys(LOADER_IDS), // BPF loaders, Move loader, Native loader
     // No canonical export for these — kept as local literals:
     'AddressLookupTab1e1111111111111111111111111',
     'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', // SPL Associated Token Account
     'Config1111111111111111111111111111111111111',
-    'Ed25519SigVerify111111111111111111111111111',
     'KeccakSecp256k11111111111111111111111111111',
     'Vote111111111111111111111111111111111111111',
     'ZkTokenProof1111111111111111111111111111111',

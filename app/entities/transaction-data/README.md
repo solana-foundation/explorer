@@ -121,7 +121,7 @@ Two things are held back from it. The built-in sources below are one. The other 
 `resolveProgramIdlNames` both filter out of the fetch entirely: those programs never reach the IDL source
 whether or not a built-in source names them. That set is why the ✅ rows in the table below are not
 programs we *chose* not to read an IDL for. The fetch refuses them structurally. It also covers builtins
-with no built-in source at all (Config, Ed25519, Secp256k1, the loaders other than BPF Loader 2 and the
+with no built-in source at all (Config, Secp256k1, the loaders other than BPF Loader 2 and the
 upgradeable one), which stay unnamed by design rather than by omission.
 
 The built-in sources are a short list of exceptions, kept for three reasons.
@@ -137,15 +137,17 @@ on-chain account and can appear the day after this was checked. Re-check with
 | `program-client-name` → **Token-2022** | ❌ none |
 | `program-client-name` → Address Lookup Table | not checked; the fetch refuses it (`NON_ANCHOR_PROGRAMS`) |
 | `native-program-name` → Vote, BPF Loader 2, upgradeable BPF loader | not checked; the fetch refuses them (`NON_ANCHOR_PROGRAMS`) |
+| **Ed25519** | ❌ none on mainnet, devnet or testnet (checked 2026-12-07) |
 | **ZK ElGamal**, **Lighthouse**, **Mango**, **Serum** | ❌ none |
 | **Pyth** | ❌ none on mainnet, devnet or testnet (checked 2026-09-01) |
 | **Token Swap** | ❌ none (program frozen; names come from a leading u8 tag) |
 | **Wormhole** | ❌ none (program frozen; names come from a leading u8 tag) |
 
-Three could not use an IDL even if one existed, because none of them has a discriminator to match on.
+Four could not use an IDL even if one existed, because none of them has a discriminator to match on.
 Serum reads a u32 instruction code after a 1-byte version prefix, and Pyth a u32 instruction index after
 a u32 version. `memo-name` reads nothing at all — a memo's entire instruction data is its UTF-8 text, so
-the program id is the whole lookup.
+the program id is the whole lookup. The Ed25519 source reads only the length of the data. The
+Ed25519 program has one instruction, and its data starts with a signature count.
 
 **2. The IDL wording would split one instruction across two surfaces.** The System IDL names its transfer
 `transferSol`; the RPC's `parsed.type` calls it `transfer`. A fetched transaction is named from
