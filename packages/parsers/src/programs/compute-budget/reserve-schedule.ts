@@ -16,7 +16,7 @@ type FeatureGate = {
 };
 
 /**
- * SIMD-0170: a builtin instruction reserves {@link MINIMAL_BUILTIN_COMPUTE_UNITS} instead of the default.
+ * SIMD-0170: each builtin instruction reserves {@link MINIMAL_BUILTIN_COMPUTE_UNITS}.
  * https://github.com/solana-foundation/solana-improvement-documents/blob/1974773ff2279699b534e41934248c40a1413bfa/proposals/0170-builtin-instruction-cost-and-budget.md
  */
 const RESERVE_MINIMAL_CUS_FOR_BUILTIN_INSTRUCTIONS: FeatureGate = {
@@ -54,6 +54,8 @@ const MIGRATE_STAKE_PROGRAM_TO_CORE_BPF: FeatureGate = {
 /**
  * SIMD-0387: removes the Vote program from builtin cost modeling.
  * https://github.com/solana-foundation/solana-improvement-documents/blob/1974773ff2279699b534e41934248c40a1413bfa/proposals/0387-bls-pubkey-management-in-vote-account.md
+ * The SIMD lists a different feature key. The runtime gates on the Agave key:
+ * https://github.com/anza-xyz/agave/blob/1e809a7adad6b413f70c3e2171ab7a89b4fa9e87/feature-set/src/lib.rs#L1465-L1467
  */
 const BLS_PUBKEY_MANAGEMENT_IN_VOTE_ACCOUNT: FeatureGate = {
     activationEpochs: { 'mainnet-beta': 999n, devnet: 1084n, testnet: 977n },
@@ -70,9 +72,9 @@ const NON_MIGRATING_BUILTINS: readonly string[] = [
     COMPUTE_BUDGET_PROGRAM_ADDRESS,
     // BPF Loader Upgradeable
     'BPFLoaderUpgradeab1e11111111111111111111111',
-    // BPF Loader
+    // BPF Loader Deprecated
     'BPFLoader1111111111111111111111111111111111',
-    // BPF Loader 2
+    // BPF Loader
     'BPFLoader2111111111111111111111111111111111',
     // Loader v4
     'LoaderV411111111111111111111111111111111111',
@@ -83,20 +85,23 @@ const NON_MIGRATING_BUILTINS: readonly string[] = [
 ];
 
 /**
- * After SIMD-0170, builtins that reserve {@link MINIMAL_BUILTIN_COMPUTE_UNITS} until their feature is active, then the default.
- * Mirrors Agave `MIGRATING_BUILTINS_COSTS`.
+ * After SIMD-0170, builtins that reserve {@link MINIMAL_BUILTIN_COMPUTE_UNITS} until their feature is active.
+ * Union of Agave `MIGRATING_BUILTINS_COSTS` across releases:
+ * - Stake, Config, Address Lookup Table: https://github.com/anza-xyz/agave/blob/8b11c7d5bf529ed690f4954cb1f96c8be66bb8e8/builtins-default-costs/src/lib.rs#L120-L146
+ * - Vote: https://github.com/anza-xyz/agave/blob/1e809a7adad6b413f70c3e2171ab7a89b4fa9e87/builtins-default-costs/src/lib.rs#L94-L106
  */
 const MIGRATING_BUILTINS: ReadonlyMap<string, FeatureGate> = new Map([
     ['Stake11111111111111111111111111111111111111', MIGRATE_STAKE_PROGRAM_TO_CORE_BPF],
+    // Config migrated before SIMD-0170 on every public cluster. The entry keeps parity with Agave.
     ['Config1111111111111111111111111111111111111', MIGRATE_CONFIG_PROGRAM_TO_CORE_BPF],
     ['AddressLookupTab1e1111111111111111111111111', MIGRATE_ADDRESS_LOOKUP_TABLE_PROGRAM_TO_CORE_BPF],
-    // Vote stays a native builtin. Agave removes it from the minimal-units list through the migration mechanism.
+    // Vote stays a native builtin. Agave applies SIMD-0387 through the migration feature mechanism.
     ['Vote111111111111111111111111111111111111111', BLS_PUBKEY_MANAGEMENT_IN_VOTE_ACCOUNT],
 ]);
 
 /**
  * Compute units the runtime reserves for one instruction when a legacy or v0 transaction sets no compute unit limit.
- * Mirrors Agave `calculate_default_compute_unit_limit`:
+ * Mirrors Agave `calculate_default_compute_unit_limit`, which holds the rules after SIMD-0170 at this commit:
  * https://github.com/anza-xyz/agave/blob/1e809a7adad6b413f70c3e2171ab7a89b4fa9e87/compute-budget-instruction/src/compute_budget_instruction_details.rs#L196-L219
  */
 export function getReservedComputeUnits({
@@ -109,7 +114,8 @@ export function getReservedComputeUnits({
     programAddress: Address;
 }): number {
     if (!isFeatureActive(RESERVE_MINIMAL_CUS_FOR_BUILTIN_INSTRUCTIONS, cluster, epoch)) {
-        // Before SIMD-0170 the runtime reserves the default only for instructions outside the Compute Budget program:
+        // Before SIMD-0170 the runtime reserves the default only for instructions outside the Compute Budget program.
+        // https://github.com/anza-xyz/agave/blob/8b11c7d5bf529ed690f4954cb1f96c8be66bb8e8/compute-budget-instruction/src/compute_budget_instruction_details.rs#L220-L223
         return programAddress === COMPUTE_BUDGET_PROGRAM_ADDRESS ? 0 : DEFAULT_COMPUTE_UNITS;
     }
     if (NON_MIGRATING_BUILTINS.includes(programAddress)) {

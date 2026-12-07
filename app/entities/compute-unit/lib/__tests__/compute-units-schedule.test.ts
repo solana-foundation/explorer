@@ -152,6 +152,30 @@ describe('estimateRequestedComputeUnitsForParsedTransaction', () => {
 
         expect(estimateRequestedComputeUnitsForParsedTransaction(transaction, 1000n, Cluster.Mainnet)).toBe(1_400_000);
     });
+
+    it('should reserve nothing for SetComputeUnitPrice before SIMD-0170 and the minimal units after it', () => {
+        const parsedTransaction = {
+            message: {
+                instructions: [
+                    {
+                        accounts: [],
+                        data: BASE58_DECODER.decode(SET_COMPUTE_UNIT_PRICE_DATA),
+                        programId: new PublicKey(COMPUTE_BUDGET_PROGRAM_ADDRESS),
+                    },
+                    {
+                        parsed: { info: {}, type: 'transfer' },
+                        program: 'system',
+                        programId: new PublicKey(SYSTEM_PROGRAM_ADDRESS),
+                    },
+                ],
+            },
+        };
+
+        expect(estimateRequestedComputeUnitsForParsedTransaction(parsedTransaction, 757n, Cluster.Mainnet)).toBe(
+            200_000,
+        );
+        expect(estimateRequestedComputeUnitsForParsedTransaction(parsedTransaction, 758n, Cluster.Mainnet)).toBe(6_000);
+    });
 });
 
 function makeWeb3ParsedTransaction(instructions: { data: Uint8Array; programAddress: string }[]) {
