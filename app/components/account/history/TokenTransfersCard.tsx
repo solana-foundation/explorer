@@ -3,7 +3,7 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
-import { fetchTokenInfoFromApi, getTokenInfoSwrKey } from '@entities/token-info';
+import { useTokenInfo } from '@entities/token-info';
 import { type TransactionWithMeta } from '@entities/transaction-data';
 import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
 import {
@@ -23,7 +23,6 @@ import { normalizeTokenAmount } from '@utils/index';
 import { InstructionContainer } from '@utils/instruction';
 import React, { useMemo } from 'react';
 import { create } from 'superstruct';
-import useSWR from 'swr';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -40,12 +39,8 @@ type IndexedTransfer = {
     transfer: Transfer | TransferChecked;
 };
 
-async function fetchTokenInfo([_, address, cluster, url]: ['get-token-info', string, Cluster, string]) {
-    return await fetchTokenInfoFromApi(new PublicKey(address), cluster, url);
-}
-
 export function TokenTransfersCard({ address }: { address: string }) {
-    const { cluster, url } = useCluster();
+    const { cluster, genesisHash } = useCluster();
     const pubkey = useMemo(() => new PublicKey(address), [address]);
     const history = useAccountHistory(address);
     const fetchAccountHistory = useFetchAccountHistory(PAGE_SIZE);
@@ -54,8 +49,7 @@ export function TokenTransfersCard({ address }: { address: string }) {
     useEnableTransactionFetches(toAddress(address));
     const refresh = () => fetchAccountHistory(toAddress(address), true);
     const loadMore = () => fetchAccountHistory(toAddress(address));
-    const swrKey = useMemo(() => getTokenInfoSwrKey(address, cluster, url), [address, cluster, url]);
-    const { data: tokenInfo, isLoading: tokenInfoLoading } = useSWR(swrKey, fetchTokenInfo);
+    const { isLoading: tokenInfoLoading, tokenInfo } = useTokenInfo({ cluster, genesisHash, mint: address });
     const scaledUiAmountMultiplier = useScaledUiAmountMultiplier(address);
 
     const transactionRows = React.useMemo(() => {

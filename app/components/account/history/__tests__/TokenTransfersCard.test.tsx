@@ -21,7 +21,9 @@ vi.mock('@features/transaction-history/model/use-fetch-account-history', () => (
     useFetchUnfetchedTransactions: () => fetchUnfetchedTransactions,
     useRetryFailedTransactions: () => retryFailedTransactions,
 }));
-vi.mock('@entities/token-info', () => ({ fetchTokenInfoFromApi: vi.fn(), getTokenInfoSwrKey: () => undefined }));
+vi.mock('@entities/token-info', () => ({
+    useTokenInfo: () => ({ isLoading: false, kind: 'idle', tokenInfo: undefined }),
+}));
 
 const ADDRESS = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 
