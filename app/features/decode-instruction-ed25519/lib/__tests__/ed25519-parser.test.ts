@@ -1,18 +1,17 @@
 import { createInstructionParserDispatcher } from '@entities/instruction-parser';
+import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 
 import { ed25519InstructionParser } from '../ed25519-client';
-import { ED25519_PROGRAM_ADDRESS, ED25519_PROGRAM_LABEL, parseEd25519Instruction } from '../ed25519-parser';
-
-const PROGRAM_ADDRESS = ED25519_PROGRAM_ADDRESS as Parameters<typeof parseEd25519Instruction>[0]['programAddress'];
+import { ED25519_PROGRAM_LABEL, parseEd25519Instruction } from '../ed25519-parser';
 
 describe('parseEd25519Instruction', () => {
     it('should decode the offsets table into the canonical shape', () => {
         const parsed = parseEd25519Instruction({
             accounts: [],
             data: new Uint8Array([1, 0, 48, 0, 0xff, 0xff, 16, 0, 0xff, 0xff, 112, 0, 32, 0, 0xff, 0xff]),
-            programAddress: PROGRAM_ADDRESS,
+            programAddress: ED25519_PROGRAM_ADDRESS,
         });
 
         expect(parsed).toEqual({
@@ -37,7 +36,7 @@ describe('parseEd25519Instruction', () => {
         const parsed = parseEd25519Instruction({
             accounts: [],
             data: new Uint8Array([1, 0]),
-            programAddress: PROGRAM_ADDRESS,
+            programAddress: ED25519_PROGRAM_ADDRESS,
         });
 
         expect(parsed).toEqual({ info: { signatures: [] }, type: 'Verify' });
@@ -45,10 +44,18 @@ describe('parseEd25519Instruction', () => {
 
     it('should return undefined for data shorter than the count and padding', () => {
         expect(
-            parseEd25519Instruction({ accounts: [], data: new Uint8Array([]), programAddress: PROGRAM_ADDRESS }),
+            parseEd25519Instruction({
+                accounts: [],
+                data: new Uint8Array([]),
+                programAddress: ED25519_PROGRAM_ADDRESS,
+            }),
         ).toBeUndefined();
         expect(
-            parseEd25519Instruction({ accounts: [], data: new Uint8Array([1]), programAddress: PROGRAM_ADDRESS }),
+            parseEd25519Instruction({
+                accounts: [],
+                data: new Uint8Array([1]),
+                programAddress: ED25519_PROGRAM_ADDRESS,
+            }),
         ).toBeUndefined();
     });
 });
