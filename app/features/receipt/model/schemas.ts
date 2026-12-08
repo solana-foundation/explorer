@@ -1,3 +1,4 @@
+import { TokenAmountStruct } from '@entities/token-amount';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import type { Infer } from 'superstruct';
 import { assign, instance, literal, min, number, optional, refine, string, type } from 'superstruct';
@@ -5,6 +6,8 @@ import { assign, instance, literal, min, number, optional, refine, string, type 
 import { publicKeyString } from '../lib/structs';
 
 const positiveNumber = min(number(), 0, { exclusive: true });
+
+const positiveTokenAmount = refine(TokenAmountStruct, 'positiveTokenAmount', ({ amount }) => amount > 0n);
 
 export const BaseTransferPayload = type({
     date: number(),
@@ -24,6 +27,7 @@ export const TokenTransferPayload = assign(
     BaseTransferPayload,
     type({
         mint: string(),
+        total: positiveTokenAmount,
     }),
 );
 

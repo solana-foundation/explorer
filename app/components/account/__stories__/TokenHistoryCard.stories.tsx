@@ -41,7 +41,7 @@ function token(pubkey: string, mint: string): TokenInfoWithPubkey {
             mint: new PublicKey(mint),
             owner: PublicKey.default,
             state: 'initialized',
-            tokenAmount: { amount: '0', decimals: 6, uiAmountString: '0' },
+            tokenAmount: { amount: 0n, decimals: 6, uiAmountString: '0' },
         },
         pubkey: new PublicKey(pubkey),
     };

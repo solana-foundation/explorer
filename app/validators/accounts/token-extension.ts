@@ -1,3 +1,4 @@
+import { BigIntFromUnsignedInteger } from '@validators/number';
 import { PublicKeyFromString } from '@validators/pubkey';
 import {
     any,
@@ -58,9 +59,12 @@ export const TokenExtension = type({
     state: any(),
 });
 
+// The transfer fee rows show every digit of these u64 amounts, and `Number` rounds a value above 2^53.
+export const FEE_AMOUNT_KEYS: ReadonlySet<string> = new Set(['maximumFee', 'withheldAmount']);
+
 const TransferFee = type({
     epoch: number(),
-    maximumFee: number(),
+    maximumFee: BigIntFromUnsignedInteger,
     transferFeeBasisPoints: number(),
 });
 
@@ -69,11 +73,11 @@ export const TransferFeeConfig = type({
     olderTransferFee: TransferFee,
     transferFeeConfigAuthority: nullable(PublicKeyFromString),
     withdrawWithheldAuthority: nullable(PublicKeyFromString),
-    withheldAmount: number(),
+    withheldAmount: BigIntFromUnsignedInteger,
 });
 
 export const TransferFeeAmount = type({
-    withheldAmount: number(),
+    withheldAmount: BigIntFromUnsignedInteger,
 });
 
 export const MintCloseAuthority = type({

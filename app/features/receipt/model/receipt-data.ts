@@ -1,14 +1,15 @@
 import { truncateAddress } from '@entities/address';
+import { formatTokenAmount, toUiAmount } from '@entities/token-amount';
 import type { TransactionWithMeta } from '@entities/transaction-data';
 import { lamportsToSolString } from '@utils/index';
 
 import { type Cluster, clusterName } from '@/app/utils/cluster';
 import { displayTimestampUtc } from '@/app/utils/date';
 
-import type { FormattedReceipt } from '../types';
+import type { FormattedBaseReceipt, FormattedReceipt } from '../types';
 import { createSolTransferReceipt } from './sol-transfer';
 import { createTokenTransferReceipt, type LookupTokenInfo } from './token-transfer';
-import { hasTransfers, isSolReceipt, isTokenReceipt, type Receipt } from './types';
+import { type BaseReceipt, isTokenReceipt, type Receipt } from './types';
 
 /**
  * Shaping a receipt out of a transaction the caller already holds.
@@ -50,31 +51,53 @@ export async function extractReceiptData({
 }
 
 export function formatReceiptData(receipt: Receipt, cluster: Cluster): FormattedReceipt {
+    if (isTokenReceipt(receipt)) {
+        const unit = receipt.symbol || 'TOKEN';
+        const base = formatBaseReceipt({
+            cluster,
+            formatAmount: total => ({
+                baseUnits: String(total.amount),
+                formatted: formatTokenAmount(total),
+                raw: toUiAmount(total).toNumber(),
+                unit,
+            }),
+            receipt,
+        });
+        return { ...base, kind: 'token', logoURI: receipt.logoURI, mint: receipt.mint, symbol: receipt.symbol };
+    }
+    const base = formatBaseReceipt({
+        cluster,
+        formatAmount: lamports => ({
+            baseUnits: String(lamports),
+            formatted: lamportsToSolString(lamports),
+            raw: lamports,
+            unit: 'SOL',
+        }),
+        receipt,
+    });
+    return { ...base, kind: 'sol' };
+}
+
+function formatBaseReceipt<Total>({
+    cluster,
+    formatAmount,
+    receipt,
+}: {
+    cluster: Cluster;
+    formatAmount: (total: Total) => FormattedBaseReceipt['total'];
+    receipt: BaseReceipt<Total>;
+}): FormattedBaseReceipt {
     const timestamp = receipt.date * 1000;
-    const unit = isSolReceipt(receipt) ? 'SOL' : receipt.symbol || 'TOKEN';
 
-    const transfers = hasTransfers(receipt)
-        ? receipt.transfers.map(t => ({
-              amount: {
-                  formatted: isSolReceipt(receipt) ? lamportsToSolString(t.total, 9) : String(t.total),
-                  raw: t.total,
-                  unit,
-              },
-              receiver: { address: t.receiver, truncated: truncateAddress(t.receiver, 5) },
-              sender: { address: t.sender, truncated: truncateAddress(t.sender, 5) },
-          }))
-        : undefined;
-
-    const base = {
+    return {
         date: {
             timestamp,
             utc: displayTimestampUtc(timestamp, true),
         },
         fee: {
-            formatted: lamportsToSolString(receipt.fee, 9),
+            formatted: lamportsToSolString(receipt.fee),
             raw: receipt.fee,
         },
-        logoURI: isTokenReceipt(receipt) ? receipt.logoURI : undefined,
         memo: receipt.memo,
         network: clusterName(cluster),
         receiver: {
@@ -85,15 +108,13 @@ export function formatReceiptData(receipt: Receipt, cluster: Cluster): Formatted
             address: receipt.sender,
             truncated: truncateAddress(receipt.sender, 5),
         },
-        total: {
-            formatted: isSolReceipt(receipt) ? lamportsToSolString(receipt.total, 9) : String(receipt.total),
-            raw: receipt.total,
-            unit,
-        },
-        transfers,
+        total: formatAmount(receipt.total),
+        transfers: receipt.transfers?.length
+            ? receipt.transfers.map(t => ({
+                  amount: formatAmount(t.total),
+                  receiver: { address: t.receiver, truncated: truncateAddress(t.receiver, 5) },
+                  sender: { address: t.sender, truncated: truncateAddress(t.sender, 5) },
+              }))
+            : undefined,
     };
-    if (isTokenReceipt(receipt)) {
-        return { ...base, kind: 'token' as const, mint: receipt.mint, symbol: receipt.symbol };
-    }
-    return { ...base, kind: 'sol' as const };
 }

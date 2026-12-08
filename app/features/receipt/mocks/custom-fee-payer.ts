@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 /**
  * Mock transaction data for testing a transaction with a custom fee payer.
@@ -77,4 +78,4 @@ export const mockCustomFeePayerTransaction = {
         ],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

@@ -16,7 +16,6 @@ import {
 import {
     ComputeBudgetProgram,
     type ParsedInstruction,
-    type ParsedTransactionWithMeta,
     type PartiallyDecodedInstruction,
     PublicKey,
     SystemProgram,
@@ -285,7 +284,7 @@ describe('resolveNamesFromData', () => {
     });
 });
 
-function makeTx(instructions: (ParsedInstruction | PartiallyDecodedInstruction)[]): ParsedTransactionWithMeta {
+function makeTx(instructions: (ParsedInstruction | PartiallyDecodedInstruction)[]): TransactionWithMeta {
     return {
         meta: null,
         transaction: {
@@ -295,7 +294,7 @@ function makeTx(instructions: (ParsedInstruction | PartiallyDecodedInstruction)[
             },
             signatures: [],
         },
-    } as unknown as ParsedTransactionWithMeta;
+    } as unknown as TransactionWithMeta;
 }
 
 function makeTxWithMeta(

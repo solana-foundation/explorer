@@ -5,6 +5,7 @@ import { Badge } from '@components/shared/ui/badge';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Skeleton } from '@components/shared/ui/skeleton';
 import { Timestamp } from '@components/shared/ui/timestamp';
+import type { TokenAmount } from '@entities/token-amount';
 import { RetryButton } from '@features/transaction-history/ui/RetryButton';
 import type { ScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { HistoryCardFooterContent } from '@shared/ui/HistoryCard';
@@ -29,7 +30,7 @@ export type TokenTransferRowView = {
     /** Amount after the mint's scaled UI amount multiplier. */
     amount: string;
     /** Amount before scaling, shown in the multiplier tooltip. */
-    rawAmount: string;
+    rawAmount: TokenAmount;
     scaledUiAmountMultiplier: ScaledUiAmountMultiplier;
     /** Token symbol; `undefined` while the token info is still loading. */
     units: string | undefined;

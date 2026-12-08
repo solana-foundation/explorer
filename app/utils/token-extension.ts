@@ -294,13 +294,17 @@ export function populatePartialParsedTokenExtension(
     }
 }
 
-export function getCurrentTokenScaledUiAmountMultiplier(extensions: Array<TokenExtension> | undefined): string {
+export function getCurrentTokenScaledUiAmountMultiplier(
+    extensions: Array<TokenExtension> | undefined,
+): string | undefined {
     const scaledUiAmountConfig = extensions?.find(extension => extension.extension === 'scaledUiAmountConfig');
     if (!scaledUiAmountConfig) {
-        return '1';
+        return undefined;
     }
     const currentTimestamp = Math.floor(Date.now() / 1000);
-    return currentTimestamp >= scaledUiAmountConfig.state.newMultiplierEffectiveTimestamp
-        ? scaledUiAmountConfig.state.newMultiplier
-        : scaledUiAmountConfig.state.multiplier;
+    const multiplier =
+        currentTimestamp >= scaledUiAmountConfig.state.newMultiplierEffectiveTimestamp
+            ? scaledUiAmountConfig.state.newMultiplier
+            : scaledUiAmountConfig.state.multiplier;
+    return Number(multiplier) === 1 ? undefined : multiplier;
 }

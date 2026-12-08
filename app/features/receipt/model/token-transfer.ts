@@ -1,3 +1,4 @@
+import { parseTokenAmount, type TokenAmount } from '@entities/token-amount';
 import type { TokenInfoLookup } from '@entities/token-info';
 import type { TransactionWithMeta } from '@entities/transaction-data';
 import {
@@ -44,18 +45,11 @@ export async function createTokenTransferReceipt(
         return { kind: 'not-applicable' };
     }
 
-    let transfers: Transfer[] | undefined;
+    let transfers: Transfer<TokenAmount>[] | undefined;
     let total = validated.total;
 
     if (located.length > 1) {
-        const primaryAmount = extractAmountInfo(primary.instruction.parsed, transaction);
-        if (!primaryAmount) return { kind: 'not-applicable' };
-
-        const built = buildTokenTransfers(transaction, located, {
-            amount: primaryAmount,
-            transfer: { receiver: validated.receiver, sender: validated.sender, total: validated.total },
-            validated,
-        });
+        const built = buildTokenTransfers(transaction, located, validated);
         if (built.kind !== 'ok') return built;
         transfers = built.transfers;
         total = built.total;
@@ -84,29 +78,19 @@ function getTokenTransferInstructions(
 }
 
 type BuildTokenTransfersResult =
-    | { kind: 'ok'; transfers: Transfer[] | undefined; total: number }
+    | { kind: 'ok'; transfers: Transfer<TokenAmount>[] | undefined; total: TokenAmount }
     | { kind: 'rejected'; reason: 'mixed-mint' }
     | { kind: 'not-applicable' };
 
-type AmountInfo = { rawAmount: string; decimals: number };
-
-type PrimaryToken = {
-    amount: AmountInfo;
-    transfer: Transfer;
-    validated: { mint: string };
-};
-
-// Sums token amounts via BigInt over base units to avoid float drift (e.g. 0.1 + 0.2),
-// then divides by 10^decimals once. Caller guarantees all instructions share a mint
-// (and therefore the same decimals).
 function buildTokenTransfers(
     transaction: TransactionWithMeta,
     located: LocatedInstruction<TokenTransferInstruction>[],
-    primary: PrimaryToken,
+    primary: Transfer<TokenAmount> & { mint: string },
 ): BuildTokenTransfersResult {
-    const transfers: Transfer[] = [primary.transfer];
-    let totalRaw = BigInt(primary.amount.rawAmount);
-    const decimals = primary.amount.decimals;
+    const transfers: Transfer<TokenAmount>[] = [
+        { receiver: primary.receiver, sender: primary.sender, total: primary.total },
+    ];
+    let totalRaw = primary.total.amount;
 
     for (const { instruction, innerIndex, topLevelIndex } of located.slice(1)) {
         const payload = extractTokenTransferPayload(transaction, instruction);
@@ -116,35 +100,29 @@ function buildTokenTransfers(
             return { kind: 'not-applicable' };
         }
         // Mixed-mint receipts are out of scope: a single total only makes sense for one mint.
-        if (v.mint !== primary.validated.mint) return { kind: 'rejected', reason: 'mixed-mint' };
+        if (v.mint !== primary.mint) return { kind: 'rejected', reason: 'mixed-mint' };
 
-        const amount = extractAmountInfo(instruction.parsed, transaction);
-        if (!amount) return { kind: 'not-applicable' };
-
-        totalRaw += BigInt(amount.rawAmount);
+        totalRaw += v.total.amount;
         transfers.push({ receiver: v.receiver, sender: v.sender, total: v.total });
     }
 
-    // Number() before division is intentional: BigInt division truncates (floor), which
-    // would discard the fractional part. Converting first keeps the fractional digits intact.
-    // Transaction token amounts are well within Number.MAX_SAFE_INTEGER for any realistic token.
     return {
         kind: 'ok',
-        total: Number(totalRaw) / Math.pow(10, decimals),
+        total: { amount: totalRaw, decimals: primary.total.decimals },
         transfers: transfers.length >= 2 ? transfers : undefined,
     };
 }
 
-function extractAmountInfo(parsed: TokenTransferParsed, transaction: TransactionWithMeta): AmountInfo | undefined {
+function extractTokenAmount(parsed: TokenTransferParsed, transaction: TransactionWithMeta): TokenAmount | undefined {
     if (parsed.type === 'transferChecked' || parsed.type === 'transfer2') {
         const tokenAmount = parsed.info.tokenAmount;
         if (!tokenAmount?.amount || tokenAmount.decimals === undefined) return undefined;
-        return { decimals: tokenAmount.decimals, rawAmount: tokenAmount.amount };
+        return parseTokenAmount(tokenAmount.amount, tokenAmount.decimals);
     }
     if (!parsed.info.amount) return undefined;
     const decimals = getTokenDecimals(transaction, (parsed.info.destination || parsed.info.source)?.toString());
     if (decimals === undefined) return undefined;
-    return { decimals, rawAmount: parsed.info.amount };
+    return parseTokenAmount(parsed.info.amount, decimals);
 }
 
 function extractTokenTransferPayload(transaction: TransactionWithMeta, instruction: TokenTransferInstruction) {
@@ -156,7 +134,7 @@ function extractTokenTransferPayload(transaction: TransactionWithMeta, instructi
         mint: extractTokenMint(transaction, parsed),
         receiver: extractTokenReceiver(transaction, parsed.info.destination?.toString()),
         sender: extractTokenSender(parsed.info),
-        total: extractTotal(parsed, transaction),
+        total: extractTokenAmount(parsed, transaction),
     };
 }
 
@@ -199,23 +177,6 @@ function extractTokenReceiver(
     return tokenBalance?.owner;
 }
 
-function extractTotal(parsed: TokenTransferParsed, transaction: TransactionWithMeta): number {
-    if (parsed.type === 'transferChecked' || parsed.type === 'transfer2') {
-        return parseFloat(parsed.info.tokenAmount?.uiAmountString || '0');
-    }
-
-    if (!parsed.info.amount) return 0;
-    const rawAmount = parseFloat(parsed.info.amount);
-
-    const decimals = getTokenDecimals(transaction, (parsed.info.destination || parsed.info.source)?.toString());
-
-    if (decimals !== undefined) {
-        return rawAmount / Math.pow(10, decimals);
-    }
-
-    return rawAmount;
-}
-
 function getTokenDecimals(transaction: TransactionWithMeta, tokenAccount: string | undefined): number | undefined {
     if (!tokenAccount) {
         return undefined;
@@ -226,5 +187,5 @@ function getTokenDecimals(transaction: TransactionWithMeta, tokenAccount: string
 
     const tokenBalance = transaction.meta?.postTokenBalances?.find(balance => balance.accountIndex === accountIndex);
 
-    return tokenBalance?.uiTokenAmount.decimals;
+    return tokenBalance?.tokenAmount.decimals;
 }

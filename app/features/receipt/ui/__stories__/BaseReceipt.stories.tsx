@@ -82,7 +82,7 @@ export const TokenTransferWithoutTokenLink: Story = {
 };
 
 const multiTransferRows: TransferRow[] = Array.from({ length: 7 }, (_, i) => ({
-    amount: { formatted: '0.00203928', raw: 203928, unit: 'SOL' },
+    amount: { baseUnits: '203928', formatted: '0.00203928', raw: 203928, unit: 'SOL' },
     receiver: {
         address: '3mMgoF7M6k2xYkNmS4mQv6m4RqB9QeW1jH5AaEpPxYr',
         truncated: '3mMg...oF7M',

@@ -39,7 +39,7 @@ describe('buildReceiptCsvRows', () => {
             kind: 'token',
             mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
             symbol: 'USDC',
-            total: { formatted: '143.25', raw: 143.25, unit: 'USDC' },
+            total: { baseUnits: '143250000', formatted: '143.25', raw: 143.25, unit: 'USDC' },
         };
         const [row] = buildReceiptCsvRows(tokenReceipt, SIGNATURE);
         expect(row?.[6]).toBe('USDC');
@@ -64,7 +64,7 @@ describe('buildReceiptCsvRows', () => {
             kind: 'token',
             mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
             symbol: '=EVIL',
-            total: { formatted: '100', raw: 100, unit: '=EVIL' },
+            total: { baseUnits: '100000000', formatted: '100', raw: 100, unit: '=EVIL' },
         };
         const [row] = buildReceiptCsvRows(receipt, SIGNATURE);
         expect(row?.[6]).toBe("'=EVIL");
@@ -75,12 +75,12 @@ describe('buildReceiptCsvRows', () => {
             ...RECEIPT,
             transfers: [
                 {
-                    amount: { formatted: '0.6', raw: 600000000, unit: 'SOL' },
+                    amount: { baseUnits: '600000000', formatted: '0.6', raw: 600000000, unit: 'SOL' },
                     receiver: { address: 'ReceiverAddr3333333333333333333333333333333', truncated: 'Recv...3333' },
                     sender: { address: 'SenderAddr111111111111111111111111111111111', truncated: 'Send...1111' },
                 },
                 {
-                    amount: { formatted: '0.4', raw: 400000000, unit: 'SOL' },
+                    amount: { baseUnits: '400000000', formatted: '0.4', raw: 400000000, unit: 'SOL' },
                     receiver: { address: 'ReceiverAddr4444444444444444444444444444444', truncated: 'Recv...4444' },
                     sender: { address: 'SenderAddr111111111111111111111111111111111', truncated: 'Send...1111' },
                 },

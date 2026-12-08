@@ -4,7 +4,6 @@ import { tokenInfo } from '@entities/token-info/__fixtures__/token-info';
 import { PublicKey } from '@solana/web3.js';
 import { render } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
-import { BigNumber } from 'bignumber.js';
 
 import { TokenBalancesCardInner } from '../TokenBalancesCard';
 
@@ -23,7 +22,7 @@ vi.mock('@entities/token-info', async importOriginal => ({
 }));
 vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
     ...(await importOriginal<typeof import('@/app/providers/accounts/tokens')>()),
-    useScaledUiAmountMultiplier: () => ({ multiplier: '1', status: 'known' }),
+    useScaledUiAmountMultiplier: () => ({ multiplier: undefined, status: 'known' }),
 }));
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
 vi.mock('@components/common/BalanceDelta', () => ({ BalanceDelta: () => <span>delta</span> }));
@@ -60,7 +59,14 @@ describe('TokenBalancesCard token symbols', () => {
 });
 
 function row(mint: string, balance: string) {
-    return { account: new PublicKey(mint), accountIndex: 0, balance, delta: new BigNumber(0), mint };
+    return {
+        account: new PublicKey(mint),
+        accountIndex: 0,
+        decimals: 0,
+        mint,
+        postAmount: BigInt(balance),
+        preAmount: BigInt(balance),
+    };
 }
 
 function resolved(symbolsByMint: Record<string, string>): ReturnType<typeof useTokenInfos> {

@@ -32,7 +32,6 @@ import {
     TOKEN_2022_PROGRAM_ID,
     TOKEN_PROGRAM_ID,
     TokensProvider,
-    toScaledUiAmountString,
     useAccountOwnedTokens,
     useFetchAccountOwnedTokens,
     useScaledUiAmountMultiplier,
@@ -48,8 +47,8 @@ const TOKEN_ACCOUNT_PUBKEY = new PublicKey('SysvarC1ock1111111111111111111111111
  *
  * kit upcasts every integral field of a jsonParsed response to a bigint unless its key path is
  * allow-listed. `tokenAmount.decimals` is on that list and stays a number; nothing under
- * `extensions[].state` is, so `withheldAmount` arrives as a bigint even though the extension
- * schemas type it as `number()`.
+ * `extensions[].state` is, so `withheldAmount` arrives as a bigint, and the extension schemas type
+ * it as `BigIntFromUnsignedInteger`.
  */
 function makeParsedTokenAccount(pubkey: PublicKey) {
     return {
@@ -57,7 +56,10 @@ function makeParsedTokenAccount(pubkey: PublicKey) {
             data: {
                 parsed: {
                     info: {
-                        extensions: [{ extension: 'transferFeeAmount', state: { withheldAmount: 42n } }],
+                        extensions: [
+                            { extension: 'transferFeeAmount', state: { withheldAmount: 18446744073709551615n } },
+                            { extension: 'confidentialTransferAccount', state: { pendingBalanceCreditCounter: 1n } },
+                        ],
                         isNative: false,
                         mint: MINT,
                         owner: OWNER,
@@ -89,7 +91,9 @@ function TestComponent() {
                 </span>
             ))}
             <span data-testid="first-extensions">
-                {JSON.stringify(entry.data?.tokens?.[0]?.info.extensions ?? null)}
+                {JSON.stringify(entry.data?.tokens?.[0]?.info.extensions ?? null, (_key, value) =>
+                    typeof value === 'bigint' ? value.toString() : value,
+                )}
             </span>
         </div>
     );
@@ -115,7 +119,7 @@ describe('should fetch account token holdings without enrichment', () => {
         vi.clearAllMocks();
     });
 
-    it('should return every token account with extension state as numbers, not bigints', async () => {
+    it('should return every token account with extension state as numbers, and a fee amount with every digit', async () => {
         // Legacy SPL program -> one holding. Token-2022 -> none.
         getTokenAccountsByOwner
             .mockResolvedValueOnce({ context: { slot: 0n }, value: [makeParsedTokenAccount(TOKEN_ACCOUNT_PUBKEY)] })
@@ -125,10 +129,28 @@ describe('should fetch account token holdings without enrichment', () => {
 
         expect(screen.getByTestId('token-count').textContent).toBe('1');
         expect(screen.getByTestId('token-row').textContent).toBe(MINT);
-        // A bigint anywhere in the payload would have thrown inside JSON.stringify.
         expect(JSON.parse(screen.getByTestId('first-extensions').textContent ?? 'null')).toEqual([
-            { extension: 'transferFeeAmount', state: { withheldAmount: 42 } },
+            { extension: 'transferFeeAmount', state: { withheldAmount: '18446744073709551615' } },
+            { extension: 'confidentialTransferAccount', state: { pendingBalanceCreditCounter: 1 } },
         ]);
+    });
+
+    it('should fail the fetch when a token account has fractional decimals', async () => {
+        const tokenAccount = makeParsedTokenAccount(TOKEN_ACCOUNT_PUBKEY);
+        tokenAccount.account.data.parsed.info.tokenAmount.decimals = 1.5;
+        getTokenAccountsByOwner
+            .mockResolvedValueOnce({ context: { slot: 0n }, value: [tokenAccount] })
+            .mockResolvedValueOnce({ context: { slot: 0n }, value: [] });
+
+        render(
+            <TokensProvider>
+                <TestComponent />
+            </TokensProvider>,
+        );
+
+        await waitFor(() =>
+            expect(screen.getByTestId('fetch-status').textContent).toBe(String(FetchStatus.FetchFailed)),
+        );
     });
 
     it('should query both token programs and merge the holdings', async () => {
@@ -192,27 +214,13 @@ describe('useScaledUiAmountMultiplier', () => {
     });
 });
 
-describe('toScaledUiAmountString', () => {
-    it('should scale the amount as an exact decimal', () => {
-        expect(toScaledUiAmountString('0.1', { multiplier: '3', status: 'known' })).toBe('0.3');
-    });
-
-    it.each<ScaledUiAmountMultiplier>([
-        { multiplier: '1', status: 'known' },
-        { status: 'loading' },
-        { status: 'unknown' },
-    ])('should keep the formatted amount when the multiplier is %o', scaledUiAmountMultiplier => {
-        expect(toScaledUiAmountString('1,000.50', scaledUiAmountMultiplier)).toBe('1,000.50');
-    });
-});
-
 describe('getAmountMultiplier', () => {
     it('should return the multiplier when the multiplier is known', () => {
         expect(getAmountMultiplier({ multiplier: '2', status: 'known' })).toBe('2');
     });
 
-    it.each(['loading', 'unknown'] as const)('should return 1 when the status is %s', status => {
-        expect(getAmountMultiplier({ status })).toBe('1');
+    it.each(['loading', 'unknown'] as const)('should return no multiplier when the status is %s', status => {
+        expect(getAmountMultiplier({ status })).toBeUndefined();
     });
 });
 

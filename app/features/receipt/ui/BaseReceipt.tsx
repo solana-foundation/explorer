@@ -202,7 +202,7 @@ function TransferRowItem({
                     </span>
                 </TooltipTrigger>
                 <TooltipContent side="top">
-                    {amount.unit === 'SOL' ? `${amount.raw} lamports` : `${amount.raw} ${amount.unit}`}
+                    {amount.baseUnits} {amount.unit === 'SOL' ? 'lamports' : 'base units'}
                 </TooltipContent>
             </Tooltip>
         </div>

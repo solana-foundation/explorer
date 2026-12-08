@@ -1,11 +1,5 @@
 import { lamportsToSolString } from '@utils/index';
 
-export function SolBalance({
-    lamports,
-    maximumFractionDigits = 9,
-}: {
-    lamports: number | bigint;
-    maximumFractionDigits?: number;
-}) {
-    return <span className="font-mono">◎{lamportsToSolString(lamports, maximumFractionDigits)}</span>;
+export function SolBalance({ lamports }: { lamports: number | bigint }) {
+    return <span className="font-mono">◎{lamportsToSolString(lamports)}</span>;
 }

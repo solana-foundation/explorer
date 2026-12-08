@@ -2,7 +2,6 @@ import { PublicKey } from '@solana/web3.js';
 import { nextjsParameters, withMockTransactions } from '@storybook-config/decorators';
 import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
-import BigNumber from 'bignumber.js';
 
 import { TokenBalancesCardInner, type TokenBalancesCardInnerProps } from '../TokenBalancesCard';
 
@@ -10,16 +9,18 @@ const sampleRows: TokenBalancesCardInnerProps['rows'] = [
     {
         account: new PublicKey('11111111111111111111111111111111'),
         accountIndex: 0,
-        balance: '1.234',
-        delta: new BigNumber('1.234'),
+        decimals: 6,
         mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+        postAmount: 1234000n,
+        preAmount: 0n,
     },
     {
         account: new PublicKey('SysvarRent111111111111111111111111111111111'),
         accountIndex: 1,
-        balance: '42.0',
-        delta: new BigNumber('-0.5'),
+        decimals: 9,
         mint: 'So11111111111111111111111111111111111111112',
+        postAmount: 42000000000n,
+        preAmount: 42500000000n,
     },
 ];
 

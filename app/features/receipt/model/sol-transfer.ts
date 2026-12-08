@@ -30,7 +30,7 @@ export function createSolTransferReceipt(transaction: TransactionWithMeta): Rece
         return undefined;
     }
 
-    let transfers: Transfer[] | undefined;
+    let transfers: Transfer<number>[] | undefined;
     if (located.length > 1) {
         const validatedTransfers = buildTransfers(transaction, located);
         if (!validatedTransfers) return undefined;
@@ -68,8 +68,8 @@ function getSolTransferInstructions(transaction: TransactionWithMeta): LocatedIn
 function buildTransfers(
     transaction: TransactionWithMeta,
     located: LocatedInstruction<SolTransferInstruction>[],
-): Transfer[] | undefined {
-    const result: Transfer[] = [];
+): Transfer<number>[] | undefined {
+    const result: Transfer<number>[] = [];
     for (const { instruction, innerIndex, topLevelIndex } of located) {
         const payload = extractSolTransferPayload(transaction, instruction);
         const [err, v] = validate(payload, SolTransferPayload, { coerce: true });

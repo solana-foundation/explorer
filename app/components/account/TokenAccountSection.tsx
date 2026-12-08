@@ -3,8 +3,10 @@ import { Muted } from '@components/account/nft-header/NftHeaderVariants';
 import { nftCreatorsOverviewRow, nftOverviewRows } from '@components/account/nft-header/overview-rows';
 import ScaledUiAmountMultiplierTooltip from '@components/account/token-extensions/ScaledUiAmountMultiplierTooltip';
 import { Address } from '@components/common/Address';
+import { SolBalance } from '@components/common/SolBalance';
 import { useRefreshAccount } from '@entities/account';
 import { isMetaplexNFT } from '@entities/nft';
+import { formatTokenAmount, formatUiAmount } from '@entities/token-amount';
 import { type TokenInfo, useTokenInfo } from '@entities/token-info';
 import { AccountCard } from '@features/account';
 import { isSome } from '@metaplex-foundation/umi';
@@ -13,12 +15,10 @@ import { TOKEN_2022_PROGRAM_ID, useScaledUiAmountMultiplier } from '@providers/a
 import { useCluster } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { normalizeTokenAmount } from '@utils/index';
 import { getCurrentTokenScaledUiAmountMultiplier } from '@utils/token-extension';
 import { addressLabel } from '@utils/tx';
 import { MintAccountInfo, MultisigAccountInfo, type TokenAccount, TokenAccountInfo } from '@validators/accounts/token';
 import type { TokenExtension } from '@validators/accounts/token-extension';
-import { BigNumber } from 'bignumber.js';
 import { capitalCase } from 'change-case';
 import { create } from 'superstruct';
 
@@ -100,6 +100,7 @@ function FungibleTokenMintAccountCard({
     const mintExtensions = mintInfo.extensions?.slice();
     mintExtensions?.sort(cmpExtension);
     const scaledUiAmountMultiplier = getCurrentTokenScaledUiAmountMultiplier(mintExtensions);
+    const supply = { amount: mintInfo.supply, decimals: mintInfo.decimals };
 
     const rows: KeyValueRowInput[] = [
         { label: 'Address', value: <Address pubkey={account.pubkey} raw /> },
@@ -107,16 +108,9 @@ function FungibleTokenMintAccountCard({
             label: mintInfo.mintAuthority === null ? 'Fixed Supply' : 'Current Supply',
             value: (
                 <>
-                    <span>
-                        {normalizeTokenAmount(
-                            Number(mintInfo.supply) * Number(scaledUiAmountMultiplier),
-                            mintInfo.decimals,
-                        ).toLocaleString('en-US', {
-                            maximumFractionDigits: 20,
-                        })}
-                    </span>
+                    <span>{formatTokenAmount({ ...supply, multiplier: scaledUiAmountMultiplier })}</span>
                     <ScaledUiAmountMultiplierTooltip
-                        rawAmount={normalizeTokenAmount(Number(mintInfo.supply), mintInfo.decimals).toString()}
+                        rawAmount={supply}
                         scaledUiAmountMultiplier={{ multiplier: scaledUiAmountMultiplier, status: 'known' }}
                     />
                 </>
@@ -241,12 +235,9 @@ function TokenAccountCard({ account, info }: { account: Account; info: TokenAcco
     accountExtensions?.sort(cmpExtension);
 
     const balance = info.isNative ? (
-        <>
-            {'\u25ce'}
-            <span className="font-mono">{new BigNumber(info.tokenAmount.uiAmountString).toFormat(9)}</span>
-        </>
+        <SolBalance lamports={info.tokenAmount.amount} />
     ) : (
-        <>{info.tokenAmount.uiAmountString}</>
+        formatUiAmount(info.tokenAmount.uiAmountString)
     );
 
     const rows: KeyValueRowInput[] = [
@@ -260,10 +251,7 @@ function TokenAccountCard({ account, info }: { account: Account; info: TokenAcco
                 <>
                     {balance}
                     <ScaledUiAmountMultiplierTooltip
-                        rawAmount={normalizeTokenAmount(
-                            Number(info.tokenAmount.amount),
-                            info.tokenAmount.decimals || 0,
-                        ).toString()}
+                        rawAmount={info.tokenAmount}
                         scaledUiAmountMultiplier={scaledUiAmountMultiplier}
                     />
                 </>
@@ -272,9 +260,7 @@ function TokenAccountCard({ account, info }: { account: Account; info: TokenAcco
         { label: 'Status', value: <StatusBadge status={info.state} /> },
         info.rentExemptReserve && {
             label: 'Rent-exempt reserve (SOL)',
-            value: (
-                <span className="font-mono">◎{new BigNumber(info.rentExemptReserve.uiAmountString).toFormat(9)}</span>
-            ),
+            value: <SolBalance lamports={info.rentExemptReserve.amount} />,
         },
         info.delegate && {
             label: 'Delegate',
@@ -283,14 +269,9 @@ function TokenAccountCard({ account, info }: { account: Account; info: TokenAcco
         info.delegate && {
             label: <>Delegated amount {typeof symbol === 'string' && `(${symbol})`}</>,
             value: info.isNative ? (
-                <>
-                    {'\u25ce'}
-                    <span className="font-mono">
-                        {new BigNumber(info.delegatedAmount ? info.delegatedAmount.uiAmountString : '0').toFormat(9)}
-                    </span>
-                </>
+                <SolBalance lamports={info.delegatedAmount?.amount ?? 0n} />
             ) : (
-                <>{info.delegatedAmount ? info.delegatedAmount.uiAmountString : '0'}</>
+                formatUiAmount(info.delegatedAmount?.uiAmountString ?? 0)
             ),
         },
     ];

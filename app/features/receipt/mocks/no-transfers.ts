@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 /**
  * Mock transaction data for testing a transaction with no transfers (memo only).
@@ -55,4 +56,4 @@ export const mockNoTransferTransaction = {
         signatures: ['5aVj7exPmdLLQyzMo4FMHQEkoRzheXKVBStvZLuZb1xE2vKhqoxup41bzDtp7Xc5N4gRGGqQofJ4Rt1eyKiJTTK8'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

@@ -1,5 +1,6 @@
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
-import { ComputeBudgetProgram, type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 
 const FEE_PAYER = new PublicKey('BcdwLA62UPEAvRn7AWauMUXKtYMXxdLzTPaSQg5tNaFc');
 const AUTHORITY = new PublicKey('C4E3ZZ4ymQ5wY6o7JkKMeg6Yjj6CQjnaWr6ANvF9mGYY');
@@ -50,22 +51,19 @@ export const mockUsdcMultipleTransfersTransaction = {
                 accountIndex: 2,
                 mint: USDC_MINT.toBase58(),
                 owner: FEE_PAYER.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '2400572', decimals: 6, uiAmount: 2.400572, uiAmountString: '2.400572' },
+                tokenAmount: { amount: 2400572n, decimals: 6 },
             },
             {
                 accountIndex: 3,
                 mint: USDC_MINT.toBase58(),
                 owner: AUTHORITY.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '1996478', decimals: 6, uiAmount: 1.996478, uiAmountString: '1.996478' },
+                tokenAmount: { amount: 1996478n, decimals: 6 },
             },
             {
                 accountIndex: 4,
                 mint: USDC_MINT.toBase58(),
                 owner: RECEIVER_1.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '6955300', decimals: 6, uiAmount: 6.9553, uiAmountString: '6.9553' },
+                tokenAmount: { amount: 6955300n, decimals: 6 },
             },
         ],
         preBalances: [46459695, 0, 2039280, 2039280, 2039280, 1, 5677904863, 497087412985],
@@ -74,22 +72,19 @@ export const mockUsdcMultipleTransfersTransaction = {
                 accountIndex: 2,
                 mint: USDC_MINT.toBase58(),
                 owner: FEE_PAYER.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '2399731', decimals: 6, uiAmount: 2.399731, uiAmountString: '2.399731' },
+                tokenAmount: { amount: 2399731n, decimals: 6 },
             },
             {
                 accountIndex: 3,
                 mint: USDC_MINT.toBase58(),
                 owner: AUTHORITY.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '2997319', decimals: 6, uiAmount: 2.997319, uiAmountString: '2.997319' },
+                tokenAmount: { amount: 2997319n, decimals: 6 },
             },
             {
                 accountIndex: 4,
                 mint: USDC_MINT.toBase58(),
                 owner: RECEIVER_1.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '5955300', decimals: 6, uiAmount: 5.9553, uiAmountString: '5.9553' },
+                tokenAmount: { amount: 5955300n, decimals: 6 },
             },
         ],
     },
@@ -146,7 +141,7 @@ export const mockUsdcMultipleTransfersTransaction = {
         ],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;
 
 // Help tests assert on the same addresses the mock embeds.
 export const mockUsdcMultipleTransfersAddresses = {

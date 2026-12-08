@@ -275,6 +275,41 @@ describe('AccountsProvider: fetch and mount', () => {
         expect(entry?.status).toBe(FetchStatus.Fetching);
         expect(entry?.data?.lamports).toBe(5);
     });
+
+    it('should keep every digit of a transfer fee amount in parsed data', async () => {
+        const U64_MAX = 18446744073709551615n;
+        const transferFeeConfig = { newerTransferFee: { maximumFee: U64_MAX }, withheldAmount: U64_MAX };
+        getMultipleAccounts.mockResolvedValueOnce({
+            value: [
+                {
+                    data: {
+                        parsed: {
+                            info: { extensions: [{ extension: 'transferFeeConfig', state: transferFeeConfig }] },
+                            type: 'mint',
+                        },
+                        program: 'spl-token-2022',
+                        space: 82n,
+                    },
+                    executable: false,
+                    lamports: 1_461_600n,
+                    owner: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
+                    space: 82n,
+                },
+            ],
+        });
+        const FetchParsed = fetchOnMount([TEST_PUBKEY], 'parsed');
+        renderProvider(
+            <>
+                <FetchParsed />
+                <CaptureEntry />
+            </>,
+        );
+        await flushDebounce();
+
+        expect(entry?.data?.data.parsed).toMatchObject({
+            parsed: { info: { extensions: [{ state: transferFeeConfig }] } },
+        });
+    });
 });
 
 describe('AccountsProvider: NFT metadata', () => {

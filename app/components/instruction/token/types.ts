@@ -1,4 +1,6 @@
+import { TokenDecimals } from '@entities/token-amount';
 import { getOwn } from '@shared/lib/object';
+import { BigIntFromUnsignedInteger } from '@validators/number';
 import { PublicKeyFromString } from '@validators/pubkey';
 import {
     array,
@@ -19,8 +21,8 @@ import {
 
 export type TokenAmountUi = Infer<typeof TokenAmountUi>;
 export const TokenAmountUi = type({
-    amount: string(),
-    decimals: number(),
+    amount: BigIntFromUnsignedInteger,
+    decimals: TokenDecimals,
     uiAmountString: string(),
 });
 
@@ -75,7 +77,7 @@ const InitializeMultisig2 = type({
 
 export type Transfer = Infer<typeof Transfer>;
 export const Transfer = type({
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     authority: optional(PublicKeyFromString),
     destination: PublicKeyFromString,
     multisigAuthority: optional(PublicKeyFromString),
@@ -84,7 +86,7 @@ export const Transfer = type({
 });
 
 const Approve = type({
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     delegate: PublicKeyFromString,
     multisigOwner: optional(PublicKeyFromString),
     owner: optional(PublicKeyFromString),
@@ -113,7 +115,7 @@ const SetAuthority = type({
 
 const MintTo = type({
     account: PublicKeyFromString,
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     mint: PublicKeyFromString,
     mintAuthority: optional(PublicKeyFromString),
     multisigMintAuthority: optional(PublicKeyFromString),
@@ -122,7 +124,7 @@ const MintTo = type({
 
 const Burn = type({
     account: PublicKeyFromString,
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     authority: optional(PublicKeyFromString),
     mint: PublicKeyFromString,
     multisigAuthority: optional(PublicKeyFromString),
@@ -206,7 +208,7 @@ const InitializeImmutableOwner = type({
 });
 
 const AmountToUiAmount = type({
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     mint: PublicKeyFromString,
 });
 
@@ -221,7 +223,7 @@ const InitializeMintCloseAuthority = type({
 });
 
 const TransferFeeExtension = type({
-    maximumFee: number(),
+    maximumFee: BigIntFromUnsignedInteger,
     mint: PublicKeyFromString,
     transferFeeBasisPoints: number(),
     transferFeeConfigAuthority: PublicKeyFromString,
@@ -438,7 +440,7 @@ const EmptyConfidentialTransferAccount = type({
 });
 
 const DepositConfidentialTransfer = type({
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     decimals: number(),
     destination: PublicKeyFromString,
     mint: PublicKeyFromString,
@@ -449,7 +451,7 @@ const DepositConfidentialTransfer = type({
 });
 
 const WithdrawConfidentialTransfer = type({
-    amount: union([string(), number()]),
+    amount: BigIntFromUnsignedInteger,
     decimals: number(),
     destination: PublicKeyFromString,
     equalityProofContextStateAccount: optional(PublicKeyFromString),
@@ -542,7 +544,7 @@ const WithdrawExcessLamports = type({
     source: PublicKeyFromString,
 });
 
-const UnwrapLamports = assign(WithdrawExcessLamports, type({ amount: optional(union([string(), number()])) }));
+const UnwrapLamports = assign(WithdrawExcessLamports, type({ amount: optional(BigIntFromUnsignedInteger) }));
 
 // Token-2022 extension instructions the RPC pre-parses under their own `type` names (agave
 // `parse_token/extension`). Authority-gated ones carry either a single or a multisig authority.
@@ -604,7 +606,7 @@ const UpdateTransferHook = type({
 });
 
 const InitializeTransferFeeConfig = type({
-    maximumFee: number(),
+    maximumFee: BigIntFromUnsignedInteger,
     mint: PublicKeyFromString,
     transferFeeBasisPoints: number(),
     transferFeeConfigAuthority: optional(nullable(PublicKeyFromString)),
@@ -612,7 +614,7 @@ const InitializeTransferFeeConfig = type({
 });
 
 const SetTransferFee = type({
-    maximumFee: optional(number()),
+    maximumFee: optional(BigIntFromUnsignedInteger),
     mint: PublicKeyFromString,
     // Spelled with a lowercase 't' by the RPC parser itself (agave `parse_token/extension/transfer_fee.rs`).
     multisigtransferFeeConfigAuthority: optional(PublicKeyFromString),

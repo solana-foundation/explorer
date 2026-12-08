@@ -9,6 +9,7 @@ export type FormattedBaseReceipt = {
     };
     total: {
         raw: number;
+        baseUnits: string;
         formatted: string;
         unit: string;
     };
@@ -27,7 +28,7 @@ export type FormattedBaseReceipt = {
     logoURI?: string | undefined;
     transfers?:
         | Array<{
-              amount: { formatted: string; raw: number; unit: string };
+              amount: { baseUnits: string; formatted: string; raw: number; unit: string };
               receiver: { address: string; truncated: string };
               sender: { address: string; truncated: string };
           }>
