@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster, withTokenInfoBatch } from '@storybook-config/decorators';
+import { nextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
@@ -22,7 +22,7 @@ const retry = fn();
 const meta = {
     args: { id: 'intent-panel', intent: { status: 'loading' } },
     component: InstructionIntentPanel,
-    decorators: [withCluster, withTokenInfoBatch],
+    decorators: [withCluster],
     parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Entities/InstructionIntent/InstructionIntentPanel',

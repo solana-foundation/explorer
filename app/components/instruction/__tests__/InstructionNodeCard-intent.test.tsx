@@ -7,7 +7,7 @@ import { FetchStatus } from '@providers/cache';
 import { type ParsedInstruction, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '@/app/__tests__/card-harness';
 import { instructionParserDispatcher } from '@/app/tx/instruction-parser-dispatcher';
@@ -78,6 +78,7 @@ describe('InstructionNodeCard intent', () => {
         renderCard(withInner(toInstructionNode({ childIndex: 0, index: 0, ix: INNER_TRANSFER })));
 
         const [, innerTrigger] = screen.getAllByTestId('instruction-intent-trigger');
+        assert.isDefined(innerTrigger);
         await userEvent.click(innerTrigger);
 
         expect(screen.getAllByTestId('instruction-intent-panel')).toHaveLength(1);

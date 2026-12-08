@@ -14,7 +14,7 @@ import {
     setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit';
 import { AddressLookupTableAccount, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { createWeb3TransactionMessage, FEE_PAYER, RECIPIENT } from '../../__fixtures__/wire-transactions';
 import type { RawTransaction } from '../../model/types';
@@ -144,6 +144,7 @@ function firstInner(raw: RawTransaction) {
 describe('getInstructionsFromRawTransaction', () => {
     it('should convert the decompiled instructions when the message is v0', () => {
         const [instruction] = getInstructionsFromRawTransaction(v0Raw());
+        assert.isDefined(instruction);
 
         expect(instruction.programAddress).toBe(SystemProgram.programId.toBase58());
         expect(instruction.accounts.map(account => account.address)).toEqual([FEE_PAYER, RECIPIENT]);

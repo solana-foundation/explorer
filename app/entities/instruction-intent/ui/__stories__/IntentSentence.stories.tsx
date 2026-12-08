@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster, withTokenInfoBatch } from '@storybook-config/decorators';
+import { nextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
@@ -7,7 +7,7 @@ import { IntentSentence } from '../IntentSentence';
 
 const meta = {
     component: IntentSentence,
-    decorators: [withCluster, withTokenInfoBatch],
+    decorators: [withCluster],
     parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Entities/InstructionIntent/IntentSentence',
@@ -32,7 +32,7 @@ export const WithAddresses: Story = {
         await expect(links[0]).toHaveTextContent(`${SOURCE.slice(0, 5)}…${SOURCE.slice(-5)}`);
         await expect(links[0]).toHaveAttribute('href', expect.stringContaining(SOURCE));
         await expect(links[1]).toHaveTextContent(`${DESTINATION.slice(0, 5)}…${DESTINATION.slice(-5)}`);
-        await expect(links[0].closest('[data-address]')).toHaveAttribute('data-address', SOURCE);
+        await expect(links[0]?.closest('[data-address]')).toHaveAttribute('data-address', SOURCE);
     },
 };
 

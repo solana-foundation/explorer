@@ -1,6 +1,6 @@
 /** A failed load of the SDK chunk, which a retry can fix, unlike an SDK error on the metadata. */
 export class IntentSdkLoadError extends Error {
-    readonly name = 'IntentSdkLoadError';
+    override readonly name = 'IntentSdkLoadError';
 
     constructor(options: { cause: unknown }) {
         super('Could not load @codama/dynamic-instructions', options);

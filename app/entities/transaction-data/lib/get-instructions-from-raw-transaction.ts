@@ -38,12 +38,11 @@ export function getInnerInstructionsFromRawTransaction(
 
     const message = raw.version === 1 ? bridgeV1MessageBytes(raw.messageBytes).message : raw.message;
     const loaded = raw.meta?.loadedAddresses;
-    const accountKeys = message.getAccountKeys({
-        accountKeysFromLookups: loaded && {
-            readonly: loaded.readonly.map(address => new PublicKey(address)),
-            writable: loaded.writable.map(address => new PublicKey(address)),
-        },
-    });
+    const accountKeysFromLookups = loaded && {
+        readonly: loaded.readonly.map(address => new PublicKey(address)),
+        writable: loaded.writable.map(address => new PublicKey(address)),
+    };
+    const accountKeys = message.getAccountKeys(accountKeysFromLookups && { accountKeysFromLookups });
 
     const byParentIndex = resolveInnerInstructions(innerInstructions, accountKeys, message);
     return new Map(
