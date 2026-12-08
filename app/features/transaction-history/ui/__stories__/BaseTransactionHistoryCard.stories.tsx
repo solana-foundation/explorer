@@ -1,3 +1,5 @@
+import { CompactKeyValue } from '@features/transaction-history/ui/CompactKeyValue';
+import { MemoField } from '@features/transaction-history/ui/MemoField';
 import { createNextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { displayTimestampUtc, unixTimestampToMs } from '@utils/date';
@@ -28,6 +30,7 @@ function makeRow(
 ): TransactionHistoryRowView {
     return {
         blockTime: undefined,
+        memo: null,
         slot: 312_456_789,
         status: 'success',
         ...overrides,
@@ -54,9 +57,12 @@ function renderRow(row: TransactionHistoryRowView, hasTimestamps: boolean) {
                     {statusBadge}
                 </div>
                 <div>{programs}</div>
+                <CompactKeyValue divider={false} label="Memo">
+                    <MemoField memo={row.memo} />
+                </CompactKeyValue>
             </div>
 
-            <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols(hasTimestamps))}>
+            <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols({ hasTimestamps }))}>
                 <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 text-sm">{signatureLink}</span>
@@ -72,6 +78,7 @@ function renderRow(row: TransactionHistoryRowView, hasTimestamps: boolean) {
                 <div>
                     <Slot slot={row.slot} link />
                 </div>
+                <MemoField memo={row.memo} />
                 <div>
                     <span className="text-dk-gray-700">Raw</span>
                 </div>
@@ -127,7 +134,12 @@ export const WithTimestamps: Story = {
         onRefresh: () => {},
         renderRow,
         rows: [
-            makeRow({ blockTime: 1_718_000_000, signature: SIGNATURES.first, slot: 312_456_789 }),
+            makeRow({
+                blockTime: 1_718_000_000,
+                memo: '[36] Payment reference [42] for invoice 7',
+                signature: SIGNATURES.first,
+                slot: 312_456_789,
+            }),
             makeRow({ blockTime: 1_718_000_500, signature: SIGNATURES.third, slot: 312_456_790 }),
         ],
     },

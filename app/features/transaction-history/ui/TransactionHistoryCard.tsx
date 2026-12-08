@@ -6,13 +6,13 @@ import {
     useClearHistoryFilters,
     useHistoryFilters,
 } from '@components/account/history/HistoryFilterBar';
-import { getTransactionRows } from '@components/account/HistoryCardComponents';
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { Signature } from '@components/common/Signature';
 import { Slot } from '@components/common/Slot';
 import { Badge } from '@components/shared/ui/badge';
 import { cn } from '@components/shared/utils';
+import { MemoField } from '@features/transaction-history/ui/MemoField';
 import { FetchStatus } from '@providers/cache';
 import { getOwn } from '@shared/lib/object';
 import { address as toAddress } from '@solana/kit';
@@ -60,8 +60,9 @@ export function TransactionHistoryCard({ address }: { address: string }) {
     const loadMore = useCallback(() => fetchAccountHistory(historyAddress), [fetchAccountHistory, historyAddress]);
 
     const rows: TransactionHistoryRowView[] = history?.data?.fetched
-        ? getTransactionRows(history.data.fetched).map(row => ({
+        ? history.data.fetched.map(row => ({
               blockTime: row.blockTime,
+              memo: row.memo,
               signature: row.signature,
               slot: row.slot,
               status: row.err ? 'failed' : 'success',
@@ -123,7 +124,7 @@ function TransactionRow({
     hasTimestamps: boolean;
     isLg: boolean;
 }) {
-    const { signature, slot, blockTime, status } = row;
+    const { signature, slot, blockTime, memo, status } = row;
     const { isVisible, ref } = useVisibility<HTMLDivElement>(true);
     const rowTransaction = useResolvedRowTransaction(signature, isVisible);
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -179,9 +180,18 @@ function TransactionRow({
                         <Slot slot={slot} />
                     </MobileField>
                     <MobileField label="Programs">{programsBlock}</MobileField>
+                    <MobileField label="Memo">
+                        <MemoField memo={memo} />
+                    </MobileField>
                 </div>
 
-                <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols(hasTimestamps))}>
+                <div
+                    className={cn(
+                        'hidden items-baseline gap-4 lg:grid',
+                        ROW_PADDING,
+                        historyGridCols({ hasTimestamps }),
+                    )}
+                >
                     <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-2">
                             <span className="min-w-0 text-sm">{signatureLink}</span>
@@ -211,6 +221,8 @@ function TransactionRow({
                             <Slot slot={slot} link />
                         </span>
                     </div>
+
+                    <MemoField memo={memo} />
 
                     {isLg && (
                         <div>
