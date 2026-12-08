@@ -33,11 +33,11 @@ export function toInstructionCUData({
         });
     }
 
-    const programIds = instructions.map(instruction => instruction.programId.toBase58());
+    const programIds = instructions.map(instruction => instruction.programId);
     const pairedInvocations = pairLogsWithInstructions(invocations, programIds);
 
     return instructions.map((instruction, index) => {
-        const programId = instruction.programId.toBase58();
+        const { programId } = instruction;
 
         return {
             computeUnits: toComputeUnits({
@@ -45,7 +45,7 @@ export function toInstructionCUData({
                 execution: toExecution(index, outcome),
                 invocation: pairedInvocations.at(index),
                 logsTruncated: logs.truncated,
-                programId,
+                programAddress: programId,
             }),
             name: instruction.name,
             programId,
@@ -59,17 +59,14 @@ function toComputeUnits({
     execution,
     invocation,
     logsTruncated,
-    programId,
+    programAddress,
 }: {
     data: Uint8Array | undefined;
     execution: Execution;
     invocation: Invocation | undefined;
     logsTruncated: boolean;
-    programId: string;
+    programAddress: Address;
 }): InstructionComputeUnits {
-    // A cast, not address(): doesn't need validating, and a throw would break render for no gain.
-    const programAddress = programId as Address;
-
     if (isPrecompile(programAddress)) return 0;
     if (execution === 'not-executed') return 'not-executed';
     if (invocation?.computeUnits !== undefined) return invocation.computeUnits;

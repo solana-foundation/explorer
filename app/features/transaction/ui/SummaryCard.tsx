@@ -10,7 +10,6 @@ import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Timestamp } from '@components/shared/ui/timestamp';
-import { estimateRequestedComputeUnitsForParsedTransaction } from '@entities/compute-unit';
 import { formatTransactionVersion } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
@@ -19,6 +18,7 @@ import {
     isSimd0553FeeEnabled,
     projectResourceAndInclusionFees,
 } from '@entities/transaction-fee';
+import { getRequestedComputeUnits } from '@explorer/parsers/transaction';
 import { ViewReceiptButton } from '@features/receipt';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
@@ -30,7 +30,7 @@ import {
 } from '@providers/transactions';
 import type { TransactionVersion } from '@solana/kit';
 import { PACKET_DATA_SIZE, type ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
-import { ClusterStatus } from '@utils/cluster';
+import { clusterSlug, ClusterStatus } from '@utils/cluster';
 import type { SignatureProps } from '@utils/index';
 import { getTransactionInstructionError } from '@utils/program-err';
 import { intoTransactionInstruction } from '@utils/tx';
@@ -143,21 +143,17 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const { info } = status.data;
 
     const transactionWithMeta = details?.data?.transactionWithMeta;
+    const parsedTransaction = rawDetails?.data?.raw?.parsedTransaction;
     const fee = transactionWithMeta?.meta?.fee;
     const costUnits = transactionWithMeta?.meta?.costUnits;
     const computeUnitsConsumed = transactionWithMeta?.meta?.computeUnitsConsumed;
     const transactionConfig = rawDetails?.data?.raw?.transactionConfig;
-    // v1 declares its compute unit limit on the message; every earlier version has to have it
-    // reconstructed from the Compute Budget instructions, which v1 does not carry.
-    const reservedCUs =
-        transactionConfig?.computeUnitLimit ??
-        (transactionWithMeta?.transaction && transactionWithMeta.version !== 1
-            ? estimateRequestedComputeUnitsForParsedTransaction(
-                  transactionWithMeta.transaction,
-                  epochSchedule ? getEpochForSlot(epochSchedule, BigInt(info.slot)) : undefined,
-                  cluster,
-              )
-            : undefined);
+    const reservedCUs = parsedTransaction
+        ? getRequestedComputeUnits(parsedTransaction, {
+              cluster: clusterSlug(cluster),
+              epoch: epochSchedule ? getEpochForSlot(epochSchedule, BigInt(info.slot)) : undefined,
+          }).value
+        : undefined;
     const transaction = transactionWithMeta?.transaction;
     const blockhash = transaction?.message.recentBlockhash;
     const version = transactionWithMeta?.version;

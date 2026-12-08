@@ -1,6 +1,8 @@
+import type { Address } from '@solana/kit';
+
 // Rows must stay in transaction order and unfiltered to pair each row with its top-level invocation.
 export type InstructionCUInput = {
-    programId: { toBase58(): string };
+    programId: Address;
     data?: Uint8Array | undefined;
     name?: string | undefined;
     programName?: string | undefined;
