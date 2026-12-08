@@ -80,7 +80,10 @@ export function useProgramIdlNames(programIds: string[], cluster: Cluster, url: 
         for (const id of uniqueIds) {
             const onChain = onChainById.get(id);
             const idls = getSelectedIdls(onChain ? getOnChainIdls(onChain) : [], records.get(id));
-            const names = buildProgramIdlNames(idls.map(({ idl }) => idl), id);
+            const names = buildProgramIdlNames(
+                idls.map(({ idl }) => idl),
+                id,
+            );
             if (names) resolvers.set(id, names);
         }
         return resolvers;

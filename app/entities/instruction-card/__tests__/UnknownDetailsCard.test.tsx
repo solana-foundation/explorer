@@ -39,7 +39,7 @@ describe('UnknownDetailsCard', () => {
     it('should open the decoded view when the card has a body', () => {
         renderCard(
             SystemProgram.programId,
-            Cluster.MainnetBeta,
+            Cluster.Mainnet,
             <tr>
                 <td>Reason</td>
             </tr>,

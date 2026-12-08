@@ -25,6 +25,7 @@ import {
     useProgramIdls,
 } from '@entities/idl';
 import { useCluster } from '@providers/cluster';
+import { getOwn } from '@shared/lib/object';
 import type { Address } from '@solana/kit';
 import { useState } from 'react';
 import { AlertCircle, AlertTriangle, ExternalLink as ExternalLinkIcon } from 'react-feather';
@@ -235,7 +236,7 @@ export function IdlCard({ programId }: { programId: string }) {
             )}
             <div className="flex items-baseline gap-2">
                 <dt className="w-32 shrink-0 text-neutral-400">Source</dt>
-                <dd className="text-white">{IDL_SOURCE_LABELS[source]}</dd>
+                <dd className="text-white">{getOwn(IDL_SOURCE_LABELS, source)}</dd>
             </div>
             {customIdlFileName && (
                 <div className="flex items-baseline gap-2">

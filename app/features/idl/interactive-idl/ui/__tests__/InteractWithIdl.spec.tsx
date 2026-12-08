@@ -12,7 +12,7 @@ import { originalIdlAtom, programIdAtom } from '../../model/state-atoms';
 import { type BaseIdl } from '../../model/unified-program';
 import { InteractWithIdl } from '../InteractWithIdl';
 
-vi.mock('@/app/providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.MainnetBeta }) }));
+vi.mock('@/app/providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Mainnet }) }));
 vi.mock('@/app/providers/wallet/use-wallet', () => ({
     useWallet: () => ({ canSign: true, connected: true, publicKey: PublicKey.default, walletName: 'Test' }),
 }));

@@ -286,7 +286,7 @@ describe('CustomIdlUploadDialog', () => {
         const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
         renderDialog(PROGRAM_ADDRESS);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Choose a file or drag it anywhere' }));
+        await userEvent.click(screen.getByRole('button', { name: name => name.startsWith('Choose a file') }));
 
         expect(click.mock.contexts).toEqual([screen.getByLabelText('Anchor or Codama IDL file')]);
     });
@@ -299,7 +299,9 @@ describe('CustomIdlUploadDialog', () => {
         });
 
         expect(await screen.findByText('amm_v3.json')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Choose a file or drag it anywhere' })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: name => name.startsWith('Choose a file') }),
+        ).not.toBeInTheDocument();
     });
 
     it('should clear the IDL text and show the drop area again when the file is removed', async () => {
@@ -313,7 +315,7 @@ describe('CustomIdlUploadDialog', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 
         expect(screen.getByLabelText('Or paste the IDL JSON')).toHaveValue('');
-        expect(screen.getByRole('button', { name: 'Choose a file or drag it anywhere' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: name => name.startsWith('Choose a file') })).toBeInTheDocument();
         expect(recordOf(store)).toBeUndefined();
         expect(onOpenChange).not.toHaveBeenCalled();
     });

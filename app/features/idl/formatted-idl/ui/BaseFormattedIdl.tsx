@@ -34,7 +34,7 @@ export function BaseFormattedIdl({
     const activeIndex = isStale ? tabs.findIndex(tab => !tab.disabled) : activeTabIndex;
     // The view must store the fallback during render to keep it active when a search starts.
     if (activeIndex !== activeTabIndex) setActiveTabIndex(activeIndex);
-    const activeTab = tabs[activeIndex];
+    const activeTab = activeIndex < 0 ? undefined : tabs.at(activeIndex);
     if (!activeTab) return null;
 
     return (

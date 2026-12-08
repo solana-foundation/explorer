@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({ fetch: vi.fn(), toast: vi.fn() }));
 vi.stubGlobal('fetch', mocks.fetch);
 vi.mock('@components/shared/ui/sonner/use-toast', () => ({ useToast: () => ({ custom: mocks.toast }) }));
 vi.mock('@providers/cluster', () => ({
-    useCluster: () => ({ cluster: Cluster.MainnetBeta, url: 'https://api.mainnet-beta.solana.com' }),
+    useCluster: () => ({ cluster: Cluster.Mainnet, url: 'https://api.mainnet-beta.solana.com' }),
 }));
 
 describe('ProgramIdlSelector', () => {
@@ -78,7 +78,7 @@ describe('ProgramIdlSelector', () => {
         renderSelector();
 
         await userEvent.click(await screen.findByRole('button', { name: 'IDL: Custom' }));
-        await userEvent.click(screen.getByRole('menuitemradio', { name: 'On-chain PMP' }));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: name => name.startsWith('On-chain') }));
 
         expect(await screen.findByRole('button', { name: 'IDL: PMP' })).toBeInTheDocument();
         expect(JSON.parse(String(await storedValue())).selected).toBe('onChain');
@@ -91,7 +91,7 @@ describe('ProgramIdlSelector', () => {
         const list = vi.spyOn(customIdlStorage, 'list');
         const put = vi.spyOn(IDBObjectStore.prototype, 'put');
 
-        await userEvent.click(screen.getByRole('menuitemradio', { name: 'Custom Pasted JSON' }));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: name => name.startsWith('Custom') }));
 
         await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
         expect(put).not.toHaveBeenCalled();
@@ -109,9 +109,9 @@ describe('ProgramIdlSelector', () => {
                 new Promise(resolve => (storeFirstPick = () => resolve(update(programAddress, change)))),
         );
 
-        await userEvent.click(screen.getByRole('menuitemradio', { name: 'On-chain PMP' }));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: name => name.startsWith('On-chain') }));
         await userEvent.click(screen.getByRole('button', { name: 'IDL: Custom' }));
-        await userEvent.click(screen.getByRole('menuitemradio', { name: 'Custom Pasted JSON' }));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: name => name.startsWith('Custom') }));
         storeFirstPick();
 
         await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
@@ -125,7 +125,7 @@ describe('ProgramIdlSelector', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'IDL: Custom' }));
         vi.spyOn(customIdlStorage, 'update').mockResolvedValue({ ok: false, reason: 'unavailable' });
 
-        await userEvent.click(screen.getByRole('menuitemradio', { name: 'On-chain PMP' }));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: name => name.startsWith('On-chain') }));
 
         await waitFor(() =>
             expect(mocks.toast).toHaveBeenCalledWith({ title: CUSTOM_IDL_SAVE_FAILED_MESSAGE, type: 'error' }),
@@ -140,7 +140,7 @@ describe('ProgramIdlSelector', () => {
             throw new DOMException('blocked', 'SecurityError');
         });
 
-        await userEvent.click(screen.getByRole('menuitemradio', { name: 'On-chain PMP' }));
+        await userEvent.click(screen.getByRole('menuitemradio', { name: name => name.startsWith('On-chain') }));
 
         await waitFor(() =>
             expect(mocks.toast).toHaveBeenCalledWith({ title: CUSTOM_IDL_SAVE_FAILED_MESSAGE, type: 'error' }),

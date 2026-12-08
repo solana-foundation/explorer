@@ -224,7 +224,7 @@ describe('useProgramIdls', () => {
 
             renderHook(
                 () => {
-                    const idls = useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta);
+                    const idls = useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet);
                     renders.push(idls);
                     return idls;
                 },
@@ -252,7 +252,7 @@ describe('useProgramIdls', () => {
             await storeCustomIdl('custom');
             vi.spyOn(customIdlStorage, 'list').mockReturnValue(new Promise(() => undefined));
 
-            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta), {
+            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet), {
                 wrapper,
             });
 
@@ -265,7 +265,7 @@ describe('useProgramIdls', () => {
             await storeCustomIdl('custom');
             mocks.fetch.mockReturnValue(new Promise(() => undefined));
 
-            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta), {
+            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet), {
                 wrapper,
             });
 
@@ -278,7 +278,7 @@ describe('useProgramIdls', () => {
             await storeCustomIdl('onChain');
             mocks.fetch.mockReturnValue(new Promise(() => undefined));
 
-            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta), {
+            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet), {
                 wrapper,
             });
 
@@ -291,7 +291,7 @@ describe('useProgramIdls', () => {
         it('should wait for the on-chain fetch when the program has no custom IDL', async () => {
             mocks.fetch.mockReturnValue(new Promise(() => undefined));
 
-            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta), {
+            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet), {
                 wrapper,
             });
 
@@ -305,7 +305,7 @@ describe('useProgramIdls', () => {
                 throw new DOMException('blocked', 'SecurityError');
             });
 
-            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta), {
+            const { result } = renderHook(() => useProgramIdls(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet), {
                 wrapper,
             });
 
@@ -324,7 +324,7 @@ describe('useProgramIdls', () => {
                 const { useProgramIdls: useProgramIdlsWithoutDecoders } = await import('../use-program-idls');
 
                 const { result } = renderHook(
-                    () => useProgramIdlsWithoutDecoders(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.MainnetBeta),
+                    () => useProgramIdlsWithoutDecoders(CUSTOM_PROGRAM_ID, MAINNET_URL, Cluster.Mainnet),
                     { wrapper },
                 );
 

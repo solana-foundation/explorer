@@ -117,7 +117,7 @@ describe('ProgramHeader', () => {
     });
 
     test('should prefer the trusted-registry name over the custom IDL program name', () => {
-        mocks.programInfoById = { [ADDRESS]: { deployments: [Cluster.MainnetBeta], name: 'Trusted Program' } };
+        mocks.programInfoById = { [ADDRESS]: { deployments: [Cluster.Mainnet], name: 'Trusted Program' } };
         mockIdls(anchorIdlNamed('my_program'), 'custom');
 
         render(<ProgramHeader address={ADDRESS} />);

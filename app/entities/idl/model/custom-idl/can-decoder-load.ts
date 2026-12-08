@@ -9,7 +9,7 @@ import { buildProgramIdlNames } from '../instruction-name-table';
 const UNUSED_RPC_URL = 'http://localhost:8899';
 
 export function canDecoderLoad(tagged: TaggedIdl, programAddress: string): boolean {
-    if (!succeeds(() => buildProgramIdlNames([tagged.idl]))) return false;
+    if (!succeeds(() => buildProgramIdlNames([tagged.idl], programAddress))) return false;
     if (tagged.standard === 'Codama') return hasNoValidationErrors(tagged.idl);
     return (
         succeeds(() => buildAnchorProgram(tagged.idl, programAddress, UNUSED_RPC_URL)) ||

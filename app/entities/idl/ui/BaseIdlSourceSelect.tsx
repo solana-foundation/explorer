@@ -8,6 +8,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@components/shared/ui/dropdown-menu';
+import { getOwn } from '@shared/lib/object';
 import { ChevronDown } from 'react-feather';
 
 import { type IdlSelection } from '../model/custom-idl/types';
@@ -49,7 +50,7 @@ export function BaseIdlSourceSelect({
                     size="sm"
                     className="whitespace-nowrap"
                 >
-                    IDL: {source ? IDL_SOURCE_LABELS[source] : isOnChainLoading ? 'On-chain' : 'None'}
+                    IDL: {source ? getOwn(IDL_SOURCE_LABELS, source) : isOnChainLoading ? 'On-chain' : 'None'}
                     <ChevronDown className="ml-1.5" size={13} />
                 </Button>
             </DropdownMenuTrigger>
@@ -68,7 +69,9 @@ export function BaseIdlSourceSelect({
                     <DropdownMenuRadioItem value="onChain" disabled={!onChainSource}>
                         On-chain
                         {onChainSource && (
-                            <span className="ml-2 text-xs text-neutral-400">{IDL_SOURCE_LABELS[onChainSource]}</span>
+                            <span className="ml-2 text-xs text-neutral-400">
+                                {getOwn(IDL_SOURCE_LABELS, onChainSource)}
+                            </span>
                         )}
                     </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>

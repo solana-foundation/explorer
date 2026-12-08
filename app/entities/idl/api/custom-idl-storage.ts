@@ -80,7 +80,7 @@ async function readEntries(): Promise<ReadEntry[]> {
         const store = database.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME);
         const [keys, values] = await Promise.all([requestResult(store.getAllKeys()), requestResult(store.getAll())]);
         return keys.flatMap((key, index) => {
-            const value: unknown = values[index];
+            const value: unknown = values.at(index);
             return typeof key === 'string' ? [{ programAddress: key, value }] : [];
         });
     } finally {
