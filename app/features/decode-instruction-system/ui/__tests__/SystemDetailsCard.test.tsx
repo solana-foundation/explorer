@@ -159,7 +159,6 @@ const ALLOW_PREFUND_CASES: Array<{ name: string; info: Record<string, unknown>; 
 
 describe('instruction::SystemDetailsCard', () => {
     it.each(CASES)('should render $title', async ({ fixture: { instruction }, rows, title }) => {
-        assert.isDefined(instruction);
         const parsedIx = dispatcher.fromTransactionInstruction(instruction);
         if (!isParsedInstruction(parsedIx)) throw new Error('System slice did not recognise fixture');
 
@@ -202,5 +201,7 @@ function fromJson(stub: string) {
 
 function fromQueryParam(param: string): Fixture {
     const message = VersionedMessage.deserialize(Buffer.from(decodeURIComponent(param), 'base64'));
-    return { instruction: TransactionMessage.decompile(message).instructions[0], message };
+    const [instruction] = TransactionMessage.decompile(message).instructions;
+    assert.isDefined(instruction);
+    return { instruction, message };
 }

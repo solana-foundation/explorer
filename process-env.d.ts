@@ -48,8 +48,6 @@ declare namespace NodeJS {
         NEXT_PUBLIC_STAKE_TOTAL_REWARD_ENABLED?: string;
         NEXT_PUBLIC_TELEMETRY_VITALS_SAMPLE_RATE?: string;
         NEXT_PUBLIC_TESTNET_RPC_URL?: string;
-        NEXT_PUBLIC_UTL_API_BASE_URL?: string;
-        NEXT_PUBLIC_UTL_API_TIMEOUT_MS?: string;
         NEXT_PUBLIC_VERCEL_ENV?: string;
         NEXT_PUBLIC_WHITELISTED_RPCS?: string;
         NEXT_RUNTIME?: string;
@@ -58,7 +56,6 @@ declare namespace NodeJS {
         RECEIPT_CACHE_HEADERS?: string;
         RECEIPT_OG_IMAGE_VERSION?: string;
         RUGCHECK_API_KEY?: string;
-        SEARCH_JUPITER_API_KEY?: string;
         SENTRY_DSN?: string;
         SENTRY_ORG?: string;
         SENTRY_PRJ?: string;

@@ -68,7 +68,6 @@ describe('AssociatedTokenDetailsCard', () => {
             const { instruction } = decompileStubInstruction(stub, index, {
                 programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
             });
-            assert.isDefined(instruction);
             render(instruction, index);
 
             await waitFor(() => {
@@ -87,7 +86,6 @@ describe('AssociatedTokenDetailsCard', () => {
         const { instruction } = decompileStubInstruction(stubs.aTokenCreateIdempotentMsgWithInnerCards, index, {
             programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
         });
-        assert.isDefined(instruction);
 
         renderInspectorCard(instruction, index);
 

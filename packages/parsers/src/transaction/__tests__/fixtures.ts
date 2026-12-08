@@ -254,10 +254,16 @@ export function jsonResponse(version: TransactionVersion = 1): {
     const [feePayer, program] = compiled.staticAccounts;
     assert.isDefined(feePayer);
     assert.isDefined(program);
-    const accounts =
-        compiled.version === 1
-            ? [...(compiled.instructionPayloads[0]?.instructionAccountIndices ?? [])]
-            : [...(compiled.instructions[0]?.accountIndices ?? [])];
+    let accounts: number[];
+    if (compiled.version === 1) {
+        const [instructionPayload] = compiled.instructionPayloads;
+        assert.isDefined(instructionPayload);
+        accounts = [...instructionPayload.instructionAccountIndices];
+    } else {
+        const [instruction] = compiled.instructions;
+        assert.isDefined(instruction);
+        accounts = [...(instruction.accountIndices ?? [])];
+    }
 
     return {
         transaction: {
