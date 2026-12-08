@@ -6,7 +6,6 @@ import { getProvider } from '@entities/idl/model/anchor/anchor-provider';
 
 export const ammV3Program = new Program(anchor030Devi as Idl, getProvider('https://api.devnet.solana.com'));
 
-// update_reward_infos has no args and one pool_state account, so it is the smallest instruction to decode.
 export const UPDATE_REWARD_INFOS_DISCRIMINATOR = [163, 172, 224, 52, 11, 154, 106, 223];
 
 export function ammV3Instruction(data: Uint8Array | number[], key = gen.publicKey(1)) {

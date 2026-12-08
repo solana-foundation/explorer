@@ -157,7 +157,6 @@ export const withMockTransactions: Decorator = (Story, context) => (
     </ClusterProvider>
 );
 
-/** Wraps stories with the providers an instruction card reads on the tx page. Usage: `decorators: instructionCardDecorators` */
 export const instructionCardDecorators: Decorator[] = [
     withScrollAnchor,
     withTxInstructionSurface,
@@ -179,7 +178,6 @@ export const withHistory: Decorator = (Story, context) => (
     </ClusterProvider>
 );
 
-/** Sizes stories to an Open Graph image. Usage: `decorators: [withOgImageFrame]` */
 export const withOgImageFrame: Decorator = Story => (
     <div style={{ height: IMAGE_SIZE.height, width: IMAGE_SIZE.width }}>
         <Story />

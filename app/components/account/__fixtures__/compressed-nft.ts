@@ -33,7 +33,6 @@ export function compressedNft({
         content: {
             $schema: '',
             files: [],
-            // Empty json_uri → useMetadataJsonLink short-circuits to null; ArtContent renders the placeholder.
             json_uri: '',
             links: { external_url: '', image: '' },
             metadata: { attributes: [], description: '', name, symbol, token_standard: '' },

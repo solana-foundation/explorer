@@ -119,8 +119,8 @@ export function createPreview({ mswEnabled }: { mswEnabled: boolean }): Preview 
             },
         ],
 
-        // The check parses the DOM again instead of reading React's nesting warning, because React logs
-        // each warning once per page.
+        // `assertValidMarkup` reparses the rendered HTML instead of reading React's nesting warning, because
+        // React logs each warning once per page.
         afterEach: assertValidMarkup,
 
         initialGlobals: {

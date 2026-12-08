@@ -72,7 +72,6 @@ export function rpcStub(methods: Record<string, Mock>) {
     );
 }
 
-/** Like `rpcStub`, but each `send()` resolves to `{ value }`, the envelope of kit's account reads. */
 export function rpcValueStub(methods: Record<string, Mock>) {
     return Object.fromEntries(
         Object.entries(methods).map(([name, method]) => [

@@ -1,5 +1,3 @@
-// Account addresses for the synthetic blocks (valid base58, so no 0, O, I, l). 13 entries so the
-// BlockAccountsCard list exceeds the initial 10 rows and the "Load More" control shows.
 export const ACCOUNT_IDS = [
     '11111111111111111111111111111111',
     'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',

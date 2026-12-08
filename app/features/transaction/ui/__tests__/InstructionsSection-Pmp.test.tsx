@@ -35,11 +35,6 @@ const SET_DATA = getSetDataInstructionDataEncoder().encode({
     format: Format.Json,
 }) as Uint8Array;
 
-// A transaction with one PMP instruction. `intoTransactionInstruction` looks each ix account up in
-// `message.accountKeys` and base58-decodes `data`, so both have to line up for the raw path to produce an ix.
-// Built once at module scope for a stable identity across renders. Safe to reference from the vi.mock factory
-// below even though vi.mock is hoisted, because it is only ever READ inside the returned arrow, which runs at
-// render time.
 const PARSED_TX = buildParsedTransaction({
     accountKeys: [
         { pubkey: METADATA, signer: false },

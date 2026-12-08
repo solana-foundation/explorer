@@ -9,7 +9,7 @@ describe('assertValidMarkup', () => {
         document.body.replaceChildren();
     });
 
-    it('should pass valid markup whose text holds CR and NUL', () => {
+    it('should pass valid markup whose text contains CR and NUL', () => {
         const log = document.createElement('span');
         log.textContent = 'log line\r\nnext';
         const name = document.createElement('span');

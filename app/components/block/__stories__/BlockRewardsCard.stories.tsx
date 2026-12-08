@@ -16,7 +16,6 @@ const meta: Meta<typeof BlockRewardsCard> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// We rotate through a fixed set of known-good pubkeys to give every reward row a distinct, parseable address.
 const sampleReward = (i: number): Reward => {
     const pubkey = ACCOUNT_IDS[i % ACCOUNT_IDS.length];
     if (pubkey === undefined) throw new Error('ACCOUNT_IDS is empty');
