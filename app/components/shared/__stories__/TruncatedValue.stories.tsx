@@ -25,7 +25,6 @@ export const Default: Story = {
 };
 
 export const Truncated: Story = {
-    // narrow container should trigger value truncation.
     decorators: [withWidth(200)],
     async play({ canvasElement }) {
         const canvas = within(canvasElement);

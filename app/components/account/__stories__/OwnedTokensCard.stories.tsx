@@ -39,7 +39,6 @@ const sampleTokensEntry = ownedTokensEntry([USDC_HOLDING]);
 
 const sampleTokensWithLogosEntry = ownedTokensEntry([
     USDC_HOLDING,
-    // No seeded logo for this mint exercises the fallback-logo branch alongside the seeded USDC row.
     ownedToken({ amount: 5000000000n, decimals: 9, uiAmountString: '5' }, gen.address(2), WSOL_MINT),
 ]);
 

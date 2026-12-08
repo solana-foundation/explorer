@@ -19,10 +19,6 @@ export function stubFetch() {
     return { fetchMock, respondWith };
 }
 
-/**
- * Serves JSON-RPC responses to the real kit client through a stubbed global `fetch`.
- * The calling spec must also undo the global `@solana/kit` mock, or kit never reaches `fetch`.
- */
 export function stubRpcFetch() {
     const { fetchMock, respondWith } = stubFetch();
 

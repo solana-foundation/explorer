@@ -38,9 +38,6 @@ function blockWithTransactions(txCount: number) {
     return makeBlock(
         Array.from({ length: txCount }, (_, k) => {
             const failed = k % 4 === 0;
-            // Primary rotates over the non-vote programs and is invoked a varying number of times (1..12) so
-            // the "N ×" counter exercises single- and double-digit widths; every other tx also invokes Vote
-            // once as a secondary.
             const primary = k % VOTE_INDEX;
             const primaryCount = 1 + (k % 12);
             const programIdxs = [
