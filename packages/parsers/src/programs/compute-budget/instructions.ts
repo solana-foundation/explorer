@@ -32,12 +32,16 @@ export function readComputeUnitLimitFromInstruction(instruction: InstructionInpu
     });
 }
 
+export function isComputeBudgetProgramId(programAddress: string): boolean {
+    return programAddress === COMPUTE_BUDGET_PROGRAM_ADDRESS;
+}
+
 /** Narrows an instruction to the Compute Budget program, then identifies and parses it under one guard. */
 function readComputeBudgetInstruction<T>(
     instruction: InstructionInput,
     parse: (type: ComputeBudgetInstruction, candidate: ComputeBudgetCandidate) => T | undefined,
 ): T | undefined {
-    if (instruction.programAddress !== COMPUTE_BUDGET_PROGRAM_ADDRESS || !instruction.data) {
+    if (!isComputeBudgetProgramId(instruction.programAddress) || !instruction.data) {
         return undefined;
     }
 

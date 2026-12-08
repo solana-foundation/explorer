@@ -1,7 +1,8 @@
+import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-budget';
 import type { RawInstruction } from '@explorer/parsers/transaction';
+import { toKitAddress } from '@shared/lib/web3js-compat';
 import { getBase58Encoder, type ReadonlyUint8Array } from '@solana/kit';
 import { type ParsedInstruction, type PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
-import { COMPUTE_BUDGET_PROGRAM_ADDRESS } from '@solana-program/compute-budget';
 import { camelToTitleCase } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import { is } from 'superstruct';
@@ -18,20 +19,13 @@ export const UNKNOWN_INSTRUCTION_NAME = 'Unknown Instruction';
 export function getInstructionSummaries(source: TransactionWithMeta | readonly RawInstruction[]): InstructionSummary[] {
     if ('transaction' in source) {
         return source.transaction.message.instructions
-            .filter(ix => !isComputeBudget(ix.programId.toBase58()))
+            .filter(ix => !isComputeBudgetProgramId(toKitAddress(ix.programId)))
             .map(ix => toSummary(resolveInstructionNames(ix)));
     }
 
     return source
-        .filter(ix => !isComputeBudget(ix.programAddress))
+        .filter(ix => !isComputeBudgetProgramId(ix.programAddress))
         .map(ix => toSummary(resolveNamesFromData({ data: ix.data, programId: new PublicKey(ix.programAddress) })));
-}
-
-// Compute Budget sets fees and limits on nearly every transaction and says nothing about what it does. The
-// CU chart keeps it, because dropping a row there would misalign every later instruction against its
-// logged CU figure.
-function isComputeBudget(programAddress: string): boolean {
-    return programAddress === COMPUTE_BUDGET_PROGRAM_ADDRESS;
 }
 
 // Discriminator lookup length. The longest any source reads today is 8 (Anchor); the IDL table's Codama
