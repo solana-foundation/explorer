@@ -5,7 +5,7 @@ import { SQUADS_PROGRAM_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import type { SquadsVault } from '@explorer/decoder-squads/vault-check';
 import { getOwn } from '@shared/lib/object';
 import { toKitAddress } from '@shared/lib/web3js-compat';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { Suspense } from 'react';
 
 import { Skeleton } from '@/app/components/shared/ui/skeleton';

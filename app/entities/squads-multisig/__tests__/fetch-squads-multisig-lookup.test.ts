@@ -30,7 +30,7 @@ describe('fetchSquadsMultisigLookup', () => {
         expect(timeoutSpy).toHaveBeenCalledWith(10_000);
         expect(fetchMock).toHaveBeenCalledWith(
             `/api/squads-vault-check/${AUTHORITY}`,
-            expect.objectContaining({ signal: timeoutSpy.mock.results[0].value }),
+            expect.objectContaining({ signal: timeoutSpy.mock.results[0]?.value }),
         );
     });
 

@@ -1,6 +1,6 @@
 import type { SquadsVault } from '@explorer/decoder-squads/vault-check';
 import type { Address } from '@solana/kit';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import useSWRImmutable from 'swr/immutable';
 
 import { fetchSquadsMultisigLookup } from '../api/fetch-squads-multisig-lookup';
