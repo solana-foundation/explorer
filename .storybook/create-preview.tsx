@@ -4,6 +4,7 @@ import { INITIAL_VIEWPORTS } from 'storybook/viewport';
 
 import { rubikFont } from '@/app/styles';
 
+import { assertValidMarkup } from './assert-valid-markup';
 import { BREAKPOINT_VIEWPORTS } from './breakpoints';
 import { createNextjsParameters } from './decorators';
 import type { Preview } from './types';
@@ -130,19 +131,4 @@ export function createPreview({ mswEnabled }: { mswEnabled: boolean }): Preview 
 
         loaders: mswEnabled ? [mswLoader] : [],
     };
-}
-
-function assertValidMarkup() {
-    const rendered = document.body.innerHTML;
-    const parsed = document.createElement('body');
-    parsed.innerHTML = rendered;
-    const reparsed = parsed.innerHTML;
-    if (reparsed === rendered) return;
-
-    let at = 0;
-    while (rendered[at] === reparsed[at]) at++;
-    const around = (html: string) => html.slice(Math.max(0, at - 80), at + 80);
-    throw new Error(
-        `The HTML parser builds a different DOM from the story markup.\nRendered: ${around(rendered)}\nReparsed: ${around(reparsed)}`,
-    );
 }
