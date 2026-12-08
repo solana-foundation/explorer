@@ -31,21 +31,21 @@ export function buildTokenEntityFields(
     account: NormalizedAccountInfo,
 ): Record<string, string> {
     const entityFields: Record<string, string> = {};
-    const parsedInfo = asRecord(asRecord(account.parsedData)?.info);
-    const mint = asString(parsedInfo?.mint);
-    const owner = asString(parsedInfo?.owner);
+    const parsedInfo = asRecord(asRecord(account.parsedData)?.['info']);
+    const mint = asString(parsedInfo?.['mint']);
+    const owner = asString(parsedInfo?.['owner']);
 
     if (mint) {
-        entityFields.mint = mint;
+        entityFields['mint'] = mint;
     }
     if (owner) {
-        entityFields.owner = owner;
+        entityFields['owner'] = owner;
     }
     if (kind.startsWith('spl-token')) {
-        entityFields.token_program = account.owner ?? '';
+        entityFields['token_program'] = account.owner ?? '';
     }
-    if (!entityFields.token_program) {
-        delete entityFields.token_program;
+    if (!entityFields['token_program']) {
+        delete entityFields['token_program'];
     }
 
     return entityFields;
@@ -68,13 +68,13 @@ export const buildUnsupportedKindPayload: AccountKindBuilder = context => ({
 });
 
 export function buildMintOverviewFields(account: NormalizedAccountInfo): Record<string, unknown> {
-    const parsedInfo = asRecord(asRecord(account.parsedData)?.info);
+    const parsedInfo = asRecord(asRecord(account.parsedData)?.['info']);
 
-    const supply = asString(parsedInfo?.supply);
-    const decimals = asSafeNumeric(parsedInfo?.decimals);
-    const isInitialized = asBoolean(parsedInfo?.isInitialized);
-    const mintAuthority = asString(parsedInfo?.mintAuthority);
-    const freezeAuthority = asString(parsedInfo?.freezeAuthority);
+    const supply = asString(parsedInfo?.['supply']);
+    const decimals = asSafeNumeric(parsedInfo?.['decimals']);
+    const isInitialized = asBoolean(parsedInfo?.['isInitialized']);
+    const mintAuthority = asString(parsedInfo?.['mintAuthority']);
+    const freezeAuthority = asString(parsedInfo?.['freezeAuthority']);
 
     // RPC includes mintAuthority for initialized mints (null = revoked/fixed supply) — only derive supplyType when the key is explicitly present.
     let supplyType: string | null = null;
@@ -93,16 +93,16 @@ export function buildMintOverviewFields(account: NormalizedAccountInfo): Record<
         token_program: account.owner ?? null,
     };
 
-    if (!fields.token_program) {
-        delete fields.token_program;
+    if (!fields['token_program']) {
+        delete fields['token_program'];
     }
 
     return fields;
 }
 
 export function buildSplMultisigFields(account: NormalizedAccountInfo): Record<string, unknown> {
-    const parsedInfo = asRecord(asRecord(account.parsedData)?.info);
-    const rawSigners = parsedInfo?.signers;
+    const parsedInfo = asRecord(asRecord(account.parsedData)?.['info']);
+    const rawSigners = parsedInfo?.['signers'];
     const signers = Array.isArray(rawSigners)
         ? rawSigners.flatMap((s: unknown) => {
               const v = asString(s);
@@ -110,9 +110,9 @@ export function buildSplMultisigFields(account: NormalizedAccountInfo): Record<s
           })
         : null;
     return {
-        is_initialized: asBoolean(parsedInfo?.isInitialized),
-        num_required_signers: asSafeNumeric(parsedInfo?.numRequiredSigners),
-        num_valid_signers: asSafeNumeric(parsedInfo?.numValidSigners),
+        is_initialized: asBoolean(parsedInfo?.['isInitialized']),
+        num_required_signers: asSafeNumeric(parsedInfo?.['numRequiredSigners']),
+        num_valid_signers: asSafeNumeric(parsedInfo?.['numValidSigners']),
         signers,
     };
 }

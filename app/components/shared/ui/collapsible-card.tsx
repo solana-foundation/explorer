@@ -1,7 +1,7 @@
 // TODO(fsd): relocate this module to @shared or the appropriate feature/entity layer.
 import { cn } from '@components/shared/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { forwardRef, ReactNode, useState } from 'react';
+import { forwardRef, type ReactNode, useState } from 'react';
 import { ChevronDown } from 'react-feather';
 
 import { Button } from '@/app/components/shared/ui/button';

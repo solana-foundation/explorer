@@ -11,7 +11,7 @@ const STAGING_URL = 'https://staging.example.com/rpc?api-key=not-a-real-key';
 
 // What the list has to survive: a plain entry, an endpoint whose key lives in the query and must not
 // reach the visible line, and a name long enough to truncate over a host that also truncates.
-const SAVED: SavedCluster[] = [
+const SAVED: [SavedCluster, SavedCluster, SavedCluster] = [
     { name: 'My Local', url: 'http://localhost:8899' },
     { name: 'Staging', url: STAGING_URL },
     {

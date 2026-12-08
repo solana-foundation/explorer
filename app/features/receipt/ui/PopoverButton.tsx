@@ -13,7 +13,7 @@ interface PopoverButtonProps {
     children: ReactNode;
     className?: string;
     disabled?: boolean;
-    loading?: boolean;
+    loading?: boolean | undefined;
     size?: ButtonProps['size'];
     variant?: ButtonProps['variant'];
 }

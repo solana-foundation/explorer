@@ -86,7 +86,7 @@ export type ParsedTransaction<TInstruction extends TransactionInstruction = Tran
  * A v0 message that lists lookup table slots requires it. Empty lists mean the tables loaded nothing.
  */
 export type FromMessageOptions = {
-    loadedAddresses?: { readonly: readonly string[]; writable: readonly string[] } | null;
+    loadedAddresses?: { readonly: readonly string[]; writable: readonly string[] } | null | undefined;
     signatures?: readonly (string | undefined)[];
 };
 

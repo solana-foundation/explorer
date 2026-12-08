@@ -1,8 +1,19 @@
+import type { Address } from '@solana/kit';
 import { AddressFromString } from '../../address.js';
-import { Infer, never, number, optional, string, type, union } from 'superstruct';
+import { never, number, optional, string, type Struct, type, union } from 'superstruct';
 
-export type CreateAccountInfo = Infer<typeof CreateAccountInfo>;
-export const CreateAccountInfo = type({
+// Superstruct's `Describe` expects `Struct<Address, Address>` for an `Address` field, but `define`
+// builds `Struct<Address, null>`.
+type FieldStructs<T> = { [K in keyof T]: Struct<T[K], null> };
+
+export type CreateAccountInfo = {
+    lamports: number;
+    newAccount: Address;
+    owner: Address;
+    source: Address;
+    space: number;
+};
+export const CreateAccountInfo: Struct<CreateAccountInfo, FieldStructs<CreateAccountInfo>> = type({
     lamports: number(),
     newAccount: AddressFromString,
     owner: AddressFromString,
@@ -10,21 +21,39 @@ export const CreateAccountInfo = type({
     space: number(),
 });
 
-export type AssignInfo = Infer<typeof AssignInfo>;
-export const AssignInfo = type({
+export type AssignInfo = {
+    account: Address;
+    owner: Address;
+};
+export const AssignInfo: Struct<AssignInfo, FieldStructs<AssignInfo>> = type({
     account: AddressFromString,
     owner: AddressFromString,
 });
 
-export type TransferInfo = Infer<typeof TransferInfo>;
-export const TransferInfo = type({
+export type TransferInfo = {
+    destination: Address;
+    lamports: number;
+    source: Address;
+};
+export const TransferInfo: Struct<TransferInfo, FieldStructs<TransferInfo>> = type({
     destination: AddressFromString,
     lamports: number(),
     source: AddressFromString,
 });
 
-export type CreateAccountWithSeedInfo = Infer<typeof CreateAccountWithSeedInfo>;
-export const CreateAccountWithSeedInfo = type({
+export type CreateAccountWithSeedInfo = {
+    base: Address;
+    lamports: number;
+    newAccount: Address;
+    owner: Address;
+    seed: string;
+    source: Address;
+    space: number;
+};
+export const CreateAccountWithSeedInfo: Struct<
+    CreateAccountWithSeedInfo,
+    FieldStructs<CreateAccountWithSeedInfo>
+> = type({
     base: AddressFromString,
     lamports: number(),
     newAccount: AddressFromString,
@@ -35,8 +64,10 @@ export const CreateAccountWithSeedInfo = type({
 });
 
 // The RPC sends `source` and `lamports` only when the instruction moves lamports.
-export type CreateAccountAllowPrefundInfo = Infer<typeof CreateAccountAllowPrefundInfo>;
-export const CreateAccountAllowPrefundInfo = union([
+export type CreateAccountAllowPrefundInfo =
+    | CreateAccountInfo
+    | { lamports?: undefined; newAccount: Address; owner: Address; source?: undefined; space: number };
+export const CreateAccountAllowPrefundInfo: Struct<CreateAccountAllowPrefundInfo, null> = union([
     CreateAccountInfo,
     type({
         lamports: optional(never()),
@@ -47,41 +78,65 @@ export const CreateAccountAllowPrefundInfo = union([
     }),
 ]);
 
-export type AdvanceNonceInfo = Infer<typeof AdvanceNonceInfo>;
-export const AdvanceNonceInfo = type({
+export type AdvanceNonceInfo = {
+    nonceAccount: Address;
+    nonceAuthority: Address;
+};
+export const AdvanceNonceInfo: Struct<AdvanceNonceInfo, FieldStructs<AdvanceNonceInfo>> = type({
     nonceAccount: AddressFromString,
     nonceAuthority: AddressFromString,
 });
 
-export type WithdrawNonceInfo = Infer<typeof WithdrawNonceInfo>;
-export const WithdrawNonceInfo = type({
+export type WithdrawNonceInfo = {
+    destination: Address;
+    lamports: number;
+    nonceAccount: Address;
+    nonceAuthority: Address;
+};
+export const WithdrawNonceInfo: Struct<WithdrawNonceInfo, FieldStructs<WithdrawNonceInfo>> = type({
     destination: AddressFromString,
     lamports: number(),
     nonceAccount: AddressFromString,
     nonceAuthority: AddressFromString,
 });
 
-export type InitializeNonceInfo = Infer<typeof InitializeNonceInfo>;
-export const InitializeNonceInfo = type({
+export type InitializeNonceInfo = {
+    nonceAccount: Address;
+    nonceAuthority: Address;
+};
+export const InitializeNonceInfo: Struct<InitializeNonceInfo, FieldStructs<InitializeNonceInfo>> = type({
     nonceAccount: AddressFromString,
     nonceAuthority: AddressFromString,
 });
 
-export type AuthorizeNonceInfo = Infer<typeof AuthorizeNonceInfo>;
-export const AuthorizeNonceInfo = type({
+export type AuthorizeNonceInfo = {
+    newAuthorized: Address;
+    nonceAccount: Address;
+    nonceAuthority: Address;
+};
+export const AuthorizeNonceInfo: Struct<AuthorizeNonceInfo, FieldStructs<AuthorizeNonceInfo>> = type({
     newAuthorized: AddressFromString,
     nonceAccount: AddressFromString,
     nonceAuthority: AddressFromString,
 });
 
-export type AllocateInfo = Infer<typeof AllocateInfo>;
-export const AllocateInfo = type({
+export type AllocateInfo = {
+    account: Address;
+    space: number;
+};
+export const AllocateInfo: Struct<AllocateInfo, FieldStructs<AllocateInfo>> = type({
     account: AddressFromString,
     space: number(),
 });
 
-export type AllocateWithSeedInfo = Infer<typeof AllocateWithSeedInfo>;
-export const AllocateWithSeedInfo = type({
+export type AllocateWithSeedInfo = {
+    account: Address;
+    base: Address;
+    owner: Address;
+    seed: string;
+    space: number;
+};
+export const AllocateWithSeedInfo: Struct<AllocateWithSeedInfo, FieldStructs<AllocateWithSeedInfo>> = type({
     account: AddressFromString,
     base: AddressFromString,
     owner: AddressFromString,
@@ -89,16 +144,28 @@ export const AllocateWithSeedInfo = type({
     space: number(),
 });
 
-export type AssignWithSeedInfo = Infer<typeof AssignWithSeedInfo>;
-export const AssignWithSeedInfo = type({
+export type AssignWithSeedInfo = {
+    account: Address;
+    base: Address;
+    owner: Address;
+    seed: string;
+};
+export const AssignWithSeedInfo: Struct<AssignWithSeedInfo, FieldStructs<AssignWithSeedInfo>> = type({
     account: AddressFromString,
     base: AddressFromString,
     owner: AddressFromString,
     seed: string(),
 });
 
-export type TransferWithSeedInfo = Infer<typeof TransferWithSeedInfo>;
-export const TransferWithSeedInfo = type({
+export type TransferWithSeedInfo = {
+    destination: Address;
+    lamports: number;
+    source: Address;
+    sourceBase: Address;
+    sourceOwner: Address;
+    sourceSeed: string;
+};
+export const TransferWithSeedInfo: Struct<TransferWithSeedInfo, FieldStructs<TransferWithSeedInfo>> = type({
     destination: AddressFromString,
     lamports: number(),
     source: AddressFromString,
@@ -107,7 +174,9 @@ export const TransferWithSeedInfo = type({
     sourceSeed: string(),
 });
 
-export type UpgradeNonceInfo = Infer<typeof UpgradeNonceInfo>;
-export const UpgradeNonceInfo = type({
+export type UpgradeNonceInfo = {
+    nonceAccount: Address;
+};
+export const UpgradeNonceInfo: Struct<UpgradeNonceInfo, FieldStructs<UpgradeNonceInfo>> = type({
     nonceAccount: AddressFromString,
 });

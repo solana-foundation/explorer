@@ -1,6 +1,6 @@
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
-import { Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
+import { type Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
 import { FetchStatus, isFetchingWithoutData } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { PublicKey } from '@solana/web3.js';

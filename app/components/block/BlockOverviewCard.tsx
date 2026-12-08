@@ -20,10 +20,10 @@ type BlockOverviewCardProps = {
     block: BlockData;
     slot: number;
     epoch: bigint | undefined;
-    blockLeader?: KitAddress;
-    childSlot?: KitSlot;
-    childLeader?: KitAddress;
-    parentLeader?: KitAddress;
+    blockLeader?: KitAddress | undefined;
+    childSlot?: KitSlot | undefined;
+    childLeader?: KitAddress | undefined;
+    parentLeader?: KitAddress | undefined;
 };
 
 export function BlockOverviewCard({

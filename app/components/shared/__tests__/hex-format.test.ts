@@ -48,13 +48,13 @@ describe('formatHexSpans', () => {
         const pairs = ['01', '02', '03', '04', '05', '06', '07', '08'];
         const spans = formatHexSpans(pairs);
         expect(spans).toHaveLength(2);
-        expect(spans[0].variant).toBe('primary');
-        expect(spans[1].variant).toBe('secondary-old');
+        expect(spans[0]?.variant).toBe('primary');
+        expect(spans[1]?.variant).toBe('secondary-old');
     });
 
     it('should join pairs within a span with spaces', () => {
         const spans = formatHexSpans(['aa', 'bb', 'cc']);
-        expect(spans[0].text).toBe('aa bb cc');
+        expect(spans[0]?.text).toBe('aa bb cc');
     });
 
     it('should handle ellipsis marker as its own span', () => {
@@ -81,8 +81,8 @@ describe('formatHexSpans', () => {
 
         // Head spans + ellipsis + tail spans
         expect(spans.some(s => s.text === '\u2026')).toBe(true);
-        expect(spans[0].variant).toBe('primary');
-        expect(spans[0].text).toBe('00 01 02 03');
+        expect(spans[0]?.variant).toBe('primary');
+        expect(spans[0]?.text).toBe('00 01 02 03');
     });
 });
 
@@ -105,7 +105,7 @@ describe('groupHexRows', () => {
         const spans = formatHexSpans(pairs);
         const rows = groupHexRows(spans);
         expect(rows).toHaveLength(2);
-        expect(rows[0][0].variant).toBe('primary');
-        expect(rows[1][0].variant).toBe('primary');
+        expect(rows[0]?.[0]?.variant).toBe('primary');
+        expect(rows[1]?.[0]?.variant).toBe('primary');
     });
 });

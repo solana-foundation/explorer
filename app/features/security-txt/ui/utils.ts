@@ -16,7 +16,7 @@ export function isValidLink(value: unknown) {
     return getSafeExternalHref(value) !== undefined;
 }
 
-export function tryParseContactString(str: string) {
+export function tryParseContactString(str: string): string | [string, string] {
     const idx = str.indexOf(':');
     if (idx < 0) {
         return str;

@@ -1,5 +1,5 @@
 import { useCluster } from '@providers/cluster';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import useSWR from 'swr';
 import useSWRImmutable from 'swr/immutable';
 

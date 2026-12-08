@@ -4,12 +4,12 @@ import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 
 import { Timestamp } from '@/app/components/shared/ui/timestamp';
 import { type KeyValueRowInput, KeyValueRows, StackedList } from '@/app/shared/ui/key-value';
 
-import { VoteAccount } from '../lib/validators';
+import type { VoteAccount } from '../lib/validators';
 
 export function VoteAccountSection({ account, voteAccount }: { account: Account; voteAccount: VoteAccount }) {
     const refresh = useRefreshAccount();

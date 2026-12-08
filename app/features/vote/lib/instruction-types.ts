@@ -1,5 +1,5 @@
 import { AddressFromString } from '@validators/pubkey';
-import { array, enums, Infer, nullable, number, optional, string, type, union } from 'superstruct';
+import { array, enums, type Infer, nullable, number, optional, string, type, union } from 'superstruct';
 
 // Serde forms of agave's VoteAuthorize enum: unit variants serialize as strings
 // ("Voter" / "Withdrawer"), the SIMD-0387 BLS variant as an externally-tagged object.

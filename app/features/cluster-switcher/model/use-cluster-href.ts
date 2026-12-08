@@ -1,6 +1,6 @@
 'use client';
 
-import { Cluster, clusterSlug, DEFAULT_CLUSTER } from '@utils/cluster';
+import { type Cluster, clusterSlug, DEFAULT_CLUSTER } from '@utils/cluster';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 

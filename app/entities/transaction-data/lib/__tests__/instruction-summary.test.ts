@@ -14,9 +14,9 @@ import {
 } from '@solana/kit';
 import {
     ComputeBudgetProgram,
-    ParsedInstruction,
-    ParsedTransactionWithMeta,
-    PartiallyDecodedInstruction,
+    type ParsedInstruction,
+    type ParsedTransactionWithMeta,
+    type PartiallyDecodedInstruction,
     PublicKey,
     SystemProgram,
 } from '@solana/web3.js';
@@ -55,7 +55,7 @@ describe('getInstructionSummaries', () => {
 
             const [result] = getInstructionSummaries(makeTx([ix]));
 
-            expect(result.name).toBe('Initialize Account');
+            expect(result?.name).toBe('Initialize Account');
         });
 
         it('should return Memo when parsed is a string (e.g. memo text)', () => {
@@ -114,7 +114,7 @@ describe('getInstructionSummaries', () => {
 
             const [result] = getInstructionSummaries(makeTx([ix]));
 
-            expect(result.nameLookup?.data).toEqual(
+            expect(result?.nameLookup?.data).toEqual(
                 new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
             );
         });

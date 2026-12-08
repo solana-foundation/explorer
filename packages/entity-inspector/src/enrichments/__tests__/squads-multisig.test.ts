@@ -195,7 +195,7 @@ describe('resolveSquadsMultisigReference', () => {
             expect(dependencies.fetchAccountInfo).toHaveBeenCalledWith(MULTISIG_ADDRESS, MAINNET, {
                 encoding: 'base64',
             });
-            expect(tryCreateIdlClientMock.mock.calls[0][0]).toBe(squadsV3Idl);
+            expect(tryCreateIdlClientMock.mock.calls[0]?.[0]).toBe(squadsV3Idl);
             expect(decodeAccountData).toHaveBeenCalledWith(MULTISIG_BYTES);
         });
 
@@ -267,7 +267,7 @@ describe('resolveSquadsMultisigReference', () => {
                 threshold: 3,
                 version: 'v4',
             });
-            expect(tryCreateIdlClientMock.mock.calls[0][0]).toBe(squadsV4Idl);
+            expect(tryCreateIdlClientMock.mock.calls[0]?.[0]).toBe(squadsV4Idl);
         });
 
         it('should filter malformed v4 member entries', async () => {

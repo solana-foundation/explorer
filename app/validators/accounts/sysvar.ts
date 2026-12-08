@@ -1,4 +1,4 @@
-import { array, boolean, enums, Infer, literal, number, string, type, union } from 'superstruct';
+import { array, boolean, enums, type Infer, literal, number, string, type, union } from 'superstruct';
 
 export type SysvarAccountType = Infer<typeof SysvarAccountType>;
 export const SysvarAccountType = enums([

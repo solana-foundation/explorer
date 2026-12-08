@@ -301,7 +301,7 @@ describe('useVerifiedTokenInfos', () => {
         const firstRenderAfterChange = renders.length;
         rerender({ ...MAINNET, mints });
 
-        expect(renders[firstRenderAfterChange].isLoading).toBe(true);
+        expect(renders[firstRenderAfterChange]?.isLoading).toBe(true);
         await waitForHook(() => expect(result.current.isLoading).toBe(false));
     });
 

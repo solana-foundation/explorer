@@ -1,6 +1,6 @@
 import { TokenExtension } from '@validators/accounts/token-extension';
 import { PublicKeyFromString } from '@validators/pubkey';
-import { any, array, boolean, enums, Infer, nullable, number, optional, string, type } from 'superstruct';
+import { any, array, boolean, enums, type Infer, nullable, number, optional, string, type } from 'superstruct';
 
 export type TokenAccountType = Infer<typeof TokenAccountType>;
 export const TokenAccountType = enums(['mint', 'account', 'multisig']);

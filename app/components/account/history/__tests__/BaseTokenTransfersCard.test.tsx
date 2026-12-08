@@ -1,7 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import { screen, within } from '@testing-library/react';
 import { displayTimestampAbsolute, unixTimestampToMs } from '@utils/date';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '@/app/__tests__/card-harness';
 
@@ -12,7 +12,9 @@ vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 // GridTable renders the grid and the mobile stack as two trees (one is CSS-hidden per breakpoint), so
 // row content appears twice in the DOM. Scope assertions to the first (desktop grid) table to count once.
 function desktopTable() {
-    return screen.getAllByRole('table', { name: 'Token transfers' })[0];
+    const [table] = screen.getAllByRole('table', { name: 'Token transfers' });
+    assert.isDefined(table);
+    return table;
 }
 
 describe('BaseTokenTransfersCard', () => {

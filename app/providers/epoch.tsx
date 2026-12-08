@@ -10,7 +10,7 @@ import React from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { EpochSchedule, getFirstSlotInEpoch, getLastSlotInEpoch } from '../utils/epoch-schedule';
+import { type EpochSchedule, getFirstSlotInEpoch, getLastSlotInEpoch } from '../utils/epoch-schedule';
 
 export enum FetchStatus {
     Fetching,
@@ -26,7 +26,7 @@ export enum ActionType {
 type Epoch = {
     firstBlock: number;
     firstTimestamp: number | null;
-    lastBlock?: number;
+    lastBlock?: number | undefined;
     lastTimestamp: number | null;
 };
 

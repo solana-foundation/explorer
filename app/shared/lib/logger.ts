@@ -22,7 +22,7 @@ type ReportedContext = {
     /** `true` reports from the server only. `'always'` reports from the server and the browser. */
     sentry: true | 'always';
     /** Extra data sent exclusively to Sentry (not included in console output). */
-    sentryExtras?: SentryExtras;
+    sentryExtras?: SentryExtras | undefined;
 };
 
 type SentryContext = (LogContext & { sentry?: false; sentryExtras?: never }) | ReportedContext;
@@ -145,7 +145,7 @@ function cleanContext(context?: LogContext): Record<string, unknown> | undefined
 /** Sets the severity level and sentryExtras on a Sentry scope, then runs the capture callback. */
 function withSentryLevel(
     level: SeverityLevel,
-    context: (LogContext & { sentryExtras?: SentryExtras }) | undefined,
+    context: (LogContext & { sentryExtras?: SentryExtras | undefined }) | undefined,
     capture: () => void,
 ) {
     withScope(scope => {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Component, type ReactNode, Suspense } from 'react';
 import useSWR, { SWRConfig } from 'swr';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { createRootWithoutAct } from '@/app/__tests__/root-without-act';
 
@@ -35,6 +35,7 @@ describe('AddressTabError', () => {
             </Providers>,
         );
         const [tryAgain] = await screen.findAllByText('Try Again');
+        assert.isDefined(tryAgain);
 
         tryAgain.click();
 
@@ -52,7 +53,9 @@ describe('AddressTabError', () => {
         );
         await screen.findByText('header failed');
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(await screen.findByText('header data')).toBeInTheDocument();
         expect(fetcher).toHaveBeenCalledTimes(2);
@@ -67,7 +70,9 @@ describe('AddressTabError', () => {
             </SWRConfig>,
         );
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(cache.get('stale')).toBe(stale);
     });
@@ -81,7 +86,9 @@ describe('AddressTabError', () => {
             </SWRConfig>,
         );
 
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const [tryAgain] = screen.getAllByText('Try Again');
+        assert.isDefined(tryAgain);
+        fireEvent.click(tryAgain);
 
         expect(cache.get('pending')).toBe(pending);
     });
@@ -96,13 +103,13 @@ function Providers({ children }: { children: ReactNode }) {
 }
 
 class TabBoundary extends Component<{ children: ReactNode }, { error: Error | undefined }> {
-    state: { error: Error | undefined } = { error: undefined };
+    override state: { error: Error | undefined } = { error: undefined };
 
     static getDerivedStateFromError(error: Error) {
         return { error };
     }
 
-    render() {
+    override render() {
         const { error } = this.state;
         if (!error) return this.props.children;
         return <AddressTabError error={error} reset={() => this.setState({ error: undefined })} />;

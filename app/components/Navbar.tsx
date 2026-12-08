@@ -2,7 +2,7 @@
 
 import { cn } from '@components/shared/utils';
 import { ClusterDropdown } from '@features/cluster-switcher';
-import React, { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import { NavLinks, NavMenu } from './navbar/NavGroup';
 import { NavSearch } from './navbar/NavSearch';

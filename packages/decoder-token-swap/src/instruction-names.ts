@@ -1,4 +1,4 @@
-export const TOKEN_SWAP_INSTRUCTION_NAMES = new Map<number, string>([
+export const TOKEN_SWAP_INSTRUCTION_NAMES: Map<number, string> = new Map([
     [0, 'Initialize Swap'],
     [1, 'Swap'],
     [2, 'Deposit All Token Types'],

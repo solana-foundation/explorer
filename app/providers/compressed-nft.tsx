@@ -9,7 +9,7 @@ export function useMetadataJsonLink(url: string | null, options?: { suspense?: b
             const json = await response.json();
             return json;
         },
-        { suspense: options?.suspense },
+        { ...(options?.suspense !== undefined && { suspense: options.suspense }) },
     );
     return error ? null : data;
 }

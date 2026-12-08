@@ -39,6 +39,7 @@ function parseRow(line: string): RouteRow | undefined {
     const cells = line.split('|').map(cell => cell.trim());
     if (cells.length !== 6 || cells[0] !== '' || cells[5] !== '') return undefined;
     const [, type, route, size, firstLoad] = cells;
+    if (type === undefined || route === undefined || size === undefined || firstLoad === undefined) return undefined;
     if (route.length < 3 || !route.startsWith('`') || !route.endsWith('`')) return undefined;
     return { firstLoad, route: route.slice(1, -1), size, type };
 }

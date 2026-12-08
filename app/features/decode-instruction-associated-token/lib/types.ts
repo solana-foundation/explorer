@@ -1,5 +1,5 @@
 import { PublicKeyFromString } from '@validators/pubkey';
-import { Infer, type } from 'superstruct';
+import { type Infer, type } from 'superstruct';
 
 /**
  * The field names below are the RPC `parsed.info` names, which this slice treats

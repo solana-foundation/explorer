@@ -6,7 +6,7 @@ import { type BackoffOptions, withBackoff } from '@utils/with-backoff';
 import { buildProgramIdlNames, type ProgramIdlNames } from '../model/instruction-name-table';
 import { NON_ANCHOR_PROGRAMS } from './config';
 import { resolveProgramIdls } from './resolve-program-idls';
-import { type ProgramIdlPair } from './types';
+import type { ProgramIdlPair } from './types';
 
 /**
  * A program's IDL-derived names - its display name and its instruction-name resolver - or undefined when no

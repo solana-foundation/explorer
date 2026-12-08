@@ -1,4 +1,4 @@
-import { type SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
+import type { SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
 
 // A `done` run can still carry an execution error (it reverted); its deltas are unreliable, so only a
 // `done` run without an error yields usable balance changes.

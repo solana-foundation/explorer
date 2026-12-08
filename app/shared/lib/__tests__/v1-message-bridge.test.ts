@@ -41,7 +41,7 @@ describe('bridgeV1MessageBytes', () => {
         expect(message.header.numRequiredSignatures).toBe(1);
         expect(message.addressTableLookups).toEqual([]);
         expect(message.compiledInstructions).toHaveLength(1);
-        expect(message.compiledInstructions[0].data).toEqual(new Uint8Array([1]));
+        expect(message.compiledInstructions[0]?.data).toEqual(new Uint8Array([1]));
         expect(message.staticAccountKeys[0]).toBeInstanceOf(PublicKey);
     });
 

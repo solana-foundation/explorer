@@ -54,7 +54,7 @@ export function isV1MessageBytes(bytes: Uint8Array): boolean {
  */
 export class V1MessageView extends MessageV0 {
     private readonly rawV1Bytes: Uint8Array;
-    readonly transactionConfig?: V1TransactionConfig;
+    readonly transactionConfig?: V1TransactionConfig | undefined;
 
     constructor(
         args: ConstructorParameters<typeof MessageV0>[0],
@@ -80,7 +80,7 @@ export class V1MessageView extends MessageV0 {
  */
 export function bridgeV1MessageBytes(messageBytes: Uint8Array): {
     message: V1MessageView;
-    transactionConfig?: V1TransactionConfig;
+    transactionConfig?: V1TransactionConfig | undefined;
 } {
     const compiled = getCompiledTransactionMessageDecoder().decode(messageBytes);
     if (compiled.version !== 1) {

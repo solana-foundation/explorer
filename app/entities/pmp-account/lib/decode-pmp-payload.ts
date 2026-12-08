@@ -34,7 +34,7 @@ export function decodePmpPayload({
 }: {
     config: PmpDecodeConfig;
     data: Uint8Array;
-    cap?: number;
+    cap?: number | undefined;
 }): PmpPayloadDecodeResult {
     // Checked before the unpack: an empty stream emits no bytes and never ends, so a declared compression would
     // otherwise report an account that simply holds nothing as a truncated one.
@@ -83,7 +83,7 @@ export function decodeUnpackedPayload({
 }: {
     bytes: Uint8Array;
     config: PmpDecodeConfig;
-    cap?: number;
+    cap?: number | undefined;
 }): PmpPayloadDecodeResult {
     const budget = cap ?? PMP_DECODE_BUDGET_BYTES[config.encoding];
     const dataHash = sha256Hex(bytes);

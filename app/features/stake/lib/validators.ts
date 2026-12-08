@@ -1,6 +1,6 @@
 import { BigIntFromString } from '@validators/number';
 import { AddressFromString } from '@validators/pubkey';
-import { enums, Infer, nullable, number, optional, type } from 'superstruct';
+import { enums, type Infer, nullable, number, optional, type } from 'superstruct';
 
 export type StakeAccountType = Infer<typeof StakeAccountType>;
 export const StakeAccountType = enums(['uninitialized', 'initialized', 'delegated', 'rewardsPool']);

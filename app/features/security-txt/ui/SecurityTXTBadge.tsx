@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 import { ExternalLink } from 'react-feather';
@@ -23,7 +23,15 @@ export function ProgramSecurityTXTBadge({ programPubkey }: { programPubkey: Publ
 // Presentational Security.txt badge — the whole value is a single soft badge, on the tw `Badge`.
 // With an error it shows the error text itself; otherwise "Included" links to the security tab.
 // `whitespace-normal` lets a long error wrap in a narrow column.
-export function SecurityTXTBadge({ error, href, size = 'xs' }: { error?: string; href: string; size?: 'xs' | 'sm' }) {
+export function SecurityTXTBadge({
+    error,
+    href,
+    size = 'xs',
+}: {
+    error?: string | undefined;
+    href: string;
+    size?: 'xs' | 'sm';
+}) {
     if (error) {
         return (
             <Badge

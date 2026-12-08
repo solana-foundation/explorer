@@ -1,9 +1,8 @@
 'use client';
 
 import { useCluster } from '@providers/cluster';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { displayTimestamp } from '@utils/date';
-import React from 'react';
 import { AlertCircle } from 'react-feather';
 
 import { PageContainer } from '@/app/shared/ui/page-container/PageContainer';

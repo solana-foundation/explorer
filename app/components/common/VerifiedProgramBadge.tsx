@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import Link from 'next/link';
 import { ExternalLink } from 'react-feather';
 
@@ -7,7 +7,7 @@ import { Skeleton } from '@/app/components/shared/ui/skeleton';
 import { useCluster } from '@/app/providers/cluster';
 import { useClusterPath } from '@/app/utils/url';
 import { supportsVerifiedBuilds, useIsProgramVerified } from '@/app/utils/verified-builds';
-import { ProgramDataAccountInfo } from '@/app/validators/accounts/upgradeable-program';
+import type { ProgramDataAccountInfo } from '@/app/validators/accounts/upgradeable-program';
 
 const VERIFIED_BUILD_DOC_LINK = 'https://github.com/Ellipsis-Labs/solana-verifiable-build';
 

@@ -93,8 +93,8 @@ export function createSentryBuildConfig() {
         // For all available options, see:
         // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
-        org: process.env.SENTRY_ORG,
-        project: process.env.SENTRY_PRJ,
+        ...(process.env.SENTRY_ORG !== undefined && { org: process.env.SENTRY_ORG }),
+        ...(process.env.SENTRY_PRJ !== undefined && { project: process.env.SENTRY_PRJ }),
 
         // Only print logs for uploading source maps in CI
         silent: !process.env.CI,

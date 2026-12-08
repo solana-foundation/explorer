@@ -2,14 +2,14 @@
 
 import { cva } from 'class-variance-authority';
 import Link from 'next/link';
-import React, { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { AddressLink } from '@/app/components/shared/address';
 import { Button } from '@/app/components/shared/ui/button';
 import { cn } from '@/app/components/shared/utils';
 import { Card, CardContent } from '@/app/shared/ui/Card';
 import { SortIndicator } from '@/app/shared/ui/SortIndicator';
-import { Cluster, clusterSlug } from '@/app/utils/cluster';
+import { type Cluster, clusterSlug } from '@/app/utils/cluster';
 
 import type { ActivatedFeature, ClusterActivation, UpcomingFeature } from '../lib/partition-features';
 import type { SortDirection } from '../lib/sort-activated-features';

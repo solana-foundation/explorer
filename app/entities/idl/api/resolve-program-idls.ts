@@ -1,8 +1,8 @@
 import { fetchLatestIdls, fetchPmpIdl, parseIdl } from '@solana/idl';
-import { type Address, type Rpc, type SolanaRpcApi } from '@solana/kit';
+import type { Address, Rpc, SolanaRpcApi } from '@solana/kit';
 
 import { NON_ANCHOR_PROGRAMS } from './config';
-import { type ProgramIdlSources } from './types';
+import type { ProgramIdlSources } from './types';
 
 // `createSolanaRpc(url)` produces this; the @solana/idl helpers accept its narrower `SolanaRpcClient`.
 type IdlRpc = Rpc<SolanaRpcApi>;

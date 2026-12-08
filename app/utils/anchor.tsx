@@ -1,10 +1,10 @@
-import { BorshEventCoder, BorshInstructionCoder, Idl, Program } from '@coral-xyz/anchor';
-import { IdlDefinedFields } from '@coral-xyz/anchor/dist/cjs/idl';
-import { IdlField, IdlInstruction, IdlType, IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
+import { BorshEventCoder, BorshInstructionCoder, type Idl, type Program } from '@coral-xyz/anchor';
+import type { IdlDefinedFields } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { IdlField, IdlInstruction, IdlType, IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
 import { getAnchorIdls, useAnchorProgram } from '@entities/idl';
 import type { InstructionArg } from '@entities/instruction-card';
 import { getOwn } from '@shared/lib/object';
-import { PublicKey, TransactionInstruction } from '@solana/web3.js';
+import type { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import { camelToTitleCase, numberWithSeparator, snakeToTitleCase } from '@utils/index';
 
@@ -109,7 +109,7 @@ export function AnchorProgramName({
 }: {
     programId: PublicKey;
     url: string;
-    defaultName?: string;
+    defaultName?: string | undefined;
     cluster?: Cluster;
 }) {
     const { program } = useAnchorProgram({
@@ -232,7 +232,7 @@ export type FlattenedIdlAccount = {
     name: string;
     isMut: boolean;
     isSigner: boolean;
-    pda?: object;
+    pda?: object | undefined;
     isNested?: boolean;
     nestingLevel?: number;
     isGroupHeader?: boolean;
@@ -287,11 +287,11 @@ export function getAnchorAccountsFromInstruction(
 ): FlattenedIdlAccount[] | null {
     if (decodedIx) {
         // get ix accounts
-        const idlInstructions = program.idl.instructions.filter(ix => ix.name === decodedIx.name);
-        if (idlInstructions.length === 0) {
+        const idlInstruction = program.idl.instructions.find(ix => ix.name === decodedIx.name);
+        if (!idlInstruction) {
             return null;
         }
-        const accounts = idlInstructions[0].accounts as IdlAccountItem[];
+        const accounts = idlInstruction.accounts as IdlAccountItem[];
         // Flatten nested account structures while preserving hierarchy
         return flattenIdlAccounts(accounts);
     }
@@ -347,7 +347,7 @@ function getFieldDef(fields: IdlDefinedFields | undefined, key: string, index: n
         return undefined;
     }
     if (typeof fields[0] === 'string') {
-        return (fields as IdlType[]).find((ixDefArg, argIndex) => argIndex === index);
+        return (fields as IdlType[]).find((_, argIndex) => argIndex === index);
     } else {
         return (fields as IdlField[]).find(ixDefArg => ixDefArg.name === key)?.type;
     }
@@ -442,6 +442,9 @@ function definedArg({
     }
     if (fieldType.type.kind === 'enum') {
         const enumVariantName = Object.keys(value)[0];
+        if (enumVariantName === undefined) {
+            throw new Error('Enum value has no variant');
+        }
         const variant = fieldType.type.variants.find(
             val => val.name.toLocaleLowerCase() === enumVariantName.toLocaleLowerCase(),
         );

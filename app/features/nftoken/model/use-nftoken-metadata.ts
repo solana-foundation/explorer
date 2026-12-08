@@ -6,7 +6,7 @@ import useSWRImmutable from 'swr/immutable';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { fetchNftokenMetadata } from '../api/fetch-nftoken-metadata';
-import { type NftokenMetadataAnswer } from '../lib/nftoken-metadata';
+import type { NftokenMetadataAnswer } from '../lib/nftoken-metadata';
 import { ERROR_RETRY_COUNT } from './swr-options';
 
 export type NftokenMetadataState = { kind: 'loading' } | NftokenMetadataAnswer | { kind: 'failed' };

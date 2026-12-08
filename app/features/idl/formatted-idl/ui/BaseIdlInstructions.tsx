@@ -116,10 +116,10 @@ function IdlInstructionAccount({
 }: {
     docs: string[];
     name: string;
-    isWritable?: boolean;
-    isSigner?: boolean;
-    isPda?: boolean;
-    isOptional?: boolean;
+    isWritable?: boolean | undefined;
+    isSigner?: boolean | undefined;
+    isPda?: boolean | undefined;
+    isOptional?: boolean | undefined;
 }) {
     return (
         <IdlDocTooltip key={name} docs={docs}>

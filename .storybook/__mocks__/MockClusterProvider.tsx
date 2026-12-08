@@ -37,10 +37,10 @@ const defaultClusterInfo: ClusterInfo = {
 
 type Props = {
     children: ReactNode;
-    state?: ClusterState;
+    state?: ClusterState | undefined;
     /** Seeds the epoch hooks SWR cache. Pass `null` to leave it empty (loading state). */
     clusterInfo?: ClusterInfo | null;
-    modalOpen?: boolean;
+    modalOpen?: boolean | undefined;
 };
 
 export function MockClusterProvider({

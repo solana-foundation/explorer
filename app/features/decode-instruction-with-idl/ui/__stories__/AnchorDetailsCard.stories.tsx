@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { AnchorProvider, Idl, Program } from '@coral-xyz/anchor';
+import { type AnchorProvider, type Idl, Program } from '@coral-xyz/anchor';
 import { toRawInstructionNode } from '@entities/instruction-card';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { nextjsParameters, withMockTransactions, withTxInstructionSurface } from '@storybook-config/decorators';

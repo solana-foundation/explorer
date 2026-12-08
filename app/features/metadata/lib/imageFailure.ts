@@ -64,7 +64,7 @@ export async function probeImageFailure(src: string, signal?: AbortSignal): Prom
     if (cached) return cached;
 
     try {
-        const response = await fetch(src, { signal });
+        const response = await fetch(src, { ...(signal && { signal }) });
         const failure: ImageFailure = { reason: reasonForStatus(response.status), status: response.status };
         verdicts.set(src, failure);
         return failure;

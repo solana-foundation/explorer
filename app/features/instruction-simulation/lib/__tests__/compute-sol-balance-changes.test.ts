@@ -15,17 +15,17 @@ describe('computeSolBalanceChanges', () => {
         const result = computeSolBalanceChanges([KEY_A], [preAccount(1_000_000)], [postAccount(2_000_000)]);
 
         expect(result).toHaveLength(1);
-        expect(result[0].pubkey).toBe(KEY_A);
-        expect(result[0].delta.eq(new BN(1_000_000))).toBe(true);
-        expect(result[0].preBalance.eq(new BN(1_000_000))).toBe(true);
-        expect(result[0].postBalance.eq(new BN(2_000_000))).toBe(true);
+        expect(result[0]?.pubkey).toBe(KEY_A);
+        expect(result[0]?.delta.eq(new BN(1_000_000))).toBe(true);
+        expect(result[0]?.preBalance.eq(new BN(1_000_000))).toBe(true);
+        expect(result[0]?.postBalance.eq(new BN(2_000_000))).toBe(true);
     });
 
     it('should compute a negative delta when an account loses lamports', () => {
         const result = computeSolBalanceChanges([KEY_A], [preAccount(5_000_000)], [postAccount(3_000_000)]);
 
         expect(result).toHaveLength(1);
-        expect(result[0].delta.eq(new BN(-2_000_000))).toBe(true);
+        expect(result[0]?.delta.eq(new BN(-2_000_000))).toBe(true);
     });
 
     it('should skip accounts with zero delta', () => {
@@ -43,10 +43,10 @@ describe('computeSolBalanceChanges', () => {
 
         // KEY_B has zero delta and should be excluded
         expect(result).toHaveLength(2);
-        expect(result[0].pubkey).toBe(KEY_A);
-        expect(result[0].delta.eq(new BN(50))).toBe(true);
-        expect(result[1].pubkey).toBe(KEY_C);
-        expect(result[1].delta.eq(new BN(-50))).toBe(true);
+        expect(result[0]?.pubkey).toBe(KEY_A);
+        expect(result[0]?.delta.eq(new BN(50))).toBe(true);
+        expect(result[1]?.pubkey).toBe(KEY_C);
+        expect(result[1]?.delta.eq(new BN(-50))).toBe(true);
     });
 
     it('should return an empty array when given no accounts', () => {
@@ -59,16 +59,16 @@ describe('computeSolBalanceChanges', () => {
         const result = computeSolBalanceChanges([KEY_A], [undefined], [postAccount(500_000)]);
 
         expect(result).toHaveLength(1);
-        expect(result[0].preBalance.eq(new BN(0))).toBe(true);
-        expect(result[0].postBalance.eq(new BN(500_000))).toBe(true);
-        expect(result[0].delta.eq(new BN(500_000))).toBe(true);
+        expect(result[0]?.preBalance.eq(new BN(0))).toBe(true);
+        expect(result[0]?.postBalance.eq(new BN(500_000))).toBe(true);
+        expect(result[0]?.delta.eq(new BN(500_000))).toBe(true);
     });
 
     it('should treat undefined post-simulation accounts as 0 lamports', () => {
         const result = computeSolBalanceChanges([KEY_A], [preAccount(300_000)], [undefined]);
 
         expect(result).toHaveLength(1);
-        expect(result[0].delta.eq(new BN(-300_000))).toBe(true);
+        expect(result[0]?.delta.eq(new BN(-300_000))).toBe(true);
     });
 
     describe('with knownBalances', () => {
@@ -81,9 +81,9 @@ describe('computeSolBalanceChanges', () => {
             );
 
             expect(result).toHaveLength(1);
-            expect(result[0].preBalance.eq(new BN(1_000))).toBe(true);
-            expect(result[0].postBalance.eq(new BN(2_000))).toBe(true);
-            expect(result[0].delta.eq(new BN(1_000))).toBe(true);
+            expect(result[0]?.preBalance.eq(new BN(1_000))).toBe(true);
+            expect(result[0]?.postBalance.eq(new BN(2_000))).toBe(true);
+            expect(result[0]?.delta.eq(new BN(1_000))).toBe(true);
         });
 
         it('should skip accounts with zero delta from knownBalances', () => {
@@ -107,8 +107,8 @@ describe('computeSolBalanceChanges', () => {
             // KEY_A: 200 - 100 = 100
             // KEY_B: 0 - 0 = 0 (undefined falls back to ?? 0)
             expect(result).toHaveLength(1);
-            expect(result[0].pubkey).toBe(KEY_A);
-            expect(result[0].delta.eq(new BN(100))).toBe(true);
+            expect(result[0]?.pubkey).toBe(KEY_A);
+            expect(result[0]?.delta.eq(new BN(100))).toBe(true);
         });
     });
 });

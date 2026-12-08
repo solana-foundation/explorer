@@ -5,12 +5,12 @@ import { cn } from '@components/shared/utils';
 import { useTokenInfo } from '@entities/token-info';
 import { useCluster } from '@providers/cluster';
 import type { Address } from '@solana/kit';
-import { PublicKey } from '@solana/web3.js';
-import { displayAddress, TokenLabelInfo } from '@utils/tx';
+import type { PublicKey } from '@solana/web3.js';
+import { displayAddress, type TokenLabelInfo } from '@utils/tx';
 import { useClusterPath } from '@utils/url';
 import { cva } from 'class-variance-authority';
 import Link from 'next/link';
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { EditIcon, NicknameEditor, useNickname } from '@/app/features/nicknames';
 import { useVisibility } from '@/app/shared/lib/visibility';
@@ -40,11 +40,11 @@ type Props = {
      * Wraps the text instead of truncating it, because a table cell grows to fit its content and never truncates.
      * A raw address still mid-truncates.
      */
-    wrapLabel?: boolean;
+    wrapLabel?: boolean | undefined;
     /** Shows in place of an address that has no explorer label. */
-    fallbackText?: string;
-    tokenLabelInfo?: TokenLabelInfo;
-    fetchTokenLabelInfo?: boolean;
+    fallbackText?: string | undefined;
+    tokenLabelInfo?: TokenLabelInfo | undefined;
+    fetchTokenLabelInfo?: boolean | undefined;
     'aria-label'?: string;
     noCopy?: boolean;
     noNicknameEditing?: boolean;

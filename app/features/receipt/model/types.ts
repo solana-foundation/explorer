@@ -17,7 +17,7 @@ export type BaseReceipt = {
 
 export type ReceiptSol = BaseReceipt & {
     type: 'sol';
-    transfers?: Transfer[];
+    transfers?: Transfer[] | undefined;
 };
 
 export type ReceiptToken = BaseReceipt & {
@@ -25,7 +25,7 @@ export type ReceiptToken = BaseReceipt & {
     mint: string | undefined;
     symbol: string | undefined;
     logoURI: string | undefined;
-    transfers?: Transfer[];
+    transfers?: Transfer[] | undefined;
 };
 
 export type Receipt = ReceiptSol | ReceiptToken;

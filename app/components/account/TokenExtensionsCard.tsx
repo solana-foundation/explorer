@@ -8,11 +8,11 @@ import { PublicKey } from '@solana/web3.js';
 
 import { Card, CardBody } from '@/app/shared/ui/Card';
 import { populatePartialParsedTokenExtension } from '@/app/utils/token-extension';
-import { TokenExtension } from '@/app/validators/accounts/token-extension';
+import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
 import { LoadingCard } from '../common/LoadingCard';
 import { TokenExtensionsSection } from './TokenExtensionsSection';
-import { ParsedTokenExtension } from './types';
+import type { ParsedTokenExtension } from './types';
 
 export function TokenExtensionsCard({
     decimals,

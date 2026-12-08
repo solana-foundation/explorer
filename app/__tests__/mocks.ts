@@ -1,22 +1,28 @@
 import {
     Message,
-    MessageArgs,
+    type MessageArgs,
     MessageV0,
-    MessageV0Args,
+    type MessageV0Args,
     PublicKey,
+    type TransactionInstruction,
     TransactionMessage,
-    VersionedMessage,
+    type VersionedMessage,
 } from '@solana/web3.js';
-import { expect } from 'vitest';
+import { assert, expect } from 'vitest';
 
 import { resolveAddressLookupTables } from './mock-resolvers';
 
 /** Lookup tables resolve from stored copies, so decompiling a stub needs no network. */
-export function decompileStubInstruction(stub: string, index: number, { programId }: { programId: string }) {
+export function decompileStubInstruction(
+    stub: string,
+    index: number,
+    { programId }: { programId: string },
+): { instruction: TransactionInstruction; message: VersionedMessage } {
     const message = 'staticAccountKeys' in JSON.parse(stub) ? deserializeMessageV0(stub) : deserializeMessage(stub);
     const instruction = TransactionMessage.decompile(message, {
         addressLookupTableAccounts: resolveAddressLookupTables(message.addressTableLookups),
     }).instructions[index];
+    assert.isDefined(instruction);
     expect(instruction.programId.toBase58()).toBe(programId);
     return { instruction, message };
 }

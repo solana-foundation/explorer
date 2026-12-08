@@ -68,8 +68,8 @@ async function attachSignature(transaction: KitTransaction): Promise<KitTransact
 function prependWalletInstruction(transaction: KitTransaction): KitTransaction {
     const decoded = Transaction.from(new Uint8Array(transactionCodec.encode(transaction)));
     const modified = new Transaction();
-    modified.feePayer = decoded.feePayer;
-    modified.recentBlockhash = decoded.recentBlockhash;
+    if (decoded.feePayer) modified.feePayer = decoded.feePayer;
+    if (decoded.recentBlockhash) modified.recentBlockhash = decoded.recentBlockhash;
     modified.add(makeInstruction(WALLET_ADDED_DATA), ...decoded.instructions);
     return transactionCodec.decode(
         new Uint8Array(modified.serialize({ requireAllSignatures: false, verifySignatures: false })),

@@ -10,7 +10,6 @@ import { MockClusterProvider as ClusterProvider } from '@storybook-config/__mock
 import { nextjsParameters } from '@storybook-config/decorators';
 import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Decorator, Meta, StoryObj } from '@storybook-config/types';
-import React from 'react';
 
 import { OwnedTokensCard } from '../OwnedTokensCard';
 

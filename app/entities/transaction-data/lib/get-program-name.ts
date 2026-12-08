@@ -1,5 +1,5 @@
 import { getOwn } from '@shared/lib/object';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { LOADER_IDS, PROGRAM_INFO_BY_ID } from '@utils/programs';
 
 export const UNKNOWN_PROGRAM_NAME = 'Unknown Program';

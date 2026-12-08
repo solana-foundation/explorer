@@ -1,6 +1,6 @@
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import {
     devnetMultiSolMemoTx,
@@ -32,13 +32,14 @@ describe('transfer-instruction entity against surfpool multi-transfer tx', () =>
 
     it('should expose mint, source, destination, and tokenAmount on each recognized transfer', () => {
         const [first] = collectTransferInstructions(surfpoolMultiTransferTx, isTokenTransferInstruction);
+        assert.isDefined(first);
 
-        expect(first.instruction.parsed.info).toMatchObject({
+        expect(first?.instruction.parsed.info).toMatchObject({
             authority: 'At4u6xXnARsRow7EzozCZ8iesMSs5zZy6tKXVs6JSw2b',
             mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
         });
         if (first.instruction.parsed.type !== 'transferChecked') throw new Error('expected transferChecked');
-        expect(first.instruction.parsed.info.tokenAmount?.decimals).toBe(6);
+        expect(first?.instruction.parsed.info.tokenAmount?.decimals).toBe(6);
     });
 
     it('should find no SOL transfers in this tx (no System Program transfer instructions)', () => {
@@ -71,7 +72,7 @@ describe('transfer-instruction entity against real-world fixtures', () => {
         const token = collectTransferInstructions(mainnetSingleSolTx, isTokenTransferInstruction);
         expect(sol).toHaveLength(1);
         expect(token).toHaveLength(0);
-        expect(sol[0].instruction.parsed.info.lamports).toBe(24922118);
+        expect(sol[0]?.instruction.parsed.info.lamports).toBe(24922118);
     });
 
     it('should recognize exactly one token transfer in a single-USDC mainnet tx', () => {
@@ -79,13 +80,13 @@ describe('transfer-instruction entity against real-world fixtures', () => {
         const token = collectTransferInstructions(mainnetSingleUsdcTx, isTokenTransferInstruction);
         expect(sol).toHaveLength(0);
         expect(token).toHaveLength(1);
-        expect(token[0].instruction.parsed.type).toBe('transferChecked');
+        expect(token[0]?.instruction.parsed.type).toBe('transferChecked');
     });
 
     it('should recognize one SOL transfer in a devnet single-transfer-with-memo tx (memo program not a transfer)', () => {
         const sol = collectTransferInstructions(devnetSingleSolMemoTx, isSolTransferInstruction);
         expect(sol).toHaveLength(1);
-        expect(sol[0].instruction.parsed.info.lamports).toBe(100000000);
+        expect(sol[0]?.instruction.parsed.info.lamports).toBe(100000000);
     });
 
     it('should recognize two SOL transfers in a mainnet multi-SOL tx with system/ComputeBudget noise', () => {
@@ -103,10 +104,11 @@ describe('transfer-instruction entity against real-world fixtures', () => {
     it('should recognize transferWithSeed as a SOL transfer instruction on a devnet tx', () => {
         const sol = collectTransferInstructions(devnetTransferWithSeedTx, isSolTransferInstruction);
         expect(sol).toHaveLength(1);
-        expect(sol[0].instruction.parsed.type).toBe('transferWithSeed');
-        expect(sol[0].instruction.parsed.info.lamports).toBe(50000000);
+        expect(sol[0]?.instruction.parsed.type).toBe('transferWithSeed');
+        expect(sol[0]?.instruction.parsed.info.lamports).toBe(50000000);
+        assert.isDefined(sol[0]);
         if (sol[0].instruction.parsed.type === 'transferWithSeed') {
-            expect(sol[0].instruction.parsed.info.sourceSeed).toBe('tws-fixture');
+            expect(sol[0]?.instruction.parsed.info.sourceSeed).toBe('tws-fixture');
         }
     });
 });
@@ -115,7 +117,8 @@ describe('collectTransferInstructions location metadata', () => {
     it('should report a top-level match with the parent index and an undefined innerIndex', () => {
         const sol = collectTransferInstructions(mainnetSingleSolTx, isSolTransferInstruction);
         expect(sol).toHaveLength(1);
-        expect(sol[0].topLevelIndex).toBe(0);
+        expect(sol[0]?.topLevelIndex).toBe(0);
+        assert.isDefined(sol[0]);
         expect(sol[0].innerIndex).toBeUndefined();
     });
 
@@ -173,7 +176,9 @@ describe('collectTransferInstructions against ATA rent-funding fixture', () => {
         const topLevel = devnetSolWithAtaRentTx.transaction.message.instructions;
         const filtered = sol.filter(({ innerIndex, topLevelIndex }) => {
             if (innerIndex === undefined) return true;
-            return !isRentFundingProgram(topLevel[topLevelIndex].programId);
+            const parent = topLevel[topLevelIndex];
+            assert.isDefined(parent);
+            return !isRentFundingProgram(parent.programId);
         });
         expect(filtered.map(({ topLevelIndex, innerIndex }) => ({ innerIndex, topLevelIndex }))).toEqual([
             { innerIndex: undefined, topLevelIndex: 0 },

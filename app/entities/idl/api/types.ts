@@ -1,4 +1,4 @@
-import { type SupportedIdl } from '../lib/types';
+import type { SupportedIdl } from '../lib/types';
 
 /**
  * A program's two IDL sources side by side — the Anchor PDA IDL and the PMP `idl`-seed IDL — each with

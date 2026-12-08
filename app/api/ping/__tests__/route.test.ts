@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { GET, ValidatorsAppPingStats } from '../[network]/route';
+import { GET, type ValidatorsAppPingStats } from '../[network]/route';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);

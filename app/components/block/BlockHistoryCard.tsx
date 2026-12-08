@@ -28,7 +28,7 @@ import {
 } from '@solana/kit';
 import { displayAddress } from '@utils/tx';
 import Link from 'next/link';
-import { ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { type ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React, { useMemo } from 'react';
 import { ChevronDown, ChevronUp, Filter, Search, X } from 'react-feather';
 
@@ -93,11 +93,11 @@ const useQuerySort = (query: ReadonlyURLSearchParams): { mode: SortMode; directi
 
 type TransactionWithInvocations = {
     index: number;
-    signature?: KitSignature;
+    signature?: KitSignature | undefined;
     meta: BlockTransactionMeta | null;
     invocations: Map<string, number>;
-    computeUnits?: number;
-    costUnits?: bigint;
+    computeUnits?: number | undefined;
+    costUnits?: bigint | undefined;
     reservedComputeUnits?: number;
     computeUnitsFromTruncatedLogs: boolean;
     unavailable: boolean;

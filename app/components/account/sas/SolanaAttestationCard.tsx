@@ -1,12 +1,15 @@
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Attestation as SasAttestation, Credential as SasCredential, Schema as SasSchema } from '@solana/attestation';
+import type {
+    Attestation as SasAttestation,
+    Credential as SasCredential,
+    Schema as SasSchema,
+} from '@solana/attestation';
 import { SystemProgram } from '@solana/web3.js';
-import React from 'react';
 
 import { AccountAddressRow } from '@/app/components/common/Account';
 import { Address } from '@/app/components/common/Address';
-import { Account } from '@/app/providers/accounts';
+import type { Account } from '@/app/providers/accounts';
 import { type KeyValueRow, KeyValueRows, StackedList } from '@/app/shared/ui/key-value';
 import { decodeAccount } from '@/app/utils/attestation-service';
 import { decodeString, mapToPublicKey } from '@/app/utils/kit-wrapper';

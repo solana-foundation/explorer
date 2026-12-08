@@ -67,8 +67,8 @@ describe('parseBatchInstruction', () => {
         const result = parseBatchInstruction(ix);
 
         expect(result.instructions).toHaveLength(1);
-        expect(result.instructions[0].parsed.instructionType).toBe(TokenInstruction.Transfer);
-        expect(result.instructions[0].extraSigners).toEqual([]);
+        expect(result.instructions[0]?.parsed.instructionType).toBe(TokenInstruction.Transfer);
+        expect(result.instructions[0]?.extraSigners).toEqual([]);
     });
 
     it('should parse multiple sub-instructions', () => {
@@ -97,8 +97,8 @@ describe('parseBatchInstruction', () => {
 
         const result = parseBatchInstruction(ix);
         expect(result.instructions).toHaveLength(2);
-        expect(result.instructions[0].parsed.instructionType).toBe(TokenInstruction.Transfer);
-        expect(result.instructions[1].parsed.instructionType).toBe(TokenInstruction.TransferChecked);
+        expect(result.instructions[0]?.parsed.instructionType).toBe(TokenInstruction.Transfer);
+        expect(result.instructions[1]?.parsed.instructionType).toBe(TokenInstruction.TransferChecked);
     });
 
     it('should extract multisig co-signer accounts as extraSigners', () => {
@@ -116,11 +116,11 @@ describe('parseBatchInstruction', () => {
 
         const result = parseBatchInstruction(ix);
         expect(result.instructions).toHaveLength(1);
-        expect(result.instructions[0].extraSigners).toHaveLength(2);
-        expect(result.instructions[0].extraSigners[0].label).toBe('Signer 1');
-        expect(result.instructions[0].extraSigners[0].isSigner).toBe(true);
-        expect(result.instructions[0].extraSigners[1].label).toBe('Signer 2');
-        expect(result.instructions[0].extraSigners[1].isSigner).toBe(true);
+        expect(result.instructions[0]?.extraSigners).toHaveLength(2);
+        expect(result.instructions[0]?.extraSigners[0]?.label).toBe('Signer 1');
+        expect(result.instructions[0]?.extraSigners[0]?.isSigner).toBe(true);
+        expect(result.instructions[0]?.extraSigners[1]?.label).toBe('Signer 2');
+        expect(result.instructions[0]?.extraSigners[1]?.isSigner).toBe(true);
     });
 
     it('should throw on non-batch data', () => {
@@ -417,6 +417,7 @@ describe('formatParsedInstruction', () => {
     ])('should format %s', (_name, { data, keys, mintInfo, fields, accountLabels }) => {
         const ix = makeBatchIxWithKeys([{ data, numAccounts: keys.length }], keys);
         const { instructions } = parseBatchInstruction(ix);
+        assert.isDefined(instructions[0]);
         const decoded = formatParsedInstruction(instructions[0].parsed, mintInfo);
 
         expect(decoded?.fields).toEqual(fields);
@@ -430,12 +431,13 @@ describe('formatParsedInstruction', () => {
         );
         const { instructions } = parseBatchInstruction(ix);
         const mint = Keypair.generate().publicKey.toBase58();
+        assert.isDefined(instructions[0]);
         const decoded = formatParsedInstruction(instructions[0].parsed, { decimals: 6, mint });
 
         expect(decoded).toBeDefined();
         expect(decoded?.fields).toEqual([{ label: 'Amount', value: '1.5' }]);
-        expect(decoded?.accounts[1].label).toBe('Mint*');
-        expect(decoded?.accounts[1].pubkey.toBase58()).toBe(mint);
+        expect(decoded?.accounts[1]?.label).toBe('Mint*');
+        expect(decoded?.accounts[1]?.pubkey.toBase58()).toBe(mint);
     });
 
     it('should append extra signers from multisig instructions', () => {
@@ -450,6 +452,7 @@ describe('formatParsedInstruction', () => {
             ],
         );
         const { instructions } = parseBatchInstruction(ix);
+        assert.isDefined(instructions[0]);
         const decoded = formatParsedInstruction(instructions[0].parsed, undefined, instructions[0].extraSigners);
 
         expect(decoded).toBeDefined();
@@ -460,7 +463,7 @@ describe('formatParsedInstruction', () => {
             'Signer 1',
             'Signer 2',
         ]);
-        expect(decoded?.accounts[3].isSigner).toBe(true);
-        expect(decoded?.accounts[4].isSigner).toBe(true);
+        expect(decoded?.accounts[3]?.isSigner).toBe(true);
+        expect(decoded?.accounts[4]?.isSigner).toBe(true);
     });
 });

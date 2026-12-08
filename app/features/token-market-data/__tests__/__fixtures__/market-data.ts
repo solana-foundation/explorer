@@ -1,7 +1,7 @@
 import type { Infer } from 'superstruct';
 
-import { TokenMarketDataSchema } from '../../model/market-data-schema';
-import { TokenMarketStats } from '../../model/types';
+import type { TokenMarketDataSchema } from '../../model/market-data-schema';
+import type { TokenMarketStats } from '../../model/types';
 
 const DEFAULT_MARKET_DATA = {
     lastUpdated: '2025-01-01T00:00:00Z',

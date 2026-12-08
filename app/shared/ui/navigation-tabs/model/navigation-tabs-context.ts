@@ -2,12 +2,12 @@
 
 import React from 'react';
 
-import { type NavigationTab } from './types';
+import type { NavigationTab } from './types';
 
 export type NavigationTabsContextValue = {
     activeValue: string;
     buildHref: (path: string) => string;
-    onTabClick?: (path: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
+    onTabClick?: ((path: string, e: React.MouseEvent<HTMLAnchorElement>) => void) | undefined;
     registerTab: (tab: NavigationTab) => void;
     renderTabLink: boolean;
     staticPaths: Set<string>;

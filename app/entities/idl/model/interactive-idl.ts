@@ -1,4 +1,4 @@
-import { type SupportedIdl } from '../lib/types';
+import type { SupportedIdl } from '../lib/types';
 import { getIdlDeclaredAddress } from '../lib/utils';
 import { getIdlSpecType as getSerdeIdlSpecType } from './converters/convert-legacy-idl';
 import { getIdlVersion, MODERN_ANCHOR_IDL_WILDCARD } from './idl-version';
@@ -25,6 +25,7 @@ export function isInteractiveIdlSupported(idl: SupportedIdl): boolean {
     if (!match) return false;
 
     const [, major, minor, patch] = match.map(Number);
+    if (major === undefined || minor === undefined || patch === undefined) return false;
     // >= 0.1.0
     if (major > 0) return true;
     if (major === 0 && minor > 1) return true;

@@ -280,6 +280,6 @@ function chunkRow(): HTMLElement | undefined {
 function readArgs(): string[][] {
     return screen
         .queryAllByRole('row')
-        .filter(row => row.dataset.testid?.startsWith('ix-args-0-'))
+        .filter(row => row.dataset['testid']?.startsWith('ix-args-0-'))
         .map(row => Array.from(row.querySelectorAll('td'), cell => cell.textContent ?? ''));
 }

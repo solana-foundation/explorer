@@ -11,7 +11,7 @@ import { BandIntro } from './NumberedBand';
 const TOOL_VIEWS = [
     { id: 'request', label: 'Request' },
     { id: 'response', label: 'Response' },
-];
+] as const;
 
 export function Tools() {
     return (
@@ -74,7 +74,7 @@ function ToolDoc({
     request: React.ReactNode;
     response: React.ReactNode;
 }) {
-    const [view, setView] = useState(TOOL_VIEWS[0].id);
+    const [view, setView] = useState<string>(TOOL_VIEWS[0].id);
 
     return (
         <div className="flex w-full flex-col gap-3 pt-6">

@@ -4,7 +4,7 @@ import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
 import { useTokenInfo } from '@entities/token-info';
-import { type TransactionWithMeta } from '@entities/transaction-data';
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
 import {
     useEnableTransactionFetches,
@@ -17,7 +17,7 @@ import { toScaledUiAmountString, useScaledUiAmountMultiplier } from '@providers/
 import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { address as toAddress } from '@solana/kit';
-import { ParsedInstruction, PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
+import { type ParsedInstruction, type PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import { normalizeTokenAmount } from '@utils/index';
 import { InstructionContainer } from '@utils/instruction';
@@ -28,7 +28,7 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import { getTransactionRows } from '../HistoryCardComponents';
 import { BaseTokenTransfersCard, type TokenTransferRowView } from './BaseTokenTransfersCard';
-import { extractMintDetails, MintDetails } from './common';
+import { extractMintDetails, type MintDetails } from './common';
 
 // A page of transactions must fit in the getTransaction budget of one rate limit window.
 const PAGE_SIZE = 10;

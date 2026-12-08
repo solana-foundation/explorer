@@ -37,14 +37,17 @@ export function InteractWithIdl({
     onTransactionExecutionStart,
     onWalletConnected,
 }: {
-    data?: InstructionData[];
+    data?: InstructionData[] | undefined;
 } & InteractWithIdlAnalyticsCallbacks) {
     const toast = useToast();
     const idl = useAtomValue(originalIdlAtom);
     const progId = useAtomValue(programIdAtom);
     const { canSign, connected, publicKey, walletName } = useWallet();
 
-    const [currentInstruction, setCurrentInstruction] = useState<{ name: string; programId?: string } | null>(null);
+    const [currentInstruction, setCurrentInstruction] = useState<{
+        name: string;
+        programId?: string | undefined;
+    } | null>(null);
     const [hasTrackedTabOpen, setHasTrackedTabOpen] = useState(false);
     const [hasTrackedWalletConnect, setHasTrackedWalletConnect] = useState(false);
 

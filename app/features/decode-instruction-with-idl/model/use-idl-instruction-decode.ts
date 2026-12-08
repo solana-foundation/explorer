@@ -1,6 +1,6 @@
 import { useProgramIdls } from '@entities/idl';
 import { useCluster } from '@providers/cluster';
-import { TransactionInstruction } from '@solana/web3.js';
+import type { TransactionInstruction } from '@solana/web3.js';
 import { useMemo } from 'react';
 
 import { type IdlInstructionDecode, safeDecodeInstructionWithIdl } from '../lib/decode-instruction-with-idl';

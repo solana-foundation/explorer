@@ -5,12 +5,12 @@ import { ExternalResourceLink, type ImageProps, ImageWithFallback } from '@/app/
 import { Skeleton } from '@/app/components/shared/ui/skeleton';
 import { getProxiedUri as defaultGetProxiedUri } from '@/app/shared/lib/metadata-proxy';
 
-import { type ImageFailure } from '../lib/imageFailure';
+import type { ImageFailure } from '../lib/imageFailure';
 import { useImageFailureReason } from '../model/useImageFailureReason';
 
 export type ProxiedImageProps = Omit<ImageProps, 'src' | 'fallback'> & {
     /** Original on-chain URI; routed through the metadata proxy when enabled. */
-    uri?: string;
+    uri?: string | undefined;
     /**
      * Override the default fallback (a Solana logo sized to the image's slot,
      * with the failure reason as a tooltip). Pass a render function to receive
@@ -119,7 +119,13 @@ export function ProxiedImage({
 // inline style — so it inherits the avatar's shape; only the source swaps to the
 // Solana logo. The failure reason rides along as a tooltip, which works at any
 // size (including a 16px avatar where visible text wouldn't fit).
-function SolanaLogoFallback({ className, failure, height, style, width }: ImageProps & { failure?: ImageFailure }) {
+function SolanaLogoFallback({
+    className,
+    failure,
+    height,
+    style,
+    width,
+}: ImageProps & { failure?: ImageFailure | undefined }) {
     return (
         // eslint-disable-next-line @next/next/no-img-element
         <img

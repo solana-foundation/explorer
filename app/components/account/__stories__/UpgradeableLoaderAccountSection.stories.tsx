@@ -1,4 +1,4 @@
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import { createNextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';

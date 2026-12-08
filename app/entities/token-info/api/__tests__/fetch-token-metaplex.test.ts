@@ -1,6 +1,6 @@
 import { TokenStandard } from '@metaplex-foundation/mpl-token-metadata';
 import { none, some } from '@metaplex-foundation/umi';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '@/app/__fixtures__/gen';
 import { MAX_SIZE, statusError } from '@/app/api/metadata/proxy';
@@ -206,8 +206,8 @@ describe('getTokenInfosFromMetaplex', () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
 
-        expect(result.name).toBe('USD Coin');
-        expect(result.symbol).toBe('USDC');
+        expect(result?.name).toBe('USD Coin');
+        expect(result?.symbol).toBe('USDC');
     });
 
     it('should read decimals from the mint account, including zero', async () => {
@@ -217,7 +217,7 @@ describe('getTokenInfosFromMetaplex', () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
 
-        expect(result.decimals).toBe(0);
+        expect(result?.decimals).toBe(0);
     });
 
     it('should fall back to 6 decimals when the mint account is missing', async () => {
@@ -227,7 +227,7 @@ describe('getTokenInfosFromMetaplex', () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
 
-        expect(result.decimals).toBe(6);
+        expect(result?.decimals).toBe(6);
     });
 
     it('should report no logo when the off-chain JSON has no image', async () => {
@@ -237,6 +237,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
+        assert.isDefined(result);
 
         expect(result.logoURI).toBeUndefined();
     });
@@ -366,6 +367,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
+        assert.isDefined(result);
 
         expect(result.logoURI).toBeUndefined();
     });
@@ -376,6 +378,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
+        assert.isDefined(result);
 
         expect(result.logoURI).toBeUndefined();
         expect(mocks.fetchResource).not.toHaveBeenCalled();
@@ -396,7 +399,7 @@ describe('getTokenInfosFromMetaplex', () => {
             `https://ipfs.filebase.io/ipfs/${VALID_CID}/meta.json`,
             expect.anything(),
         );
-        expect(result.logoURI).toBe('https://example.com/logo.png');
+        expect(result?.logoURI).toBe('https://example.com/logo.png');
     });
 
     it('should read an ipfs.io uri through the gateway', async () => {
@@ -433,6 +436,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
         const { getTokenInfosFromMetaplex } = await importSubject();
         const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC, { onError });
+        assert.isDefined(result);
 
         expect(result.logoURI).toBeUndefined();
         expect(mocks.fetchResource).not.toHaveBeenCalled();

@@ -12,7 +12,7 @@ import { type InstructionNode, isNode, titleCase } from 'codama';
 import { arrayOrEmpty } from '@/app/shared/lib/array';
 import { startsWith } from '@/app/shared/lib/bytes';
 
-import { type AnchorIdl, type CodamaIdl, type SupportedIdl } from '../lib/types';
+import type { AnchorIdl, CodamaIdl, SupportedIdl } from '../lib/types';
 import { formatSerdeIdl } from './formatters/format-serde-idl';
 import { getIdlStandard, getIdlVersion } from './idl-version';
 

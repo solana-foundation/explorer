@@ -44,11 +44,11 @@ export async function fetchHistoryPage({
     url: string;
     address: Address;
     limit: number;
-    before?: string;
-    paginationToken?: string;
+    before?: string | undefined;
+    paginationToken?: string | undefined;
     filters: HistoryFilters;
     forceSignatures?: boolean;
-    onMethodNotFound?: () => void;
+    onMethodNotFound?: (() => void) | undefined;
 }): Promise<HistoryPage> {
     // gTFA is disabled up front for a few hot addresses because it times out upstream. Unlike a
     // real method-not-found this is scoped to the address: onMethodNotFound is deliberately NOT

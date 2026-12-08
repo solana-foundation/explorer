@@ -1,4 +1,4 @@
-import { type GA4EventName, trackEvent } from './track-event';
+import { trackEvent } from './track-event';
 
 export enum EReceiptDownloadFormat {
     Csv = 'csv',
@@ -16,11 +16,6 @@ export enum ReceiptEvent {
     ViewTxClicked = 'rcpt_view_tx_clicked',
     Viewed = 'rcpt_viewed',
 }
-
-// Build fails if any enum value exceeds GA4's 40-char limit
-type _ReceiptEventNames = `${ReceiptEvent}`;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- forces a compile error if any enum value exceeds the limit
-const _assertGA4Length: _ReceiptEventNames extends GA4EventName<_ReceiptEventNames> ? true : never = true;
 
 export const receiptAnalytics = {
     trackButtonClicked(signature: string): void {

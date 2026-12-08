@@ -34,7 +34,9 @@ describe('transaction::AccountsCard expanded content', () => {
         await expandRow(TOKEN_ACCOUNT_ROW);
         await screen.findByText('Allocated Data Size');
 
-        await userEvent.click(screen.getAllByRole('button', { name: 'Collapse account details' })[0]);
+        const [collapse] = screen.getAllByRole('button', { name: 'Collapse account details' });
+        assert.isDefined(collapse);
+        await userEvent.click(collapse);
         expect(screen.queryByText('Allocated Data Size')).not.toBeInTheDocument();
 
         await expandRow(TOKEN_ACCOUNT_ROW);
@@ -56,5 +58,7 @@ function renderCard() {
 }
 
 async function expandRow(index: number) {
-    await userEvent.click(screen.getAllByRole('button', { name: 'Expand account details' })[index]);
+    const expand = screen.getAllByRole('button', { name: 'Expand account details' })[index];
+    assert.isDefined(expand);
+    await userEvent.click(expand);
 }

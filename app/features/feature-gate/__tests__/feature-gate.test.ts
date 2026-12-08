@@ -1,4 +1,4 @@
-import { type FeatureInfoType } from '@entities/feature-gate';
+import type { FeatureInfoType } from '@entities/feature-gate';
 import { address } from '@solana/kit';
 import { vi } from 'vitest';
 
@@ -71,7 +71,9 @@ describe('fetchFeatureGateInformation', () => {
         mockFetchOnce('# Summary');
         const data = await fetchFeatureGateInformation(FEATURE);
 
-        expect(fetchMock).toHaveBeenCalledWith(getLink(FEATURE.simd_link[0]), { method: 'GET' });
+        const [link] = FEATURE.simd_link;
+        assert.isDefined(link);
+        expect(fetchMock).toHaveBeenCalledWith(getLink(link), { method: 'GET' });
         expect(data).toEqual([{ markdown: '# Summary', status: 'ok' }]);
     });
 });

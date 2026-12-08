@@ -122,26 +122,32 @@ function adaptMeta(meta: RpcMeta | null): TransactionWithMeta['meta'] {
         return null;
     }
 
+    const computeUnitsConsumed = toOptionalNumber(meta.computeUnitsConsumed);
+    const costUnits = toOptionalNumber(meta.costUnits);
     return {
-        computeUnitsConsumed: toOptionalNumber(meta.computeUnitsConsumed),
-        costUnits: toOptionalNumber(meta.costUnits),
+        ...(computeUnitsConsumed !== undefined && { computeUnitsConsumed }),
+        ...(costUnits !== undefined && { costUnits }),
         // Instruction indices and custom program error codes arrive as bigints; the error
         // formatters do arithmetic on them and would throw on a mixed-type operation.
         err: withNumbersInsteadOfBigInts(meta.err),
         fee: Number(meta.fee),
-        innerInstructions: meta.innerInstructions?.map(({ index, instructions }) => ({
-            index,
-            instructions: instructions.map(adaptInstruction),
-        })),
-        loadedAddresses: meta.loadedAddresses && {
-            readonly: meta.loadedAddresses.readonly.map(address => new PublicKey(address)),
-            writable: meta.loadedAddresses.writable.map(address => new PublicKey(address)),
-        },
+        ...(meta.innerInstructions && {
+            innerInstructions: meta.innerInstructions.map(({ index, instructions }) => ({
+                index,
+                instructions: instructions.map(adaptInstruction),
+            })),
+        }),
+        ...(meta.loadedAddresses && {
+            loadedAddresses: {
+                readonly: meta.loadedAddresses.readonly.map(address => new PublicKey(address)),
+                writable: meta.loadedAddresses.writable.map(address => new PublicKey(address)),
+            },
+        }),
         logMessages: meta.logMessages && [...meta.logMessages],
         postBalances: meta.postBalances.map(Number),
-        postTokenBalances: meta.postTokenBalances?.map(adaptTokenBalance),
+        ...(meta.postTokenBalances && { postTokenBalances: meta.postTokenBalances.map(adaptTokenBalance) }),
         preBalances: meta.preBalances.map(Number),
-        preTokenBalances: meta.preTokenBalances?.map(adaptTokenBalance),
+        ...(meta.preTokenBalances && { preTokenBalances: meta.preTokenBalances.map(adaptTokenBalance) }),
     };
 }
 /* eslint-enable unicorn/no-null */
@@ -175,8 +181,8 @@ function adaptTokenBalance(tokenBalance: RpcTokenBalance): TokenBalance {
     return {
         accountIndex: tokenBalance.accountIndex,
         mint: tokenBalance.mint,
-        owner: tokenBalance.owner,
-        programId: tokenBalance.programId,
+        ...(tokenBalance.owner !== undefined && { owner: tokenBalance.owner }),
+        ...(tokenBalance.programId !== undefined && { programId: tokenBalance.programId }),
         uiTokenAmount: {
             amount: tokenBalance.uiTokenAmount.amount,
             decimals: tokenBalance.uiTokenAmount.decimals,

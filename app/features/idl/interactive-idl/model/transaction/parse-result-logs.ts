@@ -1,6 +1,6 @@
 import { parseProgramLogs, toInstructionLogRows } from '@entities/program-logs';
 import type { TransactionError } from '@solana/web3.js';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { getTransactionInstructionError } from '@utils/program-err';
 
 import type { ResultLogs } from './types';

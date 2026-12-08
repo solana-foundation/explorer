@@ -1,4 +1,4 @@
-import { type ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { validate } from 'superstruct';
 
 import { DEFAULT_JITO_ACCOUNTS } from './const';

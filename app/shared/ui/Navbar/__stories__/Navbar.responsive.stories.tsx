@@ -1,6 +1,5 @@
 import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
-import React from 'react';
 
 import { NavbarItem, NavbarLink, NavbarList } from '../Navbar';
 

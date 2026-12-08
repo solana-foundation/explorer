@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { ParsedMessage, ParsedMessageAccount, PublicKey } from '@solana/web3.js';
+import { type ParsedMessage, type ParsedMessageAccount, PublicKey } from '@solana/web3.js';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 

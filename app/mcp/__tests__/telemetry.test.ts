@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -46,7 +46,9 @@ describe('createMcpTrack', () => {
 
         expect(afterMock).toHaveBeenCalledTimes(1);
         const expectedHash = createHash('sha256').update('session-123').digest('hex');
-        const [, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [, init] = call;
         expect(JSON.parse(init.body)).toMatchObject({ client_id: `sid_${expectedHash}` });
         expect(init.body).not.toContain('session-123');
     });
@@ -62,7 +64,9 @@ describe('createMcpTrack', () => {
         await flushMicrotasks();
 
         expect(fetchMock).toHaveBeenCalledOnce();
-        const [url] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url] = call;
         expect(url).toContain('measurement_id=G-CLIENT');
     });
 
@@ -78,7 +82,9 @@ describe('createMcpTrack', () => {
         createMcpTrack()(EVENT);
         await flushMicrotasks();
 
-        const [url] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url] = call;
         expect(url).toContain('measurement_id=G-CLIENT');
     });
 
@@ -91,7 +97,9 @@ describe('createMcpTrack', () => {
         await flushMicrotasks();
 
         const expectedHash = createHash('sha256').update('session-123').digest('hex');
-        const [, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [, init] = call;
         expect(JSON.parse(init.body)).toMatchObject({ client_id: `sid_${expectedHash}` });
         expect(init.body).not.toContain(createHash('sha256').update('1.2.3.4').digest('hex'));
     });
@@ -104,7 +112,9 @@ describe('createMcpTrack', () => {
         await flushMicrotasks();
 
         const expectedHash = createHash('sha256').update('1.2.3.4').digest('hex');
-        const [, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [, init] = call;
         expect(JSON.parse(init.body)).toMatchObject({ client_id: `ip_${expectedHash}` });
         expect(init.body).not.toContain('1.2.3.4');
     });
@@ -116,7 +126,9 @@ describe('createMcpTrack', () => {
         createMcpTrack()(EVENT);
         await flushMicrotasks();
 
-        const [, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [, init] = call;
         expect(JSON.parse(init.body)).toMatchObject({ client_id: 'anon' });
     });
 

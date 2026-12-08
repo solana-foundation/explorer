@@ -1,7 +1,7 @@
-import { IdlType } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { IdlType } from '@coral-xyz/anchor/dist/cjs/idl';
 import { PublicKey } from '@solana/web3.js';
 
-import { ArgumentType } from '../types';
+import type { ArgumentType } from '../types';
 
 /* eslint-disable sort-keys-fix/sort-keys-fix */
 const DEFAULT_VALUES_PER_TYPE: Record<ArgumentType, string> = {

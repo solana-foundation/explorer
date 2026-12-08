@@ -45,16 +45,18 @@ export type TokenBatchSubInstruction = {
 export function parseTokenBatchInstruction(instruction: KitInstruction): TokenBatchSubInstruction[] {
     const parsed = parseBatchInstruction(instruction);
 
-    const accountOffsets = parsed.data.data.reduce<number[]>(
-        (offsets, entry, i) => [...offsets, offsets[i] + entry.numberOfAccounts],
-        [0],
-    );
-
+    let nextStart = 0;
     return parsed.instructions.map((sub, i) => {
+        const entry = parsed.data.data[i];
+        // The SDK builds one sub-instruction per data entry, so this branch cannot run.
+        /* v8 ignore next -- @preserve */
+        if (!entry) throw new Error('Token batch sub-instruction has no data entry');
+        const start = nextStart;
+        nextStart += entry.numberOfAccounts;
         // Every variant carries plain named account metas except a (protocol-invalid) nested batch.
         const namedCount = 'accounts' in sub ? Object.keys(sub.accounts).length : 0;
         return {
-            extraAccounts: instruction.accounts.slice(accountOffsets[i] + namedCount, accountOffsets[i + 1]),
+            extraAccounts: instruction.accounts.slice(start + namedCount, nextStart),
             parsed: sub,
         };
     });

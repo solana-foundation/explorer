@@ -1,4 +1,4 @@
-import { Idl as AnchorIdl } from '@coral-xyz/anchor';
+import type { Idl as AnchorIdl } from '@coral-xyz/anchor';
 
 import { getIdlDeclaredAddress } from '../../lib/utils';
 import anchor029Devi from '../../mocks/anchor/anchor-0.29.0-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';

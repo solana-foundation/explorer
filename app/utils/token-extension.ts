@@ -1,4 +1,4 @@
-import { ParsedTokenExtension } from '@/app/components/account/types';
+import type { ParsedTokenExtension } from '@/app/components/account/types';
 import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
 function populateSolanaDevelopersLink(component: string) {

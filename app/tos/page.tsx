@@ -1,6 +1,6 @@
 import '@/app/styles/styles.css';
 
-import { Metadata } from 'next/types';
+import type { Metadata } from 'next/types';
 
 import { ExternalLink } from '@/app/components/shared/ui/external-link';
 import { PageContainer } from '@/app/shared/ui/page-container/PageContainer';

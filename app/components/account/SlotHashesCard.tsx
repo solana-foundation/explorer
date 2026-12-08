@@ -1,7 +1,6 @@
 import { Slot } from '@components/common/Slot';
 import { TruncatedValue } from '@components/shared/TruncatedValue';
-import { SlotHashEntry, SlotHashesInfo, SysvarAccount } from '@validators/accounts/sysvar';
-import React from 'react';
+import type { SlotHashEntry, SlotHashesInfo, SysvarAccount } from '@validators/accounts/sysvar';
 
 import { GridTableCard, type GridTableColumn } from '@/app/shared/ui/grid-table';
 

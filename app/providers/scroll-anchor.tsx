@@ -1,7 +1,15 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import React, { createContext, ReactNode, RefCallback, useCallback, useContext, useEffect, useRef } from 'react';
+import React, {
+    createContext,
+    type ReactNode,
+    type RefCallback,
+    useCallback,
+    useContext,
+    useEffect,
+    useRef,
+} from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
 

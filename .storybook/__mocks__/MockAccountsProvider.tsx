@@ -1,4 +1,4 @@
-import { Account, DispatchContext, FetchersContext, State, StateContext } from '@providers/accounts';
+import { type Account, DispatchContext, FetchersContext, type State, StateContext } from '@providers/accounts';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
 import React from 'react';

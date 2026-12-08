@@ -6,7 +6,7 @@ import {
     type TransactionWithMeta,
 } from '@entities/transaction-data';
 import { isTimeoutError } from '@shared/lib/http-utils';
-import { type ServerCluster } from '@utils/cluster';
+import type { ServerCluster } from '@utils/cluster';
 import { displayTimestampUtc, unixTimestampToMs } from '@utils/date';
 import { lamportsToSolString } from '@utils/index';
 
@@ -24,14 +24,14 @@ export type TxShareData = {
     /** "Aug 31, 2026 at 11:00:00 UTC" */
     dateUtc: string;
     /** "0.000005 SOL". Absent when the RPC returned no `meta`, which carries both the fee and the result. */
-    fee?: string;
-    status?: 'success' | 'failed';
+    fee?: string | undefined;
+    status?: 'success' | 'failed' | undefined;
     instructions: InstructionSummary[];
     /** Required: every transaction the RPC returns was confirmed in a slot. */
     slot: number;
     /** Read from the first account key, which a message with none would not have. */
-    signer?: string;
-    version?: string;
+    signer?: string | undefined;
+    version?: string | undefined;
 };
 
 type ErrorResult = { kind: 'error'; error: unknown };

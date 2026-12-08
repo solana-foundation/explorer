@@ -10,7 +10,7 @@ import {
     DispatchContext as ParsedDetailsDispatch,
     StateContext as ParsedDetailsStateCtx,
 } from '@providers/transactions/parsed';
-import { ConfirmedSignatureInfo, PublicKey } from '@solana/web3.js';
+import { type ConfirmedSignatureInfo, PublicKey } from '@solana/web3.js';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
 import { MockClusterProvider as ClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
 import { MockHistoryProvider } from '@storybook-config/__mocks__/MockHistoryProvider';
@@ -85,14 +85,14 @@ const SIGS_B = [
 // Wires every provider TokenHistoryCard reads: cluster, accounts, owned-tokens (from `parameters.tokens`),
 // seeded account-history cache (`parameters.history`), and an empty parsed-details cache.
 const withCard: Decorator = (Story, ctx) => {
-    const tokens: TokenInfoWithPubkey[] = ctx.parameters.tokens ?? [token(TOKEN_ACC_A, USDC)];
+    const tokens: TokenInfoWithPubkey[] = ctx.parameters['tokens'] ?? [token(TOKEN_ACC_A, USDC)];
     const emptyParsedDetails: ParsedDetailsState = { entries: {}, url: RPC };
     return (
         <ClusterProvider>
             <MockAccountsProvider>
                 <TokensStateCtx.Provider value={ownedTokensState(tokens)}>
                     <TokensDispatch.Provider value={noop}>
-                        <MockHistoryProvider history={ctx.parameters.history}>
+                        <MockHistoryProvider history={ctx.parameters['history']}>
                             <ParsedDetailsStateCtx.Provider value={emptyParsedDetails}>
                                 <ParsedDetailsDispatch.Provider value={noop}>
                                     <Story />

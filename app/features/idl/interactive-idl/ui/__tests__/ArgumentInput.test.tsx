@@ -134,6 +134,7 @@ describe('ArgumentInput', () => {
             await user.click(addButton);
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('item1, ');
         });
@@ -170,6 +171,7 @@ describe('ArgumentInput', () => {
 
             const inputs = screen.getAllByRole('textbox');
             const firstInput = inputs[0];
+            assert.isDefined(firstInput);
             await user.type(firstInput, '{Enter}');
 
             const addCalls = handleChange.mock.calls.filter(
@@ -201,10 +203,12 @@ describe('ArgumentInput', () => {
 
             const inputs = screen.getAllByRole('textbox');
             const lastInput = inputs[inputs.length - 1];
+            assert.isDefined(lastInput);
             await user.click(lastInput);
             await user.keyboard('{Enter}');
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('item1, ');
 
@@ -224,12 +228,15 @@ describe('ArgumentInput', () => {
             const { rerender } = render(<ArgumentInput arg={arg} value="a, b, c" onChange={handleChange} />);
 
             const inputs = screen.getAllByRole('textbox');
+            assert.isDefined(inputs[1]);
             await user.click(inputs[1]);
 
             const removeButtons = screen.getAllByRole('button', { name: 'Remove item' });
+            assert.isDefined(removeButtons[1]);
             await user.click(removeButtons[1]);
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('a, c');
 
@@ -249,12 +256,15 @@ describe('ArgumentInput', () => {
             const { rerender } = render(<ArgumentInput arg={arg} value="a, b" onChange={handleChange} />);
 
             const inputs = screen.getAllByRole('textbox');
+            assert.isDefined(inputs[1]);
             await user.click(inputs[1]);
 
             const removeButtons = screen.getAllByRole('button', { name: 'Remove item' });
+            assert.isDefined(removeButtons[1]);
             await user.click(removeButtons[1]);
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('a');
 
@@ -291,9 +301,11 @@ describe('ArgumentInput', () => {
             render(<ArgumentInput arg={arg} value="first, second" onChange={handleChange} />);
 
             const removeButtons = screen.getAllByRole('button', { name: 'Remove item' });
+            assert.isDefined(removeButtons[0]);
             await user.click(removeButtons[0]);
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('second');
         });
@@ -314,6 +326,7 @@ describe('ArgumentInput', () => {
             expect(callsWithComma.length).toBe(0);
 
             const lastCall = handleChange.mock.calls[handleChange.mock.calls.length - 1];
+            assert.isDefined(lastCall);
             const finalValue = lastCall[0].target.value;
             expect(finalValue).not.toContain(',');
             expect(finalValue.length).toBeGreaterThan(0);
@@ -329,11 +342,13 @@ describe('ArgumentInput', () => {
             const inputsBefore = screen.getAllByRole('textbox');
             const firstInputBefore = inputsBefore[0];
             const thirdInputBefore = inputsBefore[2];
+            assert.isDefined(thirdInputBefore);
 
             await user.click(thirdInputBefore);
             await user.type(thirdInputBefore, 'x');
 
             const removeButtons = screen.getAllByRole('button', { name: 'Remove item' });
+            assert.isDefined(removeButtons[1]);
             await user.click(removeButtons[1]);
 
             rerender(<ArgumentInput arg={arg} value="a, cx" onChange={handleChange} />);
@@ -390,6 +405,7 @@ describe('ArgumentInput', () => {
             const addButton = screen.getByRole('button', { name: 'Add' });
             await user.click(addButton);
 
+            assert.isDefined(handleChange.mock.calls[0]);
             const firstCall = handleChange.mock.calls[0][0];
             expect(firstCall.target.value).toBe('first, ');
 
@@ -398,6 +414,7 @@ describe('ArgumentInput', () => {
 
             const inputs = screen.getAllByRole('textbox');
             expect(inputs).toHaveLength(2);
+            assert.isDefined(inputs[1]);
             await user.click(inputs[1]);
             await user.type(inputs[1], 'second');
 
@@ -407,6 +424,7 @@ describe('ArgumentInput', () => {
 
             await user.click(addButton);
 
+            assert.isDefined(handleChange.mock.calls[0]);
             const addCall = handleChange.mock.calls[0][0];
             expect(addCall.target.value).toBe('first, second, ');
         });
@@ -419,8 +437,10 @@ describe('ArgumentInput', () => {
             const { rerender } = render(<ArgumentInput arg={arg} value="a, b" onChange={handleChange} />);
 
             const removeButtons = screen.getAllByRole('button', { name: 'Remove item' });
+            assert.isDefined(removeButtons[0]);
             await user.click(removeButtons[0]);
 
+            assert.isDefined(handleChange.mock.calls[0]);
             const removeCall = handleChange.mock.calls[0][0];
             expect(removeCall.target.value).toBe('b');
 
@@ -429,7 +449,9 @@ describe('ArgumentInput', () => {
             const addButton = screen.getByRole('button', { name: 'Add' });
             await user.click(addButton);
 
-            const addCall = handleChange.mock.calls[handleChange.mock.calls.length - 1][0];
+            const lastCall = handleChange.mock.calls[handleChange.mock.calls.length - 1];
+            assert.isDefined(lastCall);
+            const addCall = lastCall[0];
             expect(addCall.target.value).toBe('b, ');
         });
 
@@ -466,6 +488,7 @@ describe('ArgumentInput', () => {
             await user.paste(pasted);
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe(expected);
 
@@ -488,6 +511,7 @@ describe('ArgumentInput', () => {
             await user.paste('First, Second, Third');
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('First, Second, Third');
 
@@ -505,11 +529,13 @@ describe('ArgumentInput', () => {
             const { rerender } = render(<ArgumentInput arg={arg} value="first, second" onChange={handleChange} />);
 
             const inputs = screen.getAllByRole('textbox');
+            assert.isDefined(inputs[1]);
             await user.click(inputs[1]);
             await user.keyboard('{Control>}a{/Control}');
             await user.paste('new1, new2, new3');
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('first, new1, new2, new3');
 
@@ -543,10 +569,12 @@ describe('ArgumentInput', () => {
 
             const inputs = screen.getAllByRole('textbox');
             const lastInput = inputs[inputs.length - 1];
+            assert.isDefined(lastInput);
             await user.click(lastInput);
             await user.paste('new1, new2, new3, new4, new5');
 
             expect(handleChange).toHaveBeenCalled();
+            assert.isDefined(handleChange.mock.calls[0]);
             const event = handleChange.mock.calls[0][0];
             expect(event.target.value).toBe('item0, new1, new2');
         });
@@ -560,6 +588,7 @@ describe('ArgumentInput', () => {
 
             const inputs = screen.getAllByRole('textbox');
             const lastInput = inputs[inputs.length - 1];
+            assert.isDefined(lastInput);
 
             await user.click(lastInput);
             await user.keyboard('{Enter}');

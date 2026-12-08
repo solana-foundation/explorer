@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('next/navigation');
 
@@ -304,5 +304,7 @@ function unparseableTable() {
 
 async function openFirstViewer() {
     const sizeButtons = await screen.findAllByRole('button', { name: '4 bytes' });
-    await userEvent.click(sizeButtons[0]);
+    const [sizeButton] = sizeButtons;
+    assert.isDefined(sizeButton);
+    await userEvent.click(sizeButton);
 }

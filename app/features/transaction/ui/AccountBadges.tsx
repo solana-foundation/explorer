@@ -1,5 +1,5 @@
 import { Badge } from '@components/shared/ui/badge';
-import { ParsedMessage, ParsedMessageAccount, PublicKey } from '@solana/web3.js';
+import type { ParsedMessage, ParsedMessageAccount, PublicKey } from '@solana/web3.js';
 
 type Props = {
     account: ParsedMessageAccount;

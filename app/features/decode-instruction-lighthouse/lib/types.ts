@@ -8,7 +8,7 @@ export type { LighthouseInstructionType };
 
 export interface LighthouseInfo {
     /** Named accounts from the lighthouse-sdk parser (name → meta), used to label the account table. */
-    accounts?: Record<string, AccountMeta<string>>;
+    accounts?: Record<string, AccountMeta<string>> | undefined;
     /**
      * Decoded instruction data with assertion operators kept as raw numeric
      * enums — the decode is faithful. Call `withFormattedOperators` at the

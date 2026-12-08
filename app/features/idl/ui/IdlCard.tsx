@@ -22,7 +22,7 @@ import {
     useProgramIdls,
 } from '@entities/idl';
 import { useCluster } from '@providers/cluster';
-import { type Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 import { useState } from 'react';
 import { AlertCircle, AlertTriangle, ExternalLink as ExternalLinkIcon } from 'react-feather';
 

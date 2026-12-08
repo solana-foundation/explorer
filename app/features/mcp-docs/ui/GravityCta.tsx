@@ -178,7 +178,9 @@ export function GravityCta({
                 if (ticket < bucket.weight) return bucket.min + Math.random() * (bucket.max - bucket.min);
                 ticket -= bucket.weight;
             }
-            return CTA_BIG_BUCKETS[CTA_BIG_BUCKETS.length - 1].min;
+            const lastBucket = CTA_BIG_BUCKETS.at(-1);
+            if (!lastBucket) throw new Error('no big dot buckets');
+            return lastBucket.min;
         };
 
         const makeDot = (size: number, x: number, y: number) => {
@@ -213,7 +215,9 @@ export function GravityCta({
                 if (dot.dying > 0) continue;
                 const cx = Math.min(cols - 1, Math.max(0, Math.floor((dot.x / width) * cols)));
                 const cy = Math.min(rows - 1, Math.max(0, Math.floor((dot.y / height) * rows)));
-                counts[cy * cols + cx]++;
+                const cell = cy * cols + cx;
+                const count = counts.at(cell);
+                if (count !== undefined) counts.set([count + 1], cell);
             }
             const sparsest = counts.indexOf(Math.min(...counts));
             return [
@@ -412,7 +416,9 @@ export function GravityCta({
                 for (const dot of dots) {
                     if (dot.dying === 0) {
                         alive++;
-                        counts[cellOf(dot)]++;
+                        const cell = cellOf(dot);
+                        const count = counts.at(cell);
+                        if (count !== undefined) counts.set([count + 1], cell);
                     }
                 }
                 const rate = 1 - Math.exp(-dt / CTA_DRAIN_TAU);
@@ -452,7 +458,7 @@ export function GravityCta({
         };
 
         const visibility = new IntersectionObserver(([entry]) => {
-            if (entry.isIntersecting === running) return;
+            if (!entry || entry.isIntersecting === running) return;
             running = entry.isIntersecting;
             if (running) {
                 // Seed lazily on first view so an off-screen CTA (e.g. the closing one) costs nothing until reached.

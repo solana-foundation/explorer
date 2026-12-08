@@ -1,5 +1,6 @@
 import {
     addDecoderSizePrefix,
+    type Address,
     fixDecoderSize,
     getAddressDecoder,
     getBytesDecoder,
@@ -8,6 +9,7 @@ import {
     getU32Decoder,
     getUtf8Decoder,
     type ReadonlyUint8Array,
+    type VariableSizeDecoder,
 } from '@solana/kit';
 
 /** Borsh `String`: a u32 little-endian byte length followed by that many UTF-8 bytes. */
@@ -34,7 +36,21 @@ export const hasNftAccountDiscriminator = (data: ReadonlyUint8Array): boolean =>
 export const hasCollectionAccountDiscriminator = (data: ReadonlyUint8Array): boolean =>
     hasDiscriminator(data, COLLECTION_ACCOUNT_DISCRIMINATOR);
 
-export const nftAccountDecoder = getStructDecoder([
+export const nftAccountDecoder: VariableSizeDecoder<{
+    discriminator: ReadonlyUint8Array;
+    version: number;
+    holder: Address;
+    authority: Address;
+    authority_can_update: number;
+    collection: Address;
+    delegate: Address;
+    is_frozen: number;
+    unused_1: number;
+    unused_2: number;
+    unused_3: number;
+    unused_4: number;
+    metadata_url: string;
+}> = getStructDecoder([
     ['discriminator', fixDecoderSize(getBytesDecoder(), 8)],
     ['version', getU8Decoder()],
     ['holder', getAddressDecoder()],
@@ -50,7 +66,17 @@ export const nftAccountDecoder = getStructDecoder([
     ['metadata_url', metadataUrlDecoder()],
 ]);
 
-export const collectionAccountDecoder = getStructDecoder([
+export const collectionAccountDecoder: VariableSizeDecoder<{
+    discriminator: ReadonlyUint8Array;
+    version: number;
+    authority: Address;
+    authority_can_update: number;
+    unused_1: number;
+    unused_2: number;
+    unused_3: number;
+    unused_4: number;
+    metadata_url: string;
+}> = getStructDecoder([
     ['discriminator', fixDecoderSize(getBytesDecoder(), 8)],
     ['version', getU8Decoder()],
     ['authority', getAddressDecoder()],

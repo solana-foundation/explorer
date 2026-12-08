@@ -19,7 +19,7 @@ export function CardTabs({
     look = 'mono',
     idBase,
 }: {
-    items: { id: string; label: string }[];
+    items: readonly { id: string; label: string }[];
     onChange: (id: string) => void;
     value: string;
     look?: 'mono' | 'plain';

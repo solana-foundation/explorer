@@ -1,6 +1,6 @@
 import { Address } from '@components/common/Address';
-import { AddressLookupTableAccount, PublicKey } from '@solana/web3.js';
-import { AddressLookupTableAccountInfo } from '@validators/accounts/address-lookup-table';
+import { AddressLookupTableAccount, type PublicKey } from '@solana/web3.js';
+import type { AddressLookupTableAccountInfo } from '@validators/accounts/address-lookup-table';
 import React from 'react';
 
 import { GridTableCard, type GridTableColumn } from '@/app/shared/ui/grid-table';

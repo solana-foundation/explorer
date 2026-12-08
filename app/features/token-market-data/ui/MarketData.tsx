@@ -19,9 +19,9 @@ const dynamicVariant = cva('text-[10px] ml-[3px] flex items-center gap-[0.1rem] 
 
 export type MarketDataProps = {
     label: string;
-    lastUpdatedAt?: Date;
-    rank?: number;
-    value: { price: number; trend?: number; precision: number } | { volume: number };
+    lastUpdatedAt?: Date | undefined;
+    rank?: number | undefined;
+    value: { price: number; trend?: number | undefined; precision: number } | { volume: number };
 };
 
 export function MarketData({ label, lastUpdatedAt, value, rank }: MarketDataProps) {

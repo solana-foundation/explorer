@@ -2,16 +2,16 @@
 
 import type { IdlType } from '@coral-xyz/anchor/dist/cjs/idl';
 import {
-    EnumTypeNode,
-    InstructionAccountNode,
-    InstructionNode,
+    type EnumTypeNode,
+    type InstructionAccountNode,
+    type InstructionNode,
     isNode,
-    PdaNode,
-    PdaValueNode,
-    RegisteredPdaSeedNode,
-    RootNode,
-    TypeNode,
-    ValueNode,
+    type PdaNode,
+    type PdaValueNode,
+    type RegisteredPdaSeedNode,
+    type RootNode,
+    type TypeNode,
+    type ValueNode,
 } from 'codama';
 import { useMemo } from 'react';
 

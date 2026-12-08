@@ -3,7 +3,6 @@
 
 import type { Address } from '@solana/kit';
 import Link from 'next/link';
-import React from 'react';
 import { Check, Copy, XCircle } from 'react-feather';
 
 import { cn } from '@/app/components/shared/utils';

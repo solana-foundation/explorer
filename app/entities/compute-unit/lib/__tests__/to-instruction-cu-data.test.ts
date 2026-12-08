@@ -1,5 +1,5 @@
 import type { Invocation, ParsedProgramLogs } from '@entities/program-logs/@x/compute-unit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -36,7 +36,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
-            expect(result[0].computeUnits).toBe(9327);
+            expect(result[0]?.computeUnits).toBe(9327);
         });
     });
 
@@ -48,7 +48,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
-            expect(result[0].computeUnits).toBe(150);
+            expect(result[0]?.computeUnits).toBe(150);
         });
 
         it.each([
@@ -61,7 +61,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
-            expect(result[0].computeUnits).toBe(cost);
+            expect(result[0]?.computeUnits).toBe(cost);
         });
 
         it.each([
@@ -75,7 +75,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
-            expect(result[0].computeUnits).toBe(cost);
+            expect(result[0]?.computeUnits).toBe(cost);
         });
 
         it('should take the fixed cost of a builtin whose invocation failed', () => {
@@ -85,7 +85,7 @@ describe('toInstructionCUData', () => {
                 outcome: failedAt(0),
             });
 
-            expect(result[0].computeUnits).toBe(150);
+            expect(result[0]?.computeUnits).toBe(150);
         });
 
         it('should take the fixed cost of a builtin that logged no invoke line', () => {
@@ -95,7 +95,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
-            expect(result[0].computeUnits).toBe(750);
+            expect(result[0]?.computeUnits).toBe(750);
         });
 
         it('should take the cost of a ZK ElGamal Proof instruction from its instruction data', () => {
@@ -131,6 +131,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
+            assert.isDefined(result[0]);
             expect(result[0].computeUnits).toBeUndefined();
         });
     });
@@ -165,7 +166,7 @@ describe('toInstructionCUData', () => {
                 outcome: failedAt(0),
             });
 
-            expect(result[0].computeUnits).toBe(150);
+            expect(result[0]?.computeUnits).toBe(150);
         });
 
         it('should report no figure for a builtin that a feature gate moved on chain', () => {
@@ -185,6 +186,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
+            assert.isDefined(result[0]);
             expect(result[0].computeUnits).toBeUndefined();
         });
 
@@ -195,6 +197,7 @@ describe('toInstructionCUData', () => {
                 outcome: SUCCEEDED,
             });
 
+            assert.isDefined(result[0]);
             expect(result[0].computeUnits).toBeUndefined();
         });
     });
@@ -268,6 +271,7 @@ describe('toInstructionCUData', () => {
         });
 
         expect(result[0]).toMatchObject({ name: 'Transfer Checked', programName: 'Token Program' });
+        assert.isDefined(result[1]);
         expect(result[1].name).toBeUndefined();
         expect(result[1].programName).toBeUndefined();
     });

@@ -110,7 +110,7 @@ export function getReservedComputeUnits({
     programAddress,
 }: {
     cluster: ScheduleCluster;
-    epoch?: bigint;
+    epoch?: bigint | undefined;
     programAddress: Address;
 }): number {
     if (!isFeatureActive(RESERVE_MINIMAL_CUS_FOR_BUILTIN_INSTRUCTIONS, cluster, epoch)) {

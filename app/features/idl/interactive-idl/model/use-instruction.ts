@@ -24,7 +24,7 @@ import type { ExecutionOptions, InstructionExecutionResult, InstructionSimulatio
 import { useExecuteTransaction } from './transaction/use-execute-transaction';
 import { useSimulateTransaction } from './transaction/use-simulate-transaction';
 import type { UnifiedProgram, UnifiedWallet } from './unified-program';
-import { BaseIdl } from './unified-program';
+import type { BaseIdl } from './unified-program';
 
 export type { InstructionExecutionResult } from './transaction/types';
 
@@ -34,9 +34,9 @@ type InstructionParams = {
 };
 
 interface UseInstructionOptions {
-    programId?: string;
+    programId?: string | undefined;
     cluster?: string;
-    idl?: BaseIdl;
+    idl?: BaseIdl | undefined;
     enabled?: boolean;
     interpreterName?: typeof AnchorInterpreter.NAME | typeof CodamaInterpreter.NAME;
     commitment?: Finality;
@@ -284,7 +284,7 @@ export const isEnabled = ({
     canSign,
 }: {
     idl: unknown;
-    programId?: PublicKey | string | null;
+    programId?: PublicKey | string | null | undefined;
     publicKey: PublicKey | undefined;
     canSign: boolean;
 }): boolean => {

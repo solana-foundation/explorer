@@ -1,6 +1,7 @@
 import {
     type AccountLookupMeta,
     type AccountMeta,
+    type Address,
     blockhash,
     type CompiledTransactionMessageWithLifetime,
     decompileTransactionMessage,
@@ -9,7 +10,7 @@ import {
     type LegacyCompiledTransactionMessage,
     type V0CompiledTransactionMessage,
 } from '@solana/kit';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import { fromCompiledMessage } from '../parse.js';
@@ -39,8 +40,8 @@ describe('fromCompiledMessage', () => {
     it('should resolve v0 lookup table accounts exactly as kit decompiles them', () => {
         const tableA = gen.address(10);
         const tableB = gen.address(11);
-        const tableAContents = [gen.address(21), gen.address(22), gen.address(23)];
-        const tableBContents = [gen.address(31), gen.address(32), gen.address(33)];
+        const tableAContents: [Address, Address, Address] = [gen.address(21), gen.address(22), gen.address(23)];
+        const tableBContents: [Address, Address, Address] = [gen.address(31), gen.address(32), gen.address(33)];
         const compiled: CompiledTransactionMessageWithLifetime & V0CompiledTransactionMessage = {
             addressTableLookups: [
                 { lookupTableAddress: tableA, readonlyIndexes: [1], writableIndexes: [0, 2] },
@@ -74,7 +75,9 @@ describe('fromCompiledMessage', () => {
 function firstInstructionAccounts(message: {
     instructions: readonly { accounts?: readonly (AccountLookupMeta | AccountMeta)[] }[];
 }): readonly (AccountLookupMeta | AccountMeta)[] {
-    return message.instructions[0].accounts ?? [];
+    const [instruction] = message.instructions;
+    assert.isDefined(instruction);
+    return instruction.accounts ?? [];
 }
 
 function toTransactionAccount(meta: AccountLookupMeta | AccountMeta): TransactionAccount {

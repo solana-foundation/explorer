@@ -82,17 +82,13 @@ export async function getTldHouseKey(tld: string): Promise<Address> {
  */
 export async function getAnsDomainAddress(domainTld: string): Promise<Address | undefined> {
     const parts = domainTld.toLowerCase().split('.');
-    if (parts.length < 2 || parts.length > 3) return undefined;
+    if (parts.length > 3) return undefined;
+    const [tld, domain, subDomain] = parts.reverse();
+    if (domain === undefined) return undefined;
 
-    if (parts.length === 3) {
-        const [subDomain, domain, tld] = parts;
-        const parentKey = await deriveNameAccount(`.${tld}`);
-        const domainKey = await deriveNameAccount(domain, parentKey);
-        return deriveNameAccount(`\0${subDomain}`, domainKey);
-    }
-
-    const parentKey = await deriveNameAccount(`.${parts[1]}`);
-    return deriveNameAccount(parts[0], parentKey);
+    const parentKey = await deriveNameAccount(`.${tld}`);
+    const domainKey = await deriveNameAccount(domain, parentKey);
+    return subDomain === undefined ? domainKey : deriveNameAccount(`\0${subDomain}`, domainKey);
 }
 
 async function deriveNameAccount(name: string, parent?: Address): Promise<Address> {

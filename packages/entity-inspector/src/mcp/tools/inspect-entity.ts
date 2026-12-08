@@ -60,7 +60,7 @@ export type InspectEntityDependencies = {
     fetchAsset: RpcClient['fetchAsset'];
     fetchSignatureStatus: RpcClient['fetchSignatureStatus'];
     fetchTransaction: RpcClient['fetchTransaction'];
-    logger?: InspectorLogger;
+    logger?: InspectorLogger | undefined;
     resolveIdlClient?: ResolveIdlClient;
     resolveMultisigReference?: ResolveMultisigReference;
     resolveProgramName?: (address: string) => string | undefined;
@@ -164,7 +164,7 @@ async function resolveAccount(
         if (finalKind === UNKNOWN_KIND) {
             const decoded = await resolveIdlDecodedData(enrichedAccount, cluster, dependencies);
             if (decoded) {
-                routedPayload.entity = { ...asRecord(routedPayload.entity), decoded };
+                routedPayload['entity'] = { ...asRecord(routedPayload['entity']), decoded };
             }
         }
 
@@ -210,7 +210,7 @@ type ProgramAuthorityContext = {
     // What the verification hash runs over: the verbatim RPC base64 where one exists, or the raw
     // bytes past loader-v4's state header (encoded lazily so a codec throw degrades only that field).
     verificationData: string | ReadonlyUint8Array | null;
-    stateError?: Error;
+    stateError?: Error | undefined;
 };
 
 // v1/v2 programs have no authority; upgradeable ones carry it in programdata; loader-v4 decodes it from its own state header.

@@ -8,7 +8,7 @@ import { isParsedAccountProgram, STAKE_PROGRAM_LABEL } from '@explorer/parsers';
 import { useAccountInfo } from '@providers/accounts';
 import { useFetchRewards, useRewards } from '@providers/accounts/rewards';
 import { FetchStatus } from '@providers/cache';
-import { InflationReward, PublicKey } from '@solana/web3.js';
+import { type InflationReward, PublicKey } from '@solana/web3.js';
 import { lamportsToSolString } from '@utils/index';
 import React from 'react';
 
@@ -48,6 +48,7 @@ export function RewardsCard({ address }: { address: string }) {
         if (stakeInfo !== null && stakeInfo.delegation.deactivationEpoch !== U64_MAX) {
             return Number(stakeInfo.delegation.deactivationEpoch);
         }
+        return undefined;
     }, [parsedData]);
 
     const rewards = useRewards(address);

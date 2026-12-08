@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { address } from '@solana/kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SolscanRequestError, SolscanResponseError } from '../../lib/errors';
 import { fetchTotalStakeReward } from '../fetch-total-stake-reward';
@@ -42,7 +42,9 @@ describe('fetchTotalStakeReward', () => {
 
         await fetchTotalStakeReward({ address: ADDRESS, apiKey: API_KEY });
 
-        const url = new URL(fetchMock.mock.calls[0][0]);
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const url = new URL(call[0]);
         // `account/stake` takes a wallet; only this path documents a stake account address.
         expect(url.pathname).toBe('/v2.0/account/stake/reward');
         expect(url.searchParams.get('address')).toBe(ADDRESS);
@@ -62,7 +64,9 @@ describe('fetchTotalStakeReward', () => {
 
         await fetchTotalStakeReward({ address: ADDRESS, apiKey: API_KEY });
 
-        const url = new URL(fetchMock.mock.calls[0][0]);
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const url = new URL(call[0]);
         // Mainnet-beta genesis: no reward can predate the cluster.
         expect(url.searchParams.get('from_time')).toBe('1584316800');
         expect(url.searchParams.get('page_size')).toBe(String(PAGE_SIZE));
@@ -73,7 +77,7 @@ describe('fetchTotalStakeReward', () => {
 
         await fetchTotalStakeReward({ address: ADDRESS, apiKey: API_KEY });
 
-        expect(fetchMock.mock.calls[0][1]).toMatchObject({ headers: { token: API_KEY } });
+        expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ headers: { token: API_KEY } });
     });
 
     it('should throw SolscanRequestError carrying the upstream status', async () => {

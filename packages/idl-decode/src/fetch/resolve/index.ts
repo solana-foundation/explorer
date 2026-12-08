@@ -15,9 +15,9 @@ export type { PublishedIdl } from './solana-idl.js';
 
 export type OnChainIdlOptions = {
     /** Set `false` to skip the Anchor-PDA leg — native/builtin programs cannot have one and some RPCs throw for the derived PDA. */
-    anchor?: boolean;
+    anchor?: boolean | undefined;
     /** Pin the PMP metadata authority to one lookup; by default the canonical PDA is tried first, then the fndn fallback. */
-    authority?: Address | null;
+    authority?: Address | null | undefined;
 };
 
 /**

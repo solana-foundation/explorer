@@ -29,8 +29,8 @@ export type ReceiptPdfOpts = {
     clusterLabel: string;
     transactionUrl?: string;
     reportDate?: Date;
-    usdValue?: string;
-    usdUnavailableNote?: string;
+    usdValue?: string | undefined;
+    usdUnavailableNote?: string | undefined;
 };
 
 export type TitleBlockSizes = {
@@ -275,9 +275,9 @@ export function addEditableField(
     field.fontSize = fontSize;
     field.defaultValue = defaultValue;
     field.value = defaultValue;
-    (field as unknown as Record<string, unknown>).textAlign = textAlign;
+    (field as unknown as Record<string, unknown>)['textAlign'] = textAlign;
     if (bold) {
-        (field as unknown as Record<string, unknown>).fontStyle = 'bold';
+        (field as unknown as Record<string, unknown>)['fontStyle'] = 'bold';
     }
     doc.addField(field);
 }

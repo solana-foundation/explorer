@@ -8,7 +8,7 @@ import {
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { createInstructionParserDispatcher, isParsedInstruction } from '@entities/instruction-parser';
 import { associatedTokenInstructionParser } from '@features/decode-instruction-associated-token';
-import { ParsedInstruction, PublicKey, TransactionInstruction } from '@solana/web3.js';
+import { type ParsedInstruction, PublicKey, type TransactionInstruction } from '@solana/web3.js';
 import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -65,10 +65,10 @@ describe('AssociatedTokenDetailsCard', () => {
     it.each(CASES.flatMap(c => SURFACES.map(s => ({ ...c, ...s }))))(
         'should render the $name card in $surface',
         async ({ index, labels, programs, render, stub, title }) => {
-            render(
-                decompileStubInstruction(stub, index, { programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS }).instruction,
-                index,
-            );
+            const { instruction } = decompileStubInstruction(stub, index, {
+                programId: ASSOCIATED_TOKEN_PROGRAM_ADDRESS,
+            });
+            render(instruction, index);
 
             await waitFor(() => {
                 expect(screen.getByText(title)).toBeInTheDocument();

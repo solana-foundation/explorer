@@ -8,6 +8,9 @@ import {
 } from '../resource-and-inclusion-fee';
 
 const [ONE_TENTH, ONE_QUARTER, ONE_HALF] = RESOURCE_FEE_RATES;
+assert.isDefined(ONE_TENTH);
+assert.isDefined(ONE_QUARTER);
+assert.isDefined(ONE_HALF);
 
 describe('getResourceFeeLamports', () => {
     it('should charge the requested cost units at the staged rate', () => {

@@ -2,7 +2,7 @@ import { BaseTxImage, getTxShareData, loadOgGlows, TxImageNotAvailable } from '@
 import { Cluster, clusterFromSlug, type ServerCluster } from '@utils/cluster';
 import { isSignatureValid } from '@utils/tx';
 import { ImageResponse } from 'next/og';
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import type { ReactElement } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';

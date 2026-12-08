@@ -1,6 +1,6 @@
-import { FetchAccountDataMode, useFetchAccountInfo } from '@providers/accounts';
+import { type FetchAccountDataMode, useFetchAccountInfo } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import { useCallback } from 'react';
 import { useSWRConfig } from 'swr';
 

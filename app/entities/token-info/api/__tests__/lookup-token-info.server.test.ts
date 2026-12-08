@@ -1,7 +1,7 @@
 import { GENESIS_HASHES } from '@entities/chain-id';
 import { type Address, address } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '@/app/__fixtures__/gen';
 import { maxDuration } from '@/app/api/token-info/route';
@@ -52,7 +52,9 @@ describe('lookupTokenInfos', () => {
     it('should search Jupiter for the mints with the API key and a revalidate period', async () => {
         await lookup([MINT_A, MINT_B]);
 
-        const [url, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, init] = call;
         expect(url).toBe(`https://api.jup.ag/tokens/v2/search?query=${MINT_A}%2C${MINT_B}`);
         expect(init).toMatchObject({ headers: { 'x-api-key': 'test-key' }, next: { revalidate: expect.any(Number) } });
     });
@@ -241,8 +243,10 @@ it.each([
 
         await act();
 
-        const [ms] = timeout.mock.calls[0];
-        expect(fetchMock.mock.calls[0][1]?.signal).toBe(timeout.mock.results[0].value);
+        const call = timeout.mock.calls[0];
+        assert.isDefined(call);
+        const [ms] = call;
+        expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(timeout.mock.results[0]?.value);
         expect(ms).toBeLessThanOrEqual((routeMaxDuration * 1000) / 2);
         expect(ms).toBeLessThan(JUPITER_ROUTE_TIMEOUT_MS);
     },

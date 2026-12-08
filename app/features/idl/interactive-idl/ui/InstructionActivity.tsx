@@ -3,7 +3,7 @@ import { Button } from '@components/shared/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@components/shared/ui/tabs';
 import { useExplorerLink } from '@entities/cluster';
 import { ProgramLogs, TxErrorStatus, TxExecutionStatus, TxSimulationStatus } from '@entities/program-logs';
-import { ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Code } from 'react-feather';
 
 import { Card } from '@/app/shared/ui/Card';
@@ -11,7 +11,7 @@ import { Card } from '@/app/shared/ui/Card';
 import type { InstructionExecutionResult, InstructionSimulationResult, ResultLogs } from '../model/transaction/types';
 
 type InstructionExecutionActivityProps = {
-    lastResult?: InstructionExecutionResult;
+    lastResult?: InstructionExecutionResult | undefined;
 };
 
 export function InstructionExecutionActivity({ lastResult }: InstructionExecutionActivityProps) {
@@ -31,7 +31,7 @@ export function InstructionExecutionActivity({ lastResult }: InstructionExecutio
 }
 
 type InstructionSimulationActivityProps = {
-    lastSimulation?: InstructionSimulationResult;
+    lastSimulation?: InstructionSimulationResult | undefined;
 };
 
 export function InstructionSimulationActivity({ lastSimulation }: InstructionSimulationActivityProps) {
@@ -54,7 +54,7 @@ export function InstructionSimulationActivity({ lastSimulation }: InstructionSim
 function CardWithTabs({ tabs }: { tabs: { id: string; title: string; component: ReactNode }[] }) {
     return (
         <Card variant="tight" className="flex min-h-0 flex-grow flex-col">
-            <Tabs defaultValue={tabs[0]?.id} className="flex min-h-0 flex-col">
+            <Tabs {...(tabs[0] && { defaultValue: tabs[0].id })} className="flex min-h-0 flex-col">
                 <div className="border-b border-neutral-950 px-6 [border-bottom-style:solid]">
                     <TabsList className="-mb-px">
                         {tabs.map(tab => (

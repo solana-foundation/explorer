@@ -42,9 +42,9 @@ const validatedStorage: typeof jsonStorage = {
     removeItem: key => jsonStorage.removeItem(key),
     setItem: (key, newValue) => jsonStorage.setItem(key, newValue),
     // Absent outside the browser: jotai checks the property before subscribing.
-    subscribe:
-        subscribe &&
-        ((key, callback, initialValue) => subscribe(key, v => callback(parseSavedClusters(v)), initialValue)),
+    ...(subscribe && {
+        subscribe: (key, callback, initialValue) => subscribe(key, v => callback(parseSavedClusters(v)), initialValue),
+    }),
 };
 
 export const savedClustersAtom = atomWithStorage<SavedCluster[]>(STORAGE_KEY, [], validatedStorage);

@@ -21,7 +21,7 @@ export async function lookupTokenInfo({
 }: {
     cluster: Cluster;
     genesisHash: GenesisHash | undefined;
-    includeOnChainFallback?: boolean;
+    includeOnChainFallback?: boolean | undefined;
     mint: string;
 }): Promise<TokenInfoLookup> {
     if (!isAddress(mint)) return { kind: 'not-listed' };
@@ -140,12 +140,13 @@ function toFetchArgs({ addresses, cluster, genesisHash, includeOnChainFallback }
     init: RequestInit;
     url: string;
 } {
-    if (addresses.length === 1 && !includeOnChainFallback) {
+    const [address] = addresses;
+    if (address !== undefined && addresses.length === 1 && !includeOnChainFallback) {
         const query = new URLSearchParams({ cluster: String(cluster) });
         if (cluster === Cluster.Custom && genesisHash) query.set('genesisHash', genesisHash);
         return {
             init: { method: 'GET' },
-            url: `/api/token-info/${encodeURIComponent(addresses[0])}?${query.toString()}`,
+            url: `/api/token-info/${encodeURIComponent(address)}?${query.toString()}`,
         };
     }
     return toJsonPost('/api/token-info', { addresses, cluster, genesisHash, includeOnChainFallback });

@@ -35,7 +35,7 @@ describe('usePdas', () => {
         await act(() => vi.advanceTimersByTimeAsync(149));
         expect(result.current).toEqual({});
         await act(() => vi.advanceTimersByTimeAsync(1));
-        expect(result.current.poll.generated).toEqual(expect.any(String));
+        expect(result.current['poll']?.generated).toEqual(expect.any(String));
         expect(result.current).toEqual(await computePdas(idl, instruction, form.getValues()));
     });
 
@@ -101,68 +101,78 @@ describe('computePdas', () => {
     // 0.30 tests - these need PDA seeds from 0.30 IDL
     it('should generate PDA for single seed (poll)', async () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', { arguments: { pollId: '123' } });
+        assert.isDefined(pdas['poll']);
 
-        expect(pdas.poll.generated).not.toBeNull();
-        expect(typeof pdas.poll.generated).toBe('string');
-        expect(pdas.poll.seeds).toHaveLength(1);
-        expect(pdas.poll.seeds[0]).toEqual({ name: 'pollId', value: '123' });
+        expect(pdas['poll'].generated).not.toBeNull();
+        expect(typeof pdas['poll'].generated).toBe('string');
+        expect(pdas['poll']?.seeds).toHaveLength(1);
+        expect(pdas['poll']?.seeds[0]).toEqual({ name: 'pollId', value: '123' });
     });
 
     it('should generate PDA for multiple seeds (candidate)', async () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', {
             arguments: { candidateName: 'Marco', pollId: '123' },
         });
+        assert.isDefined(pdas['candidate']);
 
-        expect(pdas.candidate.generated).not.toBeNull();
-        expect(typeof pdas.candidate.generated).toBe('string');
-        expect(pdas.candidate.seeds).toHaveLength(2);
-        expect(pdas.candidate.seeds[0]).toEqual({ name: 'pollId', value: '123' });
-        expect(pdas.candidate.seeds[1]).toEqual({ name: 'candidateName', value: 'Marco' });
+        expect(pdas['candidate'].generated).not.toBeNull();
+        expect(typeof pdas['candidate'].generated).toBe('string');
+        expect(pdas['candidate']?.seeds).toHaveLength(2);
+        expect(pdas['candidate']?.seeds[0]).toEqual({ name: 'pollId', value: '123' });
+        expect(pdas['candidate']?.seeds[1]).toEqual({ name: 'candidateName', value: 'Marco' });
     });
 
     it('should handle underscore prefix in argument names (_poll_id vs poll_id)', async () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', {
             arguments: { candidateName: 'Polo', pollId: '456' },
         });
+        assert.isDefined(pdas['poll']);
+        assert.isDefined(pdas['candidate']);
 
         // Should still generate PDAs even though seed.path is "poll_id" and arg.name is "_poll_id"
-        expect(pdas.poll.generated).not.toBeNull();
-        expect(pdas.candidate.generated).not.toBeNull();
+        expect(pdas['poll'].generated).not.toBeNull();
+        expect(pdas['candidate'].generated).not.toBeNull();
     });
 
     it('should return null for PDA when required argument is missing', async () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', { arguments: { candidateName: 'Marco' } });
+        assert.isDefined(pdas['poll']);
+        assert.isDefined(pdas['candidate']);
 
-        expect(pdas.poll.generated).toBeNull();
-        expect(pdas.poll.seeds).toHaveLength(1);
-        expect(pdas.poll.seeds[0]).toEqual({ name: 'pollId', value: null });
-        expect(pdas.candidate.generated).toBeNull();
-        expect(pdas.candidate.seeds).toHaveLength(2);
-        expect(pdas.candidate.seeds[0]).toEqual({ name: 'pollId', value: null });
-        expect(pdas.candidate.seeds[1]).toEqual({ name: 'candidateName', value: 'Marco' });
+        expect(pdas['poll'].generated).toBeNull();
+        expect(pdas['poll']?.seeds).toHaveLength(1);
+        expect(pdas['poll']?.seeds[0]).toEqual({ name: 'pollId', value: null });
+        expect(pdas['candidate'].generated).toBeNull();
+        expect(pdas['candidate']?.seeds).toHaveLength(2);
+        expect(pdas['candidate']?.seeds[0]).toEqual({ name: 'pollId', value: null });
+        expect(pdas['candidate']?.seeds[1]).toEqual({ name: 'candidateName', value: 'Marco' });
     });
 
     it('should return null for PDA when numeric argument value cannot be converted to number', async () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', {
             arguments: { candidateName: 'Test', pollId: 'invalid-number' },
         });
+        assert.isDefined(pdas['poll']);
+        assert.isDefined(pdas['candidate']);
 
-        expect(pdas.poll.generated).toBeNull();
-        expect(pdas.poll.seeds).toHaveLength(1);
-        expect(pdas.poll.seeds[0]).toEqual({ name: 'pollId', value: 'invalid-number' });
-        expect(pdas.candidate.generated).toBeNull();
-        expect(pdas.candidate.seeds).toHaveLength(2);
-        expect(pdas.candidate.seeds[0]).toEqual({ name: 'pollId', value: 'invalid-number' });
-        expect(pdas.candidate.seeds[1]).toEqual({ name: 'candidateName', value: 'Test' });
+        expect(pdas['poll'].generated).toBeNull();
+        expect(pdas['poll']?.seeds).toHaveLength(1);
+        expect(pdas['poll']?.seeds[0]).toEqual({ name: 'pollId', value: 'invalid-number' });
+        expect(pdas['candidate'].generated).toBeNull();
+        expect(pdas['candidate']?.seeds).toHaveLength(2);
+        expect(pdas['candidate']?.seeds[0]).toEqual({ name: 'pollId', value: 'invalid-number' });
+        expect(pdas['candidate']?.seeds[1]).toEqual({ name: 'candidateName', value: 'Test' });
     });
 
     it('should handle different argument types (u64, string)', async () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', {
             arguments: { candidateName: 'Marco', pollId: '789' },
         });
+        assert.isDefined(pdas['poll']);
+        assert.isDefined(pdas['candidate']);
 
-        expect(pdas.poll.generated).not.toBeNull();
-        expect(pdas.candidate.generated).not.toBeNull();
+        expect(pdas['poll'].generated).not.toBeNull();
+        expect(pdas['candidate'].generated).not.toBeNull();
     });
 
     // 0.30 variations tests - nested groups
@@ -170,7 +180,7 @@ describe('computePdas', () => {
         const pdas = await pdasFor(votingIdl030Variations, 'instruction_with_nested', { arguments: { pollId: '999' } });
 
         expect(Object.keys(pdas)).toEqual(['poll']);
-        expect(pdas.poll.generated).toEqual(expect.any(String));
+        expect(pdas['poll']?.generated).toEqual(expect.any(String));
     });
 
     // 0.30 variations tests
@@ -179,26 +189,29 @@ describe('computePdas', () => {
         const pdas = await pdasFor(votingIdl030Variations, 'instruction_with_account_seed', {
             accounts: { authority: accountPubkey },
         });
+        assert.isDefined(pdas['pdaAccount']);
 
-        expect(pdas.pdaAccount.generated).not.toBeNull();
-        expect(pdas.pdaAccount.seeds).toHaveLength(1);
-        expect(pdas.pdaAccount.seeds[0]).toEqual({ name: 'authority', value: accountPubkey });
+        expect(pdas['pdaAccount'].generated).not.toBeNull();
+        expect(pdas['pdaAccount']?.seeds).toHaveLength(1);
+        expect(pdas['pdaAccount']?.seeds[0]).toEqual({ name: 'authority', value: accountPubkey });
     });
 
     it('should handle const seeds', async () => {
         const pdas = await pdasFor(votingIdl030Variations, 'instruction_with_const_seed');
+        assert.isDefined(pdas['pdaAccount']);
 
-        expect(pdas.pdaAccount.generated).not.toBeNull();
-        expect(pdas.pdaAccount.seeds).toHaveLength(1);
-        expect(pdas.pdaAccount.seeds[0]).toEqual({ name: '0x74657374', value: '0x74657374' });
+        expect(pdas['pdaAccount'].generated).not.toBeNull();
+        expect(pdas['pdaAccount']?.seeds).toHaveLength(1);
+        expect(pdas['pdaAccount']?.seeds[0]).toEqual({ name: '0x74657374', value: '0x74657374' });
     });
 
     it('should return null when account seed value is missing', async () => {
         const pdas = await pdasFor(votingIdl030Variations, 'instruction_with_account_seed');
+        assert.isDefined(pdas['pdaAccount']);
 
-        expect(pdas.pdaAccount.generated).toBeNull();
-        expect(pdas.pdaAccount.seeds).toHaveLength(1);
-        expect(pdas.pdaAccount.seeds[0]).toEqual({ name: 'authority', value: null });
+        expect(pdas['pdaAccount'].generated).toBeNull();
+        expect(pdas['pdaAccount']?.seeds).toHaveLength(1);
+        expect(pdas['pdaAccount']?.seeds[0]).toEqual({ name: 'authority', value: null });
     });
 
     describe('donate IDL (close_donation_epoch_v1)', () => {
@@ -212,10 +225,10 @@ describe('computePdas', () => {
                     tokenProgram: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
                 },
             });
-            expect(pdas.debouncerTokenAccount?.generated).toBeTruthy();
-            expect(pdas.debouncerTokenAccount?.seeds).toHaveLength(3);
-            expect(pdas.debouncerTokenAccount?.seeds[0].name).toBe('debouncer');
-            expect(pdas.debouncerTokenAccount?.seeds[2].name).toBe('mint');
+            expect(pdas['debouncerTokenAccount']?.generated).toBeTruthy();
+            expect(pdas['debouncerTokenAccount']?.seeds).toHaveLength(3);
+            expect(pdas['debouncerTokenAccount']?.seeds[0]?.name).toBe('debouncer');
+            expect(pdas['debouncerTokenAccount']?.seeds[2]?.name).toBe('mint');
         });
 
         it('should generate distribution, epochTracker, debouncer PDAs when config_id (hex) and epoch are set', async () => {
@@ -226,11 +239,11 @@ describe('computePdas', () => {
                 arguments: { configId, epoch: '1' },
             });
             for (const key of ['distribution', 'epochTracker', 'debouncer']) {
-                expect(pdas[key].generated).toBeTruthy();
-                expect(pdas[key].seeds.find(s => s.name === 'configId')?.value).toBe(configId);
-                expect(pdas[key].seeds.find(s => s.name === 'mint')?.value).toBe(mint);
+                expect(pdas[key]?.generated).toBeTruthy();
+                expect(pdas[key]?.seeds.find(s => s.name === 'configId')?.value).toBe(configId);
+                expect(pdas[key]?.seeds.find(s => s.name === 'mint')?.value).toBe(mint);
             }
-            expect(pdas.distribution.seeds.find(s => s.name === 'epoch')?.value).toBe('1');
+            expect(pdas['distribution']?.seeds.find(s => s.name === 'epoch')?.value).toBe('1');
         });
 
         it('should generate PDAs when config_id is comma-separated u8 bytes', async () => {
@@ -238,9 +251,9 @@ describe('computePdas', () => {
                 accounts: { mint: PublicKey.default.toString() },
                 arguments: { configId: Array(32).fill(0).join(', '), epoch: '42' },
             });
-            expect(pdas.distribution.generated).toBeTruthy();
-            expect(pdas.epochTracker.generated).toBeTruthy();
-            expect(pdas.debouncer.generated).toBeTruthy();
+            expect(pdas['distribution']?.generated).toBeTruthy();
+            expect(pdas['epochTracker']?.generated).toBeTruthy();
+            expect(pdas['debouncer']?.generated).toBeTruthy();
         });
 
         it('should return null for distribution/epochTracker/debouncer when config_id is missing', async () => {
@@ -250,6 +263,7 @@ describe('computePdas', () => {
             });
 
             for (const key of ['distribution', 'epochTracker', 'debouncer']) {
+                assert.isDefined(pdas[key]);
                 expect(pdas[key].generated).toBeNull();
                 expect(pdas[key].seeds.find(s => s.name === 'configId')?.value).toBeNull();
             }
@@ -261,23 +275,28 @@ describe('computePdas', () => {
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', {
             arguments: { candidateName: 'Eve', pollId: '123' },
         });
+        assert.isDefined(pdas['poll']);
+        assert.isDefined(pdas['candidate']);
 
         // signer account should not be in result since it doesn't have PDA
-        expect(pdas.signer).toBeUndefined();
+        expect(pdas['signer']).toBeUndefined();
         // Only PDA accounts should be present
-        expect(pdas.poll.generated).not.toBeNull();
-        expect(pdas.candidate.generated).not.toBeNull();
+        expect(pdas['poll'].generated).not.toBeNull();
+        expect(pdas['candidate'].generated).not.toBeNull();
     });
 
     it('should generate consistent PDA addresses for same inputs', async () => {
         const formValues = { arguments: { candidateName: 'Frank', pollId: '123' } };
         const pdas = await pdasFor(votingIdl030, 'initialize_candidate', formValues);
         const pdas2 = await pdasFor(votingIdl030, 'initialize_candidate', formValues);
+        assert.isDefined(pdas['poll']);
+        assert.isDefined(pdas2['poll']);
+        assert.isDefined(pdas2['candidate']);
 
-        expect(pdas.poll.generated).not.toBeNull();
-        expect(pdas2.poll.generated).not.toBeNull();
-        expect(pdas.poll.generated).toBe(pdas2.poll.generated);
-        expect(pdas.candidate.generated).toBe(pdas2.candidate.generated);
+        expect(pdas['poll'].generated).not.toBeNull();
+        expect(pdas2['poll'].generated).not.toBeNull();
+        expect(pdas['poll']?.generated).toBe(pdas2['poll'].generated);
+        expect(pdas['candidate']?.generated).toBe(pdas2['candidate'].generated);
     });
 
     it('should route a Codama IDL to the Codama provider', async () => {
@@ -285,8 +304,8 @@ describe('computePdas', () => {
             arguments: { candidateName: 'Marco', pollId: '123' },
         });
 
-        expect(pdas.candidate.generated).toEqual(expect.any(String));
-        expect(pdas.candidate.seeds).toEqual([
+        expect(pdas['candidate']?.generated).toEqual(expect.any(String));
+        expect(pdas['candidate']?.seeds).toEqual([
             { name: 'pollId', value: '123' },
             { name: 'candidateName', value: 'Marco' },
         ]);

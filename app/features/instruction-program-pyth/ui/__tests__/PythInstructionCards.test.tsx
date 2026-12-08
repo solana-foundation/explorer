@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { type InstructionNode } from '@entities/instruction-card';
+import type { InstructionNode } from '@entities/instruction-card';
 import { PriceType, PYTH_INSTRUCTIONS, PYTH_ORACLE_PROGRAM_IDS, TradingStatus } from '@explorer/decoder-pyth';
 import { address } from '@solana/kit';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';

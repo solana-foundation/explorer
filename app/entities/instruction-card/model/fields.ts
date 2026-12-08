@@ -10,7 +10,7 @@ export type InstructionField =
 export type InstructionValueField = FieldValue & { label: string };
 
 export type FieldValue =
-    | { kind: 'address'; address: Address; tokenLabel?: boolean }
+    | { kind: 'address'; address: Address; tokenLabel?: boolean | undefined }
     | { kind: 'addresses'; addresses: readonly Address[] }
     | { kind: 'sol'; lamports: number | bigint }
     | { kind: 'bytes'; size: number }
@@ -46,8 +46,8 @@ type RawDataBlock = {
     kind: 'rawData';
     data: Uint8Array;
     filename: string;
-    label?: string;
-    badge?: { text: string; tone: 'info' | 'warning' };
+    label?: string | undefined;
+    badge?: { text: string; tone: 'info' | 'warning' } | undefined;
 };
 
 type DocumentTextBlock = { kind: 'documentText'; text: string };
@@ -56,7 +56,7 @@ type PayloadBlock = {
     kind: 'payload';
     raw: RawDataBlock;
     decoded: readonly PayloadContentBlock[];
-    onTabChange?: (tab: PayloadTab) => void;
+    onTabChange?: ((tab: PayloadTab) => void) | undefined;
 };
 
 type PayloadTab = 'raw' | 'decoded';

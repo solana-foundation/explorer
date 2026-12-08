@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import {
     createCoinGeckoMarketData,
@@ -163,7 +163,9 @@ describe('Token Market Data API Route', () => {
         vi.stubEnv('COINGECKO_API_KEY', '');
         mockFetchResponse(200, createCoinGeckoMarketData({ market_data: {} }));
         await callRoute(VALID_ADDRESS);
-        const [url, options] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, options] = call;
         expect(url).toContain('https://api.coingecko.com/api/v3/coins/solana/contract/');
         expect((options?.headers as Record<string, string>)?.['x-cg-pro-api-key']).toBeUndefined();
     });
@@ -172,7 +174,9 @@ describe('Token Market Data API Route', () => {
         vi.stubEnv('COINGECKO_API_KEY', 'test-key');
         mockFetchResponse(200, createCoinGeckoMarketData({ market_data: {} }));
         await callRoute(VALID_ADDRESS);
-        const [url, options] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, options] = call;
         expect(url).toContain('https://pro-api.coingecko.com/api/v3/coins/solana/contract/');
         expect((options?.headers as Record<string, string>)?.['x-cg-pro-api-key']).toBe('test-key');
     });

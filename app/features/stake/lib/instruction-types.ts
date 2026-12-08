@@ -1,5 +1,5 @@
 import { AddressFromString } from '@validators/pubkey';
-import { enums, Infer, number, optional, string, type } from 'superstruct';
+import { enums, type Infer, number, optional, string, type } from 'superstruct';
 
 export type InitializeInfo = Infer<typeof InitializeInfo>;
 export const InitializeInfo = type({

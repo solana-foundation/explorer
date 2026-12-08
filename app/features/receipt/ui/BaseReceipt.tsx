@@ -67,7 +67,7 @@ export function Header({
     date,
     title = 'Solana Receipt',
 }: {
-    date?: FormattedExtendedReceipt['date'];
+    date?: FormattedExtendedReceipt['date'] | undefined;
     title?: string;
 }) {
     return (
@@ -112,8 +112,8 @@ function TransfersTable({
 }: {
     transfers: TransferRow[];
     fee: FormattedExtendedReceipt['fee'];
-    logoURI?: string;
-    tokenHref?: string;
+    logoURI?: string | undefined;
+    tokenHref?: string | undefined;
 }) {
     return (
         <div>
@@ -161,8 +161,8 @@ function TransferRowItem({
 }: {
     index: number;
     row: TransferRow;
-    logoURI?: string;
-    tokenHref?: string;
+    logoURI?: string | undefined;
+    tokenHref?: string | undefined;
 }) {
     const { sender, receiver, amount, senderHref, receiverHref } = row;
     const senderDisplay = sender.domain ?? sender.truncated;
@@ -209,7 +209,7 @@ function TransferRowItem({
     );
 }
 
-function AddressCell({ address, display, href }: { address: string; display: string; href?: string }) {
+function AddressCell({ address, display, href }: { address: string; display: string; href?: string | undefined }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
@@ -247,10 +247,10 @@ export function NoReceipt({
     message,
 }: {
     transactionPath: string;
-    timestamp?: number | null;
+    timestamp?: number | null | undefined;
     onViewTxClick?: () => void;
     onRedirect?: () => void;
-    message?: string;
+    message?: string | undefined;
 }) {
     const date = timestamp ? { timestamp: timestamp * 1000, utc: new Date(timestamp * 1000).toISOString() } : undefined;
     const [countdown, setCountdown] = useState(REDIRECT_COUNTDOWN);
@@ -283,7 +283,7 @@ export function NoReceipt({
             </div>
 
             <Button size="sm" className="me-2" asChild>
-                <Link href={transactionPath} onClick={onViewTxClick}>
+                <Link href={transactionPath} {...(onViewTxClick && { onClick: onViewTxClick })}>
                     View transaction in Explorer
                 </Link>
             </Button>

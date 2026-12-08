@@ -23,18 +23,20 @@ export type TransactionConfig = V1TransactionConfig;
  * version widened to cover v1, which web3.js `TransactionVersion` cannot describe.
  */
 export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'version'> & {
-    version?: TransactionVersion;
+    version?: TransactionVersion | undefined;
 };
 
 type RawTransactionBase = {
     /** Unix timestamp in seconds. */
-    blockTime?: number;
+    blockTime?: number | undefined;
     messageBytes: Uint8Array;
-    meta?: {
-        innerInstructions?: CompiledInnerInstruction[];
-        postBalances: number[];
-        preBalances: number[];
-    };
+    meta?:
+        | {
+              innerInstructions?: CompiledInnerInstruction[] | undefined;
+              postBalances: number[];
+              preBalances: number[];
+          }
+        | undefined;
     /**
      * Wire size in bytes: signatures plus the compiled message, as the network holds it.
      *
@@ -64,5 +66,10 @@ export type RawTransaction = RawTransactionBase &
               transaction: TransactionMessage;
               transactionConfig?: undefined;
           }
-        | { version: 1; message?: undefined; transaction?: undefined; transactionConfig?: TransactionConfig }
+        | {
+              version: 1;
+              message?: undefined;
+              transaction?: undefined;
+              transactionConfig?: TransactionConfig | undefined;
+          }
     );

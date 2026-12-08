@@ -1,4 +1,4 @@
-import { type ConnectableUrl } from '@entities/cluster';
+import type { ConnectableUrl } from '@entities/cluster';
 import { createSolanaRpc, isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/kit';
 
 import { Logger } from '@/app/shared/lib/logger';

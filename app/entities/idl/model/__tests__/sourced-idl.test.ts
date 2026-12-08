@@ -1,8 +1,8 @@
 import codamaIdl from '@entities/idl/mocks/codama/codama-1.0.0-ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S.json';
 import { describe, expect, it } from 'vitest';
 
-import { type ProgramIdlPair } from '../../api/types';
-import { type SupportedIdl } from '../../lib/types';
+import type { ProgramIdlPair } from '../../api/types';
+import type { SupportedIdl } from '../../lib/types';
 import { IdlVariant } from '../idl-variant';
 import {
     getAnchorAccountIdls,
@@ -42,7 +42,7 @@ describe('getOnChainIdls', () => {
     it('should tag a Kinobi root as Codama', () => {
         const kinobiIdl = { ...codamaIdl, standard: 'kinobi' } as unknown as SupportedIdl;
 
-        expect(getOnChainIdls(pair({ programMetadataIdl: kinobiIdl }))[0].standard).toBe('Codama');
+        expect(getOnChainIdls(pair({ programMetadataIdl: kinobiIdl }))[0]?.standard).toBe('Codama');
     });
 
     it('should tag each IDL with its standard and the account it was read from', () => {

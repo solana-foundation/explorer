@@ -1,4 +1,4 @@
-import { ERiskLevel } from '../model/use-rugcheck';
+import type { ERiskLevel } from '../model/use-rugcheck';
 
 export type VerificationTarget = {
     address: string;
@@ -15,9 +15,9 @@ export type VerificationSource = {
     applyUrl?: string;
     isRateLimited?: boolean;
     isVerificationFound?: boolean;
-    level?: ERiskLevel;
+    level?: ERiskLevel | undefined;
     name: EVerificationSource;
-    score?: number;
+    score?: number | undefined;
     url?: string;
     verified: boolean;
 };

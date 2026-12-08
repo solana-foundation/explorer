@@ -1,11 +1,11 @@
 /* eslint-disable no-restricted-syntax, no-restricted-globals -- test assertions use RegExp for pattern matching */
-import { IdlType } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { IdlType } from '@coral-xyz/anchor/dist/cjs/idl';
 import type { InstructionData } from '@entities/idl';
 import { Accordion } from '@radix-ui/react-accordion';
 import { PublicKey } from '@solana/web3.js';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { InstructionStatus } from '../../model/use-instruction';
@@ -175,7 +175,7 @@ function createArgField({ name, type, rawType }: { name: string; type: string; r
     return {
         docs: [],
         name,
-        rawType,
+        ...(rawType !== undefined && { rawType }),
         type,
     };
 }

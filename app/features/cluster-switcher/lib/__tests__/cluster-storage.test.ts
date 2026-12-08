@@ -45,7 +45,7 @@ describe('cluster-storage atoms', () => {
             store.set(addSavedClusterAtom, { name: 'Local', url: 'http://localhost:8899' });
             store.set(addSavedClusterAtom, { name: 'Staging', url: 'http://staging.example.com' });
             expect(store.get(savedClustersAtom)).toHaveLength(2);
-            expect(store.get(savedClustersAtom)[1].name).toBe('Staging');
+            expect(store.get(savedClustersAtom)[1]?.name).toBe('Staging');
         });
 
         it('should keep two endpoints that share a name', () => {
@@ -166,7 +166,7 @@ describe('cluster-storage atoms', () => {
         it('should normalize the new name the way a save does', () => {
             const store = storeWithTwo();
             store.set(updateSavedClusterAtom, { name: `  ${'x'.repeat(200)}  `, url: 'http://localhost:8899' });
-            expect(store.get(savedClustersAtom)[0].name).toBe('x'.repeat(MAX_CLUSTER_NAME_LENGTH));
+            expect(store.get(savedClustersAtom)[0]?.name).toBe('x'.repeat(MAX_CLUSTER_NAME_LENGTH));
         });
 
         // Blank is a name the UI produces on purpose: naming is optional, and clearing it puts the entry
@@ -206,7 +206,7 @@ describe('cluster-storage atoms', () => {
                     url: 'http://localhost:8899',
                 }),
             ).toThrow('That is not a full RPC URL.');
-            expect(store.get(savedClustersAtom)[0].url).toBe('http://localhost:8899');
+            expect(store.get(savedClustersAtom)[0]?.url).toBe('http://localhost:8899');
         });
 
         it('should refuse an address another entry already holds', () => {
@@ -288,7 +288,7 @@ describe('cluster-storage atoms', () => {
 
         it('should cap a name that is longer than the form allows', () => {
             const [cluster] = parseSavedClusters([{ name: 'x'.repeat(200), url: 'http://localhost:8899' }]);
-            expect(cluster.name).toBe('x'.repeat(MAX_CLUSTER_NAME_LENGTH));
+            expect(cluster?.name).toBe('x'.repeat(MAX_CLUSTER_NAME_LENGTH));
         });
 
         it('should keep both entries when two share a name', () => {

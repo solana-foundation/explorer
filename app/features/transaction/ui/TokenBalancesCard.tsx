@@ -7,8 +7,8 @@ import { cn } from '@components/shared/utils';
 import { useTokenInfos } from '@entities/token-info';
 import { useTransactionDetails } from '@providers/transactions';
 import { invariant } from '@shared/lib/invariant';
-import { ParsedMessageAccount, PublicKey, TokenBalance } from '@solana/web3.js';
-import { SignatureProps } from '@utils/index';
+import { type ParsedMessageAccount, PublicKey, type TokenBalance } from '@solana/web3.js';
+import type { SignatureProps } from '@utils/index';
 import { BigNumber } from 'bignumber.js';
 
 import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@/app/providers/accounts/tokens';
@@ -18,7 +18,7 @@ import { ROW_PADDING } from '@/app/shared/ui/spacing';
 
 type TokenBalanceRow = {
     account: PublicKey;
-    owner?: string;
+    owner?: string | undefined;
     mint: string;
     balance: string;
     delta: BigNumber;
@@ -91,7 +91,7 @@ function TokenBalanceRow({
     index,
 }: {
     account: PublicKey;
-    owner?: string;
+    owner?: string | undefined;
     delta: BigNumber;
     balance: string;
     mint: string;

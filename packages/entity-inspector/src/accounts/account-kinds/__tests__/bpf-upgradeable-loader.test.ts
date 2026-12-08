@@ -11,7 +11,7 @@ function resolveProgramName(address: string): string | undefined {
 }
 
 function entityOf(payload: Record<string, unknown>): Record<string, unknown> {
-    const entity = asRecord(payload.entity);
+    const entity = asRecord(payload['entity']);
     if (!entity) {
         throw new Error('payload.entity is not a record');
     }
@@ -159,7 +159,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             kind: 'bpf-upgradeable-loader',
         });
 
-        expect(entityOf(result).address_label).toBeNull();
+        expect(entityOf(result)['address_label']).toBeNull();
     });
 
     it('should pass verificationResult through to entity when present in context', () => {
@@ -196,7 +196,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             verificationResult,
         });
 
-        expect(entityOf(result).verification).toEqual(verificationResult);
+        expect(entityOf(result)['verification']).toEqual(verificationResult);
     });
 
     it('should pass securityMetadataResult through to entity when present in context', () => {
@@ -232,7 +232,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             securityMetadataResult,
         });
 
-        expect(entityOf(result).security_metadata).toEqual(securityMetadataResult);
+        expect(entityOf(result)['security_metadata']).toEqual(securityMetadataResult);
     });
 
     it('should fall back to unknownMarker when securityMetadataResult is absent', () => {
@@ -248,7 +248,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             kind: 'bpf-upgradeable-loader',
         });
 
-        expect(entityOf(result).security_metadata).toEqual({
+        expect(entityOf(result)['security_metadata']).toEqual({
             reason: 'source_unavailable',
             status: 'unknown',
             value: null,
@@ -307,7 +307,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             multisigReferenceResult,
         });
 
-        expect(entityOf(result).multisig).toEqual(multisigReferenceResult);
+        expect(entityOf(result)['multisig']).toEqual(multisigReferenceResult);
     });
 
     it('should pass not_multisig result through to entity', () => {
@@ -324,7 +324,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             multisigReferenceResult: { status: 'not_multisig' },
         });
 
-        expect(entityOf(result).multisig).toEqual({ status: 'not_multisig' });
+        expect(entityOf(result)['multisig']).toEqual({ status: 'not_multisig' });
     });
 
     it('should fall back to unknownMarker when multisigReferenceResult is absent', () => {
@@ -340,7 +340,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             kind: 'bpf-upgradeable-loader',
         });
 
-        expect(entityOf(result).multisig).toEqual({
+        expect(entityOf(result)['multisig']).toEqual({
             reason: 'source_unavailable',
             status: 'unknown',
             value: null,
@@ -375,7 +375,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             kind: 'bpf-upgradeable-loader',
         });
 
-        expect(entityOf(result).idl).toEqual(idlDiscoveryResult);
+        expect(entityOf(result)['idl']).toEqual(idlDiscoveryResult);
     });
 
     it('should fall back to unknownMarker when idlDiscoveryResult is absent', () => {
@@ -391,7 +391,7 @@ describe('bpf-upgradeable-loader account kind payload', () => {
             kind: 'bpf-upgradeable-loader',
         });
 
-        expect(entityOf(result).idl).toEqual({
+        expect(entityOf(result)['idl']).toEqual({
             reason: 'source_unavailable',
             status: 'unknown',
             value: null,

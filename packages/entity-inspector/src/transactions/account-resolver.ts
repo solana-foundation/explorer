@@ -17,8 +17,8 @@ type LoadedAddresses = {
 export type AccountResolutionParams = {
     staticKeys: string[];
     header: MessageHeader;
-    loadedAddresses?: LoadedAddresses | null;
-    addressTableLookups?: readonly AddressTableLookup[];
+    loadedAddresses?: LoadedAddresses | null | undefined;
+    addressTableLookups?: readonly AddressTableLookup[] | undefined;
 };
 
 export type AccountResolutionResult = {

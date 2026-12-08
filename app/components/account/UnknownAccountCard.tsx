@@ -4,7 +4,7 @@ import { Address } from '@components/common/Address';
 import { SolBalance } from '@components/common/SolBalance';
 import { AdjacentClusterLink, SearchingClusterIndicator, useClusterResourceSearch } from '@entities/cluster';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { address as createAddress, createSolanaRpc } from '@solana/kit';
 import { addressLabel } from '@utils/tx';

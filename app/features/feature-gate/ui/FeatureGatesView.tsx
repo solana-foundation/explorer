@@ -2,7 +2,7 @@
 
 import { useSlotTime } from '@entities/slot-time';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import React, { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CollapsibleSection } from '@/app/components/shared/ui/collapsible-section';
 import { useCluster, useClusterInfo } from '@/app/providers/cluster';

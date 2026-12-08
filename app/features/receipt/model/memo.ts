@@ -1,5 +1,5 @@
 import type { TransactionWithMeta } from '@entities/transaction-data';
-import { ParsedInstruction, type PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
 
 import { isParsedInstruction } from './types';

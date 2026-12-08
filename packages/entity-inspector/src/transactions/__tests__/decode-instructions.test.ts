@@ -1,7 +1,7 @@
 import { createIdlClient } from '@explorer/idl-decode';
 import { address, getBase58Decoder, isSignerRole, isWritableRole } from '@solana/kit';
 import { getBatchInstruction, getTransferInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { InspectorLogger } from '../../logger.js';
 import type { ResolvedAccount, TransactionPayloadContext } from '../types.js';
@@ -254,7 +254,7 @@ describe('decodeTransactionInstructions', () => {
             { logger },
         );
 
-        expect(entries[0].inner_instructions).toEqual([
+        expect(entries[0]?.inner_instructions).toEqual([
             { accounts: ['fee-payer'], data: 'def', program_id: 'program', source: 'raw' },
         ]);
     });
@@ -284,9 +284,9 @@ describe('decodeTransactionInstructions', () => {
             { logger },
         );
 
-        expect(entries[0].inner_instructions).toMatchObject([{ data: 'cpi0', program_id: 'prog-b' }]);
-        expect(entries[1].inner_instructions).toEqual([]);
-        expect(entries[2].inner_instructions).toMatchObject([{ data: 'cpi2', program_id: 'prog-a' }]);
+        expect(entries[0]?.inner_instructions).toMatchObject([{ data: 'cpi0', program_id: 'prog-b' }]);
+        expect(entries[1]?.inner_instructions).toEqual([]);
+        expect(entries[2]?.inner_instructions).toMatchObject([{ data: 'cpi2', program_id: 'prog-a' }]);
     });
 
     it('should concatenate inner instructions when multiple groups share the same parent index', async () => {
@@ -300,7 +300,7 @@ describe('decodeTransactionInstructions', () => {
             { logger },
         );
 
-        expect(entries[0].inner_instructions).toMatchObject([
+        expect(entries[0]?.inner_instructions).toMatchObject([
             { data: 'cpi-a', program_id: 'program' },
             { data: 'cpi-b', program_id: 'writable-nonsigner' },
         ]);
@@ -346,7 +346,7 @@ describe('decodeTransactionInstructions', () => {
         const entries = await decodeTransactionInstructions(makeContext(), { decodeInstructionFallback, logger });
 
         expect(decodeInstructionFallback).toHaveBeenCalled();
-        expect(entries[0].source).toBe('raw');
+        expect(entries[0]?.source).toBe('raw');
         expect(entries[0]).not.toHaveProperty('decoded');
     });
 
@@ -357,7 +357,7 @@ describe('decodeTransactionInstructions', () => {
 
         const entries = await decodeTransactionInstructions(makeContext(), { decodeInstructionFallback, logger });
 
-        expect(entries[0].source).toBe('raw');
+        expect(entries[0]?.source).toBe('raw');
         expect(logger.warn).toHaveBeenCalledWith(
             '[entity-inspector] fallback instruction decode failed',
             expect.objectContaining({ programId: 'program' }),
@@ -485,6 +485,7 @@ describe('decodeTransactionInstructions', () => {
             { logger, resolveIdlClient },
         );
 
+        assert.isDefined(entries[0]);
         expect(entries[0].accounts).toContain(EXTRA_SIGNER);
         expect(Object.values(entries[0].decoded?.accounts ?? {})).not.toContain(EXTRA_SIGNER);
     });
@@ -505,6 +506,7 @@ describe('decodeTransactionInstructions', () => {
             { logger, resolveIdlClient },
         );
 
+        assert.isDefined(entries[0]);
         expect(entries[0]).toMatchObject({ decoded: { info: { units: 200_000 } }, source: 'idl' });
         expect(entries[0].decoded).not.toHaveProperty('accounts');
     });
@@ -563,7 +565,8 @@ describe('decodeTransactionInstructions', () => {
             { logger, resolveIdlClient },
         );
 
-        expect(entries[0].source).toBe('raw');
+        expect(entries[0]?.source).toBe('raw');
+        assert.isDefined(entries[1]);
         expect(entries[1]).toMatchObject({
             decoded: { info: { ok: true }, type: 'unknown' },
             source: 'idl',
@@ -594,7 +597,7 @@ describe('decodeTransactionInstructions', () => {
             '[entity-inspector] idl instruction decode failed',
             expect.objectContaining({ programId: PROGRAM }),
         );
-        expect(entries[0].source).toBe('raw');
+        expect(entries[0]?.source).toBe('raw');
     });
 
     it('should fall past an unrecognized system discriminator to the fallback', async () => {
@@ -650,7 +653,7 @@ describe('decodeTransactionInstructions', () => {
             '[entity-inspector] bundled instruction decode failed',
             expect.objectContaining({ programId: SYSTEM_PROGRAM }),
         );
-        expect(entries[0].source).toBe('raw');
+        expect(entries[0]?.source).toBe('raw');
     });
 
     it('should fall past a malformed token batch to the fallback and warn', async () => {

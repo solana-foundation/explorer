@@ -1,5 +1,4 @@
 import { cn } from '@components/shared/utils';
-import React from 'react';
 
 type OverlayProps = {
     show: boolean;

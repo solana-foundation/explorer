@@ -1,5 +1,5 @@
 import { address, bytes, defineInstructionCard, sol } from '@entities/instruction-card';
-import { CreateAccountAllowPrefundInfo } from '@explorer/parsers/programs/system';
+import type { CreateAccountAllowPrefundInfo } from '@explorer/parsers/programs/system';
 
 export const CreateAllowPrefundDetailsCard = defineInstructionCard<CreateAccountAllowPrefundInfo>({
     fields: info => [

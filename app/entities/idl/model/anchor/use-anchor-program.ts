@@ -4,11 +4,11 @@ import { Program } from '@coral-xyz/anchor';
 import { useMemo } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
-import { type Cluster } from '@/app/utils/cluster';
+import type { Cluster } from '@/app/utils/cluster';
 
-import { type AnchorIdl } from '../../lib/types';
+import type { AnchorIdl } from '../../lib/types';
 import { formatSerdeIdl, getFormattedIdl } from '../formatters/format';
-import { type SourcedIdl } from '../sourced-idl';
+import type { SourcedIdl } from '../sourced-idl';
 import { useProgramIdls } from '../use-program-idls';
 import { getProvider } from './anchor-provider';
 

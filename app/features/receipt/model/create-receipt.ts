@@ -3,7 +3,7 @@ import 'server-only';
 import { lookupTokenInfo } from '@entities/token-info/server';
 
 import { getTx } from '../api/get-tx';
-import { type QueryCluster } from './cluster';
+import type { QueryCluster } from './cluster';
 import { extractReceiptData, type ReceiptResult } from './receipt-data';
 
 /**

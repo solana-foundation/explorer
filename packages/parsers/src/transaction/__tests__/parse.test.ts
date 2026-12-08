@@ -6,7 +6,7 @@ import {
     SolanaError,
     TRANSACTION_CONFIG_COMPUTE_UNIT_LIMIT_BIT_MASK,
 } from '@solana/kit';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import {
@@ -72,7 +72,7 @@ describe('fromCompiledMessage', () => {
         const transaction = fromCompiledMessage(v1Transaction.compiled());
 
         expect(transaction.instructions).toHaveLength(1);
-        expect(transaction.instructions[0].programAddress).toBe(v1Transaction.compiled().staticAccounts[1]);
+        expect(transaction.instructions[0]?.programAddress).toBe(v1Transaction.compiled().staticAccounts[1]);
         expect(transaction.instructions[0]).toHaveProperty(
             'accounts.0.address',
             v1Transaction.compiled().staticAccounts[0],
@@ -554,6 +554,7 @@ describe('fromRpcTransaction', () => {
     it('should reject a JSON response with an invalid account key', () => {
         const response = jsonResponse(0);
         const [, program] = response.transaction.message.accountKeys;
+        assert.isDefined(program);
         response.transaction.message.accountKeys = ['not-an-address', program];
 
         expect(() => fromRpcTransaction(response)).toThrow('Expected base58-encoded address string');
@@ -596,7 +597,9 @@ describe('fromRpcTransaction', () => {
 
     it('should carry only the RPC decode when a jsonParsed instruction has no data', () => {
         const response = jsonParsedResponse(1);
-        const programId = response.transaction.message.accountKeys[1].pubkey;
+        const [, programKey] = response.transaction.message.accountKeys;
+        assert.isDefined(programKey);
+        const programId = programKey.pubkey;
         response.transaction.message.instructions = [{ parsed: { type: 'transfer' }, program: 'system', programId }];
 
         const transaction = fromRpcTransaction(response);
@@ -607,7 +610,9 @@ describe('fromRpcTransaction', () => {
     it('should resolve a jsonParsed instruction account against a lookup-table-sourced key', () => {
         const response = jsonParsedResponse(0);
         const lookupAddress = gen.address(8);
-        const program = response.transaction.message.accountKeys[1].pubkey;
+        const [, programKey] = response.transaction.message.accountKeys;
+        assert.isDefined(programKey);
+        const program = programKey.pubkey;
 
         response.transaction.message.accountKeys = [
             ...response.transaction.message.accountKeys,
@@ -624,7 +629,9 @@ describe('fromRpcTransaction', () => {
 
     it('should reject a jsonParsed instruction account missing from accountKeys', () => {
         const response = jsonParsedResponse(1);
-        const program = response.transaction.message.accountKeys[1].pubkey;
+        const [, programKey] = response.transaction.message.accountKeys;
+        assert.isDefined(programKey);
+        const program = programKey.pubkey;
         response.transaction.message.instructions = [{ accounts: [gen.address(11)], data: '2Jq', programId: program }];
 
         expect(() => fromRpcTransaction(response)).toThrow('not in the resolved account list');

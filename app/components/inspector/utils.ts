@@ -1,11 +1,11 @@
 import { invariant } from '@shared/lib/invariant';
 import {
-    AccountMeta,
-    MessageAddressTableLookup,
-    MessageCompiledInstruction,
-    PublicKey,
+    type AccountMeta,
+    type MessageAddressTableLookup,
+    type MessageCompiledInstruction,
+    type PublicKey,
     TransactionInstruction,
-    VersionedMessage,
+    type VersionedMessage,
 } from '@solana/web3.js';
 
 import { toBuffer } from '@/app/shared/lib/bytes';

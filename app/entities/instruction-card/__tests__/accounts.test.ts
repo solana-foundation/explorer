@@ -1,5 +1,5 @@
 import { AccountRole, address } from '@solana/kit';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { type AccountName, labelAccounts, visibleAccountRows } from '../model/accounts';
 
@@ -90,6 +90,7 @@ describe('labelAccounts', () => {
 
 describe('visibleAccountRows', () => {
     const rows = labelAccounts(readonlyAccounts(3), WITHDRAW_NAMES);
+    assert.isDefined(rows[0]);
     const groupId = rows[0].kind === 'group' ? rows[0].id : '';
 
     it('should hide the accounts nested under a collapsed group', () => {
@@ -108,6 +109,8 @@ describe('visibleAccountRows', () => {
     describe('with a group nested in a group', () => {
         const nestedRows = labelAccounts(readonlyAccounts(4), VAULT_NAMES);
         const [outerId, innerId] = nestedRows.flatMap(row => (row.kind === 'group' ? [row.id] : []));
+        assert.isDefined(outerId);
+        assert.isDefined(innerId);
 
         it.each([
             { expanded: [], labels: ['Vault Accounts', 'Payer'] },

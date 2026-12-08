@@ -13,10 +13,10 @@ import {
 } from '@/app/features/token-extensions/use-token-extension-navigation';
 import { Card } from '@/app/shared/ui/Card';
 import { BaseTable } from '@/app/shared/ui/Table';
-import { TokenExtension } from '@/app/validators/accounts/token-extension';
+import type { TokenExtension } from '@/app/validators/accounts/token-extension';
 
 import { TokenExtensionBadge } from './token-extensions/TokenExtensionBadge';
-import { ParsedTokenExtension } from './types';
+import type { ParsedTokenExtension } from './types';
 
 export function TokenExtensionsSection({
     address,
@@ -89,7 +89,7 @@ function TokenExtensionAccordionItem({
     extension: TokenExtension;
     onSelect: (id: string) => void;
     parsedExtension: ParsedTokenExtension;
-    symbol?: string;
+    symbol?: string | undefined;
 }) {
     const [showRaw, setShowRaw] = useState(false);
 

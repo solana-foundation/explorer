@@ -1,7 +1,7 @@
 // Contract tests for the browser-safe verification entry — the list-level semantics the explorer's
 // verified-builds UI depends on; the MCP resolver's winner-picking tests cannot observe these
 // (a broken list can still yield the right winner).
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { orderVerifiedEntries, TRUSTED_SIGNERS } from '../index.js';
 
@@ -17,6 +17,7 @@ function entry(overrides: Partial<{ signer: string; is_verified: boolean; on_cha
 
 describe('orderVerifiedEntries', () => {
     it('should order the authority entry before trusted-signer entries', () => {
+        assert.isDefined(TRUSTED_SIGNER);
         const ordered = orderVerifiedEntries(
             [entry({ signer: TRUSTED_SIGNER }), entry({ signer: AUTHORITY })],
             AUTHORITY,
@@ -30,7 +31,7 @@ describe('orderVerifiedEntries', () => {
         const ordered = orderVerifiedEntries([entry({ on_chain_hash: 'other-hash' })], AUTHORITY, LOCAL_HASH);
 
         expect(ordered).toHaveLength(1);
-        expect(ordered[0].is_verified).toBe(false);
+        expect(ordered[0]?.is_verified).toBe(false);
     });
 
     it('should drop entries from untrusted signers', () => {

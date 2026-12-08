@@ -3,7 +3,7 @@
 import { getRpc } from '@entities/cluster';
 import { sha256 } from '@noble/hashes/sha256';
 import { useCluster } from '@providers/cluster';
-import { type VersionedMessage } from '@solana/web3.js';
+import type { VersionedMessage } from '@solana/web3.js';
 import { useCallback, useMemo } from 'react';
 import useSWRMutation from 'swr/mutation';
 
@@ -22,12 +22,11 @@ type AccountBalances = { preBalances: number[]; postBalances: number[] };
 
 type SimulationArg = {
     message: VersionedMessage;
-    cluster: ReturnType<typeof useCluster>['cluster'];
     accountBalances: AccountBalances | undefined;
 };
 
 export function useSimulation(message: VersionedMessage, accountBalances?: AccountBalances): SimulationState {
-    const { cluster, url } = useCluster();
+    const { url } = useCluster();
 
     // Fingerprint the message so the SWR key changes when the transaction changes,
     // preventing stale cached data from flashing for a different transaction.
@@ -38,7 +37,6 @@ export function useSimulation(message: VersionedMessage, accountBalances?: Accou
         (_key: unknown, { arg }: { arg: SimulationArg }) =>
             simulateTransaction({
                 accountBalances: arg.accountBalances,
-                cluster: arg.cluster,
                 message: arg.message,
                 rpc: getRpc(url),
             }),
@@ -50,10 +48,7 @@ export function useSimulation(message: VersionedMessage, accountBalances?: Accou
         },
     );
 
-    const simulate = useCallback(
-        () => void trigger({ accountBalances, cluster, message }),
-        [trigger, accountBalances, cluster, message],
-    );
+    const simulate = useCallback(() => void trigger({ accountBalances, message }), [trigger, accountBalances, message]);
 
     if (isMutating) return { status: 'simulating' };
 

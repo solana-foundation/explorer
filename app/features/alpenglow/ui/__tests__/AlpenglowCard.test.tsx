@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type AlpenglowStatus } from '../../model/use-alpenglow-status';
+import type { AlpenglowStatus } from '../../model/use-alpenglow-status';
 import { AlpenglowCard } from '../AlpenglowCard';
 
 const CERT = { blockId: 'HnvmbDUEbrmuj3mYAA1EKGGzpZRuFRgMRPwtsgGFadmn', slot: 460_012_345n };

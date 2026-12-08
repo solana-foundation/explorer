@@ -11,9 +11,9 @@ type MessageHeader = {
 };
 
 export type AccountResolutionParams = {
-    addressTableLookups?: readonly AddressTableLookup[];
+    addressTableLookups?: readonly AddressTableLookup[] | undefined;
     header: MessageHeader;
-    loadedAddresses?: { readonly: readonly Address[]; writable: readonly Address[] } | null;
+    loadedAddresses?: { readonly: readonly Address[]; writable: readonly Address[] } | null | undefined;
     staticKeys: readonly Address[];
     version: TransactionVersion;
 };
@@ -108,7 +108,7 @@ function flattenLookupTables(addressTableLookups: readonly AddressTableLookup[] 
 
 /** A loaded address past the last lookup table index has no table to attribute. */
 function tableAt(indexes: readonly LookupTableIndex[], position: number): Address | undefined {
-    return position < indexes.length ? indexes[position].lookupTableAddress : undefined;
+    return indexes[position]?.lookupTableAddress;
 }
 
 /** Lookup table indexes which are not matched by any loaded addresses. */

@@ -6,8 +6,8 @@ type VoteState = {
     blockId?: string;
     hash: string;
     lockouts: Lockout[];
-    root?: number | null;
-    timestamp?: number | null;
+    root?: number | null | undefined;
+    timestamp?: number | null | undefined;
 };
 
 // Shared rows for the tower payload of updatevotestate*/towersync* instructions.

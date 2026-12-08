@@ -1,5 +1,4 @@
-import { RecentBlockhashesEntry, RecentBlockhashesInfo } from '@validators/accounts/sysvar';
-import React from 'react';
+import type { RecentBlockhashesEntry, RecentBlockhashesInfo } from '@validators/accounts/sysvar';
 
 import { GridTableCard, type GridTableColumn } from '@/app/shared/ui/grid-table';
 

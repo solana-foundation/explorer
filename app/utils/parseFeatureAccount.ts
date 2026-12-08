@@ -1,4 +1,4 @@
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { getU64Decoder } from '@solana/kit';
 
 import { readU8 } from '@/app/shared/lib/bytes';

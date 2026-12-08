@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@components/shared/ui/p
 // barrel here would close a cycle through ui/TransactionHistoryCard
 import { isGtfaDisabled } from '@features/transaction-history/lib/gtfa-disabled-addresses';
 import {
-    HistoryFilters,
+    type HistoryFilters,
     STATUS_LABELS,
     STATUS_PARAM,
     STATUS_VALUES,
@@ -190,7 +190,7 @@ export function HistoryFilterChips(filters: HistoryFilters) {
 const SELECT_CLASS =
     'h-9 w-full appearance-none rounded border border-outer-space-950 bg-heavy-metal-900 px-3 pr-8 font-mono text-xs text-neutral-200 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900';
 
-export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & { address?: string }) {
+export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & { address?: string | undefined }) {
     const { slot, blockTime, status } = filters;
     const updateFilters = useUpdateHistoryFilters();
     const clearFilters = useClearHistoryFilters();

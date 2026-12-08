@@ -5,7 +5,6 @@ import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
 import Link from 'next/link';
-import React from 'react';
 import { ArrowRight, X } from 'react-feather';
 
 import { RelativeTime } from '@/app/shared/RelativeTime';

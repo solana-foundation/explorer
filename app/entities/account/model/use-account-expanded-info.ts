@@ -1,4 +1,4 @@
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 
 import { useAccountQuery } from './use-account-query';
 

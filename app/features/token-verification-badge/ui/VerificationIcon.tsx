@@ -1,6 +1,6 @@
 import { HelpCircle } from 'react-feather';
 
-import { VerificationSource } from '../lib/types';
+import type { VerificationSource } from '../lib/types';
 
 const ICON_SIZE = 16;
 
@@ -8,7 +8,7 @@ export function VerificationIcon({
     verificationFoundSources,
     isLoading,
 }: {
-    isLoading?: boolean;
+    isLoading?: boolean | undefined;
     verificationFoundSources: VerificationSource[];
 }): React.ReactElement | null {
     if (isLoading) {

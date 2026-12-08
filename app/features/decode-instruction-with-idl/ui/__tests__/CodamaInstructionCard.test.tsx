@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { createProgramClient, type ProgramMethodBuilder } from '@codama/dynamic-client';
+import { createProgramClient, type ProgramClient, type ProgramMethodBuilder } from '@codama/dynamic-client';
 import { parseInstruction } from '@codama/dynamic-parsers';
 import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard';
 import {
@@ -103,12 +103,14 @@ const COUNTER_IDL = rootNode(
     }),
 );
 
-const client = createProgramClient(COUNTER_IDL);
+const client = createProgramClient<{
+    methods: Record<'configure' | 'increment' | 'reset' | 'setMode', ProgramClient['methods'][string]>;
+}>(COUNTER_IDL);
 
 describe('CodamaInstructionCard', () => {
     it('should render a titled card with the IDL account names, role badges and argument rows', async () => {
         await renderBuilt(
-            client.methods.increment({ amount: 42 }).accounts({ authority: AUTHORITY, vaultAccount: VAULT }),
+            client.methods['increment']({ amount: 42 }).accounts({ authority: AUTHORITY, vaultAccount: VAULT }),
         );
 
         expect(screen.getByText('Counter: Increment')).toBeInTheDocument();
@@ -146,7 +148,7 @@ describe('CodamaInstructionCard', () => {
 
     it('should list an account the IDL does not declare as a remaining account', async () => {
         const ix = toTransactionInstruction(
-            await client.methods.reset().accounts({ authority: AUTHORITY }).instruction(),
+            await client.methods['reset']().accounts({ authority: AUTHORITY }).instruction(),
         );
         ix.keys.push({ isSigner: false, isWritable: false, pubkey: new PublicKey(VAULT) });
 
@@ -159,14 +161,14 @@ describe('CodamaInstructionCard', () => {
     });
 
     it('should omit the argument table when the instruction carries a discriminator only', async () => {
-        await renderBuilt(client.methods.reset().accounts({ authority: AUTHORITY }));
+        await renderBuilt(client.methods['reset']().accounts({ authority: AUTHORITY }));
 
         expect(screen.getByTestId('account-row-0')).toBeInTheDocument();
         expect(screen.queryByText('Argument Name')).not.toBeInTheDocument();
     });
 
     it('should omit the account table when the instruction takes no accounts', async () => {
-        await renderBuilt(client.methods.configure({ settings: { owner: gen.address(3) } }));
+        await renderBuilt(client.methods['configure']({ settings: { owner: gen.address(3) } }));
 
         expect(screen.queryByText('Account Name')).not.toBeInTheDocument();
         expect(screen.getByText('Argument Name')).toBeInTheDocument();
@@ -174,7 +176,7 @@ describe('CodamaInstructionCard', () => {
 
     it('should render a nested address argument as an address', async () => {
         const OWNER = gen.address(3);
-        await renderBuilt(client.methods.configure({ settings: { owner: OWNER } }));
+        await renderBuilt(client.methods['configure']({ settings: { owner: OWNER } }));
 
         fireEvent.click(screen.getByText('Expand'));
 
@@ -182,7 +184,7 @@ describe('CodamaInstructionCard', () => {
     });
 
     it('should unmount the nested argument rows when the group collapses', async () => {
-        await renderBuilt(client.methods.configure({ settings: { owner: gen.address(3) } }));
+        await renderBuilt(client.methods['configure']({ settings: { owner: gen.address(3) } }));
 
         fireEvent.click(screen.getByText('Expand'));
         expect(screen.getByTestId('ix-args-1-0')).toHaveTextContent('owner');
@@ -193,7 +195,7 @@ describe('CodamaInstructionCard', () => {
     });
 
     it('should render decoded enums by their variant names', async () => {
-        await renderBuilt(client.methods.setMode({ limit: { __kind: 'Capped', max: 7 }, mode: 'burning' }));
+        await renderBuilt(client.methods['setMode']({ limit: { __kind: 'Capped', max: 7 }, mode: 'burning' }));
 
         expect(screen.getByTestId('ix-args-0-0')).toHaveTextContent('modeenumBurning');
         expect(screen.getByTestId('ix-args-0-1')).toHaveTextContent('limit');

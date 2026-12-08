@@ -101,7 +101,7 @@ describe('buildTokenBalances', () => {
         const result = buildTokenBalances([keyA, keyB], [undefined, undefined], [POST_SYSTEM_ACCOUNT, undefined], {});
 
         expect(result.accountKeys).toHaveLength(2);
-        expect(result.accountKeys[0].pubkey).toBe(keyA);
-        expect(result.accountKeys[1].pubkey).toBe(keyB);
+        expect(result.accountKeys[0]?.pubkey).toBe(keyA);
+        expect(result.accountKeys[1]?.pubkey).toBe(keyB);
     });
 });

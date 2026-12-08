@@ -120,9 +120,8 @@ function parseBuildMd(content: string): BuildRoute[] {
 
     for (const line of lines) {
         const cells = line.split('|').map(cell => cell.trim());
-        if (cells.length < 5) continue;
-
         const [, type, routeCell, size, firstLoadJs] = cells;
+        if (routeCell === undefined || size === undefined || firstLoadJs === undefined) continue;
         if (type !== 'Static' && type !== 'Dynamic') continue;
 
         // eslint-disable-next-line no-restricted-syntax -- Stripping markdown backticks from route cell

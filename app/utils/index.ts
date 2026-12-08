@@ -1,5 +1,5 @@
 import { isDigits } from '@shared/lib/digits';
-import { PublicKey, TransactionSignature } from '@solana/web3.js';
+import type { PublicKey, TransactionSignature } from '@solana/web3.js';
 import { HumanizeDuration, HumanizeDurationLanguage } from 'humanize-duration-ts';
 
 // Switch to web3 constant when web3 updates superstruct
@@ -60,7 +60,7 @@ export function lamportsToSolString(lamports: number | bigint, maximumFractionDi
 export function numberWithSeparator(s: string): string {
     const sign = s.startsWith('-') ? '-' : '';
     const [integer, ...fraction] = s.slice(sign.length).split('.');
-    if (!isDigits(integer)) return s;
+    if (integer === undefined || !isDigits(integer)) return s;
 
     const groups: string[] = [];
     for (let end = integer.length; end > 0; end -= 3) groups.unshift(integer.slice(Math.max(0, end - 3), end));
@@ -110,7 +110,7 @@ export function camelToTitleCase(str: string): string {
 
 export function snakeToTitleCase(str: string): string {
     // eslint-disable-next-line no-restricted-syntax -- convert snake_case to Title Case
-    const result = str.replace(/([-_]\w)/g, g => ` ${g[1].toUpperCase()}`);
+    const result = str.replace(/([-_]\w)/g, g => ` ${g.charAt(1).toUpperCase()}`);
     return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
@@ -136,6 +136,8 @@ export function abbreviatedNumber(value: number, fixed = 1) {
     if (value >= 1e6 && value < 1e9) return `${+(value / 1e6).toFixed(fixed)}M`;
     if (value >= 1e9 && value < 1e12) return `${+(value / 1e9).toFixed(fixed)}B`;
     if (value >= 1e12) return `${+(value / 1e12).toFixed(fixed)}T`;
+    // NaN fails every comparison above.
+    return undefined;
 }
 
 type PluralUnit = 'account' | 'hour' | 'instruction' | 'second';

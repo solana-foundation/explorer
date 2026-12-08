@@ -21,7 +21,7 @@ import {
     useFetchAccountInfo,
 } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { type PublicKey, type VersionedMessage } from '@solana/web3.js';
+import type { PublicKey, VersionedMessage } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
 import BN from 'bn.js';
 import React, { useMemo } from 'react';
@@ -32,7 +32,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/app/components/shared
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/app/components/shared/ui/tooltip';
 import type { SolBalanceChange } from '@/app/features/instruction-simulation/lib/types';
 import { useLastSimulatedAt } from '@/app/features/instruction-simulation/model/use-last-simulated-at';
-import { type SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
+import type { SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
 import { LastSimulatedAtLabel } from '@/app/features/instruction-simulation/ui/LastSimulatedAt';
 import { SimulateButton } from '@/app/features/instruction-simulation/ui/SimulateButton';
 import { SimulatedBadge } from '@/app/features/instruction-simulation/ui/SimulatedBadge';
@@ -396,7 +396,13 @@ function ChangeSimulateButton({
 // "Simulated at …" line once a run has completed. It is a popover (not a tooltip) because the content is
 // interactive; opening is driven by hover with a short close delay so the pointer can travel from the
 // badge into the popover (which portals out of the header) without it snapping shut.
-function SimulatedHeaderTag({ simulation, simulatedAt }: { simulation: SimulationState; simulatedAt?: Date }) {
+function SimulatedHeaderTag({
+    simulation,
+    simulatedAt,
+}: {
+    simulation: SimulationState;
+    simulatedAt?: Date | undefined;
+}) {
     const [open, setOpen] = React.useState(false);
     const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -448,7 +454,7 @@ function ChangeCell({
 }: {
     simulation: SimulationState;
     changeByKey: Map<string, SolBalanceChange>;
-    pubkey?: PublicKey;
+    pubkey?: PublicKey | undefined;
     mode?: 'table' | 'plain' | 'action';
 }) {
     if (hasReliableChanges(simulation)) {
@@ -488,7 +494,7 @@ function AccountRowLayout({
     changeByKey,
 }: {
     index: number;
-    pubkey?: PublicKey;
+    pubkey?: PublicKey | undefined;
     addressSlot: React.ReactNode;
     badges?: React.ReactNode;
     simulation: SimulationState;

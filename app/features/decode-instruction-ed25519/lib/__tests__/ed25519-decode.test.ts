@@ -63,7 +63,9 @@ describe('decodeEd25519Offsets', () => {
 
 describe('resolveEd25519Signatures', () => {
     it('should read the bytes out of this instruction when the offsets point at it', () => {
-        const [{ signature, publicKey, message }] = resolve(SELF_CONTAINED);
+        const [details] = resolve(SELF_CONTAINED);
+        assert.isDefined(details);
+        const { signature, publicKey, message } = details;
 
         expect(signature.instructionIndex).toBeUndefined();
         expect(signature.offset).toBe(48);
@@ -76,7 +78,9 @@ describe('resolveEd25519Signatures', () => {
     });
 
     it('should read the bytes out of the instruction the offsets name', () => {
-        const [{ signature, publicKey, message }] = resolve(CROSS_REFERENCE, REFERENCED_NEIGHBOUR);
+        const [details] = resolve(CROSS_REFERENCE, REFERENCED_NEIGHBOUR);
+        assert.isDefined(details);
+        const { signature, publicKey, message } = details;
 
         expect(signature.instructionIndex).toBe(1);
         expect(base64(signature.bytes)).toBe(
@@ -89,7 +93,9 @@ describe('resolveEd25519Signatures', () => {
     });
 
     it('should resolve nothing for an instruction index the transaction does not have', () => {
-        const [{ signature, publicKey, message }] = resolve(DANGLING_REFERENCE);
+        const [details] = resolve(DANGLING_REFERENCE);
+        assert.isDefined(details);
+        const { signature, publicKey, message } = details;
 
         expect(signature.bytes).toBeUndefined();
         expect(publicKey.address).toBeUndefined();
@@ -102,7 +108,9 @@ describe('resolveEd25519Signatures', () => {
             1, 0, 48, 0, 0xff, 0xff, 0xf0, 0xff, 0xff, 0xff, 112, 0, 32, 0, 0xff, 0xff,
         ]);
 
-        const [{ publicKey }] = resolve(keyOffsetPastTheEnd);
+        const [details] = resolve(keyOffsetPastTheEnd);
+        assert.isDefined(details);
+        const { publicKey } = details;
 
         expect(publicKey.address).toBeUndefined();
     });

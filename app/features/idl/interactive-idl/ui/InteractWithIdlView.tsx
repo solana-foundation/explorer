@@ -1,4 +1,4 @@
-import { type InstructionData, type SupportedIdl } from '@entities/idl';
+import type { InstructionData, SupportedIdl } from '@entities/idl';
 import { useState } from 'react';
 
 import { Label } from '@/app/components/shared/ui/label';

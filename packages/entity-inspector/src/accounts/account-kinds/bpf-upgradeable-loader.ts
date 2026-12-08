@@ -13,23 +13,23 @@ function buildUpgradeableLoaderOverviewFields(context: AccountPayloadContext): R
     };
 
     if (account.programDataStatus === 'source_unavailable') {
-        fields.upgradeable = unknownMarker('source_unavailable');
-        fields.last_deployed_slot = unknownMarker('source_unavailable');
-        fields.upgrade_authority = unknownMarker('source_unavailable');
+        fields['upgradeable'] = unknownMarker('source_unavailable');
+        fields['last_deployed_slot'] = unknownMarker('source_unavailable');
+        fields['upgrade_authority'] = unknownMarker('source_unavailable');
         return fields;
     }
 
     const programData = account.programData;
     if (!programData) {
-        fields.upgradeable = null;
-        fields.last_deployed_slot = null;
-        fields.upgrade_authority = null;
+        fields['upgradeable'] = null;
+        fields['last_deployed_slot'] = null;
+        fields['upgrade_authority'] = null;
         return fields;
     }
 
-    fields.upgradeable = programData.authority !== null;
-    fields.last_deployed_slot = programData.slot;
-    fields.upgrade_authority = programData.authority;
+    fields['upgradeable'] = programData.authority !== null;
+    fields['last_deployed_slot'] = programData.slot;
+    fields['upgrade_authority'] = programData.authority;
     return fields;
 }
 
@@ -40,10 +40,10 @@ export const buildBpfUpgradeableLoaderPayload: AccountKindBuilder = context => {
     };
 
     Object.assign(entity, buildUpgradeableLoaderOverviewFields(context));
-    entity.verification = context.verificationResult ?? unknownMarker('source_unavailable');
-    entity.security_metadata = context.securityMetadataResult ?? unknownMarker('source_unavailable');
-    entity.idl = context.idlDiscoveryResult ?? unknownMarker('source_unavailable');
-    entity.multisig = context.multisigReferenceResult ?? unknownMarker('source_unavailable');
+    entity['verification'] = context.verificationResult ?? unknownMarker('source_unavailable');
+    entity['security_metadata'] = context.securityMetadataResult ?? unknownMarker('source_unavailable');
+    entity['idl'] = context.idlDiscoveryResult ?? unknownMarker('source_unavailable');
+    entity['multisig'] = context.multisigReferenceResult ?? unknownMarker('source_unavailable');
 
     return { entity };
 };

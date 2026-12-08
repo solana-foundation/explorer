@@ -22,17 +22,25 @@ import {
     type V0CompiledTransactionMessage,
 } from '@solana/kit';
 import { getSetComputeUnitLimitInstruction } from '@solana-program/compute-budget';
+import { assert } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import { fromCompiledMessage } from '../parse.js';
-import type { ParsedTransaction, RpcJsonParsedTransaction, RpcJsonTransaction, TransactionVersion } from '../types.js';
+import type {
+    ParsedTransaction,
+    RawInstruction,
+    RpcJsonParsedTransaction,
+    RpcJsonTransaction,
+    RpcWireTransaction,
+    TransactionVersion,
+} from '../types.js';
 
 const BLOCKHASH = { blockhash: blockhash(gen.blockhash(7)), lastValidBlockHeight: 100n } as const;
 const FEE_PAYER = gen.address(1);
 const PROGRAM_ADDRESS = gen.address(2);
 const LOOKUP_TABLE_ADDRESS = gen.address(9);
 const LOOKUP_TABLE_LOADED_ADDRESS = gen.address(10);
-export const INSTRUCTION_DATA = new Uint8Array([1, 2, 3]);
+export const INSTRUCTION_DATA: Uint8Array = new Uint8Array([1, 2, 3]);
 const INSTRUCTION_DATA_BASE58 = 'Ldp';
 
 type CompiledMessageFixture = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
@@ -86,12 +94,16 @@ export function v0CompiledWithLookupTable(): MessageFixture & { loadedAddress: A
 export function compiledWithDuplicateFeePayer(version: TransactionVersion): CompiledMessageFixture {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
+    assert.isDefined(feePayer);
+    assert.isDefined(program);
     const header = { ...compiled.header, numReadonlyNonSignerAccounts: 2 };
     const staticAccounts = [feePayer, program, feePayer];
 
     if (compiled.version === 1) {
         const [instructionHeader] = compiled.instructionHeaders;
         const [instructionPayload] = compiled.instructionPayloads;
+        assert.isDefined(instructionHeader);
+        assert.isDefined(instructionPayload);
         return {
             ...compiled,
             header,
@@ -162,16 +174,21 @@ function withMessageBytes(compiled: CompiledMessageFixture): MessageFixture {
     return { compiled, messageBytes: encode(compiled) };
 }
 
-function transactionFixture(version: TransactionVersion) {
+type TransactionFixture = (() => ParsedTransaction<RawInstruction>) & {
+    compiled: () => CompiledMessageFixture;
+    messageBytes: () => Uint8Array;
+};
+
+function transactionFixture(version: TransactionVersion): TransactionFixture {
     return Object.assign(() => fromCompiledMessage(compiledMessageFor(version)), {
         compiled: () => compiledMessageFor(version),
         messageBytes: () => encode(compiledMessageFor(version)),
     });
 }
 
-export const legacyTransaction = transactionFixture('legacy');
-export const v0Transaction = transactionFixture(0);
-export const v1Transaction = transactionFixture(1);
+export const legacyTransaction: TransactionFixture = transactionFixture('legacy');
+export const v0Transaction: TransactionFixture = transactionFixture(0);
+export const v1Transaction: TransactionFixture = transactionFixture(1);
 
 type V1Config = {
     configMask: number;
@@ -235,10 +252,18 @@ export function jsonResponse(version: TransactionVersion = 1): {
 } {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
-    const accounts =
-        compiled.version === 1
-            ? [...compiled.instructionPayloads[0].instructionAccountIndices]
-            : [...(compiled.instructions[0].accountIndices ?? [])];
+    assert.isDefined(feePayer);
+    assert.isDefined(program);
+    let accounts: number[];
+    if (compiled.version === 1) {
+        const [instructionPayload] = compiled.instructionPayloads;
+        assert.isDefined(instructionPayload);
+        accounts = [...instructionPayload.instructionAccountIndices];
+    } else {
+        const [instruction] = compiled.instructions;
+        assert.isDefined(instruction);
+        accounts = [...(instruction.accountIndices ?? [])];
+    }
 
     return {
         transaction: {
@@ -265,6 +290,8 @@ export function jsonParsedResponse(version: TransactionVersion = 1): {
 } {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
+    assert.isDefined(feePayer);
+    assert.isDefined(program);
 
     return {
         transaction: {
@@ -283,12 +310,12 @@ export function jsonParsedResponse(version: TransactionVersion = 1): {
 }
 
 /** What the RPC serves under `base64` and `base58`: the full wire transaction, message plus signatures. */
-export function wireResponse(version: TransactionVersion = 1, encoding: 'base58' | 'base64' = 'base64') {
+export function wireResponse(version: TransactionVersion = 1, encoding: 'base58' | 'base64' = 'base64'): WireResponse {
     return toWireResponse(version, signedByFeePayer(), encoding);
 }
 
 /** The same transaction with no signature filled in, which the wire carries as 64 zero bytes. */
-export function unsignedWireResponse(version: TransactionVersion = 1) {
+export function unsignedWireResponse(version: TransactionVersion = 1): WireResponse {
     // eslint-disable-next-line unicorn/no-null -- kit encodes a null signature as an empty slot
     return toWireResponse(version, { [FEE_PAYER]: null }, 'base64');
 }
@@ -299,7 +326,7 @@ export function wireBytes(version: TransactionVersion): Uint8Array {
 }
 
 /** A `base64` response that reports no version, so the bytes alone decide it. */
-export function base64WireResponse(bytes: Uint8Array) {
+export function base64WireResponse(bytes: Uint8Array): { transaction: RpcWireTransaction } {
     return { transaction: [getBase64Decoder().decode(bytes), 'base64'] as const };
 }
 
@@ -313,11 +340,13 @@ function toWireBytes(version: TransactionVersion, signatures: Transaction['signa
     return new Uint8Array(getTransactionEncoder().encode({ messageBytes, signatures }));
 }
 
+type WireResponse = { transaction: RpcWireTransaction; version: TransactionVersion };
+
 function toWireResponse(
     version: TransactionVersion,
     signatures: Transaction['signatures'],
     encoding: 'base58' | 'base64',
-) {
+): WireResponse {
     const decoder = encoding === 'base64' ? getBase64Decoder() : getBase58Decoder();
 
     return { transaction: [decoder.decode(toWireBytes(version, signatures)), encoding] as const, version };

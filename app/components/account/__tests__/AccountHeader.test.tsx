@@ -3,8 +3,7 @@ import { tokenInfo } from '@entities/token-info/__fixtures__/token-info';
 import { isTokenProgramData, useMintAccountInfo } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
-import { type MintAccountInfo } from '@validators/accounts/token';
-import React from 'react';
+import type { MintAccountInfo } from '@validators/accounts/token';
 import { vi } from 'vitest';
 
 import { AccountHeader } from '@/app/components/account/AccountHeader';
@@ -63,7 +62,9 @@ vi.mock('@entities/digital-asset', async () => ({
 
 const NON_TRUSTED_ADDRESS = '11111111111111111111111111111112';
 const TRUSTED_ADDRESS = '11111111111111111111111111111111';
-const TRUSTED_NAME = PROGRAM_INFO_BY_ID[TRUSTED_ADDRESS].name;
+const TRUSTED_PROGRAM = PROGRAM_INFO_BY_ID[TRUSTED_ADDRESS];
+assert.isDefined(TRUSTED_PROGRAM);
+const TRUSTED_NAME = TRUSTED_PROGRAM.name;
 
 describe('AccountHeader', () => {
     describe('ProgramHeader', () => {

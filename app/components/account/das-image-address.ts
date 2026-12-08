@@ -1,5 +1,5 @@
 import { isRedactedTokenAddress, type TokenInfo } from '@entities/token-info';
-import { TokenProgramData } from '@providers/accounts';
+import type { TokenProgramData } from '@providers/accounts';
 
 /**
  * Returns the mint address to pass to `useDasImage`, or `undefined` to skip the DAS fetch.

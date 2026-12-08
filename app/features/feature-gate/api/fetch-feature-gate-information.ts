@@ -1,4 +1,4 @@
-import { type FeatureInfoType } from '@entities/feature-gate';
+import type { FeatureInfoType } from '@entities/feature-gate';
 
 import { Logger } from '@/app/shared/lib/logger';
 

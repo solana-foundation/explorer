@@ -21,7 +21,7 @@ describe('nftOverviewRows', () => {
         const rows = nftOverviewRows({ ...MODEL, primarySaleHappened }).filter(Boolean) as KeyValueRow[];
 
         expect(rows.map(row => row.label)).toEqual(['Market', 'Metadata']);
-        expect(rows[0].value).toBe(expected);
+        expect(rows[0]?.value).toBe(expected);
     });
 
     it('should add no market row when the market is unset, as on the DAS path', () => {

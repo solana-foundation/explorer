@@ -1,5 +1,5 @@
-import { Idl } from '@coral-xyz/anchor';
-import { IdlInstruction, IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
+import type { Idl } from '@coral-xyz/anchor';
+import type { IdlInstruction, IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
 import { ArgRows } from '@entities/instruction-card';
 import { render, screen } from '@testing-library/react';
 import { anchorAccountArgs, anchorInstructionArgs, instructionIsSelfCPI } from '@utils/anchor';

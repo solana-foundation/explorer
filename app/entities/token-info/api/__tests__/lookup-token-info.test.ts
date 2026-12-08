@@ -1,7 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import { GENESIS_HASHES, type GenesisHash } from '@entities/chain-id/lib/const';
 import { Cluster } from '@utils/cluster';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { maxDuration } from '@/app/api/token-info/route';
 import { Logger } from '@/app/shared/lib/logger';
@@ -50,7 +50,7 @@ describe('lookupTokenInfo', () => {
     ])('should %s to the query', async (_, cluster, hashParam) => {
         await lookupAll([MINT_A], { cluster, genesisHash: GENESIS_HASHES.MAINNET });
 
-        expect(sentRequests()[0].url).toBe(`/api/token-info/${MINT_A}?cluster=${cluster}${hashParam}`);
+        expect(sentRequests()[0]?.url).toBe(`/api/token-info/${MINT_A}?cluster=${cluster}${hashParam}`);
     });
 
     it.each([
@@ -113,6 +113,7 @@ describe('lookupTokenInfo', () => {
 
     it('should split more mints than the request limit into chunks and fail only the mints of a failed chunk', async () => {
         const lastMint = MINTS_OVER_LIMIT[TOKEN_INFO_REQUEST_LIMIT];
+        assert.isDefined(lastMint);
         fetchMock.mockImplementation(async (_, init) =>
             init?.method === 'POST'
                 ? new Response(null, { status: 503 })
@@ -130,7 +131,7 @@ describe('lookupTokenInfo', () => {
 
         await lookupAll([MINT_A], { includeOnChainFallback: true });
 
-        expect(timeout.mock.calls[0][0]).toBeGreaterThan(maxDuration * 1000);
+        expect(timeout.mock.calls[0]?.[0]).toBeGreaterThan(maxDuration * 1000);
     });
 
     it.each([

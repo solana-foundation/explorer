@@ -3,9 +3,18 @@
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import { StatsNotReady } from '@components/StatsNotReady';
 import { ClusterStatsStatus, PERF_UPDATE_SEC, usePerformanceInfo } from '@providers/stats/solanaClusterStats';
-import { PerformanceInfo } from '@providers/stats/solanaPerformanceInfo';
+import type { PerformanceInfo } from '@providers/stats/solanaPerformanceInfo';
 import { getOwn } from '@shared/lib/object';
-import { BarElement, CategoryScale, Chart, ChartData, ChartOptions, LinearScale, Plugin, Tooltip } from 'chart.js';
+import {
+    BarElement,
+    CategoryScale,
+    Chart,
+    type ChartData,
+    type ChartOptions,
+    LinearScale,
+    type Plugin,
+    Tooltip,
+} from 'chart.js';
 import { renderText } from 'chart.js/helpers';
 import React from 'react';
 import { Bar } from 'react-chartjs-2';
@@ -337,7 +346,7 @@ function padStart<T>(series: T[], length: number): (T | undefined)[] {
 const TIME_SCALE_PLUGIN: Plugin<'bar'> = {
     afterDraw(chart) {
         const index = chart.getActiveElements()[0]?.index;
-        const scale = chart.scales.x;
+        const scale = chart.scales['x'];
         const text = index === undefined ? undefined : chart.data.labels?.at(index);
         const item = index === undefined ? undefined : scale?.getLabelItems().at(index);
         if (!scale || !item || typeof text !== 'string') return;
@@ -363,7 +372,7 @@ const TIME_SCALE_PLUGIN: Plugin<'bar'> = {
     },
     // The scale draws from the label items it caches, so moving the first one here moves the drawn label.
     beforeDraw(chart) {
-        const scale = chart.scales.x;
+        const scale = chart.scales['x'];
         const first = scale?.getLabelItems()[0];
         if (!scale || !first) return;
         const [, y] = first.options.translation ?? [0, 0];

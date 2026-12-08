@@ -1,5 +1,5 @@
 import { type ConnectableUrl, getRpc } from '@entities/cluster';
-import { type Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { ROUTE_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
@@ -8,7 +8,7 @@ import { parseSupplyPayload, type Supply, toSupply } from '../lib/supply';
 
 /** Carries whether asking again could answer differently, judged where the response is in hand. */
 export class SupplyFetchError extends Error {
-    readonly name = 'SupplyFetchError';
+    override readonly name = 'SupplyFetchError';
     readonly retryable: boolean;
 
     constructor(message: string, options: { cause?: unknown; retryable: boolean }) {

@@ -171,7 +171,7 @@ describe('resolveV0Accounts', () => {
         });
 
         const loaded = result.resolvedAccounts[1];
-        expect(loaded.source).toBe('lookupTable');
+        expect(loaded?.source).toBe('lookupTable');
         expect(loaded).not.toHaveProperty('lookupTableAddress');
     });
 

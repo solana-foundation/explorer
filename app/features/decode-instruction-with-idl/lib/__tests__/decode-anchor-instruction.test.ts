@@ -1,4 +1,4 @@
-import { AnchorProvider, Idl, Program } from '@coral-xyz/anchor';
+import { type AnchorProvider, type Idl, Program } from '@coral-xyz/anchor';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 

@@ -23,15 +23,15 @@ import { ViewReceiptButton } from '@features/receipt';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
 import {
-    TransactionStatusInfo,
+    type TransactionStatusInfo,
     useFetchTransactionStatus,
     useTransactionDetails,
     useTransactionStatus,
 } from '@providers/transactions';
 import type { TransactionVersion } from '@solana/kit';
-import { PACKET_DATA_SIZE, ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
+import { PACKET_DATA_SIZE, type ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
-import { SignatureProps } from '@utils/index';
+import type { SignatureProps } from '@utils/index';
 import { getTransactionInstructionError } from '@utils/program-err';
 import { intoTransactionInstruction } from '@utils/tx';
 import { useBuildClusterPath, useClusterPath } from '@utils/url';
@@ -41,7 +41,7 @@ import { ZoomIn } from 'react-feather';
 
 import { useFetchRawTransaction, useRawTransactionDetails } from '@/app/providers/transactions/raw';
 import { DownloadDropdown } from '@/app/shared/components/DownloadDropdown';
-import { AutoRefresh, useAutoRefreshInterval, WithAutoRefreshProp } from '@/app/shared/lib/use-auto-refresh';
+import { AutoRefresh, useAutoRefreshInterval, type WithAutoRefreshProp } from '@/app/shared/lib/use-auto-refresh';
 import { V1_TRANSACTION_SIZE_LIMIT } from '@/app/shared/lib/v1-message-bridge';
 import { type KeyValueRowInput, KeyValueRows, TextValue } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
@@ -187,7 +187,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             : undefined;
 
     const isNonce = (() => {
-        if (!transaction || transaction.message.instructions.length < 1) return false;
+        if (!transaction || !transaction.message.instructions[0]) return false;
         const ix = intoTransactionInstruction(transaction, transaction.message.instructions[0]);
         return (
             ix &&

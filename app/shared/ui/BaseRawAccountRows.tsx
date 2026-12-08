@@ -7,7 +7,7 @@ import { type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
 
 export type BaseRawAccountRowsProps = {
     account: Account;
-    rawData?: Uint8Array;
+    rawData?: Uint8Array | undefined;
     isLoading: boolean;
 };
 

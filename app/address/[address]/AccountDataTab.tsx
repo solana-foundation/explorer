@@ -1,6 +1,6 @@
 import { getAnchorIdlsWithAccounts, useAnchorProgram } from '@entities/idl';
 import { useCluster } from '@providers/cluster';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 
 import { NavigationTabLink } from '@/app/shared/ui/navigation-tabs';
 

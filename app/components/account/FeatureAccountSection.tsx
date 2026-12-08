@@ -5,7 +5,7 @@ import { type FeatureInfoType, getFeatureInfo } from '@entities/feature-gate';
 import { useSlotTime } from '@entities/slot-time';
 import { AccountCard } from '@features/account';
 import { ClusterEpoch } from '@features/feature-gate';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import { parseFeatureAccount, useFeatureAccount } from '@utils/parseFeatureAccount';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +14,7 @@ import { ExternalLink as ExternalLinkIcon } from 'react-feather';
 
 import { Badge } from '@/app/components/shared/ui/badge';
 import { ExternalLink } from '@/app/components/shared/ui/external-link';
-import { ClusterInfo, EPOCH_INFO_REFRESH_MS, useCluster, useClusterInfo } from '@/app/providers/cluster';
+import { type ClusterInfo, EPOCH_INFO_REFRESH_MS, useCluster, useClusterInfo } from '@/app/providers/cluster';
 import { type KeyValueRowInput, KeyValueRows, StackedList } from '@/app/shared/ui/key-value';
 import { Cluster, clusterName } from '@/app/utils/cluster';
 import { getEpochForSlot } from '@/app/utils/epoch-schedule';
@@ -76,7 +76,7 @@ const BaseFeatureCard = ({
     isPending = false,
 }: ReturnType<typeof parseFeatureAccount> & {
     account: Account;
-    featureInfo?: FeatureInfoType;
+    featureInfo?: FeatureInfoType | undefined;
     isPending?: boolean;
 }) => {
     const { cluster } = useCluster();

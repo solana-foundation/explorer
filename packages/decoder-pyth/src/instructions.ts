@@ -18,7 +18,9 @@ export const PYTH_INSTRUCTION_TYPES = [
 export type PythInstructionType = (typeof PYTH_INSTRUCTION_TYPES)[number];
 
 /** One table, so no two places can word the same instruction differently. Names are unprefixed. */
-export const PYTH_INSTRUCTIONS = {
+export const PYTH_INSTRUCTIONS: Readonly<
+    Record<PythInstructionType, { readonly index: number; readonly name: string }>
+> = {
     AddMapping: { index: 1, name: 'Add Mapping Account' },
     AddPrice: { index: 4, name: 'Add Price Account' },
     AddProduct: { index: 2, name: 'Add Product' },
@@ -33,7 +35,7 @@ export const PYTH_INSTRUCTIONS = {
     UpdatePriceNoFailOnError: { index: 13, name: 'Update Price (No Fail On Error)' },
     UpdateProduct: { index: 3, name: 'Update Product' },
     UpdateTest: { index: 11, name: 'Update Test' },
-} as const satisfies Record<PythInstructionType, { index: number; name: string }>;
+};
 
 /** The only header version the oracle has ever shipped; anything else is not a Pyth instruction. */
 export const PYTH_INSTRUCTION_VERSION = 2;

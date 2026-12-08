@@ -39,7 +39,6 @@ function createMockLookupTable(accountKey: PublicKey): AddressLookupTableAccount
         key: accountKey,
         state: {
             addresses: addresses.map(addr => new PublicKey(addr)),
-            authority: undefined,
             deactivationSlot: BigInt('18446744073709551615'),
             lastExtendedSlot: 0,
             lastExtendedSlotStartIndex: 0,

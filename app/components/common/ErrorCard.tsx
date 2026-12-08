@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { Button } from '@/app/components/shared/ui/button';
 import { Card, CardBody } from '@/app/shared/ui/Card';
 

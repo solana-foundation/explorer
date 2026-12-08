@@ -1,5 +1,5 @@
-import { Program } from '@coral-xyz/anchor';
-import { PublicKey } from '@solana/web3.js';
+import type { Program } from '@coral-xyz/anchor';
+import type { PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import useSWRImmutable from 'swr/immutable';
 

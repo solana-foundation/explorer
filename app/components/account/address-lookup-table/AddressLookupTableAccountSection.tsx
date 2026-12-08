@@ -3,9 +3,12 @@ import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { AddressLookupTableAccount } from '@solana/web3.js';
-import { AddressLookupTableAccountInfo } from '@validators/accounts/address-lookup-table';
+import {
+    type AddressLookupTableAccountInfo,
+    toAddressLookupTableState,
+} from '@validators/accounts/address-lookup-table';
 import React from 'react';
 
 import { type KeyValueRow, KeyValueRows } from '@/app/shared/ui/key-value';
@@ -26,7 +29,7 @@ export function AddressLookupTableAccountSection(
         if ('data' in params) {
             return AddressLookupTableAccount.deserialize(params.data);
         } else {
-            return params.lookupTableAccount;
+            return toAddressLookupTableState(params.lookupTableAccount);
         }
     }, [params]);
     const lookupTableAccount = new AddressLookupTableAccount({

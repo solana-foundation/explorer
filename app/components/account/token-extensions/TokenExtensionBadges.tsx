@@ -1,6 +1,6 @@
-import { ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 
-import { ParsedTokenExtension } from '@/app/components/account/types';
+import type { ParsedTokenExtension } from '@/app/components/account/types';
 import { cn } from '@/app/components/shared/utils';
 
 import { TokenExtensionBadge } from './TokenExtensionBadge';

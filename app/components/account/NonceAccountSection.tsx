@@ -2,9 +2,8 @@ import { AccountAddressRow, AccountBalanceRow } from '@components/common/Account
 import { Address } from '@components/common/Address';
 import { useRefreshAccount } from '@entities/account';
 import { AccountCard } from '@features/account';
-import { Account } from '@providers/accounts';
-import { NonceAccount } from '@validators/accounts/nonce';
-import React from 'react';
+import type { Account } from '@providers/accounts';
+import type { NonceAccount } from '@validators/accounts/nonce';
 
 import { type KeyValueRow, KeyValueRows } from '@/app/shared/ui/key-value';
 

@@ -28,7 +28,7 @@ export function InstructionsSection({
     compiledInnerInstructions,
 }: {
     message: VersionedMessage;
-    compiledInnerInstructions?: CompiledInnerInstruction[];
+    compiledInnerInstructions?: CompiledInnerInstruction[] | undefined;
 }) {
     const hydratedTables = useAddressLookupTables(
         message.addressTableLookups.map(lookup => lookup.accountKey.toString()),

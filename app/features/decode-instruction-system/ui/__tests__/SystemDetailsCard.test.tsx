@@ -201,5 +201,7 @@ function fromJson(stub: string) {
 
 function fromQueryParam(param: string): Fixture {
     const message = VersionedMessage.deserialize(Buffer.from(decodeURIComponent(param), 'base64'));
-    return { instruction: TransactionMessage.decompile(message).instructions[0], message };
+    const [instruction] = TransactionMessage.decompile(message).instructions;
+    assert.isDefined(instruction);
+    return { instruction, message };
 }

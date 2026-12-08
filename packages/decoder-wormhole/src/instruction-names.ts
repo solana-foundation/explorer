@@ -1,4 +1,4 @@
-export const WORMHOLE_INSTRUCTION_NAMES = new Map<number, string>([
+export const WORMHOLE_INSTRUCTION_NAMES: Map<number, string> = new Map([
     [0, 'Initialize Bridge'],
     [1, 'Transfer Assets Out'],
     [2, 'Post VAA'],

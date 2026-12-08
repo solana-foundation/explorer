@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -73,13 +73,15 @@ describe('log-drain route', () => {
 
         expect(response.status).toBe(204);
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        const [url, init] = fetchMock.mock.calls[0];
+        const call = fetchMock.mock.calls[0];
+        assert.isDefined(call);
+        const [url, init] = call;
         expect(url).toBe('https://loki.example/loki/api/v1/push');
         expect(init.headers.Authorization).toBe(`Basic ${Buffer.from('42:token').toString('base64')}`);
         const { streams } = JSON.parse(init.body);
         const byKey = Object.fromEntries(
             streams.map((s: { stream: Record<string, string>; values: unknown[] }) => [
-                `${s.stream.source}|${s.stream.level}`,
+                `${s.stream['source']}|${s.stream['level']}`,
                 s,
             ]),
         );

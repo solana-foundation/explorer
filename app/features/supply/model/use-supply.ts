@@ -8,7 +8,7 @@ import useSWR from 'swr';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { fetchSupplyFromRoute, fetchSupplyFromRpc, isRetryableSupplyError } from '../api/fetch-supply';
-import { type Supply } from '../lib/supply';
+import type { Supply } from '../lib/supply';
 
 /** `unavailable` is an answer no retry can change, so nothing offers a button for it. */
 export type SupplyState =

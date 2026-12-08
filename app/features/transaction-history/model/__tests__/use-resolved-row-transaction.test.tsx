@@ -1,4 +1,4 @@
-import { type InstructionSummary } from '@entities/transaction-data';
+import type { InstructionSummary } from '@entities/transaction-data';
 import { renderHook } from '@testing-library/react';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -36,7 +36,7 @@ describe('useResolvedRowTransaction', () => {
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
-        expect(summariesOf(result.current)[0].name).toBe('Vote');
+        expect(summariesOf(result.current)[0]?.name).toBe('Vote');
     });
 
     it('should replace the placeholder program with the IDL program name', () => {
@@ -68,7 +68,7 @@ describe('useResolvedRowTransaction', () => {
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
         // data 3 = Verify Ciphertext-Commitment Equality
-        expect(summariesOf(result.current)[0].name).toBe('Verify Ciphertext-Commitment Equality');
+        expect(summariesOf(result.current)[0]?.name).toBe('Verify Ciphertext-Commitment Equality');
     });
 
     it('should resolve Lighthouse names synchronously from the data, without an IDL resolver', () => {
@@ -78,7 +78,7 @@ describe('useResolvedRowTransaction', () => {
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
         // data 15 = Assert Sysvar Clock
-        expect(summariesOf(result.current)[0].name).toBe('Assert Sysvar Clock');
+        expect(summariesOf(result.current)[0]?.name).toBe('Assert Sysvar Clock');
     });
 
     it('should keep the placeholder when no resolver names it', () => {
@@ -89,7 +89,7 @@ describe('useResolvedRowTransaction', () => {
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
-        expect(summariesOf(result.current)[0].name).toBe('Unknown Instruction');
+        expect(summariesOf(result.current)[0]?.name).toBe('Unknown Instruction');
     });
 
     it('should leave instructions without a nameLookup untouched', () => {

@@ -48,6 +48,7 @@ export function parseAddressLookupTableKitInstruction(ix: KitInstruction): Addre
         // needs them when the table must be topped up, so an extend without rent carries two accounts.
         if (identifyAddressLookupTableInstruction(ix.data) === AddressLookupTableInstruction.ExtendLookupTable) {
             const [table, authority] = ix.accounts;
+            if (!table || !authority) return undefined;
             return {
                 info: create(
                     {
@@ -94,6 +95,7 @@ export function parseAddressLookupTableKitInstruction(ix: KitInstruction): Addre
                     type: 'closeLookupTable',
                 };
         }
+        return undefined;
     } catch {
         // An unknown discriminator or a short account list; the dispatcher renders that as unknown.
         return undefined;

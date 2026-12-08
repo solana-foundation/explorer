@@ -1,6 +1,5 @@
 import { Badge } from '@components/shared/ui/badge';
 import { CollapsibleCard } from '@components/shared/ui/collapsible-card';
-import React from 'react';
 
 import { BaseTable } from '@/app/shared/ui/Table';
 

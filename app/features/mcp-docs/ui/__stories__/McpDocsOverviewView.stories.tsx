@@ -22,7 +22,9 @@ export const SwitchesSections: Story = {
         await userEvent.click(canvas.getByRole('tab', { name: 'Cursor' }));
         await expect(await canvas.findByText('mcpServers', { exact: false })).toBeVisible();
 
-        await userEvent.click(canvas.getAllByRole('tab', { name: 'Response' })[0]);
+        const [responseTab] = canvas.getAllByRole('tab', { name: 'Response' });
+        if (!responseTab) throw new Error('Expected a Response tab');
+        await userEvent.click(responseTab);
         await expect(await canvas.findByText('EPjFWdd5', { exact: false })).toBeVisible();
     },
 };

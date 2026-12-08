@@ -46,6 +46,7 @@ describe('TokenBatchCard', () => {
                 'Owner/DelegateSigner',
             ]);
         });
+        assert.isDefined(accounts[0]);
         expect(readCardRows()[3]).toEqual(['SourceWritable', accounts[0].pubkey.toBase58()]);
     });
 

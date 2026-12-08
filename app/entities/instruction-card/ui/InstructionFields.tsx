@@ -1,7 +1,6 @@
 'use client';
 
 import type { PublicKey } from '@solana/web3.js';
-import React from 'react';
 
 import { BaseTable } from '@/app/shared/ui/Table';
 

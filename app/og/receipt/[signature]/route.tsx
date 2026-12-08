@@ -8,7 +8,7 @@ import {
 import { IMAGE_SIZE } from '@shared/lib/og/image-size';
 import { isSignatureValid } from '@utils/tx';
 import { ImageResponse } from 'next/og';
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -21,7 +21,7 @@ type Props = Readonly<{
     params: Promise<{ signature: string }>;
 }>;
 
-export async function GET(request: NextRequest, props: Props) {
+export async function GET(_request: NextRequest, props: Props) {
     const { signature: compositeSignature } = await props.params;
     const { signature, cluster } = parseCompositeSignature(compositeSignature);
 

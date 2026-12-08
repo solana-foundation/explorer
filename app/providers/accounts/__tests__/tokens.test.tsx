@@ -1,4 +1,4 @@
-import { type Account, type State } from '@providers/accounts';
+import type { Account, State } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey } from '@solana/web3.js';
 import { render, renderHook, type RenderHookResult, screen, waitFor } from '@testing-library/react';

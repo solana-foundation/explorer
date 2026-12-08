@@ -1,6 +1,5 @@
 import { SolBalance } from '@components/common/SolBalance';
 import { cva } from 'class-variance-authority';
-import React from 'react';
 
 import type { ProjectedFee } from '../lib/resource-and-inclusion-fee';
 

@@ -6,7 +6,7 @@ import { type Cluster, clusterName } from '@utils/cluster';
 import { ExternalLink } from '@/app/components/shared/ui/external-link';
 import { KeyValue, TextValue } from '@/app/shared/ui/key-value';
 
-import { type AlpenglowUpgrade } from '../lib/genesis-cert';
+import type { AlpenglowUpgrade } from '../lib/genesis-cert';
 
 const ALPENGLOW_UPGRADE_URL = 'https://solana.com/upgrades/alpenglow';
 

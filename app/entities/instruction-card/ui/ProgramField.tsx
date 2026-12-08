@@ -1,6 +1,6 @@
 import { Address } from '@components/common/Address';
 import { AddressWithContext, programValidator } from '@components/inspector/AddressWithContext';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 
 import { BaseTable } from '@/app/shared/ui/Table';
 
@@ -10,7 +10,7 @@ type ProgramFieldProps = {
     /** For a card whose table is wider than two columns, so the row still reaches the right edge. */
     colSpan?: number;
     /** Shows only for a program that has no explorer label, so every card names a known program the same way. */
-    name?: string;
+    name?: string | undefined;
 };
 
 export function ProgramField({ programId, validateProgram = false, colSpan, name }: ProgramFieldProps) {

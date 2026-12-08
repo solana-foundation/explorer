@@ -1,10 +1,10 @@
-import { type Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 import { create } from 'superstruct';
 
 import { fetchUpstream } from '@/app/shared/lib/http-utils';
 
 import { SolscanRequestError, SolscanResponseError } from '../lib/errors';
-import { SolscanStakeReward, SolscanStakeRewardResponse } from '../lib/validators';
+import { type SolscanStakeReward, SolscanStakeRewardResponse } from '../lib/validators';
 
 const SOLSCAN_BASE_URL = 'https://pro-api.solscan.io/v2.0';
 

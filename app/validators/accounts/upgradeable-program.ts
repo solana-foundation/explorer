@@ -4,7 +4,7 @@ import {
     any,
     coerce,
     create,
-    Infer,
+    type Infer,
     literal,
     nullable,
     number,

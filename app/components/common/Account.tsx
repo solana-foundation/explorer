@@ -1,7 +1,6 @@
 import { SolBalance } from '@components/common/SolBalance';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
-import { Account } from '@providers/accounts';
-import React from 'react';
+import type { Account } from '@providers/accounts';
 
 import { CardHeader, CardTitle } from '@/app/shared/ui/Card';
 import { KeyValue } from '@/app/shared/ui/key-value';

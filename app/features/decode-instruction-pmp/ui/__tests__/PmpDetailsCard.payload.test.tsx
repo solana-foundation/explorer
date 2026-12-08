@@ -15,7 +15,7 @@ import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { Compression, DataSource, Encoding, Format } from '@solana-program/program-metadata';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findCell } from '@/app/__tests__/card-harness';
 import { trackEvent } from '@/app/shared/lib/analytics';
@@ -96,7 +96,7 @@ const DEFERRED_SET_DATA: PmpPayloadInstruction = {
 
 function fetchedEntry(raw: Uint8Array | undefined, overrides: { lamports?: number; owner?: string } = {}) {
     const data: Account = {
-        data: { raw },
+        data: raw === undefined ? {} : { raw },
         executable: false,
         lamports: overrides.lamports ?? 1_000_000,
         owner: new PublicKey(overrides.owner ?? PMP_ADDRESS),
@@ -467,7 +467,9 @@ describe('PmpDetailsCard payload', () => {
         renderCard(DEFERRED_SET_DATA);
 
         expect(mockFetchAccountInfo).toHaveBeenCalledTimes(1);
-        const [pubkey, dataMode] = mockFetchAccountInfo.mock.calls[0];
+        const call = mockFetchAccountInfo.mock.calls[0];
+        assert.isDefined(call);
+        const [pubkey, dataMode] = call;
         expect(pubkey.toBase58()).toBe(BUFFER_ADDRESS);
         // `raw` and not `parsed`: the provider only keeps raw bytes for accounts it could not parse natively, and
         // a PMP buffer has to arrive as bytes for the generated decoder to see its header at all.
@@ -543,7 +545,7 @@ describe('PmpDetailsCard payload', () => {
         renderCard(DEFERRED_SET_DATA);
 
         expect(mockFetchAccountInfo).toHaveBeenCalledTimes(1);
-        expect(mockFetchAccountInfo.mock.calls[0][1]).toBe('raw');
+        expect(mockFetchAccountInfo.mock.calls[0]?.[1]).toBe('raw');
         expect(screen.getByText('Reading account...')).toBeInTheDocument();
         expect(screen.queryByText(/Could not read account content/)).not.toBeInTheDocument();
     });

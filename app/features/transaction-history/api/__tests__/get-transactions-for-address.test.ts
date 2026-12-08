@@ -66,7 +66,7 @@ describe('getTransactionsForAddress', () => {
 
         const page = await call();
 
-        expect(page.data[0].err).toEqual({ InstructionError: [0, { Custom: 1 }] });
+        expect(page.data[0]?.err).toEqual({ InstructionError: [0, { Custom: 1 }] });
     });
 
     it('should default absent err and memo to null, matching the web3.js row shape', async () => {
@@ -74,8 +74,10 @@ describe('getTransactionsForAddress', () => {
 
         const page = await call();
 
-        expect(page.data[0]).toMatchObject({ err: null, memo: null });
-        expect(page.data[0].blockTime).toBeUndefined();
+        const row = page.data[0];
+        assert.isDefined(row);
+        expect(row).toMatchObject({ err: null, memo: null });
+        expect(row.blockTime).toBeUndefined();
     });
 
     it('should drop an unrecognised confirmationStatus rather than reject the page', async () => {
@@ -84,7 +86,9 @@ describe('getTransactionsForAddress', () => {
         const page = await call();
 
         expect(page.data).toHaveLength(1);
-        expect(page.data[0].confirmationStatus).toBeUndefined();
+        const row = page.data[0];
+        assert.isDefined(row);
+        expect(row.confirmationStatus).toBeUndefined();
     });
 
     it('should accept unknown extra fields so an endpoint can extend the response', async () => {
@@ -116,7 +120,9 @@ describe('getTransactionsForAddress', () => {
 
         await call();
 
-        const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+        const fetchCall = fetchMock.mock.calls[0];
+        assert.isDefined(fetchCall);
+        const body = JSON.parse(fetchCall[1].body);
         expect(body.method).toBe('getTransactionsForAddress');
         expect(body.params[1].paginationToken).toBeNull();
     });
@@ -126,7 +132,9 @@ describe('getTransactionsForAddress', () => {
 
         const page = await call({ paginationToken: 'token-page-1' });
 
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body).params[1].paginationToken).toBe('token-page-1');
+        const fetchCall = fetchMock.mock.calls[0];
+        assert.isDefined(fetchCall);
+        expect(JSON.parse(fetchCall[1].body).params[1].paginationToken).toBe('token-page-1');
         expect(page.paginationToken).toBe('token-page-2');
     });
 });

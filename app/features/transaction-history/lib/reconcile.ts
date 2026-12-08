@@ -65,7 +65,8 @@ function combineFetched(
     current: HistoryRow[] | undefined,
     append: boolean,
 ): { combined: HistoryRow[]; replaced: boolean } {
-    if (current === undefined || current.length === 0) {
+    const newest = current?.[0];
+    if (current === undefined || newest === undefined) {
         return { combined: fetched, replaced: true };
     }
 
@@ -77,7 +78,7 @@ function combineFetched(
 
     // History was refreshed: prepend the newly-seen prefix if the page overlaps
     // what we already have, otherwise treat it as a full replacement.
-    const end = fetched.findIndex(f => f.signature === current[0].signature);
+    const end = fetched.findIndex(f => f.signature === newest.signature);
     if (end < 0) return { combined: fetched, replaced: true };
     return { combined: fetched.slice(0, end).concat(current), replaced: false };
 }

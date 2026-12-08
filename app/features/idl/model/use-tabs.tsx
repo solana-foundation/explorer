@@ -3,7 +3,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@components/shared/ui/tooltip';
 import { cn } from '@components/shared/utils';
 import {
-    FormattedIdl,
+    type FormattedIdl,
     getIdlStandard,
     isIdlProgramIdMismatch,
     isInteractiveIdlSupported,
@@ -54,7 +54,7 @@ export function useTabs(idl: FormattedIdl | null, originalIdl: SupportedIdl, pro
 
         const createTabRenderer = <K extends IdlDataKeys>(
             Component: React.ComponentType<FormattedIdlDataView<K>>,
-            data: FormattedIdl[K] | undefined,
+            data: FormattedIdl[K],
             tabName: string,
         ) => {
             const TabRenderer = () => {
@@ -149,7 +149,7 @@ export function useTabs(idl: FormattedIdl | null, originalIdl: SupportedIdl, pro
 type TabTitleProps = {
     baseTitle: string;
     data: unknown[] | undefined;
-    searchStr?: string;
+    searchStr?: string | undefined;
 };
 
 function TabTitle({ baseTitle, data, searchStr }: TabTitleProps) {

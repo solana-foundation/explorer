@@ -38,7 +38,7 @@ describe('IdlInstructionCard', () => {
             />,
         );
         expect(screen.getByTestId('codama-card')).toBeInTheDocument();
-        expect(vi.mocked(CodamaInstructionCard).mock.calls[0][0]).toEqual({ node, parsedIx: expect.anything() });
+        expect(vi.mocked(CodamaInstructionCard).mock.calls[0]?.[0]).toEqual({ node, parsedIx: expect.anything() });
     });
 
     it('should render the Anchor card with the node of the instruction for an anchor decode', () => {
@@ -46,7 +46,7 @@ describe('IdlInstructionCard', () => {
             <IdlInstructionCard {...props} decoded={{ details: {} as never, kind: 'anchor', program: {} as never }} />,
         );
         expect(screen.getByTestId('anchor-card')).toBeInTheDocument();
-        expect(vi.mocked(AnchorDetailsCard).mock.calls[0][0]).toEqual({
+        expect(vi.mocked(AnchorDetailsCard).mock.calls[0]?.[0]).toEqual({
             decoded: expect.anything(),
             node,
             program: expect.anything(),
@@ -81,7 +81,7 @@ describe('IdlInstructionCard', () => {
         );
 
         expect(screen.getByTestId('unknown-card')).toBeInTheDocument();
-        expect(vi.mocked(UnknownDetailsCard).mock.calls[0][0]).toEqual({ node });
+        expect(vi.mocked(UnknownDetailsCard).mock.calls[0]?.[0]).toEqual({ node });
     });
 
     it('should render the Unknown card for an unknown decode', () => {

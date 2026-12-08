@@ -3,7 +3,7 @@
 
 import type { Decorator } from '@storybook-config/types';
 import { createStore, Provider as JotaiProvider } from 'jotai';
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 import { type SavedCluster, savedClustersAtom } from '../../lib/cluster-storage';
 

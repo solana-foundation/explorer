@@ -6,16 +6,16 @@ import { isRedactedTokenAddress, type TokenInfo } from '@entities/token-info';
 import { STAKE_PROGRAM_LABEL } from '@explorer/parsers';
 import { NftokenAccountHeader, parseNftokenAccount } from '@features/nftoken';
 import {
-    Account,
+    type Account,
     isTokenProgramData,
     isUpgradeableLoaderAccountData,
-    TokenProgramData,
+    type TokenProgramData,
     useMintAccountInfo,
 } from '@providers/accounts';
 import { useMetadataJsonLink } from '@providers/compressed-nft';
-import { MintAccountInfo } from '@validators/accounts/token';
+import type { MintAccountInfo } from '@validators/accounts/token';
 import { MetadataPointer, TokenMetadata } from '@validators/accounts/token-extension';
-import React, { Suspense, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { create } from 'superstruct';
 
@@ -31,8 +31,8 @@ export function AccountHeader({
     isTokenInfoLoading,
 }: {
     address: string;
-    account?: Account;
-    tokenInfo?: TokenInfo;
+    account?: Account | undefined;
+    tokenInfo?: TokenInfo | undefined;
     isTokenInfoLoading: boolean;
 }) {
     const mintInfo = useMintAccountInfo(address);
@@ -111,9 +111,9 @@ function TokenMintHeader({
     parsedData,
 }: {
     address: string;
-    tokenInfo?: TokenInfo;
-    mintInfo?: MintAccountInfo;
-    parsedData?: TokenProgramData;
+    tokenInfo?: TokenInfo | undefined;
+    mintInfo?: MintAccountInfo | undefined;
+    parsedData?: TokenProgramData | undefined;
 }): JSX.Element {
     const metadataExtension = mintInfo?.extensions?.find(
         ({ extension }: { extension: string }) => extension === 'tokenMetadata',
@@ -168,7 +168,7 @@ function Token22MintHeader({
     metadataPointerExtension,
 }: {
     address: string;
-    fallbackLogoURI?: string;
+    fallbackLogoURI?: string | undefined;
     metadataExtension: { extension: 'tokenMetadata'; state?: any };
     metadataPointerExtension: { extension: 'metadataPointer'; state?: any };
 }) {

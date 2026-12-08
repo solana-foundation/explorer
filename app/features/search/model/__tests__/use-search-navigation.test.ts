@@ -36,7 +36,9 @@ describe('useSearchNavigation', () => {
         result.current({ label: 'Inspector', pathname: '/tx/inspector?message=abc&foo=bar', value: ['abc'] });
 
         expect(pushMock).toHaveBeenCalledOnce();
-        const pushed = pushMock.mock.calls[0][0] as string;
+        const call = pushMock.mock.calls[0];
+        assert.isDefined(call);
+        const pushed = call[0] as string;
         const url = new URL(pushed, 'http://localhost');
         expect(url.pathname).toBe('/tx/inspector');
         expect(url.searchParams.get('message')).toBe('abc');
@@ -78,7 +80,9 @@ describe('useSearchNavigation', () => {
 
         result.current({ label: 'Inspector', pathname: '/tx/inspector?message=abc?extra', value: ['abc'] });
 
-        const pushed = pushMock.mock.calls[0][0] as string;
+        const call = pushMock.mock.calls[0];
+        assert.isDefined(call);
+        const pushed = call[0] as string;
         const url = new URL(pushed, 'http://localhost');
         expect(url.pathname).toBe('/tx/inspector');
         expect(url.searchParams.get('message')).toBe('abc?extra');
