@@ -1,10 +1,15 @@
 import { gen } from '@__fixtures__/gen';
 import { makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
 import { address } from '@solana/kit';
+import { COMPUTE_BUDGET_PROGRAM_ADDRESS, getSetComputeUnitPriceInstruction } from '@solana-program/compute-budget';
+import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { Cluster } from '@utils/cluster';
 
 import { getRequestedComputeUnits } from '../compute-units-schedule';
+
+const NON_BUILTIN_PROGRAM_ADDRESS = gen.address(2);
+const SET_COMPUTE_UNIT_PRICE_DATA = new Uint8Array(getSetComputeUnitPriceInstruction({ microLamports: 1 }).data);
 
 describe('getRequestedComputeUnits', () => {
     it.each([

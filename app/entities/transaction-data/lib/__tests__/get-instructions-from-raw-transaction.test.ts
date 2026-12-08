@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { fromMessageBytes } from '@explorer/parsers/transaction';
 import {
     AccountRole,
     address,
@@ -31,14 +32,19 @@ const TABLE = new PublicKey(gen.address(6));
 const READONLY = address(gen.address(7));
 const DATA = new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
 const DATA_BASE58 = getBase58Decoder().decode(DATA);
+const PLACEHOLDER_PARSED_TRANSACTION = fromMessageBytes(
+    createWeb3TransactionMessage().compileToV0Message().serialize(),
+);
 
 function v0Raw(): RawTransaction {
     const transaction = createWeb3TransactionMessage();
     const message = transaction.compileToV0Message();
+    const messageBytes = message.serialize();
 
     return {
         message,
-        messageBytes: message.serialize(),
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes),
         serializedSize: 0,
         signatures: [],
         slot: 0,
@@ -62,7 +68,14 @@ function v1Raw(instruction: Instruction): RawTransaction {
         getCompiledTransactionMessageEncoder().encode(compileTransactionMessage(message)),
     );
 
-    return { messageBytes, serializedSize: 0, signatures: [], slot: 0, version: 1 };
+    return {
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes),
+        serializedSize: 0,
+        signatures: [],
+        slot: 0,
+        version: 1,
+    };
 }
 
 function withInner(raw: RawTransaction, instructions: CompiledInner[], loadedAddresses?: LoadedAddresses) {
@@ -78,9 +91,11 @@ function withInner(raw: RawTransaction, instructions: CompiledInner[], loadedAdd
 function legacyRaw(instructions: CompiledInner[]): RawTransaction {
     const transaction = createWeb3TransactionMessage();
     const message = transaction.compileToLegacyMessage();
+    const messageBytes = message.serialize();
     const raw: RawTransaction = {
         message,
-        messageBytes: message.serialize(),
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes),
         serializedSize: 0,
         signatures: [],
         slot: 0,
@@ -97,9 +112,13 @@ function v0RawWithLookup(instructions: CompiledInner[], loadedAddresses?: Loaded
     });
     const transaction = createWeb3TransactionMessage();
     const message = transaction.compileToV0Message([table]);
+    const messageBytes = message.serialize();
     const raw: RawTransaction = {
         message,
-        messageBytes: message.serialize(),
+        messageBytes,
+        parsedTransaction: loadedAddresses
+            ? fromMessageBytes(messageBytes, { loadedAddresses })
+            : PLACEHOLDER_PARSED_TRANSACTION,
         serializedSize: 0,
         signatures: [],
         slot: 0,
@@ -123,9 +142,11 @@ function v0RawWithWritableAndReadonlyLookups(loadedAddresses: LoadedAddresses) {
     );
     const message = transaction.compileToV0Message([table]);
     const staticCount = message.staticAccountKeys.length;
+    const messageBytes = message.serialize();
     const raw: RawTransaction = {
         message,
-        messageBytes: message.serialize(),
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes, { loadedAddresses }),
         serializedSize: 0,
         signatures: [],
         slot: 0,

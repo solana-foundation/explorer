@@ -2,7 +2,7 @@ import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-bud
 import type { RawInstruction } from '@explorer/parsers/transaction';
 import { toKitAddress, toLegacyPublicKey } from '@shared/lib/web3js-compat';
 import { getBase58Encoder, type ReadonlyUint8Array } from '@solana/kit';
-import { type ParsedInstruction, type PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
+import type { ParsedInstruction, PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
 import { camelToTitleCase } from '@utils/index';
 import { ParsedInfo } from '@validators/index';
 import { is } from 'superstruct';

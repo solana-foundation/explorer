@@ -92,7 +92,6 @@ export function createV0LookupTableTransactionBytes(): Uint8Array {
         key: new PublicKey(LOOKUP_TABLE),
         state: {
             addresses: [new PublicKey(RECIPIENT)],
-            authority: undefined,
             deactivationSlot: BigInt('18446744073709551615'),
             lastExtendedSlot: 0,
             lastExtendedSlotStartIndex: 0,
