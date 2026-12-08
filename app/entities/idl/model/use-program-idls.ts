@@ -10,7 +10,7 @@ import type { Cluster } from '@/app/utils/cluster';
 import { fetchProgramIdls } from '../api/fetch-program-idls';
 import { resolveProgramIdlsClient } from '../api/load-resolve-program-idls';
 import { customIdlStoreAtom } from './custom-idl/custom-idl-store';
-import { type CustomIdlRecord } from './custom-idl/types';
+import type { CustomIdlRecord } from './custom-idl/types';
 import { getOnChainIdls, getSelectedIdls, isCustomIdlSelected, type OnChainIdl, type SourcedIdl } from './sourced-idl';
 
 export type ProgramIdls = {

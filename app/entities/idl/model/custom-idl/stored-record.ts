@@ -1,7 +1,7 @@
 import { enums, type Infer, is, literal, string, type, union, unknown } from 'superstruct';
 
 import { parseCustomIdl } from './parse-custom-idl';
-import { type CustomIdlRecord, type IdlSelection } from './types';
+import type { CustomIdlRecord, IdlSelection } from './types';
 
 export type StoredRecordParse =
     | { kind: 'record'; record: CustomIdlRecord }

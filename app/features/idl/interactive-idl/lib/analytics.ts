@@ -1,7 +1,7 @@
 import type { IdlSource, IdlStandard } from '@entities/idl';
 import { getOwn } from '@shared/lib/object';
 
-import { type EventParams, type GA4EventName, trackEvent } from '@/app/shared/lib/analytics';
+import { type EventParams, trackEvent } from '@/app/shared/lib/analytics';
 
 type IdlTypeLabel = 'anchor' | 'codama';
 

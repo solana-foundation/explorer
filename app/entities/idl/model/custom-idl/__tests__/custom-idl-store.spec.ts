@@ -11,7 +11,7 @@ import {
     type StorageReadResult,
 } from '../../../api/custom-idl-storage';
 import { customIdlStoreAtom, removeCustomIdlAtom, setIdlSelectionAtom, uploadCustomIdlAtom } from '../custom-idl-store';
-import { type CustomIdlRecord } from '../types';
+import type { CustomIdlRecord } from '../types';
 
 vi.mock('@/app/shared/lib/analytics/track-event', () => ({ trackEvent: vi.fn() }));
 

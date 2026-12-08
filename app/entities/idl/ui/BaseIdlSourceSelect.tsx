@@ -11,9 +11,9 @@ import {
 import { getOwn } from '@shared/lib/object';
 import { ChevronDown } from 'react-feather';
 
-import { type IdlSelection } from '../model/custom-idl/types';
+import type { IdlSelection } from '../model/custom-idl/types';
 import { IdlVariant } from '../model/idl-variant';
-import { type IdlSource } from '../model/sourced-idl';
+import type { IdlSource } from '../model/sourced-idl';
 
 export const IDL_SOURCE_LABELS: Record<IdlSource, string> = {
     [IdlVariant.Anchor]: 'Anchor',

@@ -16,7 +16,7 @@ import {
     removeCustomIdlAtom,
 } from '@entities/idl';
 import { useCluster } from '@providers/cluster';
-import { type Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { getProgramName } from '@utils/tx';
 import { useClusterPath } from '@utils/url';
 import { cva } from 'class-variance-authority';

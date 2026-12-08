@@ -134,7 +134,7 @@ describe('IdlInstructionCard', () => {
         render(<IdlInstructionCard {...props} decoded={{ kind: 'failed', source: 'custom' }} />);
 
         expect(screen.getByTestId('custom-failure-card')).toBeInTheDocument();
-        expect(vi.mocked(CustomIdlDecodeFailureCard).mock.calls[0][0]).toEqual({ node });
+        expect(vi.mocked(CustomIdlDecodeFailureCard).mock.calls[0]?.[0]).toEqual({ node });
     });
 
     it('should render the Unknown card for an unknown decode', () => {

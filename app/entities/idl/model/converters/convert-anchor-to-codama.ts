@@ -1,6 +1,6 @@
 import { rootNodeFromAnchor } from '@codama/nodes-from-anchor';
 
-import { type AnchorIdl, type CodamaIdl } from '../../lib/types';
+import type { AnchorIdl, CodamaIdl } from '../../lib/types';
 
 export function convertAnchorToCodama(idl: AnchorIdl): CodamaIdl | undefined {
     try {

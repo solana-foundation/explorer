@@ -1,6 +1,6 @@
-import { type ProgramIdlPair } from '../api/types';
-import { type AnchorIdl, type CodamaIdl, type SupportedIdl, type TaggedIdl } from '../lib/types';
-import { type CustomIdlOrigin, type CustomIdlRecord } from './custom-idl/types';
+import type { ProgramIdlPair } from '../api/types';
+import type { AnchorIdl, CodamaIdl, SupportedIdl, TaggedIdl } from '../lib/types';
+import type { CustomIdlOrigin, CustomIdlRecord } from './custom-idl/types';
 import { IdlVariant } from './idl-variant';
 import { getIdlStandard } from './idl-version';
 

@@ -9,7 +9,7 @@ import { type ReactNode, useId, useRef, useState } from 'react';
 import { FileText, Upload, X } from 'react-feather';
 
 import { type CustomIdlUploadError, uploadCustomIdlAtom } from '../model/custom-idl/custom-idl-store';
-import { type CustomIdlOrigin } from '../model/custom-idl/types';
+import type { CustomIdlOrigin } from '../model/custom-idl/types';
 import { CUSTOM_IDL_SAVE_FAILED_MESSAGE, CUSTOM_IDL_STORAGE_UNAVAILABLE_MESSAGE } from './custom-idl-messages';
 
 export function CustomIdlForm({

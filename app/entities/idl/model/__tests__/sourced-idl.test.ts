@@ -2,10 +2,10 @@ import anchorModernIdl from '@entities/idl/mocks/anchor/anchor-0.30.1-devi51mZmd
 import codamaIdl from '@entities/idl/mocks/codama/codama-1.0.0-ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S.json';
 import { describe, expect, it } from 'vitest';
 
-import { type ProgramIdlPair } from '../../api/types';
-import { type SupportedIdl } from '../../lib/types';
+import type { ProgramIdlPair } from '../../api/types';
+import type { SupportedIdl } from '../../lib/types';
 import { parseCustomIdl } from '../custom-idl/parse-custom-idl';
-import { type CustomIdlRecord, type IdlSelection } from '../custom-idl/types';
+import type { CustomIdlRecord, IdlSelection } from '../custom-idl/types';
 import { IdlVariant } from '../idl-variant';
 import {
     getAnchorAccountIdls,

@@ -5,9 +5,9 @@ import { useCluster } from '@providers/cluster';
 import { useSetAtom } from 'jotai';
 import { useState } from 'react';
 
-import { type StorageWriteResult } from '../api/custom-idl-storage';
+import type { StorageWriteResult } from '../api/custom-idl-storage';
 import { removeCustomIdlAtom, setIdlSelectionAtom } from '../model/custom-idl/custom-idl-store';
-import { type CustomIdlOrigin } from '../model/custom-idl/types';
+import type { CustomIdlOrigin } from '../model/custom-idl/types';
 import { useProgramIdls } from '../model/use-program-idls';
 import { BaseIdlSourceSelect } from './BaseIdlSourceSelect';
 import { CUSTOM_IDL_SAVE_FAILED_MESSAGE } from './custom-idl-messages';

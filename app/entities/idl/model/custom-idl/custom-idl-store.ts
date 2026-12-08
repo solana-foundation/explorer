@@ -7,7 +7,7 @@ import { Logger } from '@/app/shared/lib/logger';
 import { customIdlStorage, type StorageWriteResult } from '../../api/custom-idl-storage';
 import { type CustomIdlParseError, parseCustomIdl } from './parse-custom-idl';
 import { parseStoredRecord, serializeRecord, withSelection } from './stored-record';
-import { type CustomIdlOrigin, type CustomIdlRecord, type IdlSelection } from './types';
+import type { CustomIdlOrigin, CustomIdlRecord, IdlSelection } from './types';
 
 export type CustomIdlStore =
     | { status: 'loading' }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Program } from '@coral-xyz/anchor';
+import type { Program } from '@coral-xyz/anchor';
 import { useMemo } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';

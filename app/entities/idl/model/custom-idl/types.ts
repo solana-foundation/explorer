@@ -1,6 +1,6 @@
-import { type Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 
-import { type TaggedIdl } from '../../lib/types';
+import type { TaggedIdl } from '../../lib/types';
 
 export type IdlSelection = 'custom' | 'onChain';
 

@@ -1,5 +1,5 @@
 import { parseInstruction } from '@codama/dynamic-parsers';
-import { type Idl, Program } from '@coral-xyz/anchor';
+import type { Idl, Program } from '@coral-xyz/anchor';
 import {
     type AnchorIdl,
     buildAnchorProgram,

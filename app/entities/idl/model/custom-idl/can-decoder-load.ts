@@ -1,6 +1,6 @@
 import { getValidationItemsVisitor, visit } from 'codama';
 
-import { type CodamaIdl, type TaggedIdl } from '../../lib/types';
+import type { CodamaIdl, TaggedIdl } from '../../lib/types';
 import { buildAnchorProgram } from '../anchor/build-anchor-program';
 import { convertAnchorToCodama } from '../converters/convert-anchor-to-codama';
 import { buildProgramIdlNames, buildProgramName } from '../instruction-name-table';

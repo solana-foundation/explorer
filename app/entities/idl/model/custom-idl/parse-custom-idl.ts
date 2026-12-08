@@ -2,10 +2,11 @@ import { isAddress } from '@solana/kit';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { type SupportedIdl } from '../../lib/types';
+import type { SupportedIdl } from '../../lib/types';
 import { getIdlDeclaredAddress } from '../../lib/utils';
 import { tagIdl } from '../sourced-idl';
-import { type CustomIdl } from './types';
+import type * as CanDecoderLoadModule from './can-decoder-load';
+import type { CustomIdl } from './types';
 
 export type CustomIdlParseError =
     | { kind: 'missing-address' }
@@ -28,7 +29,7 @@ export async function parseCustomIdl(json: unknown, programAddress: string | und
         return { error: { declaredAddress, kind: 'program-mismatch', programAddress: target }, ok: false };
     }
 
-    let canDecoderLoad: typeof import('./can-decoder-load').canDecoderLoad;
+    let canDecoderLoad: typeof CanDecoderLoadModule.canDecoderLoad;
     try {
         // The decoders are large, so they load only when there is an IDL to check.
         ({ canDecoderLoad } = await import('./can-decoder-load'));

@@ -11,7 +11,7 @@ import type { Cluster } from '@/app/utils/cluster';
 import { NON_ANCHOR_PROGRAMS } from '../api/config';
 import { fetchProgramIdls } from '../api/fetch-program-idls';
 import { customIdlStoreAtom } from './custom-idl/custom-idl-store';
-import { type CustomIdlRecord } from './custom-idl/types';
+import type { CustomIdlRecord } from './custom-idl/types';
 import { buildProgramIdlNames, type InstructionNameResolver, type ProgramIdlNames } from './instruction-name-table';
 import { getOnChainIdls, getSelectedIdls, isCustomIdlSelected } from './sourced-idl';
 

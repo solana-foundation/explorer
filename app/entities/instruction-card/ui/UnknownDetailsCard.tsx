@@ -1,6 +1,6 @@
 import { useCluster } from '@providers/cluster';
 import { getProgramName } from '@utils/tx';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { InstructionNode } from '../model/node';
 import { InstructionCardView } from './InstructionCardView';

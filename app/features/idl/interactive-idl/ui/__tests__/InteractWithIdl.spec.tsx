@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Cluster } from '@/app/utils/cluster';
 
 import { originalIdlAtom, programIdAtom } from '../../model/state-atoms';
-import { type BaseIdl } from '../../model/unified-program';
+import type { BaseIdl } from '../../model/unified-program';
 import { InteractWithIdl } from '../InteractWithIdl';
 
 vi.mock('@/app/providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Mainnet }) }));
