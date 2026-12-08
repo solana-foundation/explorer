@@ -1,7 +1,7 @@
 import { DEFAULT_RPC_URL } from '@__fixtures__/gen';
 import type { KitInstruction } from '@explorer/parsers';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
