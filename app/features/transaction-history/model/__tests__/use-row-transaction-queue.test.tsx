@@ -1,3 +1,6 @@
+import { gen } from '@__fixtures__/gen';
+import type { RawInstruction } from '@explorer/parsers/transaction';
+import { address } from '@solana/kit';
 import { act, render, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +25,9 @@ vi.mock('@providers/cluster', () => ({ useCluster: mocks.useCluster }));
 vi.mock('@/app/shared/lib/logger', () => ({ Logger: { warn: mocks.logWarning } }));
 
 const MESSAGE_BYTES = new Uint8Array([1, 2, 3]);
-const INSTRUCTIONS = [{ parsed: 'test', programAddress: 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr' }];
+const INSTRUCTIONS: RawInstruction[] = [
+    { accounts: [], data: new Uint8Array([1]), programAddress: address(gen.address(1)) },
+];
 const RAW = { messageBytes: MESSAGE_BYTES, parsedTransaction: { instructions: INSTRUCTIONS } };
 
 afterEach(() => {

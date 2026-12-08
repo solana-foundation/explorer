@@ -10,6 +10,7 @@ import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Timestamp } from '@components/shared/ui/timestamp';
+import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { formatTransactionVersion } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
@@ -18,7 +19,6 @@ import {
     isSimd0553FeeEnabled,
     projectResourceAndInclusionFees,
 } from '@entities/transaction-fee';
-import { getRequestedComputeUnits } from '@explorer/parsers/transaction';
 import { ViewReceiptButton } from '@features/receipt';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
@@ -30,7 +30,7 @@ import {
 } from '@providers/transactions';
 import type { TransactionVersion } from '@solana/kit';
 import { PACKET_DATA_SIZE, type ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
-import { clusterSlug, ClusterStatus } from '@utils/cluster';
+import { ClusterStatus } from '@utils/cluster';
 import type { SignatureProps } from '@utils/index';
 import { getTransactionInstructionError } from '@utils/program-err';
 import { intoTransactionInstruction } from '@utils/tx';
@@ -150,7 +150,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const transactionConfig = rawDetails?.data?.raw?.transactionConfig;
     const reservedCUs = parsedTransaction
         ? getRequestedComputeUnits(parsedTransaction, {
-              cluster: clusterSlug(cluster),
+              cluster,
               epoch: epochSchedule ? getEpochForSlot(epochSchedule, BigInt(info.slot)) : undefined,
           }).value
         : undefined;

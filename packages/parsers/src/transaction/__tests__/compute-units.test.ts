@@ -1,3 +1,4 @@
+import { COMPUTE_BUDGET_PROGRAM_ADDRESS } from '@solana-program/compute-budget';
 import { describe, expect, it } from 'vitest';
 
 import { getRequestedComputeUnits } from '../compute-units.js';
@@ -91,6 +92,14 @@ describe('getRequestedComputeUnits', () => {
             expect(getRequestedComputeUnits(transactionWithInstructions(version, instructions), CONTEXT).value).toBe(
                 1_400_000,
             );
+        });
+
+        it('should add the Compute Budget reserve when its instruction data is empty', () => {
+            const transaction = transactionWithInstructions(version, [
+                { data: new Uint8Array(), programAddress: COMPUTE_BUDGET_PROGRAM_ADDRESS },
+            ]);
+
+            expect(getRequestedComputeUnits(transaction, CONTEXT)).toEqual({ source: 'calculated', value: 3_000 });
         });
 
         it('should report zero when the transaction has no instructions', () => {

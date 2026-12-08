@@ -185,7 +185,7 @@ function useCUProfileChartOptions(totalCU: number): ChartOptions<'bar'> {
                     grid: {
                         display: false,
                     },
-                    // With no row figure (unknown or not executed), totalCU is 0, and max: 0 collapses the scale.
+                    // totalCU is 0 when no row has a figure and no consumed total is known, and max: 0 collapses the scale.
                     ...(totalCU > 0 ? { max: totalCU } : {}),
                     stacked: true,
                     ticks: {

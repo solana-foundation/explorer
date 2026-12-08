@@ -1,7 +1,7 @@
 import { BaseCUProfilingCard, toInstructionCUData, type TransactionOutcome } from '@entities/compute-unit';
 import type { ParsedProgramLogs } from '@entities/program-logs';
 import type { NamedInstruction } from '@entities/transaction-data';
-import { toKitAddress } from '@explorer/parsers/compat';
+import { toKitAddress } from '@shared/lib/web3js-compat';
 import { useMemo } from 'react';
 
 type BaseSimulatorCUProfilingCardProps = {

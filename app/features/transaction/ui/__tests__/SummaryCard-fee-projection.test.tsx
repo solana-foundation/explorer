@@ -8,6 +8,7 @@ import {
     MOCK_RAW_LOOSE_BUDGET_TX,
     MOCK_RAW_TIGHT_BUDGET_TX,
     MOCK_RAW_TX,
+    MOCK_RAW_V1_NO_LIMIT_TX,
     MOCK_STATUS,
 } from '../__fixtures__/transaction';
 import { withTransactionProviders } from '../__fixtures__/withTransactionProviders';
@@ -85,5 +86,13 @@ describe('SummaryCard SIMD-0553 fee projection', () => {
         // the executed cost instead would have shown ◎0.000003241 here.
         expect(await screen.findByText('◎0.000103166')).toBeInTheDocument();
         expect(screen.queryByText('◎0.000003241')).not.toBeInTheDocument();
+    });
+
+    it('should project a v1 transaction that declares no limit on its executed cost', async () => {
+        vi.stubEnv('NEXT_PUBLIC_SIMD_0553_FEE_ENABLED', 'true');
+
+        renderSummary(MOCK_RAW_V1_NO_LIMIT_TX);
+
+        expect(await screen.findByText('◎0.000003241')).toBeInTheDocument();
     });
 });

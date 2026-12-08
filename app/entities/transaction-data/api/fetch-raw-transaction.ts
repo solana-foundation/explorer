@@ -1,4 +1,4 @@
-import { fromCompiledMessage } from '@explorer/parsers/transaction';
+import { fromRpcTransaction } from '@explorer/parsers/transaction';
 import {
     createSolanaRpc,
     decodeTransactionFromRpcResponse,
@@ -15,7 +15,7 @@ import { readV1TransactionConfig } from '@/app/shared/lib/v1-message-bridge';
 import type { RawTransaction } from '../model/types';
 
 /**
- * Fetches a transaction's wire bytes and metadata for the inspector and the download button.
+ * Fetches the raw bytes of a transaction and parses them.
  *
  * `base64` encoding rather than `json` so the bytes are the ones the network holds: they are what
  * the download button writes, and the only representation a v1 transaction has here — web3.js
@@ -46,10 +46,7 @@ export async function fetchRawTransaction(
     const messageBytes = new Uint8Array(transaction.messageBytes);
     const signatures = toBase58Signatures(transaction.signatures);
     const meta = response.meta;
-    const parsedTransaction = fromCompiledMessage(compiledMessage, {
-        loadedAddresses: meta?.loadedAddresses,
-        signatures,
-    });
+    const parsedTransaction = fromRpcTransaction(response);
 
     const base = {
         blockTime: response.blockTime === null ? undefined : Number(response.blockTime),

@@ -1,6 +1,6 @@
 import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-budget';
 import type { RawInstruction } from '@explorer/parsers/transaction';
-import { toKitAddress } from '@shared/lib/web3js-compat';
+import { toKitAddress, toLegacyPublicKey } from '@shared/lib/web3js-compat';
 import { getBase58Encoder, type ReadonlyUint8Array } from '@solana/kit';
 import { type ParsedInstruction, type PartiallyDecodedInstruction, PublicKey } from '@solana/web3.js';
 import { camelToTitleCase } from '@utils/index';
@@ -25,7 +25,7 @@ export function getInstructionSummaries(source: TransactionWithMeta | readonly R
 
     return source
         .filter(ix => !isComputeBudgetProgramId(ix.programAddress))
-        .map(ix => toSummary(resolveNamesFromData({ data: ix.data, programId: new PublicKey(ix.programAddress) })));
+        .map(ix => toSummary(resolveNamesFromData({ data: ix.data, programId: toLegacyPublicKey(ix.programAddress) })));
 }
 
 // Discriminator lookup length. The longest any source reads today is 8 (Anchor); the IDL table's Codama

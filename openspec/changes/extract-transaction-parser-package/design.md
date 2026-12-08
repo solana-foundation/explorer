@@ -92,7 +92,7 @@ helper `resolveStaticAccounts(staticKeys, header)` classifies the static keys.
 | Consumer | Encoding | File | Entry point |
 | --- | --- | --- | --- |
 | MCP | `json` | `packages/entity-inspector/src/transactions/normalizer.ts` | `fromRpcTransaction` |
-| Transaction detail page | `base64` | `app/entities/transaction-data/api/fetch-raw-transaction.ts` | `fromCompiledMessage` |
+| Transaction detail page | `base64` | `app/entities/transaction-data/api/fetch-raw-transaction.ts` | `fromRpcTransaction` |
 | Block page | `base64` | `app/entities/block-data/api/fetch-block.ts` | `fromRpcTransaction` |
 | Inspector | pasted message bytes | `app/components/inspector/` | `fromMessageBytes` |
 

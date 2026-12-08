@@ -1,3 +1,6 @@
+import { gen } from '@__fixtures__/gen';
+import type { RawInstruction } from '@explorer/parsers/transaction';
+import { address } from '@solana/kit';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,7 +37,9 @@ import { type RowTransactionState, useRowTransaction } from '../use-row-transact
 const wrapper = swrWrapper({ ...FAST_RETRY, dedupingInterval: 0 });
 
 const MESSAGE_BYTES = new Uint8Array([1, 2, 3]);
-const INSTRUCTIONS = [{ parsed: 'test', programAddress: 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr' }];
+const INSTRUCTIONS: RawInstruction[] = [
+    { accounts: [], data: new Uint8Array([1]), programAddress: address(gen.address(1)) },
+];
 const RAW = { messageBytes: MESSAGE_BYTES, parsedTransaction: { instructions: INSTRUCTIONS } };
 const SUMMARIES = [{ name: 'Transfer', programName: 'System Program' }];
 // The first attempt and the three automatic retries.
