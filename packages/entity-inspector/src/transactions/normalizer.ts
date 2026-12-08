@@ -164,7 +164,7 @@ export function normalizeTransactionProbe(
                 header,
                 instructions,
                 recentBlockhash: recentBlockhash ?? '',
-                transactionConfig,
+                ...(transactionConfig !== undefined && { transactionConfig }),
             },
             signatures: [],
         },

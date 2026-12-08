@@ -197,6 +197,10 @@ describe('v1 account resolution against kit decompileTransactionMessage', () => 
         );
 
         const kitAccounts = instructionAccounts(decompileTransactionMessage(compiled));
+        const [instructionHeader] = compiled.instructionHeaders;
+        const [instructionPayload] = compiled.instructionPayloads;
+        assert.isDefined(instructionHeader);
+        assert.isDefined(instructionPayload);
         const context = normalize({
             blockTime: null,
             meta: {
@@ -215,9 +219,9 @@ describe('v1 account resolution against kit decompileTransactionMessage', () => 
                     },
                     instructions: [
                         {
-                            accounts: [...compiled.instructionPayloads[0].instructionAccountIndices],
+                            accounts: [...instructionPayload.instructionAccountIndices],
                             data: INSTRUCTION_DATA,
-                            programIdIndex: compiled.instructionHeaders[0].programAccountIndex,
+                            programIdIndex: instructionHeader.programAccountIndex,
                         },
                     ],
                     recentBlockhash: lifetimeToken,

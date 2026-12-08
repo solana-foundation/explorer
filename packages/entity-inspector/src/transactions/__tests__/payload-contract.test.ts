@@ -121,8 +121,8 @@ const UNDECLARED_V1_CONFIG = {
 
 type V1EnvelopeOptions = {
     transactionConfig?: Record<string, unknown>;
-    instructions?: unknown[];
-    computeUnitsConsumed?: number;
+    instructions?: unknown[] | undefined;
+    computeUnitsConsumed?: number | undefined;
 };
 
 function v1Envelope({
