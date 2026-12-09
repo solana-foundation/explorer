@@ -100,6 +100,11 @@ const BASE_TX = {
 
 export const MOCK_PARSED_TX = mockParsedTransactionDetails({ transactionWithMeta: BASE_TX });
 
+/** The transfer with a fee above its single signer's base fee, so a priority fee derived from it is not 0. */
+export const MOCK_PARSED_PRIORITY_FEE_TX = mockParsedTransactionDetails({
+    transactionWithMeta: { ...BASE_TX, meta: { ...BASE_TX.meta, fee: 15_000 } } as unknown as ParsedTransactionWithMeta,
+});
+
 export const MOCK_PARSED_TX_NO_BLOCK_TIME = mockParsedTransactionDetails({
     transactionWithMeta: { ...BASE_TX, blockTime: null },
 });
@@ -166,16 +171,19 @@ function createV1RawTransaction(bytes: Uint8Array): RawTransaction {
     };
 }
 
-/** A v1 transaction whose message declares no compute unit limit. */
+/** A v1 transaction whose message declares no resource limits. */
 export const MOCK_RAW_V1_NO_LIMIT_TX = mockRawTransactionDetails({
     raw: createV1RawTransaction(createV1TransactionBytes({})),
 });
 
-/** The transfer as a v1 transaction that declares no compute unit limit, with 0 units consumed to match its 0 budget. */
+/**
+ * The transfer as a v1 transaction that declares no compute unit limit, with 0 units consumed to match its 0 budget.
+ * The fee exceeds the base fee, so a priority fee derived from it is not 0, unlike the undeclared v1 priority fee.
+ */
 export const MOCK_PARSED_V1_NO_LIMIT_TX = mockParsedTransactionDetails({
     transactionWithMeta: {
         ...BASE_TX,
-        meta: { ...BASE_TX.meta, computeUnitsConsumed: 0, costUnits: 1331 },
+        meta: { ...BASE_TX.meta, computeUnitsConsumed: 0, costUnits: 1331, fee: 15_000 },
         version: 1,
     } as unknown as TransactionWithMeta,
 });
@@ -185,24 +193,6 @@ export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
         ...BASE_TX,
         meta: { ...BASE_TX.meta, logMessages: null } as unknown as TransactionWithMeta['meta'],
     },
-});
-
-/** A v1 transaction that declares no resource limits at all. */
-export const MOCK_V1_NO_CONFIG_TX = mockParsedTransactionDetails({
-    transactionWithMeta: {
-        ...BASE_TX,
-        meta: {
-            ...BASE_TX.meta,
-            computeUnitsConsumed: 0,
-            costUnits: 0,
-            err: { InstructionError: [0, 'ComputationalBudgetExceeded'] },
-        },
-        version: 1,
-    } as unknown as ParsedTransactionWithMeta,
-});
-
-export const MOCK_RAW_V1_NO_CONFIG_TX = mockRawTransactionDetails({
-    raw: createV1RawTransaction(createV1TransactionBytes({})),
 });
 
 export const MOCK_V1_TX = mockParsedTransactionDetails({

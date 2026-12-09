@@ -650,6 +650,21 @@ describe('fromRpcTransaction', () => {
         });
     });
 
+    it('should leave the lookup table address unset on a lookup-table-sourced jsonParsed account', () => {
+        const response = jsonParsedResponse(0);
+        const lookupAddress = gen.address(8);
+        response.transaction.message.accountKeys = [
+            ...response.transaction.message.accountKeys,
+            { pubkey: lookupAddress, signer: false, source: 'lookupTable', writable: true },
+        ];
+
+        const account = fromRpcTransaction(response).accounts.find(({ address }) => address === lookupAddress);
+
+        assert.isDefined(account);
+        expect(account.source).toBe('lookupTable');
+        expect(account.lookupTableAddress).toBeUndefined();
+    });
+
     it('should reject a jsonParsed instruction account missing from accountKeys', () => {
         const response = jsonParsedResponse(1);
         const [, programKey] = response.transaction.message.accountKeys;

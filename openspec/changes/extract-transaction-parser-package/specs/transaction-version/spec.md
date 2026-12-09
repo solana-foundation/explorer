@@ -72,6 +72,20 @@ v1 applies no per-instruction default.
 - **WHEN** a v1 transaction declares no compute unit limit
 - **THEN** both pages report zero requested compute units
 
+### Requirement: The transaction detail page SHALL show the v1 resource limits the runtime applies
+
+The detail page SHALL read v1 resource limits through `getV1ResourceLimits`, which returns the declared value or,
+for an undeclared field, the SIMD-0385 minimum. The page SHALL show the heap size, loaded accounts data size and
+priority fee rows for every v1 transaction when the raw transaction fetch succeeds, so an undeclared limit reads as
+the value the runtime applies.
+
+#### Scenario: A v1 transaction declares no config
+
+- **WHEN** the detail page renders a v1 transaction that declares no heap size, loaded accounts data size limit or
+  priority fee
+- **THEN** it shows `V1_DEFAULT_HEAP_SIZE_BYTES`, `V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES` and a priority
+  fee of 0
+
 ### Requirement: MCP payloads SHALL accept v1 and stay byte-identical for earlier versions
 
 `inspect_entity` SHALL serve v1 transactions, and its legacy and v0 payloads SHALL be unchanged by the switch

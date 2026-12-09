@@ -9,19 +9,11 @@ import {
     getCompiledTransactionMessageEncoder,
     getTransactionEncoder,
     type Transaction,
-    type TransactionMessage as KitTransactionMessage,
+    type V1TransactionConfig,
 } from '@solana/kit';
 import { MessageV0, PublicKey, VersionedTransaction } from '@solana/web3.js';
 
 import { Logger } from '@/app/shared/lib/logger';
-
-/**
- * Message-level resource limits carried by a v1 transaction.
- *
- * kit models this as `V1TransactionConfig` but does not export that type by name, so it is read
- * off the v1 arm of kit's `TransactionMessage` to stay in step with kit's definition.
- */
-export type V1TransactionConfig = NonNullable<Extract<KitTransactionMessage, { version: 1 }>['config']>;
 
 /**
  * The wire version prefix of a v1 transaction message: the version flag bit (0x80) with
@@ -49,8 +41,8 @@ export function isV1MessageBytes(bytes: Uint8Array): boolean {
  * object rather than reading it off the message.
  *
  * `transactionConfig` carries the message-level resource limits, which `MessageV0` has nowhere to
- * put. It is absent when the message sets no limits at all — in v1 that means every limit is zero,
- * not that a default applies.
+ * put. It is absent when the message declares no limit. Read the limits the runtime applies through
+ * `getV1ResourceLimits` in `@explorer/parsers/transaction`.
  */
 export class V1MessageView extends MessageV0 {
     private readonly rawV1Bytes: Uint8Array;
@@ -125,12 +117,6 @@ export function bridgeV1MessageBytes(messageBytes: Uint8Array): {
 }
 
 /**
- * The maximum size of a v1 transaction in bytes. kit defines the same constant but
- * intentionally does not export it.
- */
-export const V1_TRANSACTION_SIZE_LIMIT = 4096;
-
-/**
  * A `VersionedTransaction` over a bridged v1 message whose `serialize()` emits the v1 wire
  * envelope.
  *
@@ -171,18 +157,16 @@ export class UnsignedV1WireTransaction extends VersionedTransaction {
  *
  * Returns `undefined` when the message sets no limits at all, so callers have no rows to render.
  * The limits are supplemental — the wire bytes still render, download, and inspect without them —
- * so a failure to decompile is logged and reported as absent rather than thrown. `logContext`
- * carries the caller's module tag and any identifying fields into that log line.
+ * so a failure to decompile is logged and reported as absent rather than thrown.
  */
-export function readV1TransactionConfig(
+function readV1TransactionConfig(
     compiled: CompiledTransactionMessage & CompiledTransactionMessageWithLifetime & { version: 1 },
-    logContext: Record<string, unknown> = { module: '[v1-message-bridge]' },
 ): V1TransactionConfig | undefined {
     try {
         const { config } = decompileTransactionMessage(compiled);
         return config && Object.values(config).some(value => value !== undefined) ? config : undefined;
     } catch (error) {
-        Logger.error(error, logContext);
+        Logger.error(error, { module: '[v1-message-bridge]' });
         return undefined;
     }
 }

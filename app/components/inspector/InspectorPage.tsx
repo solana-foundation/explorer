@@ -8,7 +8,7 @@ import { usePrevious } from '@mantine/hooks';
 import { useFetchAccountInfo } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { useFetchRawTransaction, useRawTransactionDetails } from '@providers/transactions/raw';
-import { getBase58Decoder, getBase58Encoder } from '@solana/kit';
+import { getBase58Decoder, getBase58Encoder, V1_TRANSACTION_SIZE_LIMIT, type V1TransactionConfig } from '@solana/kit';
 import {
     type CompiledInnerInstruction,
     Connection,
@@ -33,12 +33,7 @@ import { useCluster } from '@/app/providers/cluster';
 import { DownloadDropdown } from '@/app/shared/components/DownloadDropdown';
 import { toBase64 } from '@/app/shared/lib/bytes';
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
-import {
-    bridgeV1MessageBytes,
-    isV1MessageBytes,
-    V1_TRANSACTION_SIZE_LIMIT,
-    type V1TransactionConfig,
-} from '@/app/shared/lib/v1-message-bridge';
+import { bridgeV1MessageBytes, isV1MessageBytes } from '@/app/shared/lib/v1-message-bridge';
 import { type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';

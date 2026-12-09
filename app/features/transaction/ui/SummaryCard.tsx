@@ -88,9 +88,8 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         pathname: `/tx/${signature}`,
     });
 
-    const serializedRawData = rawDetails?.data?.raw?.messageBytes;
-    const serializedSize = rawDetails?.data?.raw?.serializedSize;
-    const blockTime = rawDetails?.data?.raw?.blockTime ?? details?.data?.transactionWithMeta?.blockTime ?? undefined;
+    const rawTransaction = rawDetails?.data?.raw;
+    const blockTime = rawTransaction?.blockTime ?? details?.data?.transactionWithMeta?.blockTime ?? undefined;
     const transactionFetchesSucceeded = isFetched(rawDetails) && isFetched(details);
 
     useEffect(() => {
@@ -138,7 +137,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const { info } = status.data;
 
     const transactionWithMeta = details?.data?.transactionWithMeta;
-    const parsedTransaction = rawDetails?.data?.raw?.parsedTransaction;
+    const parsedTransaction = rawTransaction?.parsedTransaction;
     const fee = transactionWithMeta?.meta?.fee;
     const costUnits = transactionWithMeta?.meta?.costUnits;
     const computeUnitsConsumed = transactionWithMeta?.meta?.computeUnitsConsumed;
@@ -295,25 +294,24 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             value: formatTransactionVersion(version),
             valueClassName: 'uppercase',
         },
-        serializedSize !== undefined &&
-            serializedRawData !== undefined && {
-                label: (
-                    <InfoTooltip text="Size on the wire: signatures plus the compiled message">
-                        Transaction size
-                    </InfoTooltip>
-                ),
-                value: (
-                    <>
-                        {serializedSize.toLocaleString('en-US')} bytes
-                        {/* No over-limit styling here, unlike the inspector: a transaction that landed is
-                            necessarily within the limit. The cap is context for headroom. */}
-                        <span className="text-outer-space-300">
-                            Max is {transactionSizeLimit(serializedRawData).toLocaleString('en-US')} bytes
-                        </span>
-                    </>
-                ),
-                valueClassName: 'flex-wrap items-baseline gap-x-2',
-            },
+        rawTransaction && {
+            label: (
+                <InfoTooltip text="Size on the wire: signatures plus the compiled message">
+                    Transaction size
+                </InfoTooltip>
+            ),
+            value: (
+                <>
+                    {rawTransaction.serializedSize.toLocaleString('en-US')} bytes
+                    {/* No over-limit styling here, unlike the inspector: a transaction that landed is
+                        necessarily within the limit. The cap is context for headroom. */}
+                    <span className="text-outer-space-300">
+                        Max is {transactionSizeLimit(rawTransaction.parsedTransaction).toLocaleString('en-US')} bytes
+                    </span>
+                </>
+            ),
+            valueClassName: 'flex-wrap items-baseline gap-x-2',
+        },
         blockTime !== undefined && {
             label: 'Timestamp',
             value: <Timestamp unixTimestamp={blockTime} />,
@@ -353,7 +351,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
                     />
                     <DownloadDropdown
                         filename={signature}
-                        data={serializedRawData}
+                        data={rawTransaction?.messageBytes}
                         loading={rawDetails?.status === FetchStatus.Fetching}
                         error={
                             rawDetails?.status === FetchStatus.FetchFailed
