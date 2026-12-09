@@ -87,9 +87,9 @@ vi.mock('../IntentSentence', () => ({
 
 let cache = new Map();
 
-function mintToEntry(amount?: bigint): InstructionIntentListEntry {
+function mintToEntry(): InstructionIntentListEntry {
     return {
-        ixFetchResult: { instruction: mintToInstruction(amount), status: 'success' },
+        ixFetchResult: { instruction: mintToInstruction(), status: 'success' },
         programId: TOKEN_PROGRAM_ADDRESS,
     };
 }
@@ -201,6 +201,17 @@ describe('InstructionIntentList', () => {
         expect(screen.getByTestId('instruction-intent-list-count')).toHaveTextContent('2 instructions');
     });
 
+    it('should mount the rows on the first open and keep them when collapsed again', async () => {
+        renderList([transferSolEntry()]);
+
+        expect(screen.queryByTestId('instruction-intent-list-item')).not.toBeInTheDocument();
+        await openList();
+        await openList();
+
+        expect(screen.getByTestId('instruction-intent-list-toggle')).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByTestId('instruction-intent-list-item')).toBeInTheDocument();
+    });
+
     it('should not read accounts or load the SDK while collapsed', async () => {
         renderList([mintToEntry()]);
 
@@ -235,16 +246,34 @@ describe('InstructionIntentList', () => {
         expect(mocks.getInstructionDisplayFromParsedInstruction).toHaveBeenCalledTimes(1);
     });
 
-    it('should recover the card when a row retries a failed account read', async () => {
+    it('should recover the row when the card retries a failed account read', async () => {
         mocks.fetchEncodedAccounts.mockRejectedValueOnce(new Error('429')).mockResolvedValueOnce([mintAccount(6)]);
         renderCardAndList(mintToEntry());
 
         await openCard();
         await openList();
-        await userEvent.click(await screen.findByTestId('instruction-intent-list-item-retry'));
+        const retry = await screen.findByTestId('instruction-intent-retry');
+        expect(screen.getByTestId('instruction-intent-list-item-unavailable')).toHaveTextContent(
+            'Token Program: Mint To · intent unavailable',
+        );
+        await userEvent.click(retry);
 
-        const panel = screen.getByTestId('instruction-intent-panel');
-        await waitFor(() => expect(within(panel).getByTestId('intent-sentence')).toBeInTheDocument());
+        const list = screen.getByTestId('instruction-intent-list');
+        await waitFor(() => expect(within(list).getByTestId('intent-sentence')).toBeInTheDocument());
+    });
+
+    it('should recover the row when the row retries a failed account read', async () => {
+        mocks.fetchEncodedAccounts.mockRejectedValueOnce(new Error('429')).mockResolvedValueOnce([mintAccount(6)]);
+        renderList([mintToEntry()]);
+
+        await openList();
+        const retry = await screen.findByTestId('instruction-intent-list-item-retry');
+        expect(screen.getByTestId('instruction-intent-list-item-unavailable')).toHaveTextContent(
+            'Token Program: Mint To · intent unavailable',
+        );
+        await userEvent.click(retry);
+
+        expect(await screen.findByTestId('intent-sentence')).toBeInTheDocument();
     });
 
     it('should read cached results when the list remounts', async () => {
@@ -261,14 +290,15 @@ describe('InstructionIntentList', () => {
         expect(mocks.getInstructionDisplayFromParsedInstruction).toHaveBeenCalledTimes(1);
     });
 
-    it('should show the failure text without Retry when the instruction fetch failed', async () => {
-        const ixFetchResult: InstructionFetchResult = { status: 'failed' };
-        renderList([{ ixFetchResult, programId: SYSTEM_PROGRAM_ADDRESS }]);
+    it('should name the program and say the intent is unavailable when the instruction fetch failed', async () => {
+        renderList([{ ixFetchResult: { status: 'failed' }, programId: SYSTEM_PROGRAM_ADDRESS }]);
 
         await openList();
 
-        expect(screen.getByTestId('instruction-intent-list-item-failed')).toBeInTheDocument();
-        expect(screen.queryByTestId('instruction-intent-list-item-retry')).not.toBeInTheDocument();
+        expect(screen.getByTestId('instruction-intent-list-item-unavailable')).toHaveTextContent(
+            'System Program · intent unavailable',
+        );
+        expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     });
 
     it('should name a known program in an unavailable row', async () => {

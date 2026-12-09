@@ -24,7 +24,11 @@ const retry = fn();
 type ItemProps = ComponentProps<typeof BaseInstructionIntentListItem>;
 
 const meta = {
-    args: { index: 0, intent: textIntent('Transfer 1 SOL to a wallet'), programName: 'System Program' },
+    args: {
+        index: 0,
+        intent: textIntent('Transfer 1 SOL to a wallet'),
+        programName: 'System Program',
+    },
     component: BaseInstructionIntentListItem,
     decorators: [withCluster],
     parameters: nextjsParameters,
@@ -100,38 +104,15 @@ export const Ready: Story = {
     },
 };
 
-export const ReadyWithoutDetails: Story = {
-    args: {
-        intent: {
-            result: {
-                ...TRANSFER,
-                interpolated: false,
-                sentenceParts: [{ kind: 'text', text: 'Mint tokens' }],
-                usedAccountData: true,
-            },
-            status: 'ready',
-        },
-    },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-
-        await expect(canvas.getByText('Mint tokens')).toBeInTheDocument();
-        await expect(
-            canvas.queryByText("Couldn't fill in the details for this instruction. The rows below carry them."),
-        ).not.toBeInTheDocument();
-        await expect(
-            canvas.queryByText('Uses current account data, which may differ from the time of this transaction.'),
-        ).not.toBeInTheDocument();
-    },
-};
-
-export const FailedWithRetry: Story = {
+export const Failed: Story = {
     args: { intent: { retry, status: 'failed' } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
 
-        await expect(canvas.getByText("Couldn't load the data the intent needs.")).toBeInTheDocument();
-        await userEvent.click(canvas.getByTestId('instruction-intent-list-item-retry'));
+        await expect(canvas.getByTestId('instruction-intent-list-item-unavailable')).toHaveTextContent(
+            'System Program · intent unavailable',
+        );
+        await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
         await expect(retry).toHaveBeenCalledOnce();
     },
 };
@@ -139,7 +120,12 @@ export const FailedWithRetry: Story = {
 export const FailedWithoutRetry: Story = {
     args: { intent: { status: 'failed' } },
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).queryByTestId('instruction-intent-list-item-retry')).not.toBeInTheDocument();
+        const canvas = within(canvasElement);
+
+        await expect(canvas.getByTestId('instruction-intent-list-item-unavailable')).toHaveTextContent(
+            'System Program · intent unavailable',
+        );
+        await expect(canvas.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     },
 };
 

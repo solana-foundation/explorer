@@ -6,24 +6,18 @@ import { buildProgramIdlNames, useProgramIdls } from '@entities/idl/@x/instructi
 import { programLabel } from '@utils/tx';
 import { type ReactNode, useMemo } from 'react';
 
-import type { InstructionFetchResult } from '../lib/intent';
 import { useInstructionIntent } from '../model/use-instruction-intent';
 import { BaseInstructionIntentListItem } from './BaseInstructionIntentListItem';
+import type { InstructionIntentListEntry } from './InstructionIntentList';
 
 export function InstructionIntentListItem({
     index,
     programId,
     ixFetchResult,
-    enabled,
-}: {
-    index: number;
-    programId: string;
-    ixFetchResult: InstructionFetchResult;
-    enabled: boolean;
-}): ReactNode {
+}: InstructionIntentListEntry & { index: number }): ReactNode {
     const { cluster, url } = useCluster();
     const { idls } = useProgramIdls(programId, url, cluster);
-    const intent = useInstructionIntent({ enabled, ixFetchResult, programId });
+    const intent = useInstructionIntent({ enabled: true, ixFetchResult, programId });
     const idlNames = useMemo(
         () => buildProgramIdlNames(idls?.map(({ idl }) => idl) ?? [], programId),
         [idls, programId],

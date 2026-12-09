@@ -22,15 +22,16 @@ export function InstructionIntentList({ entries }: { entries: readonly Instructi
 
     return (
         <BaseInstructionIntentList ixsCount={entries.length} open={open} listId={listId} onToggle={toggle}>
-            {entries.map(({ programId, ixFetchResult }, index) => (
-                <InstructionIntentListItem
-                    key={index}
-                    index={index}
-                    programId={programId}
-                    ixFetchResult={ixFetchResult}
-                    enabled={isOpened}
-                />
-            ))}
+            {isOpened &&
+                entries.map(({ programId, ixFetchResult }, index) => (
+                    <InstructionIntentListItem
+                        // Program IDs repeat within a transaction, so the position is the row identity
+                        key={index}
+                        index={index}
+                        programId={programId}
+                        ixFetchResult={ixFetchResult}
+                    />
+                ))}
         </BaseInstructionIntentList>
     );
 }

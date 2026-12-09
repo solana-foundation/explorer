@@ -6,7 +6,7 @@ import { FetchStatus } from '@/app/providers/cache';
 
 import { useDecodedMessage } from '../use-decoded-message';
 import { buildMessage, INNER_INSTRUCTIONS } from './__fixtures__/create-idempotent-tx';
-import { buildLookupMessage } from './__fixtures__/lookup-message';
+import { buildLookupMessage, TABLE_KEY } from './__fixtures__/lookup-message';
 
 vi.mock('@/app/providers/accounts', async importOriginal => ({
     ...(await importOriginal<typeof import('@/app/providers/accounts')>()),
@@ -26,12 +26,12 @@ describe('useDecodedMessage', () => {
         expect(result.current).toEqual({ status: 'loading' });
     });
 
-    test('should report failed with the index of the table that failed', () => {
+    test('should report failed with the key of the table that failed', () => {
         vi.mocked(useAddressLookupTables).mockReturnValue([[undefined, FetchStatus.FetchFailed]]);
 
         const { result } = renderHook(() => useDecodedMessage(buildLookupMessage()));
 
-        expect(result.current).toEqual({ failedLookupIndex: 0, status: 'failed' });
+        expect(result.current).toEqual({ failedLookupKey: TABLE_KEY.toBase58(), status: 'failed' });
     });
 
     test('should report failed when a lookup table is not found', () => {
@@ -39,7 +39,7 @@ describe('useDecodedMessage', () => {
 
         const { result } = renderHook(() => useDecodedMessage(buildLookupMessage()));
 
-        expect(result.current).toEqual({ failedLookupIndex: 0, status: 'failed' });
+        expect(result.current).toEqual({ failedLookupKey: TABLE_KEY.toBase58(), status: 'failed' });
     });
 
     test('should report failed when a lookup table fetch settles without data', () => {
@@ -47,7 +47,7 @@ describe('useDecodedMessage', () => {
 
         const { result } = renderHook(() => useDecodedMessage(buildLookupMessage()));
 
-        expect(result.current).toEqual({ failedLookupIndex: 0, status: 'failed' });
+        expect(result.current).toEqual({ failedLookupKey: TABLE_KEY.toBase58(), status: 'failed' });
     });
 
     test('should keep loading while a lookup table is fetching with no data yet', () => {

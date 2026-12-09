@@ -688,7 +688,7 @@ function LoadedView({
                     control + Logs + CU profiling in the sticky right column. */}
             <div className="flex flex-col space-y-9 pb-10 xxl:relative xxl:left-1/2 xxl:w-screen xxl:-translate-x-1/2 xxl:flex-row xxl:items-start xxl:gap-6 xxl:space-y-0 xxl:px-6">
                 <div id="programs" className="xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-hidden">
-                    <InstructionsSection message={message} decodedMessage={decodedMessage} />
+                    <InstructionsSection decodedMessage={decodedMessage} />
                 </div>
                 <div className="scrollbar-hide xxl:sticky xxl:top-[70px] xxl:max-h-[calc(100vh-90px)] xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-y-auto xxl:rounded-b-lg">
                     <InspectorSimulationPanel simulation={simulation} message={message} />

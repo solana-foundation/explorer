@@ -3,7 +3,6 @@ import { Skeleton } from '@components/shared/ui/skeleton';
 import getInstructionCardScrollAnchorId from '@utils/get-instruction-card-scroll-anchor-id';
 
 import type { InstructionIntentResult } from '../lib/intent';
-import { INTENT_FAILED_TEXT } from '../lib/unavailable-text';
 import { IntentSentence } from './IntentSentence';
 
 type ItemContent = {
@@ -36,11 +35,16 @@ function ItemBody({ intent, programName, instructionName }: ItemContent) {
             return <Skeleton className="mt-1 h-3.5 w-3/4" data-testid="instruction-intent-list-item-loading" />;
         case 'ready':
             return <IntentSentence parts={intent.result.sentenceParts} />;
+        // The intent panel of the card shows the failure text, so a failed row names the instruction instead
         case 'failed':
+        case 'unavailable':
             return (
-                <span className="text-sm text-dk-danger" data-testid="instruction-intent-list-item-failed">
-                    {INTENT_FAILED_TEXT}
-                    {intent.retry && (
+                <span className="text-sm" data-testid="instruction-intent-list-item-unavailable">
+                    <span className="text-neutral-300">
+                        {instructionName ? `${programName}: ${instructionName}` : programName}
+                    </span>
+                    <span className="text-outer-space-300"> · intent unavailable</span>
+                    {intent.status === 'failed' && intent.retry && (
                         <>
                             {' '}
                             <button
@@ -53,15 +57,6 @@ function ItemBody({ intent, programName, instructionName }: ItemContent) {
                             </button>
                         </>
                     )}
-                </span>
-            );
-        case 'unavailable':
-            return (
-                <span className="text-sm" data-testid="instruction-intent-list-item-unavailable">
-                    <span className="text-neutral-300">
-                        {instructionName ? `${programName}: ${instructionName}` : programName}
-                    </span>
-                    <span className="text-outer-space-300"> · intent unavailable</span>
                 </span>
             );
     }

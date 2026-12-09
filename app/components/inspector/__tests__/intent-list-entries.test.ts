@@ -5,7 +5,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { toIntentListEntries } from '../intent-list-entries';
 import type { DecodedMessageResult } from '../use-decoded-message';
 import { buildMessage } from './__fixtures__/create-idempotent-tx';
-import { buildLookupMessage, lookupTable } from './__fixtures__/lookup-message';
+import { buildLookupMessage, lookupTable, TABLE_KEY } from './__fixtures__/lookup-message';
 
 describe('toIntentListEntries', () => {
     it('should report loading rows while the lookup tables load', () => {
@@ -14,14 +14,17 @@ describe('toIntentListEntries', () => {
         const entries = toIntentListEntries(message, { status: 'loading' });
 
         expect(entries).toEqual([
-            { ixFetchResult: { status: 'loading' }, programId: message.staticAccountKeys[1]?.toBase58() },
+            {
+                ixFetchResult: { status: 'loading' },
+                programId: message.staticAccountKeys[1]?.toBase58(),
+            },
         ]);
     });
 
     it('should report failed rows when a lookup table fails', () => {
         const message = buildMessage();
 
-        const entries = toIntentListEntries(message, { failedLookupIndex: 0, status: 'failed' });
+        const entries = toIntentListEntries(message, { failedLookupKey: TABLE_KEY.toBase58(), status: 'failed' });
 
         expect(entries).toHaveLength(message.compiledInstructions.length);
         expect(entries.map(entry => entry.ixFetchResult)).toEqual([{ status: 'failed' }]);

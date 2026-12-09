@@ -189,7 +189,7 @@ describe('Inspector InstructionsSection with address lookup tables', () => {
 
         renderSection(buildLookupMessage());
 
-        expect(screen.getByText(`Failed to fetch address lookup table: ${TABLE_KEY.toBase58()}`)).toBeInTheDocument();
+        expect(screen.getByText(`Could not load address lookup table: ${TABLE_KEY.toBase58()}`)).toBeInTheDocument();
     });
 
     test('should decompile through a resolved table, and only once it resolves', () => {
@@ -202,7 +202,7 @@ describe('Inspector InstructionsSection with address lookup tables', () => {
         rerender(<InstructionsSectionFixture message={buildLookupMessage()} />);
 
         expect(screen.getByText('#1')).toBeInTheDocument();
-        expect(screen.queryByText(/Failed to fetch address lookup table/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Could not load address lookup table/)).not.toBeInTheDocument();
     });
 });
 
