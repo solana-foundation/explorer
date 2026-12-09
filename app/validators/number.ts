@@ -15,6 +15,9 @@ export const NumberFromString = coerce(number(), string(), (value): number => {
 export const DigitString = refine(string(), 'digits', isDigits);
 
 // The RPC sends a u64 as a string in some fields and as a JSON number in others.
-export const BigIntFromUnsignedInteger = coerce(bigint(), union([DigitString, min(integer(), 0)]), value =>
-    BigInt(value),
+// A number that is not a safe integer may have lost digits, so this struct rejects it.
+export const BigIntFromUnsignedInteger = coerce(
+    bigint(),
+    union([DigitString, refine(min(integer(), 0), 'safe integer', Number.isSafeInteger)]),
+    value => BigInt(value),
 );

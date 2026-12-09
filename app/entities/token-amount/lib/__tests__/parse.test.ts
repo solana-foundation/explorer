@@ -14,6 +14,7 @@ describe('parseTokenAmount', () => {
     it.each<[string | number, number]>([
         ['0x10', 6],
         [-1, 6],
+        [JSON.parse('18446744073709551615'), 9],
         ['1', -1],
     ])('should throw on the malformed amount %o with decimals %o', (amount, decimals) => {
         expect(() => parseTokenAmount(amount, decimals)).toThrow();
