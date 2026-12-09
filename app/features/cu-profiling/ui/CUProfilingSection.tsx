@@ -2,7 +2,6 @@ import { BaseCUProfilingCard, toInstructionCUData, type TransactionOutcome } fro
 import { parseProgramLogs } from '@entities/program-logs';
 import { useTransactionInstructionNames } from '@entities/transaction-data/client';
 import { useTransactionDetails } from '@providers/transactions';
-import { toKitAddress } from '@shared/lib/web3js-compat';
 import type { SignatureProps } from '@utils/index';
 import { getTransactionInstructionError } from '@utils/program-err';
 import { useMemo } from 'react';
@@ -30,15 +29,7 @@ export function CUProfilingSection({ signature }: SignatureProps) {
     const instructions = useTransactionInstructionNames(transactionWithMeta);
 
     const instructionsForCU = useMemo(
-        () =>
-            toInstructionCUData({
-                instructions: instructions.map(({ programId, ...rest }) => ({
-                    ...rest,
-                    programId: toKitAddress(programId),
-                })),
-                logs,
-                outcome,
-            }),
+        () => toInstructionCUData({ instructions, logs, outcome }),
         [instructions, logs, outcome],
     );
 

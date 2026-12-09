@@ -1,7 +1,6 @@
 import { BaseCUProfilingCard, toInstructionCUData, type TransactionOutcome } from '@entities/compute-unit';
 import type { ParsedProgramLogs } from '@entities/program-logs';
 import type { NamedInstruction } from '@entities/transaction-data';
-import { toKitAddress } from '@shared/lib/web3js-compat';
 import { useMemo } from 'react';
 
 type BaseSimulatorCUProfilingCardProps = {
@@ -25,15 +24,7 @@ export function BaseSimulatorCUProfilingCard({
     headerless = false,
 }: BaseSimulatorCUProfilingCardProps) {
     const instructionsForCU = useMemo(
-        () =>
-            toInstructionCUData({
-                instructions: instructions.map(({ programId, ...rest }) => ({
-                    ...rest,
-                    programId: toKitAddress(programId),
-                })),
-                logs,
-                outcome,
-            }),
+        () => toInstructionCUData({ instructions, logs, outcome }),
         [instructions, logs, outcome],
     );
 
