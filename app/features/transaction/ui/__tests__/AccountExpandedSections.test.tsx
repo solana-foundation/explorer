@@ -1,13 +1,47 @@
+import { SPL_TOKEN_PROGRAM_LABEL } from '@explorer/parsers';
+import type { ParsedData } from '@providers/accounts';
 import { render, screen } from '@testing-library/react';
-import { TokenAccountInfo } from '@validators/accounts/token';
+import { TokenAccount, TokenAccountInfo } from '@validators/accounts/token';
 import { create } from 'superstruct';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Logger } from '@/app/shared/lib/logger';
 import { NATIVE_MINT_ADDRESS } from '@/app/shared/model/token-program';
 
-import { TokenAccountSection } from '../AccountExpandedSections';
+import { ParsedSection, TokenAccountSection } from '../AccountExpandedSections';
 
 vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
+
+describe('ParsedSection', () => {
+    const multisig = (info: object): ParsedData => ({
+        parsed: create({ info, type: 'multisig' }, TokenAccount),
+        program: SPL_TOKEN_PROGRAM_LABEL,
+    });
+
+    it('should parse the signers of a multisig account from RPC JSON', () => {
+        render(
+            <ParsedSection
+                parsed={multisig({
+                    isInitialized: true,
+                    numRequiredSigners: 1,
+                    numValidSigners: 1,
+                    signers: [NATIVE_MINT_ADDRESS],
+                })}
+            />,
+        );
+
+        expect(screen.getByText('Signer 1')).toBeInTheDocument();
+    });
+
+    it('should log and show no token rows when the RPC JSON does not parse', () => {
+        vi.mocked(Logger.error).mockClear();
+
+        render(<ParsedSection parsed={multisig({ isInitialized: true })} />);
+
+        expect(screen.queryByText('Required Signers')).not.toBeInTheDocument();
+        expect(Logger.error).toHaveBeenCalledOnce();
+    });
+});
 
 describe('TokenAccountSection', () => {
     const info = create(
