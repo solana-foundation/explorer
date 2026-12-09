@@ -29,7 +29,7 @@ import {
     useTransactionDetails,
     useTransactionStatus,
 } from '@providers/transactions';
-import { type ParsedMessage, type ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
+import { type ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
 import type { SignatureProps } from '@utils/index';
 import { getTransactionInstructionError } from '@utils/program-err';
@@ -367,7 +367,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             <KeyValueRows rows={rows} />
             {transaction && (
                 <InstructionsIntentSummary
-                    parsedInstructions={transaction.message.instructions}
+                    transaction={transaction}
                     raw={rawDetails?.data?.raw}
                     rawFetchStatus={rawDetails?.status}
                 />
@@ -377,18 +377,18 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
 }
 
 function InstructionsIntentSummary({
-    parsedInstructions,
+    transaction,
     raw,
     rawFetchStatus,
 }: {
-    parsedInstructions: ParsedMessage['instructions'];
+    transaction: ParsedTransaction;
     raw: RawTransaction | null | undefined;
     rawFetchStatus: FetchStatus | undefined;
 }) {
-    const entries = useMemo(
-        () => toIntentListEntries({ parsedInstructions, raw, rawFetchStatus }),
-        [parsedInstructions, raw, rawFetchStatus],
-    );
+    const entries = useMemo(() => {
+        const programIds = transaction.message.instructions.map(({ programId }) => programId.toBase58());
+        return toIntentListEntries({ programIds, raw, rawFetchStatus });
+    }, [raw, rawFetchStatus, transaction]);
 
     return <InstructionIntentList entries={entries} />;
 }

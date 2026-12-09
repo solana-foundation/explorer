@@ -1,6 +1,7 @@
 import type { KitInstruction } from '@explorer/parsers';
 import { toKitInstruction } from '@explorer/parsers/compat';
-import { decompileTransactionMessage, getCompiledTransactionMessageDecoder } from '@solana/kit';
+import type { RawInstruction } from '@explorer/parsers/transaction';
+import { AccountRole } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 
 import { bridgeV1MessageBytes } from '@/app/shared/lib/v1-message-bridge';
@@ -12,18 +13,7 @@ import { resolveInnerInstructions } from './resolve-inner-instructions';
  * The top-level instructions of a raw transaction with every account and the full data, for every message version.
  */
 export function getInstructionsFromRawTransaction(raw: RawTransaction): KitInstruction[] {
-    // fetchRawTransaction resolves the lookup tables of legacy and v0 messages, and v1 messages have none
-    if (raw.version !== 1) return raw.transaction.instructions.map(toKitInstruction);
-
-    const compiled = getCompiledTransactionMessageDecoder().decode(raw.messageBytes);
-    if (compiled.version !== 1) throw new Error(`Expected a v1 message, got version ${compiled.version}`);
-
-    const message = decompileTransactionMessage(compiled);
-    return message.instructions.map(instruction => ({
-        accounts: (instruction.accounts ?? []).map(({ address, role }) => ({ address, role })),
-        data: new Uint8Array(instruction.data ?? []),
-        programAddress: instruction.programAddress,
-    }));
+    return raw.parsedTransaction.instructions.map(toKitInstructionFromRaw);
 }
 
 /**
@@ -48,4 +38,17 @@ export function getInnerInstructionsFromRawTransaction(
     return new Map(
         [...byParentIndex].map(([index, instructions]) => [index, instructions.map(ix => ix && toKitInstruction(ix))]),
     );
+}
+
+function toKitInstructionFromRaw({ accounts, data, programAddress }: RawInstruction): KitInstruction {
+    return {
+        accounts: accounts.map(({ address, signer, writable }) => ({ address, role: toAccountRole(signer, writable) })),
+        data,
+        programAddress,
+    };
+}
+
+function toAccountRole(isSigner: boolean, isWritable: boolean): AccountRole {
+    if (isSigner) return isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER;
+    return isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 }

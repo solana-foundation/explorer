@@ -81,10 +81,10 @@ loaded SHALL show the failed state without Retry.
 - **THEN** every top-level and inner card of an RPC-parsed instruction whose Program Metadata IDL carries intent
   templates MUST show the failed state without Retry
 
-#### Scenario: The transaction does not decode
+#### Scenario: The inner instructions do not resolve
 
-- **WHEN** the raw transaction loads but its instructions cannot be decoded
-- **THEN** the card of an RPC-parsed instruction MUST show the failed state without Retry
+- **WHEN** the raw transaction loads but its inner instructions cannot be resolved
+- **THEN** the inner card of an RPC-parsed instruction MUST show the failed state without Retry
 
 ### Requirement: A withheld sentence falls back to the intent label
 
@@ -137,6 +137,17 @@ MUST share the account read and the intent computation.
 
 - **WHEN** an instruction has no intent, for any reason
 - **THEN** its row MUST show the program name, the instruction name when the program's IDL names it, and "intent unavailable", and the reason stays on the card
+
+#### Scenario: The intent of a row fails
+
+- **WHEN** the intent of a row takes the failed state, for any cause
+- **THEN** the row MUST show the program name, the instruction name when the program's IDL names it, "intent
+  unavailable", and Retry when the failure has one, and the failure text stays on the card
+
+#### Scenario: The raw instruction of a row belongs to another program
+
+- **WHEN** the raw instruction at the row's position has a program other than the row's program
+- **THEN** the row MUST NOT build an intent from that instruction, and it MUST show "intent unavailable"
 
 #### Scenario: Inner instructions
 

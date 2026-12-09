@@ -2,9 +2,16 @@ import { gen } from '@__fixtures__/gen';
 import { type InstructionNode, toInstructionNode, TxInstructionSurface } from '@entities/instruction-card';
 import { InstructionParserProvider } from '@entities/instruction-parser';
 import { toKitInstruction } from '@explorer/parsers/compat';
+import { fromMessageBytes } from '@explorer/parsers/transaction';
 import { useIdlInstructionDecode } from '@features/decode-instruction-with-idl';
 import { FetchStatus } from '@providers/cache';
-import { type ParsedInstruction, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
+import {
+    type ParsedInstruction,
+    PublicKey,
+    SystemProgram,
+    TransactionInstruction,
+    TransactionMessage,
+} from '@solana/web3.js';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +35,18 @@ const PARSED_INNER_TRANSFER: ParsedInstruction = {
     program: 'system',
     programId: SystemProgram.programId,
 };
-const FETCHED_RAW = { data: { raw: { transaction: { instructions: [TRANSFER] } } }, status: FetchStatus.Fetched };
+const FETCHED_RAW = {
+    data: {
+        raw: {
+            parsedTransaction: fromMessageBytes(
+                new TransactionMessage({ instructions: [TRANSFER], payerKey: FROM, recentBlockhash: gen.blockhash() })
+                    .compileToLegacyMessage()
+                    .serialize(),
+            ),
+        },
+    },
+    status: FetchStatus.Fetched,
+};
 
 let rawDetails: { data?: { raw?: unknown }; status: FetchStatus } | undefined;
 const mocks = vi.hoisted(() => ({ readRawInnerInstructions: vi.fn(), useInstructionIntent: vi.fn() }));

@@ -1,4 +1,3 @@
-import { Button } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
 import { ROW_PADDING } from '@shared/ui/spacing';
 import { pluralUnits } from '@utils/index';
@@ -26,37 +25,30 @@ export function BaseInstructionIntentList({
 }: BaseInstructionIntentListProps) {
     return (
         <div
+            // The list ends its card, so it takes the bottom radius of the dashkit BaseCardFooter
             className={cn('flex flex-col rounded-b-[7px] bg-dark-background', ROW_PADDING)}
             data-testid="instruction-intent-list"
         >
-            <div className="flex min-h-9 cursor-pointer items-start justify-between gap-3" onClick={onToggle}>
-                <div className="flex flex-col">
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={listId}
+                className="group flex min-h-9 w-full cursor-pointer items-start justify-between gap-3 border-0 bg-transparent p-0 text-left"
+                onClick={onToggle}
+                data-testid="instruction-intent-list-toggle"
+            >
+                <span className="flex flex-col">
                     <span className="text-sm font-medium text-white">What this transaction does</span>
                     <span className="text-xs text-outer-space-300" data-testid="instruction-intent-list-count">
                         {pluralUnits(ixsCount, 'instruction')}
                     </span>
-                </div>
-                <div className="flex shrink-0 items-center">
-                    <Button
-                        aria-controls={listId}
-                        aria-expanded={open}
-                        aria-label={open ? 'Hide intents' : 'Show intents'}
-                        className="group !h-5 !w-5 [&_svg]:size-4"
-                        onClick={event => {
-                            event.stopPropagation();
-                            onToggle();
-                        }}
-                        size="icon"
-                        variant="ghost"
-                        data-testid="instruction-intent-list-toggle"
-                    >
-                        <ChevronDown
-                            size={16}
-                            className="text-outer-space-300 transition-transform duration-200 ease-in-out group-aria-expanded:rotate-180"
-                        />
-                    </Button>
-                </div>
-            </div>
+                </span>
+                <ChevronDown
+                    aria-hidden
+                    size={16}
+                    className="mt-0.5 shrink-0 text-outer-space-300 transition-transform duration-200 ease-in-out group-aria-expanded:rotate-180"
+                />
+            </button>
             <div className={revealVariants({ open })}>
                 <div className="min-h-0 overflow-hidden">
                     <ol

@@ -36,9 +36,13 @@ export const Collapsed: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
 
-        await expect(canvas.getByTestId('instruction-intent-list-count')).toHaveTextContent('5 instructions');
-        await expect(canvas.getByTestId('instruction-intent-list-toggle')).toHaveAttribute('aria-expanded', 'false');
-        await expect(canvas.getByRole('button', { name: 'Show intents' })).toBeInTheDocument();
+        const toggle = canvas.getByTestId('instruction-intent-list-toggle');
+        const count = canvas.getByTestId('instruction-intent-list-count');
+
+        await expect(count).toHaveTextContent('5 instructions');
+        await expect(toggle).toContainElement(count);
+        await expect(toggle).toContainElement(canvas.getByText('What this transaction does'));
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     },
 };
 
@@ -47,23 +51,19 @@ export const Open: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
 
-        await expect(canvas.getByRole('button', { name: 'Hide intents' })).toHaveAttribute(
-            'aria-controls',
-            'intent-list',
-        );
+        const toggle = canvas.getByTestId('instruction-intent-list-toggle');
+
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle).toHaveAttribute('aria-controls', 'intent-list');
     },
 };
 
-export const ToggleFromHeader: Story = {
+export const Toggle: Story = {
     play: async ({ args, canvasElement }) => {
-        await userEvent.click(within(canvasElement).getByText('What this transaction does'));
-        await expect(args.onToggle).toHaveBeenCalledOnce();
-    },
-};
+        const canvas = within(canvasElement);
 
-export const ToggleFromChevron: Story = {
-    play: async ({ args, canvasElement }) => {
-        await userEvent.click(within(canvasElement).getByTestId('instruction-intent-list-toggle'));
+        await expect(canvas.getAllByRole('button')).toHaveLength(1);
+        await userEvent.click(canvas.getByText('What this transaction does'));
         await expect(args.onToggle).toHaveBeenCalledOnce();
     },
 };

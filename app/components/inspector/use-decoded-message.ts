@@ -18,24 +18,26 @@ type DecodedMessage = {
 
 export type DecodedMessageResult =
     | { status: 'loading' }
-    | { status: 'failed'; failedLookupIndex: number }
+    | { status: 'failed'; failedLookupKey: string }
     | { status: 'ready'; decoded: DecodedMessage };
 
 export function useDecodedMessage(
     message: VersionedMessage,
     compiledInnerInstructions?: CompiledInnerInstruction[],
 ): DecodedMessageResult {
-    const hydratedTables = useAddressLookupTables(
-        message.addressTableLookups.map(lookup => lookup.accountKey.toString()),
-    );
+    const lookupKeys = message.addressTableLookups.map(lookup => lookup.accountKey.toString());
+    const hydratedTables = useAddressLookupTables(lookupKeys);
 
-    // A settled entry that is not a table (a not-found or invalid sentinel, or no data) never becomes one
-    const failedLookupIndex = hydratedTables.findIndex(
-        table =>
+    // A settled entry that is not a table (a not-found or invalid sentinel, or no data) leaves the message undecoded.
+    // It counts as failed, so the page shows an error card and not a loading card.
+    const failedLookupKey = lookupKeys.find((_, index) => {
+        const table = hydratedTables.at(index);
+        return (
             table !== undefined &&
             (table[1] === FetchStatus.FetchFailed ||
-                (table[1] !== FetchStatus.Fetching && !(table[0] instanceof AddressLookupTableAccount))),
-    );
+                (table[1] !== FetchStatus.Fetching && !(table[0] instanceof AddressLookupTableAccount)))
+        );
+    });
     const lookupTables = hydratedTables.flatMap(table =>
         table?.[0] instanceof AddressLookupTableAccount ? [table[0]] : [],
     );
@@ -64,8 +66,8 @@ export function useDecodedMessage(
     }, [allLookupsResolved, compiledInnerInstructions, lookupTablesKey, message]);
 
     return useMemo((): DecodedMessageResult => {
-        if (failedLookupIndex >= 0) return { failedLookupIndex, status: 'failed' };
+        if (failedLookupKey !== undefined) return { failedLookupKey, status: 'failed' };
         if (!decoded) return { status: 'loading' };
         return { decoded, status: 'ready' };
-    }, [decoded, failedLookupIndex]);
+    }, [decoded, failedLookupKey]);
 }

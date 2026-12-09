@@ -51,7 +51,7 @@ describe('rawSourceOf', () => {
         });
     });
 
-    it('should say the raw form is unavailable when the fetched transaction cannot be decompiled', () => {
+    it('should say the raw form is unavailable when the fetched instructions cannot be converted', () => {
         expect(rawSourceOf(node(), fetched(undefined))).toEqual({ kind: 'unavailable' });
     });
 

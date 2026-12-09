@@ -7,21 +7,13 @@ import {
     InstructionSurfaceProvider,
     toInstructionNode,
 } from '@entities/instruction-card';
-import { invariant } from '@shared/lib/invariant';
-import type { VersionedMessage } from '@solana/web3.js';
 import { useMemo } from 'react';
 
 import { ErrorCard } from '../common/ErrorCard';
 import { LoadingCard } from '../common/LoadingCard';
 import type { DecodedMessageResult } from './use-decoded-message';
 
-export function InstructionsSection({
-    message,
-    decodedMessage,
-}: {
-    message: VersionedMessage;
-    decodedMessage: DecodedMessageResult;
-}) {
+export function InstructionsSection({ decodedMessage }: { decodedMessage: DecodedMessageResult }) {
     const nodes = useMemo(() => {
         if (decodedMessage.status !== 'ready') return undefined;
         const { instructions, innerIxByIndex } = decodedMessage.decoded;
@@ -41,10 +33,7 @@ export function InstructionsSection({
     );
 
     if (decodedMessage.status === 'failed') {
-        const { failedLookupIndex } = decodedMessage;
-        const failedLookup = message.addressTableLookups.at(failedLookupIndex);
-        invariant(failedLookup, `lookup table index ${failedLookupIndex} out of range`);
-        return <ErrorCard text={`Failed to fetch address lookup table: ${failedLookup.accountKey.toString()}`} />;
+        return <ErrorCard text={`Could not load address lookup table: ${decodedMessage.failedLookupKey}`} />;
     }
 
     if (!nodes) {

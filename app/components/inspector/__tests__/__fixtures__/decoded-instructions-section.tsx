@@ -12,5 +12,5 @@ export function InstructionsSectionFixture({
     compiledInnerInstructions?: CompiledInnerInstruction[] | undefined;
 }): ReactNode {
     const decodedMessage = useDecodedMessage(message, compiledInnerInstructions);
-    return <InstructionsSection message={message} decodedMessage={decodedMessage} />;
+    return <InstructionsSection decodedMessage={decodedMessage} />;
 }
