@@ -144,6 +144,11 @@ MUST share the account read and the intent computation.
 - **THEN** the row MUST show the program name, the instruction name when the program's IDL names it, "intent
   unavailable", and Retry when the failure has one, and the failure text stays on the card
 
+#### Scenario: A row of an instruction the RPC did not parse
+
+- **WHEN** the RPC did not parse a top-level instruction
+- **THEN** its row MUST build the intent from that instruction, without a wait for the raw transaction
+
 #### Scenario: The raw instruction of a row belongs to another program
 
 - **WHEN** the raw instruction at the row's position has a program other than the row's program

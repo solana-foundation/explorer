@@ -1,27 +1,40 @@
 import type { InstructionFetchResult, InstructionIntentListEntry } from '@entities/instruction-intent';
 import { getInstructionsFromRawTransaction, type RawTransaction } from '@entities/transaction-data';
 import type { KitInstruction } from '@explorer/parsers';
+import { toKitInstruction } from '@explorer/parsers/compat';
 import { FetchStatus } from '@providers/cache';
+import type { ParsedInstruction, ParsedTransaction, PartiallyDecodedInstruction } from '@solana/web3.js';
+import { intoTransactionInstruction } from '@utils/tx';
 
-/** Rows read their instructions from the raw transaction by position, so `programIds` must be in message order. */
 export function toIntentListEntries({
-    programIds,
+    parsed,
     raw,
-    rawFetchStatus,
 }: {
-    programIds: readonly string[];
-    raw: RawTransaction | null | undefined;
-    rawFetchStatus: FetchStatus | undefined;
+    parsed: ParsedTransaction;
+    raw: { tx: RawTransaction | null | undefined; fetchStatus: FetchStatus | undefined };
 }): InstructionIntentListEntry[] {
-    const rawInstructions = raw ? getInstructionsFromRawTransaction(raw) : undefined;
+    const rawInstructions = raw.tx ? getInstructionsFromRawTransaction(raw.tx) : undefined;
 
-    return programIds.map((programId, index) => ({
-        ixFetchResult: toFetchResult(rawInstructions?.at(index), programId, rawFetchStatus),
-        programId,
-    }));
+    return parsed.message.instructions.map((instruction, index) => {
+        const programId = instruction.programId.toBase58();
+        const ixFetchResult =
+            toFetchResultFromParsedIx(parsed, instruction) ??
+            toFetchResultFromRawIx(rawInstructions?.at(index), programId, raw.fetchStatus);
+        return { ixFetchResult, programId };
+    });
 }
 
-function toFetchResult(
+/** `undefined` when the RPC parsed the instruction, so its bytes are only in the raw transaction. */
+function toFetchResultFromParsedIx(
+    transaction: ParsedTransaction,
+    instruction: ParsedInstruction | PartiallyDecodedInstruction,
+): InstructionFetchResult | undefined {
+    if ('parsed' in instruction) return;
+    const unparsed = intoTransactionInstruction(transaction, instruction);
+    return unparsed ? { instruction: toKitInstruction(unparsed), status: 'success' } : { status: 'failed' };
+}
+
+function toFetchResultFromRawIx(
     rawInstruction: KitInstruction | undefined,
     programId: string,
     rawFetchStatus: FetchStatus | undefined,
