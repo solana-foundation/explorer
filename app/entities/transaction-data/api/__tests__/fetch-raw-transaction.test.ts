@@ -257,11 +257,15 @@ describe('fetchRawTransaction', () => {
 
     it('should return the loaded addresses from the transaction meta', async () => {
         respondWith(
-            transactionResult(createWeb3TransactionBytes('legacy'), {
-                loadedAddresses: { readonly: [RECIPIENT], writable: [FEE_PAYER] },
-                postBalances: [],
-                preBalances: [],
-            }),
+            transactionResult(
+                createWeb3TransactionBytes('legacy'),
+                {
+                    loadedAddresses: { readonly: [RECIPIENT], writable: [FEE_PAYER] },
+                    postBalances: [],
+                    preBalances: [],
+                },
+                'legacy',
+            ),
         );
 
         const raw = await fetchRawTransaction(URL, SIGNATURE);
