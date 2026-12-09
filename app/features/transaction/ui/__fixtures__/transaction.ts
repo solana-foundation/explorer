@@ -130,7 +130,6 @@ function createLegacyRawTransaction(bytes: Uint8Array): RawTransaction {
         messageBytes,
         parsedTransaction: fromRpcTransaction({ transaction: [toBase64(bytes), 'base64'], version: 'legacy' }),
         serializedSize: bytes.length,
-        signatures: [DEFAULT_SIGNATURE],
         slot: 372_654_321,
         transaction: TransactionMessage.decompile(message),
         version: 'legacy',
@@ -162,7 +161,6 @@ function createV1RawTransaction(bytes: Uint8Array): RawTransaction {
         messageBytes: parseTransactionBytes(bytes).messageBytes,
         parsedTransaction: fromRpcTransaction({ transaction: [toBase64(bytes), 'base64'], version: 1 }),
         serializedSize: bytes.length,
-        signatures: [undefined],
         slot: 372_654_321,
         version: 1,
     };

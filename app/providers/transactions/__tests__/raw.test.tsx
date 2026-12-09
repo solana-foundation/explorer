@@ -68,7 +68,7 @@ describe('useFetchRawTransaction', () => {
     );
 
     it('should dispatch the fetched transaction', async () => {
-        const raw = { messageBytes: new Uint8Array([1, 2, 3]), signatures: ['sig'], version: 1 };
+        const raw = { messageBytes: new Uint8Array([1, 2, 3]), version: 1 };
         fetchRawTransaction.mockResolvedValue(raw);
         const { result } = renderHook(() => useFetchRawTransaction(), { wrapper });
 

@@ -29,6 +29,7 @@ const DATA = new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
 const BROWSER_REPORT = { sentry: 'always', sentryExtras: { signature: DEFAULT_SIGNATURE, version: 1 } };
 const PLACEHOLDER_PARSED_TRANSACTION = fromMessageBytes(
     createWeb3TransactionMessage().compileToV0Message().serialize(),
+    { signatures: [DEFAULT_SIGNATURE] },
 );
 
 describe('readRawInstructions', () => {
@@ -41,7 +42,6 @@ describe('readRawInstructions', () => {
             messageBytes,
             parsedTransaction: fromMessageBytes(messageBytes),
             serializedSize: 0,
-            signatures: [],
             slot: 0,
             transaction,
             version: 0,
@@ -147,7 +147,6 @@ function legacyRaw(instructions: CompiledInner[]): RawTransaction {
             messageBytes,
             parsedTransaction: fromMessageBytes(messageBytes),
             serializedSize: 0,
-            signatures: [],
             slot: 0,
             transaction,
             version: 'legacy',
@@ -160,6 +159,9 @@ function withInner(raw: RawTransaction, instructions: CompiledInner[]): RawTrans
     return { ...raw, meta: { innerInstructions: [{ index: 0, instructions }], postBalances: [], preBalances: [] } };
 }
 
-function v1Raw(messageBytes: Uint8Array, parsedTransaction = fromMessageBytes(messageBytes)): RawTransaction {
-    return { messageBytes, parsedTransaction, serializedSize: 0, signatures: [DEFAULT_SIGNATURE], slot: 0, version: 1 };
+function v1Raw(
+    messageBytes: Uint8Array,
+    parsedTransaction = fromMessageBytes(messageBytes, { signatures: [DEFAULT_SIGNATURE] }),
+): RawTransaction {
+    return { messageBytes, parsedTransaction, serializedSize: 0, slot: 0, version: 1 };
 }

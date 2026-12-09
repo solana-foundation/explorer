@@ -1,3 +1,4 @@
+import { fromMessageBytes } from '@explorer/parsers/transaction';
 import { FetchStatus } from '@providers/cache';
 import { render, screen } from '@testing-library/react';
 import { ClusterStatus } from '@utils/cluster';
@@ -101,7 +102,7 @@ describe('PermalinkView', () => {
         // the same source every other entry path uses.
         cacheEntry = makeEntry({
             messageBytes,
-            signatures: [],
+            parsedTransaction: fromMessageBytes(messageBytes),
             version: 1,
         });
 
@@ -121,7 +122,6 @@ describe('PermalinkView', () => {
     it('should keep the error card when v1 bytes cannot be decoded', () => {
         cacheEntry = makeEntry({
             messageBytes: new Uint8Array([0x81, 1, 2, 3]),
-            signatures: [],
             version: 1,
         });
 

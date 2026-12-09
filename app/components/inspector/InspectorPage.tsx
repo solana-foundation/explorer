@@ -91,7 +91,7 @@ export type TransactionData = {
     version?: 1;
     /** Message-level resource limits; v1 only, and only when the message sets at least one. */
     transactionConfig?: V1TransactionConfig | undefined;
-    signatures?: (string | undefined)[] | undefined;
+    signatures?: readonly (string | undefined)[] | undefined;
     accountBalances?:
         | {
               preBalances: number[];
@@ -529,7 +529,7 @@ export function PermalinkView({
         return <ErrorCard text="Transaction was not found" retry={reset} retryText="Reset" />;
     }
 
-    const { message, messageBytes, signatures, meta } = transaction;
+    const { message, messageBytes, meta, parsedTransaction } = transaction;
     const resolvedMessage = message ?? bridged?.message;
     if (!resolvedMessage) {
         return (
@@ -549,7 +549,7 @@ export function PermalinkView({
         }),
         message: resolvedMessage,
         rawMessage: messageBytes,
-        signatures,
+        signatures: parsedTransaction.signatures,
         ...(bridged ? { transactionConfig: bridged.transactionConfig, version: 1 as const } : undefined),
     };
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;

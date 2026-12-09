@@ -192,7 +192,7 @@ describe('fetchRawTransaction', () => {
 
         const raw = await fetchRawTransaction(URL, SIGNATURE);
 
-        expect(raw?.signatures).toEqual([undefined]);
+        expect(raw?.parsedTransaction.signatures).toEqual([undefined]);
     });
 
     it('should narrow the balances and inner instructions the inspector reads', async () => {
