@@ -2,7 +2,6 @@ import { programMetadataIdls, SYSTEM_ROOT } from '@entities/instruction-intent/m
 import { FetchStatus } from '@providers/cache';
 import { MockTransactionsProvider } from '@storybook-config/__mocks__/MockTransactionsProvider';
 import { fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 
 import { AutoRefresh } from '@/app/shared/lib/use-auto-refresh';
 
@@ -56,7 +55,7 @@ function renderSummary({
 }) {
     return render(
         <MockTransactionsProvider
-            parsed={hasParsed ? { [DEFAULT_SIGNATURE]: MOCK_PARSED_TX } : undefined}
+            parsed={hasParsed ? { [DEFAULT_SIGNATURE]: MOCK_PARSED_TX } : {}}
             raw={{ [DEFAULT_SIGNATURE]: props.raw as typeof MOCK_RAW_TX }}
             status={{ [DEFAULT_SIGNATURE]: MOCK_STATUS }}
         >

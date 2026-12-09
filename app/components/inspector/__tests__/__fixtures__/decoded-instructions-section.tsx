@@ -9,7 +9,7 @@ export function InstructionsSectionFixture({
     compiledInnerInstructions,
 }: {
     message: VersionedMessage;
-    compiledInnerInstructions?: CompiledInnerInstruction[];
+    compiledInnerInstructions?: CompiledInnerInstruction[] | undefined;
 }): ReactNode {
     const decodedMessage = useDecodedMessage(message, compiledInnerInstructions);
     return <InstructionsSection message={message} decodedMessage={decodedMessage} />;

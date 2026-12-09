@@ -1,6 +1,6 @@
 import { toKitInstruction } from '@explorer/parsers/compat';
 import { MessageV0, TransactionMessage } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { toIntentListEntries } from '../intent-list-entries';
 import type { DecodedMessageResult } from '../use-decoded-message';
@@ -14,7 +14,7 @@ describe('toIntentListEntries', () => {
         const entries = toIntentListEntries(message, { status: 'loading' });
 
         expect(entries).toEqual([
-            { ixFetchResult: { status: 'loading' }, programId: message.staticAccountKeys[1].toBase58() },
+            { ixFetchResult: { status: 'loading' }, programId: message.staticAccountKeys[1]?.toBase58() },
         ]);
     });
 
@@ -31,16 +31,18 @@ describe('toIntentListEntries', () => {
         const message = buildLookupMessage();
         const decodedMessage = readyResult(message);
         if (decodedMessage.status !== 'ready') throw new Error('expected a ready result');
+        const [instruction] = decodedMessage.decoded.instructions;
+        assert.isDefined(instruction);
 
         const entries = toIntentListEntries(message, decodedMessage);
 
         expect(entries).toEqual([
             {
                 ixFetchResult: {
-                    instruction: toKitInstruction(decodedMessage.decoded.instructions[0]),
+                    instruction: toKitInstruction(instruction),
                     status: 'success',
                 },
-                programId: message.staticAccountKeys[1].toBase58(),
+                programId: message.staticAccountKeys[1]?.toBase58(),
             },
         ]);
     });

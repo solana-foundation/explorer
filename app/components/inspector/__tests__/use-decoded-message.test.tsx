@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { useAddressLookupTables } from '@/app/providers/accounts';
 import { FetchStatus } from '@/app/providers/cache';
@@ -70,12 +70,14 @@ describe('useDecodedMessage', () => {
 
     test('should resolve inner instructions when they are given', () => {
         const message = buildMessage();
+        const [innerInstruction] = INNER_INSTRUCTIONS;
+        assert.isDefined(innerInstruction);
 
         const { result } = renderHook(() => useDecodedMessage(message, INNER_INSTRUCTIONS));
 
         expect(result.current.status).toBe('ready');
         if (result.current.status !== 'ready') return;
-        expect(result.current.decoded.innerIxByIndex?.get(0)).toHaveLength(INNER_INSTRUCTIONS[0].instructions.length);
+        expect(result.current.decoded.innerIxByIndex?.get(0)).toHaveLength(innerInstruction.instructions.length);
     });
 
     test('should keep the decoded result across re-renders', () => {
