@@ -2,7 +2,7 @@ import { nextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { ConcurrentMerkleTreeCard } from '../ConcurrentMerkleTreeCard';
-import { buildConcurrentMerkleTreeData } from './mocks/concurrent-merkle-tree';
+import { CONCURRENT_MERKLE_TREE_ACCOUNT } from './mocks/concurrent-merkle-tree';
 
 const meta = {
     component: ConcurrentMerkleTreeCard,
@@ -16,16 +16,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-    args: { data: buildConcurrentMerkleTreeData() },
+    args: { tree: CONCURRENT_MERKLE_TREE_ACCOUNT },
 };
 
 export const DeepTree: Story = {
     args: {
-        data: buildConcurrentMerkleTreeData({
+        tree: {
+            ...CONCURRENT_MERKLE_TREE_ACCOUNT,
             maxBufferSize: 16,
             maxDepth: 14,
             rightMostIndex: 11_287,
-            sequenceNumber: 124_998,
-        }),
+            sequenceNumber: 124_998n,
+        },
     },
 };

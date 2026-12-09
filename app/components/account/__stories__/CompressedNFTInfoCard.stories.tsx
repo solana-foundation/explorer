@@ -8,7 +8,7 @@ import { DasCompressionInfoCard } from '../CompressedNFTInfoCard';
 
 const TREE_KEY = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 
-// Hashes are randomly-generated 32-byte pubkey-format strings. MerkleTree.verify
+// Hashes are randomly-generated 32-byte pubkey-format strings. verifyMerkleProof
 // returns false on these (which is the intent — the badge renders the "Not Verified"
 // path) without us needing to construct a real proof.
 const sampleProof: CompressedNftProof = {

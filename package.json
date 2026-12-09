@@ -96,7 +96,6 @@
         "@solana/kit-plugin-wallet": "0.23.0",
         "@solana/react": "8.6.0",
         "@solana/security-txt": "0.1.0",
-        "@solana/spl-account-compression": "0.1.8",
         "@solana/subscriptions": "0.5.0",
         "@solana/web3.js": "1.99.0",
         "@sqds/multisig": "2.1.3",

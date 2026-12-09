@@ -4,31 +4,31 @@
 |------|-------|------|---------------|
 | Static | `/` | 120 kB | 430 kB |
 | Static | `/_not-found` | 0 B | 320 kB |
-| Dynamic | `/address/[address]` | 520 kB | 830 kB |
-| Dynamic | `/address/[address]/account-data` | 530 kB | 840 kB |
-| Dynamic | `/address/[address]/anchor-account` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/attestation` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/attributes` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/blockhashes` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/compression` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/concurrent-merkle-tree` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/domains` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/entries` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/feature-gate` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/idl` | 610 kB | 930 kB |
-| Dynamic | `/address/[address]/metadata` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/nftoken-collection-nfts` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/program-multisig` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/rewards` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/security` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/slot-hashes` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/stake-history` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/subscriptions` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/token-extensions` | 490 kB | 810 kB |
-| Dynamic | `/address/[address]/tokens` | 500 kB | 810 kB |
-| Dynamic | `/address/[address]/transfers` | 500 kB | 810 kB |
-| Dynamic | `/address/[address]/verified-build` | 490 kB | 800 kB |
-| Dynamic | `/address/[address]/vote-history` | 490 kB | 800 kB |
+| Dynamic | `/address/[address]` | 480 kB | 790 kB |
+| Dynamic | `/address/[address]/account-data` | 490 kB | 800 kB |
+| Dynamic | `/address/[address]/anchor-account` | 450 kB | 760 kB |
+| Dynamic | `/address/[address]/attestation` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/attributes` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/blockhashes` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/compression` | 450 kB | 760 kB |
+| Dynamic | `/address/[address]/concurrent-merkle-tree` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/domains` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/entries` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/feature-gate` | 440 kB | 750 kB |
+| Dynamic | `/address/[address]/idl` | 570 kB | 890 kB |
+| Dynamic | `/address/[address]/metadata` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/nftoken-collection-nfts` | 440 kB | 750 kB |
+| Dynamic | `/address/[address]/program-multisig` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/rewards` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/security` | 450 kB | 760 kB |
+| Dynamic | `/address/[address]/slot-hashes` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/stake-history` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/subscriptions` | 440 kB | 750 kB |
+| Dynamic | `/address/[address]/token-extensions` | 450 kB | 760 kB |
+| Dynamic | `/address/[address]/tokens` | 460 kB | 770 kB |
+| Dynamic | `/address/[address]/transfers` | 450 kB | 770 kB |
+| Dynamic | `/address/[address]/verified-build` | 450 kB | 760 kB |
+| Dynamic | `/address/[address]/vote-history` | 440 kB | 760 kB |
 | Dynamic | `/api/ans-domains/[address]` | — | — |
 | Dynamic | `/api/domain-info/[domain]` | — | — |
 | Dynamic | `/api/geo-location` | — | — |

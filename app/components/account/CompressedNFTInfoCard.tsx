@@ -1,6 +1,6 @@
 import { Badge } from '@components/shared/ui/badge';
+import { decodeConcurrentMerkleTreeAccount, verifyMerkleProof } from '@entities/concurrent-merkle-tree';
 import { type Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
-import { ConcurrentMerkleTreeAccount, MerkleTree } from '@solana/spl-account-compression';
 import { PublicKey } from '@solana/web3.js';
 import React from 'react';
 
@@ -11,7 +11,6 @@ import {
     useCompressedNft,
     useCompressedNftProof,
 } from '@/app/providers/compressed-nft';
-import { toBuffer } from '@/app/shared/lib/bytes';
 import { type KeyValueRow, KeyValueRows } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 
@@ -51,15 +50,15 @@ export function DasCompressionInfoCard({
     }, [compressedInfo.tree]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const root = new PublicKey(proof.root);
-    const proofVerified = MerkleTree.verify(root.toBuffer(), {
-        leaf: new PublicKey(compressedNft.compression.asset_hash).toBuffer(),
+    const proofVerified = verifyMerkleProof({
+        leaf: compressedNft.compression.asset_hash,
         leafIndex: compressedNft.compression.leaf_id,
-        proof: proof.proof.map(proofData => new PublicKey(proofData).toBuffer()),
-        root: root.toBuffer(),
+        proof: proof.proof,
+        root: proof.root,
     });
     const canopyDepth =
         treeAccountInfo && treeAccountInfo.data && treeAccountInfo.data.data.raw
-            ? ConcurrentMerkleTreeAccount.fromBuffer(toBuffer(treeAccountInfo.data.data.raw)).getCanopyDepth()
+            ? decodeConcurrentMerkleTreeAccount(treeAccountInfo.data.data.raw).canopyDepth
             : 0;
     const proofSize = proof.proof.length - canopyDepth;
 
