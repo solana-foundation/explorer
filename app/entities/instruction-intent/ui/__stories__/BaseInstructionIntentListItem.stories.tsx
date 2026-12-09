@@ -1,6 +1,6 @@
-import { nextjsParameters, withCluster, withTokenInfoBatch } from '@storybook-config/decorators';
+import { nextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
-import { type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import type { InstructionIntent, InstructionIntentResult } from '../../lib/intent';
@@ -26,7 +26,7 @@ type ItemProps = ComponentProps<typeof BaseInstructionIntentListItem>;
 const meta = {
     args: { index: 0, intent: textIntent('Transfer 1 SOL to a wallet'), programName: 'System Program' },
     component: BaseInstructionIntentListItem,
-    decorators: [withCluster, withTokenInfoBatch],
+    decorators: [withCluster],
     parameters: nextjsParameters,
     render: args => renderList([args]),
     tags: ['autodocs', 'test'],

@@ -9,7 +9,7 @@ import { IntentSentence } from './IntentSentence';
 type ItemContent = {
     intent: InstructionIntentResult;
     programName: string;
-    instructionName?: string;
+    instructionName?: string | undefined;
 };
 
 export function BaseInstructionIntentListItem({ index, ...content }: ItemContent & { index: number }) {

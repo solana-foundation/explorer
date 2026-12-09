@@ -1,6 +1,6 @@
 import { FetchStatus } from '@providers/cache';
 import { type PartiallyDecodedInstruction, PublicKey, SystemProgram } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { MOCK_RAW_TX, TOKEN_ACCOUNT } from '../../ui/__fixtures__/transaction';
 import { toIntentListEntries } from '../intent-list-entries';
@@ -21,6 +21,7 @@ describe('toIntentListEntries', () => {
             raw: undefined,
             rawFetchStatus: FetchStatus.Fetching,
         });
+        assert.isDefined(entry);
 
         expect(entry.ixFetchResult).toEqual({ status: 'loading' });
     });
@@ -31,6 +32,7 @@ describe('toIntentListEntries', () => {
             raw: RAW,
             rawFetchStatus: FetchStatus.Fetched,
         });
+        assert.isDefined(entry);
 
         expect(entry.ixFetchResult).toMatchObject({
             instruction: { programAddress: SYSTEM_PROGRAM_ID },
@@ -54,6 +56,7 @@ describe('toIntentListEntries', () => {
             raw: undefined,
             rawFetchStatus: FetchStatus.FetchFailed,
         });
+        assert.isDefined(entry);
 
         expect(entry.ixFetchResult).toEqual({ status: 'failed' });
     });
@@ -64,6 +67,7 @@ describe('toIntentListEntries', () => {
             raw: null,
             rawFetchStatus: FetchStatus.Fetched,
         });
+        assert.isDefined(entry);
 
         expect(entry.ixFetchResult).toEqual({ status: 'failed' });
     });
