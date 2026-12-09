@@ -385,10 +385,10 @@ function InstructionsIntentSummary({
     raw: RawTransaction | null | undefined;
     rawFetchStatus: FetchStatus | undefined;
 }) {
-    const entries = useMemo(() => {
-        const programIds = transaction.message.instructions.map(({ programId }) => programId.toBase58());
-        return toIntentListEntries({ programIds, raw, rawFetchStatus });
-    }, [raw, rawFetchStatus, transaction]);
+    const entries = useMemo(
+        () => toIntentListEntries({ parsed: transaction, raw: { fetchStatus: rawFetchStatus, tx: raw } }),
+        [raw, rawFetchStatus, transaction],
+    );
 
     return <InstructionIntentList entries={entries} />;
 }
