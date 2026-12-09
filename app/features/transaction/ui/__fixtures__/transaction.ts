@@ -195,7 +195,7 @@ export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
     },
 });
 
-export const MOCK_V1_TX = mockParsedTransactionDetails({
+export const MOCK_PARSED_V1_TX = mockParsedTransactionDetails({
     transactionWithMeta: { ...BASE_TX, version: 1 } as unknown as ParsedTransactionWithMeta,
 });
 

@@ -68,7 +68,7 @@ describe('SummaryCard SIMD-0553 fee projection', () => {
         expect(await screen.findByText('◎0.000003166')).toBeInTheDocument();
     });
 
-    it('should add the priority fee a legacy transaction paid to each projection', async () => {
+    it('should add the priority fee a legacy transaction paid to the 1/2 rate projection', async () => {
         vi.stubEnv('NEXT_PUBLIC_SIMD_0553_FEE_ENABLED', 'true');
 
         renderSummaryCard({ parsed: MOCK_PARSED_PRIORITY_FEE_TX, raw: MOCK_RAW_TIGHT_BUDGET_TX });

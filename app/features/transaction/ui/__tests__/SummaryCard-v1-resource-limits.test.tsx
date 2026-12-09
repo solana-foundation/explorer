@@ -4,9 +4,9 @@ import { byLabelText } from '../__fixtures__/by-label-text';
 import { renderSummaryCard } from '../__fixtures__/render-summary-card';
 import {
     MOCK_PARSED_V1_NO_LIMIT_TX,
+    MOCK_PARSED_V1_TX,
     MOCK_RAW_V1_NO_LIMIT_TX,
     MOCK_RAW_V1_TX,
-    MOCK_V1_TX,
 } from '../__fixtures__/transaction';
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
@@ -38,25 +38,25 @@ describe('SummaryCard v1 undeclared resource limits', () => {
 
 describe('SummaryCard v1 declared resource limits', () => {
     it('should render the declared compute unit limit in the CUs Consumed / Limit row', async () => {
-        renderSummaryCard({ parsed: MOCK_V1_TX, raw: MOCK_RAW_V1_TX });
+        renderSummaryCard({ parsed: MOCK_PARSED_V1_TX, raw: MOCK_RAW_V1_TX });
 
         expect(await rowValue('CUs Consumed / Limit')).toBe('150 / 8,442');
     });
 
     it('should render the declared loaded accounts data size limit', async () => {
-        renderSummaryCard({ parsed: MOCK_V1_TX, raw: MOCK_RAW_V1_TX });
+        renderSummaryCard({ parsed: MOCK_PARSED_V1_TX, raw: MOCK_RAW_V1_TX });
 
         expect(await rowValue('Loaded accounts data size limit')).toBe('75,013');
     });
 
     it('should render the declared heap size', async () => {
-        renderSummaryCard({ parsed: MOCK_V1_TX, raw: MOCK_RAW_V1_TX });
+        renderSummaryCard({ parsed: MOCK_PARSED_V1_TX, raw: MOCK_RAW_V1_TX });
 
         expect(await rowValue('Heap size')).toBe('262,144');
     });
 
     it('should render the declared priority fee', async () => {
-        renderSummaryCard({ parsed: MOCK_V1_TX, raw: MOCK_RAW_V1_TX });
+        renderSummaryCard({ parsed: MOCK_PARSED_V1_TX, raw: MOCK_RAW_V1_TX });
 
         expect(await rowValue('Priority fee (total)')).toBe('◎0.00001');
     });
