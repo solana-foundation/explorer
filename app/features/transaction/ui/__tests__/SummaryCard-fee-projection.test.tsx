@@ -5,6 +5,7 @@ import { AutoRefresh } from '@/app/shared/lib/use-auto-refresh';
 import {
     DEFAULT_SIGNATURE,
     MOCK_PARSED_TX,
+    MOCK_PARSED_V1_NO_LIMIT_TX,
     MOCK_RAW_LOOSE_BUDGET_TX,
     MOCK_RAW_TIGHT_BUDGET_TX,
     MOCK_RAW_TX,
@@ -26,9 +27,9 @@ function byLabelText(label: string) {
     };
 }
 
-function renderSummary(raw = MOCK_RAW_TX) {
+function renderSummary(raw = MOCK_RAW_TX, parsed = MOCK_PARSED_TX) {
     const Wrapper = withTransactionProviders(
-        { [DEFAULT_SIGNATURE]: MOCK_PARSED_TX },
+        { [DEFAULT_SIGNATURE]: parsed },
         { [DEFAULT_SIGNATURE]: MOCK_STATUS },
         { [DEFAULT_SIGNATURE]: raw },
     );
@@ -91,8 +92,8 @@ describe('SummaryCard SIMD-0553 fee projection', () => {
     it('should project a v1 transaction that declares no limit on its executed cost', async () => {
         vi.stubEnv('NEXT_PUBLIC_SIMD_0553_FEE_ENABLED', 'true');
 
-        renderSummary(MOCK_RAW_V1_NO_LIMIT_TX);
+        renderSummary(MOCK_RAW_V1_NO_LIMIT_TX, MOCK_PARSED_V1_NO_LIMIT_TX);
 
-        expect(await screen.findByText('◎0.000003241')).toBeInTheDocument();
+        expect(await screen.findByText('◎0.000003166')).toBeInTheDocument();
     });
 });

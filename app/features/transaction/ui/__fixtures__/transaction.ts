@@ -185,6 +185,15 @@ export const MOCK_RAW_V1_NO_LIMIT_TX = mockRawTransactionDetails({
     raw: createV1RawTransaction(createV1TransactionBytes({})),
 });
 
+/** The transfer as a v1 transaction that declares no compute unit limit, with 0 units consumed to match its 0 budget. */
+export const MOCK_PARSED_V1_NO_LIMIT_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        meta: { ...BASE_TX.meta, computeUnitsConsumed: 0, costUnits: 1331 },
+        version: 1,
+    } as unknown as ParsedTransactionWithMeta,
+});
+
 export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
     transactionWithMeta: {
         ...BASE_TX,
