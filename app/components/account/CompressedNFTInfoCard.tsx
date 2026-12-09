@@ -1,5 +1,5 @@
 import { Badge } from '@components/shared/ui/badge';
-import { decodeConcurrentMerkleTreeAccount, verifyMerkleProof } from '@entities/concurrent-merkle-tree';
+import { decodeConcurrentMerkleTreeAccount, verifyMerkleProof } from '@explorer/decoder-account-compression';
 import { type Account, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import React from 'react';

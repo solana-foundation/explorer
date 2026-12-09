@@ -12,8 +12,6 @@ import {
     type ReadonlyUint8Array,
 } from '@solana/kit';
 
-import { invariant } from '@/app/shared/lib/invariant';
-
 export type ConcurrentMerkleTreeAccount = {
     authority: Address;
     canopyDepth: number;
@@ -31,7 +29,7 @@ export function decodeConcurrentMerkleTreeAccount(data: ReadonlyUint8Array): Con
     const treeDecoder = getConcurrentMerkleTreeDecoder(header.maxDepth, header.maxBufferSize);
     const tree = treeDecoder.decode(data, headerDecoder.fixedSize);
     const currentChangeLog = tree.changeLogs[Number(tree.activeIndex)];
-    invariant(currentChangeLog, 'Active index is outside the change log buffer');
+    if (!currentChangeLog) throw new Error('Active index is outside the change log buffer');
 
     return {
         authority: header.authority,
@@ -49,7 +47,7 @@ const NODE_SIZE = 32;
 
 function getCanopyDepth(canopyByteLength: number): number {
     const canopyDepth = Math.log2(canopyByteLength / NODE_SIZE + 2) - 1;
-    invariant(Number.isInteger(canopyDepth), 'Bytes after the tree do not form a canopy');
+    if (!Number.isInteger(canopyDepth)) throw new Error('Bytes after the tree do not form a canopy');
     return canopyDepth;
 }
 

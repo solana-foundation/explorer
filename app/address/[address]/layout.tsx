@@ -15,10 +15,10 @@ import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
 import { Header } from '@components/Header';
 import { useRefreshAccount } from '@entities/account';
-import { ACCOUNT_COMPRESSION_PROGRAM_ADDRESS } from '@entities/concurrent-merkle-tree/lib/program-address';
 // Deliberately import from `lib/program-address`, NOT from `index`, which pulls the client and pako.
 import { isPmpAccount } from '@entities/pmp-account/lib/program-address';
 import { isRedactedTokenAddress, type TokenInfo, useTokenInfo } from '@entities/token-info';
+import { ACCOUNT_COMPRESSION_PROGRAM_ADDRESS } from '@explorer/decoder-account-compression/program-ids';
 import { NFTOKEN_ADDRESS } from '@explorer/decoder-nftoken/program-ids';
 import {
     ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,

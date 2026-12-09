@@ -1,8 +1,8 @@
 import { address } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
-import { TREE_WITH_CANOPY_DATA, TREE_WITHOUT_CANOPY_DATA } from '../../__fixtures__/concurrent-merkle-tree';
 import { decodeConcurrentMerkleTreeAccount } from '../decode-concurrent-merkle-tree-account';
+import { TREE_WITH_CANOPY_DATA, TREE_WITHOUT_CANOPY_DATA } from '../testing';
 
 describe('decodeConcurrentMerkleTreeAccount', () => {
     it('should decode a mainnet tree without a canopy', () => {

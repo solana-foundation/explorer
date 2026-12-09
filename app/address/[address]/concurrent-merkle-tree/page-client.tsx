@@ -5,7 +5,7 @@ import { ParsedAccountRenderer } from '@components/account/ParsedAccountRenderer
 import {
     ACCOUNT_COMPRESSION_PROGRAM_ADDRESS,
     decodeConcurrentMerkleTreeAccount,
-} from '@entities/concurrent-merkle-tree';
+} from '@explorer/decoder-account-compression';
 import React from 'react';
 
 type Props = Readonly<{

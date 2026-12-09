@@ -1,4 +1,4 @@
-import type { ConcurrentMerkleTreeAccount } from '@entities/concurrent-merkle-tree';
+import type { ConcurrentMerkleTreeAccount } from '@explorer/decoder-account-compression';
 import { address } from '@solana/kit';
 
 export const CONCURRENT_MERKLE_TREE_ACCOUNT: ConcurrentMerkleTreeAccount = {

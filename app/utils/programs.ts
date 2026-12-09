@@ -1,3 +1,4 @@
+import { ACCOUNT_COMPRESSION_PROGRAM_ADDRESS } from '@explorer/decoder-account-compression/program-ids';
 import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { MANGO_PROGRAM_IDS, MANGO_V3_PROGRAM_LABEL } from '@explorer/decoder-mango';
 import { PYTH_ORACLE_PROGRAM_IDS, PYTH_ORACLE_PROGRAM_LABEL } from '@explorer/decoder-pyth/detection';
@@ -151,6 +152,10 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
     [SERUM_DEX_V3_PROGRAM_IDS.mainnet]: {
         deployments: [Cluster.Mainnet],
         name: SERUM_DEX_V3_PROGRAM_LABEL,
+    },
+    [ACCOUNT_COMPRESSION_PROGRAM_ADDRESS]: {
+        deployments: [Cluster.Devnet, Cluster.Mainnet],
+        name: PROGRAM_NAMES.ACCOUNT_COMPRESSION,
     },
     // spl
     ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL: {
@@ -311,10 +316,6 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
     cjg3oHmg9uuPsP8D6g29NWvhySJkdYdAo9D25PRbKXJ: {
         deployments: [Cluster.Devnet, Cluster.Mainnet],
         name: PROGRAM_NAMES.CHAINLINK_ORACLE,
-    },
-    cmtDvXumGCrqC1Age74AVPhSRVXJMd8PJS91L8KbNCK: {
-        deployments: [Cluster.Devnet, Cluster.Mainnet],
-        name: PROGRAM_NAMES.ACCOUNT_COMPRESSION,
     },
     cndy3Z4yapfJBmL3ShUp5exZKqR3z33thTzeNMm2gRZ: {
         deployments: LIVE_CLUSTERS,

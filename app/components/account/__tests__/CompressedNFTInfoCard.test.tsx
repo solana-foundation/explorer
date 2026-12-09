@@ -1,9 +1,9 @@
+import { TREE_WITH_CANOPY_DATA } from '@explorer/decoder-account-compression/testing';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DasCompressionInfoCard } from '@/app/components/account/CompressedNFTInfoCard';
-import { TREE_WITH_CANOPY_DATA } from '@/app/entities/concurrent-merkle-tree/__fixtures__/concurrent-merkle-tree';
 import { useAccountInfo } from '@/app/providers/accounts';
 import type { CompressedNft, CompressedNftProof } from '@/app/providers/compressed-nft';
 

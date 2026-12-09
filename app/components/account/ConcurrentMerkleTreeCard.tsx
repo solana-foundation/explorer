@@ -1,4 +1,4 @@
-import type { ConcurrentMerkleTreeAccount } from '@entities/concurrent-merkle-tree';
+import type { ConcurrentMerkleTreeAccount } from '@explorer/decoder-account-compression';
 
 import { type KeyValueRow, KeyValueRows } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
