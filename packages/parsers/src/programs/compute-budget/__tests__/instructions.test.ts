@@ -9,11 +9,21 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { gen } from '../../../__tests__/gen.js';
-import { readComputeUnitLimitFromInstruction } from '../instructions.js';
+import { isComputeBudgetProgramId, readComputeUnitLimitFromInstruction } from '../instructions.js';
 
 function toInstructionInput(instruction: { data: ReadonlyUint8Array; programAddress: Address }) {
     return { data: new Uint8Array(instruction.data), programAddress: instruction.programAddress };
 }
+
+describe('isComputeBudgetProgramId', () => {
+    it('should match the Compute Budget program address', () => {
+        expect(isComputeBudgetProgramId(COMPUTE_BUDGET_PROGRAM_ADDRESS)).toBe(true);
+    });
+
+    it('should not match another program address', () => {
+        expect(isComputeBudgetProgramId(gen.systemProgram)).toBe(false);
+    });
+});
 
 describe('readComputeUnitLimitFromInstruction', () => {
     it('should read the units of a SetComputeUnitLimit instruction', () => {

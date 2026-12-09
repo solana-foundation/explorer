@@ -1,11 +1,21 @@
 import { gen } from '@__fixtures__/gen';
 import type * as SolanaKit from '@solana/kit';
+import {
+    getBase58Encoder,
+    getCompiledTransactionMessageDecoder,
+    getCompiledTransactionMessageEncoder,
+    getTransactionDecoder,
+    getTransactionEncoder,
+    type Transaction,
+} from '@solana/kit';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
 import { toBase64 } from '@/app/shared/lib/bytes';
 
 import {
+    createV0LookupTableTransactionBytes,
     createV1TransactionBytes,
     createWeb3TransactionBytes,
     FEE_PAYER,
@@ -161,6 +171,57 @@ describe('fetchRawTransaction', () => {
         },
     );
 
+    it.each(['legacy' as const, 0 as const])(
+        'should parse a %s transaction with the signatures from the wire',
+        async version => {
+            const bytes = createWeb3TransactionBytes(version);
+            bytes.set(getBase58Encoder().encode(SIGNATURE), 1);
+            respondWith(transactionResult(bytes, null, version));
+
+            const raw = await fetchRawTransaction(URL, SIGNATURE);
+
+            expect(raw?.parsedTransaction).toMatchObject({ signatures: [SIGNATURE], version });
+            expect(raw?.parsedTransaction.instructions.map(ix => ix.programAddress)).toEqual([SYSTEM_PROGRAM_ADDRESS]);
+        },
+    );
+
+    it('should resolve v0 lookup table accounts from the loaded addresses', async () => {
+        respondWith(
+            transactionResult(
+                createV0LookupTableTransactionBytes(),
+                { loadedAddresses: { readonly: [], writable: [RECIPIENT] }, postBalances: [], preBalances: [] },
+                0,
+            ),
+        );
+
+        const raw = await fetchRawTransaction(URL, SIGNATURE);
+
+        expect(raw?.parsedTransaction.version).toBe(0);
+        expect(raw?.parsedTransaction.accounts).toContainEqual(
+            expect.objectContaining({ address: RECIPIENT, source: 'lookupTable', writable: true }),
+        );
+    });
+
+    it('should parse the resource limits from a v1 message', async () => {
+        respondWith(
+            transactionResult(createV1TransactionBytes({ computeUnitLimit: 8442, priorityFeeLamports: 10_000n })),
+        );
+
+        const raw = await fetchRawTransaction(URL, SIGNATURE);
+
+        expect(raw?.parsedTransaction).toMatchObject({
+            config: { computeUnitLimit: 8442, priorityFeeLamports: 10_000n },
+            signatures: [undefined],
+            version: 1,
+        });
+    });
+
+    it('should reject when the package rejects the message', async () => {
+        respondWith(transactionResult(withUnknownConfigMaskBit(createV1TransactionBytes({}))));
+
+        await expect(fetchRawTransaction(URL, SIGNATURE)).rejects.toThrow('Invalid transaction config mask: 32.');
+    });
+
     it('should leave an unsigned signer slot undefined so it is not reported as an invalid signature', async () => {
         respondWith(transactionResult(createV1TransactionBytes({})));
 
@@ -171,14 +232,18 @@ describe('fetchRawTransaction', () => {
 
     it('should narrow the balances and inner instructions the inspector reads', async () => {
         respondWith(
-            transactionResult(createWeb3TransactionBytes('legacy'), {
-                innerInstructions: [
-                    { index: 0, instructions: [{ accounts: [1, 2], data: '3Bxs4', programIdIndex: 3 }] },
-                ],
-                loadedAddresses: { readonly: [RECIPIENT], writable: [FEE_PAYER] },
-                postBalances: [900_000_000, 100_000_000],
-                preBalances: [1_000_000_000, 0],
-            }),
+            transactionResult(
+                createWeb3TransactionBytes('legacy'),
+                {
+                    innerInstructions: [
+                        { index: 0, instructions: [{ accounts: [1, 2], data: '3Bxs4', programIdIndex: 3 }] },
+                    ],
+                    loadedAddresses: { readonly: [RECIPIENT], writable: [FEE_PAYER] },
+                    postBalances: [900_000_000, 100_000_000],
+                    preBalances: [1_000_000_000, 0],
+                },
+                'legacy',
+            ),
         );
 
         const raw = await fetchRawTransaction(URL, SIGNATURE);
@@ -192,11 +257,15 @@ describe('fetchRawTransaction', () => {
 
     it('should return the loaded addresses from the transaction meta', async () => {
         respondWith(
-            transactionResult(createWeb3TransactionBytes('legacy'), {
-                loadedAddresses: { readonly: [RECIPIENT], writable: [FEE_PAYER] },
-                postBalances: [],
-                preBalances: [],
-            }),
+            transactionResult(
+                createWeb3TransactionBytes('legacy'),
+                {
+                    loadedAddresses: { readonly: [RECIPIENT], writable: [FEE_PAYER] },
+                    postBalances: [],
+                    preBalances: [],
+                },
+                'legacy',
+            ),
         );
 
         const raw = await fetchRawTransaction(URL, SIGNATURE);
@@ -205,7 +274,7 @@ describe('fetchRawTransaction', () => {
     });
 
     it('should return the slot from the RPC response', async () => {
-        respondWith(transactionResult(createWeb3TransactionBytes('legacy')));
+        respondWith(transactionResult(createWeb3TransactionBytes('legacy'), null, 'legacy'));
 
         const raw = await fetchRawTransaction(URL, SIGNATURE);
 
@@ -223,3 +292,18 @@ describe('fetchRawTransaction', () => {
         await expect(fetchRawTransaction(URL, SIGNATURE)).rejects.toThrow();
     });
 });
+
+const UNKNOWN_CONFIG_MASK_BIT = 1 << 5;
+
+function withUnknownConfigMaskBit(bytes: Uint8Array): Uint8Array {
+    const transaction = getTransactionDecoder().decode(bytes);
+    const message = getCompiledTransactionMessageDecoder().decode(transaction.messageBytes);
+    if (message.version !== 1) throw new Error('Expected a v1 message');
+    const messageBytes = getCompiledTransactionMessageEncoder().encode({
+        ...message,
+        configMask: UNKNOWN_CONFIG_MASK_BIT,
+    });
+    return new Uint8Array(
+        getTransactionEncoder().encode({ ...transaction, messageBytes: messageBytes as Transaction['messageBytes'] }),
+    );
+}

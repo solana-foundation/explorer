@@ -1,9 +1,6 @@
+import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-budget';
 import { getOwn } from '@shared/lib/object';
-import {
-    COMPUTE_BUDGET_PROGRAM_ADDRESS,
-    ComputeBudgetInstruction,
-    identifyComputeBudgetInstruction,
-} from '@solana-program/compute-budget';
+import { ComputeBudgetInstruction, identifyComputeBudgetInstruction } from '@solana-program/compute-budget';
 
 import { identifyInstruction } from './identify-instruction';
 import type { InstructionNameLookup } from './types';
@@ -33,7 +30,7 @@ export const COMPUTE_BUDGET_INSTRUCTION_NAMES: Record<ComputeBudgetInstruction, 
  * @param lookup - The program, which gates the lookup, and the leading instruction bytes
  */
 export function resolveComputeBudgetInstructionName(lookup: InstructionNameLookup): string | undefined {
-    if (lookup.programId !== COMPUTE_BUDGET_PROGRAM_ADDRESS) return undefined;
+    if (!isComputeBudgetProgramId(lookup.programId)) return undefined;
 
     const index = identifyInstruction(identifyComputeBudgetInstruction, lookup);
     if (index === undefined) return undefined;

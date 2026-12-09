@@ -91,6 +91,12 @@ describe('BaseCUProfilingCard', () => {
 
             expect(xAxisMax()).toBe(255);
         });
+
+        it('should leave the axis end unset when no row and no total has a figure', () => {
+            render(<BaseCUProfilingCard instructions={[cuData({ computeUnits: undefined })]} />);
+
+            expect(xAxisMax()).toBeUndefined();
+        });
     });
 
     // The instruction name can come from on-chain IDL metadata, so anyone who publishes an IDL controls it.
