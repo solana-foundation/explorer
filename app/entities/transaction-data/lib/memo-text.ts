@@ -42,7 +42,9 @@ function readEntry(body: string, byteLength: number): string {
 
 function takeUtf8Bytes(text: string, byteLength: number): string | undefined {
     const bytes = new TextEncoder().encode(text);
-    return bytes.length < byteLength ? undefined : new TextDecoder().decode(bytes.subarray(0, byteLength));
+    return bytes.length < byteLength
+        ? undefined
+        : new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes.subarray(0, byteLength));
 }
 
 function isWholeEntry(body: string, text: string): boolean {
