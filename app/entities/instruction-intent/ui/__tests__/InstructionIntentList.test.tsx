@@ -201,6 +201,18 @@ describe('InstructionIntentList', () => {
         expect(screen.getByTestId('instruction-intent-list-count')).toHaveTextContent('2 instructions');
     });
 
+    it('should note that the intents may use current account data', async () => {
+        renderList([mintToEntry()]);
+
+        await openList();
+
+        expect(
+            screen.getByText(
+                'Intents may use current account data, which can differ from the time of this transaction.',
+            ),
+        ).toBeInTheDocument();
+    });
+
     it('should mount the rows on the first open and keep them when collapsed again', async () => {
         renderList([transferSolEntry()]);
 
