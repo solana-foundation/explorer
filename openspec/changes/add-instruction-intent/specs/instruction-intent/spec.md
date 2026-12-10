@@ -161,5 +161,5 @@ MUST share the account read and the intent computation.
 
 #### Scenario: A row links to its card
 
-- **WHEN** the reader clicks the number of a row
+- **WHEN** the reader clicks the number of a row and the section with the instruction cards is expanded
 - **THEN** the page MUST scroll to the card of that instruction
