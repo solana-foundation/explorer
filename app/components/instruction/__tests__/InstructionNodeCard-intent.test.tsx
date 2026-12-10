@@ -159,6 +159,18 @@ describe('InstructionNodeCard intent', () => {
         expect(mocks.useInstructionIntent.mock.calls.length).toBeGreaterThan(1);
         expect(last?.[0].ixFetchResult).toBe(first?.[0].ixFetchResult);
     });
+
+    it('should keep the intent input when the raw fetch starts', () => {
+        const node = toInstructionNode({ index: 0, ix: TRANSFER });
+        const { rerender } = renderCard(node);
+
+        rawDetails = { status: FetchStatus.Fetching };
+        rerender(routed(node));
+
+        const [first, last] = [mocks.useInstructionIntent.mock.calls[0], mocks.useInstructionIntent.mock.lastCall];
+        expect(mocks.useInstructionIntent.mock.calls.length).toBeGreaterThan(1);
+        expect(last?.[0].ixFetchResult).toBe(first?.[0].ixFetchResult);
+    });
 });
 
 function renderCard(node: InstructionNode) {

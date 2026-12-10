@@ -1,8 +1,16 @@
+import { toKitInstruction } from '@explorer/parsers/compat';
+import { FetchStatus } from '@providers/cache';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type InstructionNode, toInstructionNode } from '../model/node';
-import { parsedInstructionOf, type RawInstructions, rawSourceOf } from '../model/raw-source';
+import {
+    instructionFetchResultOf,
+    parsedInstructionOf,
+    type RawInstructions,
+    rawInstructionsOf,
+    rawSourceOf,
+} from '../model/raw-source';
 
 const PROGRAM_ID = PublicKey.default;
 const PARSED_IX = { parsed: { info: {}, type: 'transfer' }, program: 'system', programId: PROGRAM_ID };
@@ -96,6 +104,37 @@ describe('parsedInstructionOf', () => {
         ['when the raw form is unavailable', { kind: 'unavailable' as const }],
     ])('should have no full form for a parsed node %s', (_, rawSource) => {
         expect(parsedInstructionOf(node(), rawSource)).toBeUndefined();
+    });
+});
+
+describe('rawInstructionsOf', () => {
+    it('should hold no instructions when the fetched entry has no raw transaction', () => {
+        expect(rawInstructionsOf({ data: { raw: null }, status: FetchStatus.Fetched }, vi.fn())).toEqual({
+            innerInstructions: undefined,
+            instructions: undefined,
+            status: 'fetched',
+        });
+    });
+});
+
+describe('instructionFetchResultOf', () => {
+    it('should return the instruction in kit form', () => {
+        expect(instructionFetchResultOf(WIRE_IX, 'instruction')).toEqual({
+            instruction: toKitInstruction(WIRE_IX),
+            status: 'success',
+        });
+    });
+
+    it('should report loading before the raw transaction arrives', () => {
+        expect(instructionFetchResultOf(undefined, 'fetchable')).toEqual({ status: 'loading' });
+    });
+
+    it.each([
+        ['after the raw fetch fails', 'failed' as const],
+        ['when the raw instruction calls another program', 'unavailable' as const],
+        ['on a page with no transaction to fetch', 'none' as const],
+    ])('should report failed %s', (_, rawSourceKind) => {
+        expect(instructionFetchResultOf(undefined, rawSourceKind)).toEqual({ status: 'failed' });
     });
 });
 
