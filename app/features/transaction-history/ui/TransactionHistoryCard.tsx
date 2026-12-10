@@ -13,6 +13,7 @@ import { Signature } from '@components/common/Signature';
 import { Slot } from '@components/common/Slot';
 import { Badge } from '@components/shared/ui/badge';
 import { cn } from '@components/shared/utils';
+import { memoLabel, parseRpcMemo } from '@entities/transaction-data';
 import { FetchStatus } from '@providers/cache';
 import { getOwn } from '@shared/lib/object';
 import { address as toAddress } from '@solana/kit';
@@ -21,7 +22,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
 import { useVisibility } from '@/app/shared/lib/visibility';
-import { RelativeTime } from '@/app/shared/RelativeTime';
 import { DataListRow } from '@/app/shared/ui/DataListCard';
 import { ROW_PADDING } from '@/app/shared/ui/spacing';
 
@@ -37,7 +37,9 @@ import {
 } from './BaseTransactionHistoryCard';
 import { CompactKeyValue } from './CompactKeyValue';
 import { ProgramsBlock } from './InstructionList';
+import { MemoPreview } from './MemoPreview';
 import { RawDataSizeField } from './RawDataSizeField';
+import { TimeWithMemos } from './TimeWithMemos';
 import { TransactionDetailsDrawer } from './TransactionDetailsDrawer';
 
 export function TransactionHistoryCard({ address }: { address: string }) {
@@ -62,6 +64,7 @@ export function TransactionHistoryCard({ address }: { address: string }) {
     const rows: TransactionHistoryRowView[] = history?.data?.fetched
         ? getTransactionRows(history.data.fetched).map(row => ({
               blockTime: row.blockTime,
+              memos: parseRpcMemo(row.signatureInfo.memo),
               signature: row.signature,
               slot: row.slot,
               status: row.err ? 'failed' : 'success',
@@ -107,8 +110,8 @@ export function TransactionHistoryCard({ address }: { address: string }) {
             onLoadMore={loadMore}
             headerActions={<HistoryFilterTrigger address={address} {...filters} />}
             headerSubRow={hasActiveFilters ? <HistoryFilterChips {...filters} /> : undefined}
-            renderRow={(row, hasTimestamps) => (
-                <TransactionRow key={row.signature} row={row} hasTimestamps={hasTimestamps} isLg={isLg} />
+            renderRow={(row, hasTimeColumn) => (
+                <TransactionRow key={row.signature} row={row} hasTimeColumn={hasTimeColumn} isLg={isLg} />
             )}
         />
     );
@@ -116,14 +119,14 @@ export function TransactionHistoryCard({ address }: { address: string }) {
 
 function TransactionRow({
     row,
-    hasTimestamps,
+    hasTimeColumn,
     isLg,
 }: {
     row: TransactionHistoryRowView;
-    hasTimestamps: boolean;
+    hasTimeColumn: boolean;
     isLg: boolean;
 }) {
-    const { signature, slot, blockTime, status } = row;
+    const { signature, slot, blockTime, status, memos } = row;
     const { isVisible, ref } = useVisibility<HTMLDivElement>(true);
     const rowTransaction = useResolvedRowTransaction(signature, isVisible);
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -174,6 +177,14 @@ function TransactionRow({
                     {blockTime ? (
                         <MobileField label="Time">{displayTimestampUtc(blockTime * 1000, true)}</MobileField>
                     ) : null}
+                    {memos.map((memo, index) => {
+                        const label = memoLabel(index, memos.length);
+                        return (
+                            <MobileField key={label} label={label}>
+                                <MemoPreview memo={memo} />
+                            </MobileField>
+                        );
+                    })}
                     <MobileField label="Block">
                         {/* Plain text on mobile — the drawer carries the block link. */}
                         <Slot slot={slot} />
@@ -181,7 +192,7 @@ function TransactionRow({
                     <MobileField label="Programs">{programsBlock}</MobileField>
                 </div>
 
-                <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols(hasTimestamps))}>
+                <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols(hasTimeColumn))}>
                     <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-2">
                             <span className="min-w-0 text-sm">{signatureLink}</span>
@@ -190,21 +201,7 @@ function TransactionRow({
                         <div className="mt-1">{programsBlock}</div>
                     </div>
 
-                    {hasTimestamps && (
-                        <div className="text-outer-space-300">
-                            {blockTime ? (
-                                // Two-line stack: absolute UTC timestamp on top, relative age beneath.
-                                <div className="flex flex-col">
-                                    <span className="text-sm">{displayTimestampUtc(blockTime * 1000, true)}</span>
-                                    <span className="text-sm">
-                                        <RelativeTime date={blockTime * 1000} />
-                                    </span>
-                                </div>
-                            ) : (
-                                '---'
-                            )}
-                        </div>
-                    )}
+                    {hasTimeColumn && <TimeWithMemos blockTime={blockTime} memos={memos} />}
 
                     <div>
                         <span className="text-sm">
@@ -227,6 +224,7 @@ function TransactionRow({
                     signature={signature}
                     slot={slot}
                     blockTime={blockTime}
+                    memos={memos}
                     statusLabel={badge.label}
                     statusVariant={badge.variant}
                     rowTransaction={rowTransaction}
