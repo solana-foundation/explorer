@@ -1,3 +1,4 @@
+import { MAX_COMPUTE_UNITS } from '@explorer/parsers/programs/compute-budget';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
@@ -34,6 +35,7 @@ const buildInspectEntityDescription = (clusterNames: EnabledClusterNames) =>
         '',
         'TRANSACTIONS: 64-byte signatures return entity.kind "transaction" — slot, block time, fee, status, error, signers, accounts (v0 lookup-table addresses attributed via source/lookupTableAddress), and instructions with inner instructions. Instructions decode through a cascade: programs publishing an on-chain IDL carry "decoded" with source "idl"; token batch and host-app-supported programs decode with source "bundled"; the rest stay base58 with source "raw".',
         '  An IDL decode also names the accounts the IDL declares — "decoded.accounts" maps each declared role to its address, while the instruction\'s own "accounts" list stays positional and complete (extra accounts, such as a multisig\'s signers, appear only there). Token-program decodes carrying their own "decimals" add "decoded.ui_amount": the amount in whole tokens.',
+        `  v1 transactions add "requested_compute_units" and "resource_limits". "requested_compute_units" carries "value" and "source": "declared" is the compute unit limit the message declares, and "fallback" marks a message that declares none, budgeted at zero. "resource_limits" carries "compute_unit_limit", "heap_size_bytes", "loaded_accounts_data_size_limit_bytes" and "priority_fee_lamports", each the declared value or the runtime default. Both compute unit values are capped at ${MAX_COMPUTE_UNITS}.`,
         '',
         'OUTPUT: Responses use { payload: { entity: { kind, ...fields } }, errors: [] }. Unresolvable fields return explicit unknown markers instead of being silently omitted.',
     ].join('\n');

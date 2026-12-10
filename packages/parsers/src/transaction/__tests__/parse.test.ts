@@ -12,6 +12,8 @@ import { gen } from '../../__tests__/gen.js';
 import {
     InvalidTransactionConfigError,
     MalformedTransactionError,
+    MissingLoadedAddressesError,
+    MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from '../errors.js';
 import {
@@ -370,9 +372,30 @@ describe('fromRpcTransaction', () => {
     it.each([
         ['json', jsonResponse],
         ['jsonParsed', jsonParsedResponse],
-    ] as const)('should read an empty config from a v1 %s response that sends none', (_label, makeResponse) => {
+    ] as const)('should read an empty config from a v1 %s response that declares no limits', (_label, makeResponse) => {
         expect(fromRpcTransaction(makeResponse(1))).toHaveProperty('config', {});
     });
+
+    it.each([
+        ['json', jsonResponse],
+        ['jsonParsed', jsonParsedResponse],
+    ] as const)('should reject a v1 %s response without a transaction config', (_label, makeResponse) => {
+        const response = makeResponse(1);
+        delete response.transaction.message.transactionConfig;
+
+        expect(() => fromRpcTransaction(response)).toThrow(MissingTransactionConfigError);
+    });
+
+    it.each([
+        ['json', jsonResponse],
+        ['jsonParsed', jsonParsedResponse],
+    ] as const)(
+        'should accept a %s response without a transaction config for legacy and v0',
+        (_label, makeResponse) => {
+            expect(fromRpcTransaction(makeResponse('legacy')).version).toBe('legacy');
+            expect(fromRpcTransaction(makeResponse(0)).version).toBe(0);
+        },
+    );
 
     it('should reject a wire response whose bigint version disagrees with its bytes', () => {
         expect(() => fromRpcTransaction({ ...wireResponse(1), version: 0n })).toThrow('version mismatch');
@@ -520,7 +543,7 @@ describe('fromRpcTransaction', () => {
             { accountKey: gen.address(9), readonlyIndexes: [], writableIndexes: [3] },
         ];
 
-        expect(() => fromRpcTransaction(response)).toThrow('Missing loadedAddresses');
+        expect(() => fromRpcTransaction(response)).toThrow(MissingLoadedAddressesError);
     });
     it('should leave lookups unreported when a v0 JSON response omits them', () => {
         const transaction = fromRpcTransaction(jsonResponse(0));

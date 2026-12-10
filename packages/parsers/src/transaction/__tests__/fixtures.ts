@@ -31,6 +31,7 @@ import type {
     RawInstruction,
     RpcJsonParsedTransaction,
     RpcJsonTransaction,
+    RpcTransactionConfig,
     RpcWireTransaction,
     TransactionVersion,
 } from '../types.js';
@@ -42,6 +43,12 @@ const LOOKUP_TABLE_ADDRESS = gen.address(9);
 const LOOKUP_TABLE_LOADED_ADDRESS = gen.address(10);
 export const INSTRUCTION_DATA: Uint8Array = new Uint8Array([1, 2, 3]);
 const INSTRUCTION_DATA_BASE58 = 'Ldp';
+const RPC_TRANSACTION_CONFIG_WITHOUT_LIMITS: RpcTransactionConfig = {
+    computeUnitLimit: null,
+    heapSize: null,
+    loadedAccountsDataSizeLimit: null,
+    priorityFee: null,
+};
 
 type CompiledMessageFixture = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
 type MessageFixture = { compiled: CompiledMessageFixture; messageBytes: Uint8Array };
@@ -212,10 +219,11 @@ export function v1MessageBytesWithHalfSetPriorityFeeMask(): Uint8Array {
 }
 
 /** `undefined` produces a v1 message with no config at all, for the absent-limit fallback case. */
-export function v1TransactionWithConfig(overrides: { computeUnitLimit: number } | undefined): ParsedTransaction {
-    if (!overrides) return fromCompiledMessage(v1CompiledWithConfig({ configMask: 0, configValues: [] }));
-
-    return fromCompiledMessage(v1CompiledWithConfig(computeUnitLimitConfig(overrides.computeUnitLimit)));
+export function v1TransactionWithConfig(
+    overrides: { computeUnitLimit: number } | undefined,
+): Extract<ParsedTransaction, { version: 1 }> {
+    const config = overrides ? computeUnitLimitConfig(overrides.computeUnitLimit) : { configMask: 0, configValues: [] };
+    return fromCompiledMessage(v1CompiledWithConfig(config)) as Extract<ParsedTransaction, { version: 1 }>;
 }
 
 /** A transaction built from bare instructions. */
@@ -276,6 +284,7 @@ export function jsonResponse(version: TransactionVersion = 1): {
                 },
                 instructions: [{ accounts, data: INSTRUCTION_DATA_BASE58, programIdIndex: 1 }],
                 recentBlockhash: compiled.lifetimeToken,
+                ...(version === 1 && { transactionConfig: RPC_TRANSACTION_CONFIG_WITHOUT_LIMITS }),
             },
             signatures: [gen.signature(1)],
         },
@@ -302,6 +311,7 @@ export function jsonParsedResponse(version: TransactionVersion = 1): {
                 ],
                 instructions: [{ accounts: [], data: INSTRUCTION_DATA_BASE58, programId: program }],
                 recentBlockhash: compiled.lifetimeToken,
+                ...(version === 1 && { transactionConfig: RPC_TRANSACTION_CONFIG_WITHOUT_LIMITS }),
             },
             signatures: [gen.signature(1)],
         },

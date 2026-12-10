@@ -17,6 +17,8 @@ export { isV1MessageBytes, normalizeVersion } from './version.js';
 export {
     InvalidTransactionConfigError,
     MalformedTransactionError,
+    MissingLoadedAddressesError,
+    MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from './errors.js';
 export { transactionSizeLimit, transactionWireSize } from './size.js';
@@ -36,5 +38,5 @@ export {
     hasUnmatchedLookupTables,
     isRpcParsedInstruction,
 } from './parse.js';
-export { getRequestedComputeUnits, type RequestedComputeUnits } from './compute-units.js';
+export { getRequestedComputeUnits, getV1RequestedComputeUnits, type RequestedComputeUnits } from './compute-units.js';
 export { getV1ResourceLimits, type V1ResourceLimits } from './resource-limits.js';

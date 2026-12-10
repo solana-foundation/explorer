@@ -1,9 +1,17 @@
-// Ported from the solana-mcp-official fork (feat/account-resolver) — validates the probe's message
-// integrity before index resolution so a malformed RPC response fails loudly, not with wrong data.
+// Validates the probe's message integrity, so a malformed RPC response throws instead of returning wrong data.
+import {
+    fromRpcTransaction,
+    getV1RequestedComputeUnits,
+    getV1ResourceLimits,
+    hasUnmatchedLookupTables,
+    type ParsedTransaction,
+    type RpcTransactionVersion,
+    type V1ResourceLimits,
+} from '@explorer/parsers/transaction';
 import { err, ok, type Result } from '@explorer/utils';
 
 import { type InspectorLogger, ns } from '../logger.js';
-import { asRecord, asSafeNumeric } from '../shared/parse-helpers.js';
+import { asRecord, asSafeNumeric, bigintToSafeNumeric } from '../shared/parse-helpers.js';
 import type {
     CompiledInnerInstruction,
     CompiledInstruction,
@@ -12,8 +20,7 @@ import type {
     SignatureStatusValue,
     TransactionProbeEnvelope,
 } from '../rpc/types.js';
-import type { TransactionPayloadContext, TransactionVersion } from './types.js';
-import { selectAccountResolver } from './account-resolver.js';
+import type { TransactionPayloadContext, TransactionResourceLimits, TransactionVersionContext } from './types.js';
 
 function toAccountKeyString(accountKey: string | { pubkey: string }): string {
     if (typeof accountKey === 'string') {
@@ -27,11 +34,8 @@ function toAccountKeyString(accountKey: string | { pubkey: string }): string {
     );
 }
 
-function validateInstructionIndices(
-    instructions: readonly CompiledInstruction[],
-    accountKeyCount: number,
-    label: string,
-): void {
+// Inner instructions live in `meta`, outside `ParsedTransaction`, so their indices are checked here.
+function validateInnerInstructionIndices(instructions: readonly CompiledInstruction[], accountKeyCount: number): void {
     for (const ix of instructions) {
         if (
             ix.programIdIndex < 0 ||
@@ -39,73 +43,29 @@ function validateInstructionIndices(
             ix.accounts.some(idx => idx < 0 || idx >= accountKeyCount)
         ) {
             throw new Error(
-                `Unexpected transaction probe: ${label} index out of bounds (programIdIndex=${ix.programIdIndex}, accounts=[${ix.accounts.join(',')}], accountKeyCount=${accountKeyCount}).`,
+                `Unexpected transaction probe: inner instruction index out of bounds (programIdIndex=${ix.programIdIndex}, accounts=[${ix.accounts.join(',')}], accountKeyCount=${accountKeyCount}).`,
             );
         }
     }
 }
 
-function validateHeaderIntegrity(
-    header: {
-        numRequiredSignatures: number;
-        numReadonlySignedAccounts: number;
-        numReadonlyUnsignedAccounts: number;
-    },
-    staticKeyCount: number,
-): void {
-    const { numRequiredSignatures, numReadonlySignedAccounts, numReadonlyUnsignedAccounts } = header;
-
-    if (numRequiredSignatures <= 0 || numRequiredSignatures > staticKeyCount) {
-        throw new Error(
-            `Unexpected transaction probe: numRequiredSignatures (${numRequiredSignatures}) out of range for ${staticKeyCount} account keys.`,
-        );
-    }
-
-    if (numReadonlySignedAccounts < 0 || numReadonlyUnsignedAccounts < 0) {
-        throw new Error(
-            `Unexpected transaction probe: negative readonly account count (signed=${numReadonlySignedAccounts}, unsigned=${numReadonlyUnsignedAccounts}).`,
-        );
-    }
-
-    if (
-        numReadonlySignedAccounts >= numRequiredSignatures ||
-        numReadonlyUnsignedAccounts > staticKeyCount - numRequiredSignatures
-    ) {
-        throw new Error(
-            `Unexpected transaction probe: readonly counts (signed=${numReadonlySignedAccounts}, unsigned=${numReadonlyUnsignedAccounts}) exceed available accounts (signers=${numRequiredSignatures}, total=${staticKeyCount}).`,
-        );
-    }
-}
-
-function validateInstructionIntegrity(
+function validateInnerInstructionIntegrity(
     instructions: readonly CompiledInstruction[],
     innerInstructions: readonly CompiledInnerInstruction[] | null,
     totalKeyCount: number,
 ): void {
-    validateInstructionIndices(instructions, totalKeyCount, 'instruction');
+    if (!innerInstructions) {
+        return;
+    }
 
-    if (innerInstructions) {
-        for (const group of innerInstructions) {
-            if (group.index < 0 || group.index >= instructions.length) {
-                throw new Error(
-                    `Unexpected transaction probe: inner instruction group index (${group.index}) out of bounds for ${instructions.length} instructions.`,
-                );
-            }
-            validateInstructionIndices(group.instructions, totalKeyCount, 'inner instruction');
+    for (const group of innerInstructions) {
+        if (group.index < 0 || group.index >= instructions.length) {
+            throw new Error(
+                `Unexpected transaction probe: inner instruction group index (${group.index}) out of bounds for ${instructions.length} instructions.`,
+            );
         }
+        validateInnerInstructionIndices(group.instructions, totalKeyCount);
     }
-}
-
-// Only legacy and v0 exist on-chain, and the RPC layer requests maxSupportedTransactionVersion 0.
-function normalizeVersion(rawVersion: 'legacy' | number | bigint | null | undefined): TransactionVersion {
-    if (rawVersion === 'legacy' || rawVersion === null || rawVersion === undefined) {
-        return rawVersion ?? null;
-    }
-    const version = typeof rawVersion === 'bigint' ? Number(rawVersion) : rawVersion;
-    if (version !== 0) {
-        throw new Error(`Unexpected transaction probe: unsupported transaction version (${String(rawVersion)}).`);
-    }
-    return version;
 }
 
 function isKnownConfirmationStatus(value: string): value is ConfirmationStatus {
@@ -154,6 +114,25 @@ function normalizeTransactionError(rawErr: unknown): Result<Record<string, unkno
     return err(new Error(`unrecognized err shape: ${String(rawErr)}`));
 }
 
+function toSafeResourceLimits(limits: V1ResourceLimits): TransactionResourceLimits {
+    return { ...limits, priorityFeeLamports: bigintToSafeNumeric(limits.priorityFeeLamports) };
+}
+
+function toVersionContext(
+    reportedVersion: RpcTransactionVersion | undefined,
+    transaction: ParsedTransaction,
+): TransactionVersionContext {
+    if (transaction.version === 1) {
+        return {
+            requestedComputeUnits: getV1RequestedComputeUnits(transaction),
+            resourceLimits: toSafeResourceLimits(getV1ResourceLimits(transaction)),
+            version: 1,
+        };
+    }
+    // A missing reported version parses as legacy, but the payload keeps reporting null.
+    return { version: reportedVersion === undefined || reportedVersion === null ? null : transaction.version };
+}
+
 export function normalizeTransactionProbe(
     signature: string,
     envelope: TransactionProbeEnvelope,
@@ -169,37 +148,46 @@ export function normalizeTransactionProbe(
         throw new Error('Unexpected transaction probe: slot is not a safe number.');
     }
 
-    const { header, accountKeys } = envelope.transaction.message;
+    const { header, accountKeys, addressTableLookups, transactionConfig } = envelope.transaction.message;
     const instructions = Array.from(envelope.transaction.message.instructions ?? []);
     const meta = envelope.meta;
     const innerInstructions = meta?.innerInstructions ? Array.from(meta.innerInstructions) : null;
+    const recentBlockhash = envelope.transaction.message.recentBlockhash ?? null;
 
-    const staticKeys = accountKeys.map(toAccountKeyString);
-    validateHeaderIntegrity(header, staticKeys.length);
-
-    const version = normalizeVersion(envelope.version);
-    const resolver = selectAccountResolver(version);
-    const {
-        accountKeys: allKeys,
-        lookupCountsMismatch,
-        resolvedAccounts,
-    } = resolver({
-        addressTableLookups: envelope.transaction.message.addressTableLookups,
-        header,
-        loadedAddresses: meta?.loadedAddresses,
-        staticKeys,
+    const transaction = fromRpcTransaction({
+        meta: { loadedAddresses: meta?.loadedAddresses ?? null },
+        transaction: {
+            message: {
+                accountKeys: accountKeys.map(toAccountKeyString),
+                // Absent means the RPC did not report the tables. Do not default to `[]`, which means "declares none".
+                ...(addressTableLookups !== undefined && { addressTableLookups }),
+                header,
+                instructions,
+                recentBlockhash: recentBlockhash ?? '',
+                ...(transactionConfig !== undefined && { transactionConfig }),
+            },
+            signatures: [],
+        },
+        // Without `maxSupportedTransactionVersion` the RPC returns legacy only, so a missing version parses as legacy.
+        version: envelope.version ?? 'legacy',
     });
-    if (lookupCountsMismatch) {
-        logger.warn(ns('address table lookup counts do not cover the loaded addresses'), { signature });
+
+    const allKeys = transaction.accounts.map(account => account.address);
+    if (transaction.version === 0 && hasUnmatchedLookupTables(transaction)) {
+        const { unmatchedLookupTableAddresses, unmatchedLookupTableIndexes } = transaction;
+        logger.warn(ns('address table lookup counts do not match the loaded addresses'), {
+            signature,
+            unmatchedLookupTableAddresses,
+            unmatchedLookupTableIndexes,
+        });
     }
 
-    validateInstructionIntegrity(instructions, innerInstructions, allKeys.length);
+    validateInnerInstructionIntegrity(instructions, innerInstructions, allKeys.length);
 
     const { numRequiredSignatures, numReadonlySignedAccounts, numReadonlyUnsignedAccounts } = header;
 
     const computeUnitsConsumed = meta ? asSafeNumeric(meta.computeUnitsConsumed ?? null) : null;
     const logMessages = meta?.logMessages ? Array.from(meta.logMessages) : null;
-    const recentBlockhash = envelope.transaction.message.recentBlockhash ?? null;
 
     const statusValue = signatureStatus?.value ?? null;
     const rawStatus = statusValue?.confirmationStatus ?? null;
@@ -226,10 +214,10 @@ export function normalizeTransactionProbe(
         numReadonlyUnsignedAccounts,
         numRequiredSignatures,
         recentBlockhash,
-        resolvedAccounts,
+        resolvedAccounts: [...transaction.accounts],
         signature,
         slot,
-        version,
+        ...toVersionContext(envelope.version, transaction),
     };
 
     if (meta === null) {

@@ -27,6 +27,7 @@ import { fromRpcTransactionConfig, readTransactionConfig } from './config.js';
 import {
     InvalidTransactionConfigError,
     MalformedTransactionError,
+    MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from './errors.js';
 import type {
@@ -129,6 +130,11 @@ export function fromRpcTransaction(response: RpcTransactionResponse): ParsedTran
 
     if ('message' in transaction) {
         const version = normalizeVersion(response.version);
+        if (version === 1 && !transaction.message.transactionConfig) {
+            throw new MissingTransactionConfigError(
+                'Missing transactionConfig: the RPC response omits the v1 message config.',
+            );
+        }
         return isRpcJsonTransaction(transaction)
             ? fromJsonTransaction(transaction, version, loadedAddresses)
             : fromJsonParsedTransaction(transaction, version);
@@ -316,10 +322,7 @@ function ensureAccountExists(byAddress: ReadonlyMap<Address, TransactionAccount>
     return account;
 }
 
-/**
- * Uses RPC header field names, so error messages stay stable for MCP payloads.
- * TODO(HOO-1670): delete the copy in entity-inspector's normalizer.ts once MCP validates through fromRpcTransaction.
- */
+/** Uses RPC header field names, so error messages stay stable for MCP payloads. */
 function validateHeaderIntegrity(header: RpcJsonTransaction['message']['header'], staticKeyCount: number): void {
     const { numReadonlySignedAccounts, numReadonlyUnsignedAccounts, numRequiredSignatures } = header;
 

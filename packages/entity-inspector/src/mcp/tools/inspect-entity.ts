@@ -1,3 +1,8 @@
+import {
+    MissingLoadedAddressesError,
+    MissingTransactionConfigError,
+    UnsupportedTransactionVersionError,
+} from '@explorer/parsers/transaction';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ReadonlyUint8Array } from '@solana/kit';
 
@@ -45,9 +50,12 @@ import {
     internalError,
     invalidArgument,
     type McpToolError,
+    missingLoadedAddresses,
+    missingTransactionConfig,
     notFound,
     sanitizeToolError,
     toToolResult,
+    unsupportedTransactionVersion,
 } from '../errors.js';
 import { inspectEntityInputSchema } from '../schemas.js';
 
@@ -78,7 +86,7 @@ function toSourceUnavailablePayload(kind: 'account' | 'transaction'): Record<str
     };
 }
 
-function toNotFoundPayload(kind: 'account' | 'transaction'): Record<string, unknown> {
+function toKindOnlyPayload(kind: 'account' | 'transaction'): Record<string, unknown> {
     return {
         entity: {
             kind,
@@ -123,7 +131,7 @@ async function resolveAccount(
         if (normalizedAccount === null) {
             return toToolResult({
                 errors: [notFound()],
-                payload: toNotFoundPayload('account'),
+                payload: toKindOnlyPayload('account'),
             });
         }
 
@@ -361,7 +369,7 @@ async function resolveTransaction(
         if (transactionContext === null) {
             return toToolResult({
                 errors: [notFound()],
-                payload: toNotFoundPayload('transaction'),
+                payload: toKindOnlyPayload('transaction'),
             });
         }
 
@@ -395,6 +403,27 @@ async function resolveTransaction(
             return toToolResult({
                 errors: [internalError()],
                 payload: toSourceUnavailablePayload('transaction'),
+            });
+        }
+
+        if (error instanceof UnsupportedTransactionVersionError) {
+            return toToolResult({
+                errors: [unsupportedTransactionVersion(error.version)],
+                payload: toKindOnlyPayload('transaction'),
+            });
+        }
+
+        if (error instanceof MissingLoadedAddressesError) {
+            return toToolResult({
+                errors: [missingLoadedAddresses()],
+                payload: toKindOnlyPayload('transaction'),
+            });
+        }
+
+        if (error instanceof MissingTransactionConfigError) {
+            return toToolResult({
+                errors: [missingTransactionConfig()],
+                payload: toKindOnlyPayload('transaction'),
             });
         }
 

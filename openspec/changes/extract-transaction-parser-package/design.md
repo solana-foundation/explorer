@@ -84,8 +84,21 @@ version, whether the response reports it or the wire bytes encode it.
 The second half is payload work: signature statuses, `SafeNumeric` coercion, the status arm. None of it
 differs by version, so it stays and runs on the result of `fromRpcTransaction`.
 
+The MCP normalizer passes a missing version as `legacy` and reports `null`, which keeps the master payload for
+that response.
+
 The package resolves accounts with one internal `resolveAccounts(params)` that branches on `version`. Its
 helper `resolveStaticAccounts(staticKeys, header)` classifies the static keys.
+
+A v0 response that reads lookup tables but has no `meta.loadedAddresses` throws `MissingLoadedAddressesError`.
+The deleted `resolveV0Accounts` used only the static keys and logged a warning. It failed with a generic
+`INTERNAL_ERROR` when an instruction used a loaded account, and returned a payload without the loaded accounts
+otherwise. The MCP maps the error to `INTERNAL_ERROR`, because the RPC response is incomplete.
+`CURRENTLY_UNSUPPORTED` would be wrong: v0 with lookup tables is supported.
+
+A v1 `json` or `jsonParsed` response without `transactionConfig` throws `MissingTransactionConfigError`. Agave
+sends the field on every v1 message, and decoding reads a missing one as a config that declares no limits, so a
+limit the RPC dropped would show as the runtime default. The MCP maps the error to `INTERNAL_ERROR`.
 
 ## Usage
 

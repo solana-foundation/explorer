@@ -1,7 +1,6 @@
-// TODO(HOO-1670): replaces the MCP copy in packages/entity-inspector/src/transactions/account-resolver.ts.
-// Delete that file once MCP resolves accounts through this module.
 import { type Address, getAccountMetasFromCompiledTransactionMessage, isSignerRole, isWritableRole } from '@solana/kit';
 
+import { MissingLoadedAddressesError } from './errors.js';
 import type { AddressTableLookup, TransactionAccount, TransactionVersion } from './types.js';
 
 type MessageHeader = {
@@ -43,7 +42,7 @@ export function resolveAccounts(params: AccountResolutionParams): AccountResolut
 
     // Empty lists mean the tables loaded nothing. Absent ones mean the caller never resolved the tables.
     if (!params.loadedAddresses && lookupSlotCount > 0) {
-        throw new Error(
+        throw new MissingLoadedAddressesError(
             `Missing loadedAddresses: the v0 message loads ${lookupSlotCount} accounts from lookup tables. ` +
                 `Resolve the tables and pass the addresses they load.`,
         );

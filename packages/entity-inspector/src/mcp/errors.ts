@@ -39,8 +39,23 @@ export function currentlyUnsupported(message: string = DEFAULT_CURRENTLY_UNSUPPO
     return { code: 'CURRENTLY_UNSUPPORTED', message };
 }
 
+export function unsupportedTransactionVersion(version: unknown): McpToolError {
+    if (typeof version === 'number' || typeof version === 'bigint') {
+        return currentlyUnsupported(`Transaction version ${version} is not supported.`);
+    }
+    return currentlyUnsupported('This transaction version is not supported.');
+}
+
 export function internalError(message: string = DEFAULT_INTERNAL_ERROR_MESSAGE): McpToolError {
     return { code: 'INTERNAL_ERROR', message };
+}
+
+export function missingLoadedAddresses(): McpToolError {
+    return internalError('Lookup table addresses are missing from the RPC response.');
+}
+
+export function missingTransactionConfig(): McpToolError {
+    return internalError('Transaction config is missing from the RPC response.');
 }
 
 function isMcpToolError(value: unknown): value is McpToolError {
