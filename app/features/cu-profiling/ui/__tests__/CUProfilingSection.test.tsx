@@ -96,7 +96,10 @@ describe('CUProfilingSection', () => {
             mockTransaction([jupiterRoute()], [invocation(JUPITER_PROGRAM, 159483)]);
             useProgramIdlNames.mockReturnValue(
                 new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
+                    [
+                        JUPITER_PROGRAM.toBase58(),
+                        { programName: 'Jupiter', resolveInstructionName: () => 'Route V2', selected: 'onChain' },
+                    ],
                 ]),
             );
 

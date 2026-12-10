@@ -121,6 +121,12 @@ function ProgramCard({ node }: { node: InstructionNode }) {
         [dispatcher, node.ix],
     );
     const idlDecode = useIdlInstructionDecode({ programId: node.programId.toBase58(), raw: rawNode?.raw });
+    if (idlDecode?.kind === 'pending') {
+        return <LoadingDetailsCard node={node} />;
+    }
+    if (rawNode && idlDecode?.source === 'custom') {
+        return <IdlInstructionCard node={rawNode} decoded={idlDecode} />;
+    }
     const fallback =
         rawNode && idlDecode ? (
             <IdlInstructionCard node={rawNode} decoded={idlDecode} />
@@ -128,7 +134,7 @@ function ProgramCard({ node }: { node: InstructionNode }) {
             <UnknownDetailsCard node={node} />
         );
 
-    // PMP content instructions decode without an IDL, so the PMP card must come before the IDL card.
+    // PMP content instructions decode without an IDL, so the PMP card must come before the on-chain IDL card.
     if (rawNode && isProgramMetadataInstruction(rawNode.raw)) {
         return (
             <React.Suspense fallback={<LoadingDetailsCard node={rawNode} />}>

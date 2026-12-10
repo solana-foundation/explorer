@@ -2,10 +2,12 @@ import type { InstructionSurface } from '../model/surface';
 
 export function inspectorSurface({
     Card,
+    HeaderButtons,
     instructionData,
-}: Pick<InstructionSurface, 'Card' | 'instructionData'>): InstructionSurface {
+}: Pick<InstructionSurface, 'Card' | 'HeaderButtons' | 'instructionData'>): InstructionSurface {
     return {
         Card,
+        HeaderButtons,
         collapsible: true,
         instructionData,
         rawInstructions: undefined,

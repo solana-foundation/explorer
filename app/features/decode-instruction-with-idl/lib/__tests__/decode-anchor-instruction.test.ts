@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import anchor030Devi from '@/app/entities/idl/mocks/anchor/anchor-0.30.1-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 
-import { decodeAnchorInstruction } from '../decode-anchor-instruction';
+import {
+    decodeAnchorInstruction,
+    type FullyDecodedAnchorInstruction,
+    hasEveryArg,
+    isFullyDecodedAnchorInstruction,
+} from '../decode-anchor-instruction';
 
 // A real Program built from the bundled amm_v3 IDL fixture; the provider is a noop because decoding only
 // touches the IDL + Borsh coders, never the network.
@@ -22,6 +27,8 @@ const anchorProgram = new Program(anchor030Devi as Idl, mockProvider);
 
 // update_reward_infos: empty args + a single pool_state account — smallest reproducible instruction.
 const UPDATE_REWARD_INFOS_DISCRIMINATOR = Uint8Array.from([163, 172, 224, 52, 11, 154, 106, 223]);
+// update_pool_status takes one u8 argument.
+const UPDATE_POOL_STATUS_DISCRIMINATOR = Uint8Array.from([130, 87, 108, 6, 46, 224, 117, 123]);
 
 const buildInstruction = (data: Uint8Array) =>
     new TransactionInstruction({
@@ -54,3 +61,23 @@ describe('decodeAnchorInstruction', () => {
         expect(decoded.cardTitle).toContain('Unknown');
     });
 });
+
+describe('hasEveryArg', () => {
+    it('should accept an instruction whose arguments decode', () => {
+        expect(hasEveryArg(fullyDecoded(Uint8Array.from([...UPDATE_POOL_STATUS_DISCRIMINATOR, 1])))).toBe(true);
+    });
+
+    it('should accept an instruction without arguments', () => {
+        expect(hasEveryArg(fullyDecoded(UPDATE_REWARD_INFOS_DISCRIMINATOR))).toBe(true);
+    });
+
+    it('should reject an instruction whose arguments fail to decode', () => {
+        expect(hasEveryArg(fullyDecoded(UPDATE_POOL_STATUS_DISCRIMINATOR))).toBe(false);
+    });
+});
+
+function fullyDecoded(data: Uint8Array): FullyDecodedAnchorInstruction {
+    const decoded = decodeAnchorInstruction(anchorProgram, buildInstruction(data));
+    if (!isFullyDecodedAnchorInstruction(decoded)) throw new Error('expected a decoded definition and accounts');
+    return decoded;
+}

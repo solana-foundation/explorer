@@ -20,11 +20,16 @@ type NameSource = (lookup: InstructionNameLookup, idlNames: Map<string, ProgramI
  * Name sources tried in order; the first to return a name wins.
  *
  * Only the last needs the IDL fetch, which is why an empty `idlNames` map still names most instructions.
- * The IDL is the default for any program not listed here; every entry above it is an exception with a
+ * The IDL is the default for any program not listed here; every built-in entry above it is an exception with a
  * reason it cannot come from one — see "Why not use the IDL for everything?" in the entity README.
  */
 const NAME_SOURCES: readonly NameSource[] = [
-    // First because it hits most often — Compute Budget sits on nearly every transaction.
+    // The instruction card decodes with a selected custom IDL first, so its names come before every built-in source.
+    ({ programId, data }, idlNames) => {
+        const names = idlNames.get(programId);
+        return names?.selected === 'custom' ? names.resolveInstructionName?.(data) : undefined;
+    },
+    // First of the built-in sources because it hits most often — Compute Budget sits on nearly every transaction.
     lookup => resolveComputeBudgetInstructionName(lookup),
     lookup => resolveMemoInstructionName(lookup),
     ({ programId, data }) => resolveEd25519InstructionName(programId, data),

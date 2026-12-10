@@ -106,7 +106,7 @@ and every consumer already route through it.
 Order in the list is precedence, first hit wins. Put a source ahead of the IDL when its wording should
 beat an IDL's; put the highest-traffic programs early so the common case short-circuits.
 
-A source that needs no fetch reads straight from `lookup`. Only the IDL source reads `idlNames`, which is
+A source that needs no fetch reads straight from `lookup`. Only the two IDL sources read `idlNames`, which is
 why an empty map still names most instructions — an empty map means "no IDL", never "nothing is named
 yet".
 
@@ -123,6 +123,8 @@ whether or not a built-in source names them. That set is why the ✅ rows in the
 programs we *chose* not to read an IDL for. The fetch refuses them structurally. It also covers builtins
 with no built-in source at all (Config, Secp256k1, the loaders other than BPF Loader 2 and the
 upgradeable one), which stay unnamed by design rather than by omission.
+A selected custom IDL needs no fetch, so `useProgramIdlNames` names a program from it on every cluster, a `NON_ANCHOR_PROGRAMS` builtin included.
+The first entry in `NAME_SOURCES` reads only a selected custom IDL, so its names come before every built-in source, as they do on the instruction card.
 
 The built-in sources are a short list of exceptions, kept for three reasons.
 
@@ -161,7 +163,7 @@ Neither program's naming ever consults an IDL.
 **3. Cluster coverage.** A PMP IDL is an on-chain account, so it exists per cluster. As of 2026-08-19 the
 Compute Budget IDL account is present on mainnet and devnet, **absent on testnet**, and unreachable on
 custom/localhost —
-`useProgramIdlNames` returns an empty map there, having no client-side fallback (unlike `useProgramIdls`).
+`useProgramIdlNames` fetches no on-chain IDL there, having no client-side fallback (unlike `useProgramIdls`).
 A discriminator lookup works on every cluster.
 
 ### Not reasons

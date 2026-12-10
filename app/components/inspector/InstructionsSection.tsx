@@ -1,3 +1,4 @@
+import { InstructionIdlSelector } from '@components/instruction/InstructionIdlSelector';
 import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard';
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import {
@@ -69,7 +70,12 @@ export function InstructionsSection({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- `lookupTablesKey` replaces `lookupTables`, which is a new array every render
     }, [allLookupsResolved, compiledInnerInstructions, lookupTablesKey, message]);
     const surface = useMemo(
-        () => inspectorSurface({ Card: InstructionNodeCard, instructionData: instructionDataOf(nodes ?? []) }),
+        () =>
+            inspectorSurface({
+                Card: InstructionNodeCard,
+                HeaderButtons: InstructionIdlSelector,
+                instructionData: instructionDataOf(nodes ?? []),
+            }),
         [nodes],
     );
 

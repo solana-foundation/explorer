@@ -20,9 +20,10 @@ export function TxInstructionSurface({
     result,
     signature,
     Card,
+    HeaderButtons,
     instructionData,
     children,
-}: Pick<InstructionSurface, 'Card' | 'instructionData' | 'result'> & {
+}: Pick<InstructionSurface, 'Card' | 'HeaderButtons' | 'instructionData' | 'result'> & {
     signature: TransactionSignature;
     children: React.ReactNode;
 }) {
@@ -45,6 +46,7 @@ export function TxInstructionSurface({
     const surface = React.useMemo<InstructionSurface>(
         () => ({
             Card,
+            HeaderButtons,
             collapsible: false,
             instructionData,
             rawInstructions,
@@ -52,7 +54,7 @@ export function TxInstructionSurface({
             signature,
             validateProgram: false,
         }),
-        [Card, instructionData, rawInstructions, result, signature],
+        [Card, HeaderButtons, instructionData, rawInstructions, result, signature],
     );
 
     return <InstructionSurfaceProvider surface={surface}>{children}</InstructionSurfaceProvider>;
