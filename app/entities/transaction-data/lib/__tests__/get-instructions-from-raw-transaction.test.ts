@@ -158,7 +158,7 @@ function firstInner(raw: RawTransaction) {
 }
 
 describe('getInstructionsFromRawTransaction', () => {
-    it('should convert the decompiled instructions when the message is v0', () => {
+    it('should return the program and accounts of a v0 instruction', () => {
         const [instruction] = getInstructionsFromRawTransaction(v0Raw());
         assert.isDefined(instruction);
 
@@ -166,7 +166,7 @@ describe('getInstructionsFromRawTransaction', () => {
         expect(instruction.accounts.map(account => account.address)).toEqual([FEE_PAYER, RECIPIENT]);
     });
 
-    it('should decompile the message bytes when the message is v1', () => {
+    it('should return the accounts, roles, and data of a v1 instruction', () => {
         const accounts = [{ address: RECIPIENT, role: AccountRole.WRITABLE }];
 
         const [instruction] = getInstructionsFromRawTransaction(

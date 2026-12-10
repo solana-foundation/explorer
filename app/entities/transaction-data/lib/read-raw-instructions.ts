@@ -9,13 +9,13 @@ import {
     getInstructionsFromRawTransaction,
 } from './get-instructions-from-raw-transaction';
 
-/** The top-level instructions of a raw transaction in web3.js form, or `undefined` when its message cannot be decompiled. */
+/** The top-level instructions of a raw transaction in web3.js form, or `undefined` when one cannot be converted. */
 export function readRawInstructions(raw: RawTransaction): TransactionInstruction[] | undefined {
     try {
         return getInstructionsFromRawTransaction(raw).map(toLegacyInstruction);
     } catch (error) {
         Logger.error(
-            new Error('Could not decompile the raw transaction instructions', { cause: error }),
+            new Error('Could not convert the raw transaction instructions to web3.js form', { cause: error }),
             browserReport(raw),
         );
         return undefined;
