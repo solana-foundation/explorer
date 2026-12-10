@@ -37,8 +37,10 @@ describe('GET /robots.txt', () => {
             'Amazonbot',
             'Amzn-SearchBot',
             'Applebot',
+            'ExaSearchBot-Images',
             'GoogleOther',
             'meta-webindexer',
+            'PerplexityBot',
             'PetalBot',
         ]
             .map(bot => `User-agent: ${bot}\n`)
