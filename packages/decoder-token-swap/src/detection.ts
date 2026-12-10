@@ -1,7 +1,7 @@
 import { getU8Decoder, type ReadonlyUint8Array } from '@solana/kit';
 
 import { TOKEN_SWAP_INSTRUCTION_NAMES } from './instruction-names';
-import { TOKEN_SWAP_PROGRAM_IDS } from './program-ids';
+import { LEGACY_TOKEN_SWAP_PROGRAM_IDS, TOKEN_SWAP_PROGRAM_IDS } from './program-ids';
 
 const programIds = new Set<string>(TOKEN_SWAP_PROGRAM_IDS);
 
@@ -31,4 +31,4 @@ export const parseTokenSwapInstructionTitle = (programId: string, data: Readonly
     return title;
 };
 
-export { TOKEN_SWAP_PROGRAM_IDS };
+export { LEGACY_TOKEN_SWAP_PROGRAM_IDS, TOKEN_SWAP_PROGRAM_IDS };

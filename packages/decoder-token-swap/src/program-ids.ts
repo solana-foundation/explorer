@@ -1,14 +1,27 @@
 import { type Address, address } from '@solana/kit';
 
+export const LEGACY_TOKEN_SWAP_PROGRAM_IDS: {
+    devnet: readonly Address[];
+    localnet: readonly Address[];
+    mainnet: readonly Address[];
+    testnet: readonly Address[];
+} = {
+    devnet: [
+        address('BSfTAcBdqmvX5iE2PW88WFNNp2DHhLUaBKk5WrnxVkcJ'),
+        address('H1E1G7eD5Rrcy43xvDxXCsjkRggz7MWNMLGJ8YNzJ8PM'),
+        address('CMoteLxSPVPoc7Drcggf3QPg3ue8WPpxYyZTg77UGqHo'),
+        address('EEuPz4iZA5reBUeZj6x1VzoiHfYeHMppSCnHZasRFhYo'),
+    ],
+    localnet: [address('5rdpyt5iGfr68qt28hkefcFyF4WtyhTwqKDmHSBG8GZx')],
+    mainnet: [address('9qvG1zUp8xF1Bi4m6UdRNby1BAAuaDrUxSpv4CmRRMjL')],
+    testnet: [
+        address('2n2dsFSgmPcZ8jkmBZLGUM2nzuFqcBGQ3JEEj6RJJcEg'),
+        address('9tdctNJuFsYZ6VrKfKEuwwbPp4SFdFw3jYBZU8QUtzeX'),
+        address('CrRvVBS4Hmj47TPU3cMukurpmCUYUrdHYxTQBxncBGqw'),
+    ],
+};
+
 export const TOKEN_SWAP_PROGRAM_IDS: readonly [Address, ...Address[]] = [
     address('SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8'), // mainnet / testnet / devnet
-    address('9qvG1zUp8xF1Bi4m6UdRNby1BAAuaDrUxSpv4CmRRMjL'), // mainnet - legacy
-    address('2n2dsFSgmPcZ8jkmBZLGUM2nzuFqcBGQ3JEEj6RJJcEg'), // testnet - legacy
-    address('9tdctNJuFsYZ6VrKfKEuwwbPp4SFdFw3jYBZU8QUtzeX'), // testnet - legacy
-    address('CrRvVBS4Hmj47TPU3cMukurpmCUYUrdHYxTQBxncBGqw'), // testnet - legacy
-    address('BSfTAcBdqmvX5iE2PW88WFNNp2DHhLUaBKk5WrnxVkcJ'), // devnet - legacy
-    address('H1E1G7eD5Rrcy43xvDxXCsjkRggz7MWNMLGJ8YNzJ8PM'), // devnet - legacy
-    address('CMoteLxSPVPoc7Drcggf3QPg3ue8WPpxYyZTg77UGqHo'), // devnet - legacy
-    address('EEuPz4iZA5reBUeZj6x1VzoiHfYeHMppSCnHZasRFhYo'), // devnet - legacy
-    address('5rdpyt5iGfr68qt28hkefcFyF4WtyhTwqKDmHSBG8GZx'), // localnet
+    ...Object.values(LEGACY_TOKEN_SWAP_PROGRAM_IDS).flat(),
 ];

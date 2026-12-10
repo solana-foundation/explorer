@@ -12,6 +12,7 @@ import {
     SERUM_DEX_V3_PROGRAM_IDS,
     SERUM_DEX_V3_PROGRAM_LABEL,
 } from '@explorer/decoder-serum/detection';
+import { LEGACY_TOKEN_SWAP_PROGRAM_IDS } from '@explorer/decoder-token-swap/detection';
 import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@explorer/parsers/programs/zk-elgamal-proof';
 import { getOwn } from '@shared/lib/object';
 import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
@@ -273,6 +274,7 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: ALL_CLUSTERS,
         name: PROGRAM_NAMES.STAKE,
     },
+    ...legacyTokenSwapPrograms(),
     SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8: {
         deployments: LIVE_CLUSTERS,
         name: PROGRAM_NAMES.SWAP,
@@ -370,6 +372,22 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         name: PROGRAM_NAMES.WORMHOLE_TOKEN,
     },
 };
+
+function legacyTokenSwapPrograms(): { [address: string]: ProgramInfo } {
+    const { devnet, localnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
+    const addressesByCluster = [
+        [Cluster.Devnet, devnet],
+        [Cluster.Custom, localnet],
+        [Cluster.Mainnet, mainnet],
+        [Cluster.Testnet, testnet],
+    ] as const;
+
+    return Object.fromEntries(
+        addressesByCluster.flatMap(([cluster, addresses]) =>
+            addresses.map(address => [address, { deployments: [cluster], name: PROGRAM_NAMES.SWAP }]),
+        ),
+    );
+}
 
 export const SPECIAL_IDS: { [key: string]: string } = {
     '1nc1nerator11111111111111111111111111111111': 'Incinerator',

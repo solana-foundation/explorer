@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { LEGACY_TOKEN_SWAP_PROGRAM_IDS } from '@explorer/decoder-token-swap/detection';
 import { MEMO_PROGRAM_ADDRESS, SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
 import { Cluster, CLUSTERS } from '@utils/cluster';
 import { PROGRAM_NAMES } from '@utils/programs';
@@ -17,6 +18,22 @@ describe('programLabel', () => {
 
     it('should name the current Memo program PROGRAM_NAMES.MEMO', () => {
         expect(programLabel(MEMO_PROGRAM_ADDRESS, Cluster.Devnet)).toBe(PROGRAM_NAMES.MEMO);
+    });
+
+    it('should name every legacy Token Swap deployment PROGRAM_NAMES.SWAP on its own cluster', () => {
+        const { devnet, localnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
+        const deployments = [
+            [Cluster.Devnet, devnet],
+            [Cluster.Custom, localnet],
+            [Cluster.Mainnet, mainnet],
+            [Cluster.Testnet, testnet],
+        ] as const;
+
+        const unnamed = deployments.flatMap(([cluster, addresses]) =>
+            addresses.filter(address => programLabel(address, cluster) !== PROGRAM_NAMES.SWAP),
+        );
+
+        expect(unnamed).toEqual([]);
     });
 });
 
