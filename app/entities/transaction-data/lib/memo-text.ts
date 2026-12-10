@@ -18,8 +18,11 @@ export function getTransactionMemos(transaction: ParsedTransaction): string[] {
     return transaction.message.instructions.flatMap(readParsedMemo).filter(hasVisibleText);
 }
 
-export function toMemoDisplayText(memo: string): string {
-    return memo.replace(HIDDEN_CHARACTERS, '').trim();
+declare const memoDisplayText: unique symbol;
+export type MemoDisplayText = string & { readonly [memoDisplayText]: true };
+
+export function toMemoDisplayText(memo: string): MemoDisplayText {
+    return memo.replace(HIDDEN_CHARACTERS, '').trim() as MemoDisplayText;
 }
 
 export function memoLabel(index: number, count: number): string {

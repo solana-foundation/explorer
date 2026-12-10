@@ -1,5 +1,10 @@
-import { getTransactionMemos, type TransactionWithMeta } from '@entities/transaction-data';
+import {
+    getTransactionMemos,
+    type MemoDisplayText,
+    toMemoDisplayText,
+    type TransactionWithMeta,
+} from '@entities/transaction-data';
 
-export function extractMemoFromTransaction(transaction: TransactionWithMeta): string | undefined {
-    return getTransactionMemos(transaction.transaction).at(0);
+export function extractMemoFromTransaction(transaction: TransactionWithMeta): MemoDisplayText | undefined {
+    return getTransactionMemos(transaction.transaction).map(toMemoDisplayText).at(0);
 }
