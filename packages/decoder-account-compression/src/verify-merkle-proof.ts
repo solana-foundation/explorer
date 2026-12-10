@@ -12,6 +12,7 @@ export function verifyMerkleProof({
     proof: readonly string[];
     root: string;
 }): boolean {
+    if (!Number.isInteger(leafIndex) || leafIndex < 0 || leafIndex >= 2 ** proof.length) return false;
     const computedRoot = proof.reduce(
         (node, sibling, level) =>
             ((leafIndex >> level) & 1) === 0 ? hashPair(node, toNode(sibling)) : hashPair(toNode(sibling), node),

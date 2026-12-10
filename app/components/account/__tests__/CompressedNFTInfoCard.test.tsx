@@ -84,7 +84,7 @@ function makeCompressedNft(): CompressedNft {
             creator_hash: ASSET_HASH,
             data_hash: ASSET_HASH,
             eligible: true,
-            leaf_id: 42,
+            leaf_id: 0,
             seq: 17,
             tree: TREE,
         },

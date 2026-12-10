@@ -21,4 +21,8 @@ describe('verifyMerkleProof', () => {
     it('should reject a proof checked against the wrong leaf index', () => {
         expect(verifyMerkleProof({ ...RIGHTMOST_PATH_PROOF, leafIndex: 5 })).toBe(false);
     });
+
+    it('should reject a leaf index outside the tree', () => {
+        expect(verifyMerkleProof({ ...RIGHTMOST_PATH_PROOF, leafIndex: 12 })).toBe(false);
+    });
 });
