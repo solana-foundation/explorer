@@ -20,11 +20,10 @@ describe('programLabel', () => {
         expect(programLabel(MEMO_PROGRAM_ADDRESS, Cluster.Devnet)).toBe(PROGRAM_NAMES.MEMO);
     });
 
-    it('should name every legacy Token Swap deployment PROGRAM_NAMES.SWAP on its own cluster', () => {
-        const { devnet, localnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
+    it('should name every legacy Token Swap deployment PROGRAM_NAMES.SWAP on its own cluster only', () => {
+        const { devnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
         const deployments = [
             [Cluster.Devnet, devnet],
-            [Cluster.Custom, localnet],
             [Cluster.Mainnet, mainnet],
             [Cluster.Testnet, testnet],
         ] as const;
@@ -34,6 +33,7 @@ describe('programLabel', () => {
         );
 
         expect(unnamed).toEqual([]);
+        expect(mainnet.filter(address => programLabel(address, Cluster.Devnet) !== undefined)).toEqual([]);
     });
 });
 

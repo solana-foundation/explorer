@@ -2,7 +2,6 @@ import { type Address, address } from '@solana/kit';
 
 export const LEGACY_TOKEN_SWAP_PROGRAM_IDS: {
     devnet: readonly Address[];
-    localnet: readonly Address[];
     mainnet: readonly Address[];
     testnet: readonly Address[];
 } = {
@@ -12,7 +11,6 @@ export const LEGACY_TOKEN_SWAP_PROGRAM_IDS: {
         address('CMoteLxSPVPoc7Drcggf3QPg3ue8WPpxYyZTg77UGqHo'),
         address('EEuPz4iZA5reBUeZj6x1VzoiHfYeHMppSCnHZasRFhYo'),
     ],
-    localnet: [address('5rdpyt5iGfr68qt28hkefcFyF4WtyhTwqKDmHSBG8GZx')],
     mainnet: [address('9qvG1zUp8xF1Bi4m6UdRNby1BAAuaDrUxSpv4CmRRMjL')],
     testnet: [
         address('2n2dsFSgmPcZ8jkmBZLGUM2nzuFqcBGQ3JEEj6RJJcEg'),
@@ -24,4 +22,5 @@ export const LEGACY_TOKEN_SWAP_PROGRAM_IDS: {
 export const TOKEN_SWAP_PROGRAM_IDS: readonly [Address, ...Address[]] = [
     address('SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8'), // mainnet / testnet / devnet
     ...Object.values(LEGACY_TOKEN_SWAP_PROGRAM_IDS).flat(),
+    address('5rdpyt5iGfr68qt28hkefcFyF4WtyhTwqKDmHSBG8GZx'), // localnet
 ];

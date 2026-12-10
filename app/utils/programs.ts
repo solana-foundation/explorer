@@ -374,10 +374,9 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
 };
 
 function legacyTokenSwapPrograms(): { [address: string]: ProgramInfo } {
-    const { devnet, localnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
+    const { devnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
     const addressesByCluster = [
         [Cluster.Devnet, devnet],
-        [Cluster.Custom, localnet],
         [Cluster.Mainnet, mainnet],
         [Cluster.Testnet, testnet],
     ] as const;
