@@ -100,6 +100,24 @@ describe('Token Market Data API Route', () => {
         expect(Logger.warn).toHaveBeenCalledWith('[api:token-market-data] Rate limit exceeded', { sentry: true });
     });
 
+    it('should pass through a 504 and report it to sentry as a warning', async () => {
+        mockFetchResponse(504);
+        const r = await callRoute(VALID_ADDRESS);
+        expect(r.status).toBe(504);
+        expect(Logger.warn).toHaveBeenCalledWith('[api:token-market-data] Upstream returned 504', {
+            sentry: true,
+            sentryExtras: { address: VALID_ADDRESS },
+        });
+        expect(Logger.panic).not.toHaveBeenCalled();
+    });
+
+    it('should pass through a 403 and log panic', async () => {
+        mockFetchResponse(403);
+        const r = await callRoute(VALID_ADDRESS);
+        expect(r.status).toBe(403);
+        expect(Logger.panic).toHaveBeenCalledWith(new Error('CoinGecko contract API error: 403'));
+    });
+
     it('should return 502 and log to sentry on a malformed schema', async () => {
         // Has a USD price (passes the pre-check) but last_updated is the wrong type.
         mockFetchResponse(
