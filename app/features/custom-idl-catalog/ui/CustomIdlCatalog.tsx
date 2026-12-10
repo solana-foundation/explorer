@@ -44,6 +44,7 @@ export function CustomIdlCatalog({ open, onOpenChange }: CatalogProps) {
     const toast = useToast();
     const [picked, setPicked] = useState<PickedDetail>();
     const [step, setStep] = useState<'list' | 'detail'>('list');
+    const [isSaving, setIsSaving] = useState(false);
     const formId = useId();
 
     if (store.status !== 'ready') {
@@ -79,15 +80,25 @@ export function CustomIdlCatalog({ open, onOpenChange }: CatalogProps) {
         }
     };
 
+    // A started save writes even after the form unmounts, so the catalog keeps the form open until the save ends.
+    const changeOpenUnlessSaving = (next: boolean) => {
+        if (!isSaving) onOpenChange(next);
+    };
+
     const Layout = isMd ? CatalogDialog : CatalogDrawer;
     return (
         <Layout
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={changeOpenUnlessSaving}
             step={step}
             list={
                 <>
-                    <ProgramList programs={programs} selected={isMd ? detail : undefined} onOpen={openDetail} />
+                    <ProgramList
+                        programs={programs}
+                        selected={isMd ? detail : undefined}
+                        isSaving={isSaving}
+                        onOpen={openDetail}
+                    />
                     {unreadable.length > 0 && (
                         <UnreadableNotice count={unreadable.length} onRemove={() => void removeUnreadable()} />
                     )}
@@ -99,7 +110,8 @@ export function CustomIdlCatalog({ open, onOpenChange }: CatalogProps) {
                     detail={detail}
                     formId={formId}
                     onSaved={programAddress => showProgram(programAddress, false)}
-                    onNavigate={() => onOpenChange(false)}
+                    onSavingChange={setIsSaving}
+                    onNavigate={() => changeOpenUnlessSaving(false)}
                 />
             }
             actions={
@@ -107,6 +119,7 @@ export function CustomIdlCatalog({ open, onOpenChange }: CatalogProps) {
                     detail={detail}
                     formId={formId}
                     isTile={!isMd}
+                    isSaving={isSaving}
                     onBack={() => setStep('list')}
                     onEdit={programAddress => showProgram(programAddress, true)}
                     onCancel={programAddress => showProgram(programAddress, false)}
@@ -222,11 +235,13 @@ function CatalogTitle() {
 function ProgramList({
     programs,
     selected,
+    isSaving,
     onOpen,
 }: {
     programs: CatalogProgram[];
     // The drawer opens a program on tap, so its list shows no selection.
     selected: Detail | undefined;
+    isSaving: boolean;
     onOpen: (detail: PickedDetail) => void;
 }) {
     const selectedAddress = selected?.kind === 'program' ? selected.program.record.customIdl.programAddress : undefined;
@@ -235,6 +250,7 @@ function ProgramList({
         <nav aria-label="Programs with a custom IDL" className="-mx-5 flex flex-col">
             <button
                 type="button"
+                disabled={isSaving}
                 aria-current={selected?.kind === 'new' ? 'true' : undefined}
                 className={programItemVariants({ className: 'mb-3', selected: state(selected?.kind === 'new') })}
                 onClick={() => onOpen({ kind: 'new' })}
@@ -245,6 +261,7 @@ function ProgramList({
                 <button
                     key={record.customIdl.programAddress}
                     type="button"
+                    disabled={isSaving}
                     aria-current={record.customIdl.programAddress === selectedAddress ? 'true' : undefined}
                     className={programItemVariants({
                         selected: state(record.customIdl.programAddress === selectedAddress),
@@ -294,26 +311,37 @@ function DetailPanel({
     detail,
     formId,
     onSaved,
+    onSavingChange,
     onNavigate,
 }: {
     detail: Detail;
     formId: string;
     onSaved: (programAddress: string) => void;
+    onSavingChange: (isSaving: boolean) => void;
     onNavigate: () => void;
 }) {
-    if (detail.kind === 'new') return <NewIdlPanel formId={formId} onSaved={onSaved} />;
+    if (detail.kind === 'new') return <NewIdlPanel formId={formId} onSaved={onSaved} onSavingChange={onSavingChange} />;
     return (
         <StoredIdlPanel
             program={detail.program}
             isEditing={detail.isEditing}
             formId={formId}
             onSaved={onSaved}
+            onSavingChange={onSavingChange}
             onNavigate={onNavigate}
         />
     );
 }
 
-function NewIdlPanel({ formId, onSaved }: { formId: string; onSaved: (programAddress: string) => void }) {
+function NewIdlPanel({
+    formId,
+    onSaved,
+    onSavingChange,
+}: {
+    formId: string;
+    onSaved: (programAddress: string) => void;
+    onSavingChange: (isSaving: boolean) => void;
+}) {
     const [programAddress, setProgramAddress] = useState('');
     const addressInputId = useId();
     return (
@@ -322,7 +350,12 @@ function NewIdlPanel({ formId, onSaved }: { formId: string; onSaved: (programAdd
                 <span className="text-sm font-medium text-white">Add an IDL</span>
                 <p className="m-0 text-sm text-neutral-400">{CUSTOM_IDL_PRIVACY_NOTE}</p>
             </div>
-            <CustomIdlForm id={formId} programAddress={programAddress.trim() || undefined} onSaved={onSaved}>
+            <CustomIdlForm
+                id={formId}
+                programAddress={programAddress.trim() || undefined}
+                onSaved={onSaved}
+                onSavingChange={onSavingChange}
+            >
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={addressInputId}>Program address</Label>
                     <Input
@@ -345,12 +378,14 @@ function StoredIdlPanel({
     isEditing,
     formId,
     onSaved,
+    onSavingChange,
     onNavigate,
 }: {
     program: CatalogProgram;
     isEditing: boolean;
     formId: string;
     onSaved: (programAddress: string) => void;
+    onSavingChange: (isSaving: boolean) => void;
     onNavigate: () => void;
 }) {
     const idlPath = useClusterPath({ pathname: `/address/${record.customIdl.programAddress}/idl` });
@@ -371,6 +406,7 @@ function StoredIdlPanel({
                     initialText={json}
                     initialOrigin={record.origin}
                     onSaved={onSaved}
+                    onSavingChange={onSavingChange}
                 />
             ) : (
                 <div className="flex min-h-48 flex-1 flex-col gap-2">
@@ -393,6 +429,7 @@ function DetailActions({
     detail,
     formId,
     isTile,
+    isSaving,
     onBack,
     onEdit,
     onCancel,
@@ -401,6 +438,7 @@ function DetailActions({
     detail: Detail;
     formId: string;
     isTile: boolean;
+    isSaving: boolean;
     onBack: () => void;
     onEdit: (programAddress: string) => void;
     onCancel: (programAddress: string) => void;
@@ -411,7 +449,7 @@ function DetailActions({
     // Without a key, React reuses the clicked Edit button as the Save submit button.
     // The browser then submits the form on the same click.
     const back = isTile && (
-        <Button key="back" size={size} variant="outline" className={className} onClick={onBack}>
+        <Button key="back" size={size} variant="outline" className={className} disabled={isSaving} onClick={onBack}>
             <ChevronLeft />
             Back
         </Button>
@@ -421,7 +459,15 @@ function DetailActions({
         return (
             <>
                 {back}
-                <Button key="add" type="submit" form={formId} size={size} variant="accent" className={className}>
+                <Button
+                    key="add"
+                    type="submit"
+                    form={formId}
+                    size={size}
+                    variant="accent"
+                    className={className}
+                    disabled={isSaving}
+                >
                     <Plus />
                     Add
                 </Button>
@@ -438,12 +484,21 @@ function DetailActions({
                     size={size}
                     variant="outline"
                     className={className}
+                    disabled={isSaving}
                     onClick={() => onCancel(programAddress)}
                 >
                     <X />
                     Cancel
                 </Button>
-                <Button key="save" type="submit" form={formId} size={size} variant="accent" className={className}>
+                <Button
+                    key="save"
+                    type="submit"
+                    form={formId}
+                    size={size}
+                    variant="accent"
+                    className={className}
+                    disabled={isSaving}
+                >
                     <Save />
                     Save
                 </Button>

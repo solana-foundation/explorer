@@ -1,4 +1,8 @@
-import { createIndexedDbCustomIdlStorage, customIdlStorage } from '@entities/idl/api/custom-idl-storage';
+import {
+    createIndexedDbCustomIdlStorage,
+    customIdlStorage,
+    type StorageWriteResult,
+} from '@entities/idl/api/custom-idl-storage';
 import anchorModernIdl from '@entities/idl/mocks/anchor/anchor-0.30.1-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import anchorNoAddressIdl from '@entities/idl/mocks/anchor/anchor-legacy-account_compression-compr6CUsB5m2jS4Y3831ztGSTnDpnKJTKS95d64XVq.json';
 import codamaIdl from '@entities/idl/mocks/codama/codama-1.0.0-ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S.json';
@@ -223,6 +227,23 @@ describe('CustomIdlCatalog', () => {
             expect(await storedIdl(MODERN_ADDRESS)).toEqual(anchorModernIdl);
         });
 
+        it('should keep the edit open until the save ends', async () => {
+            await storeIdl(MODERN_ADDRESS, anchorModernIdl);
+            await storeIdl(CODAMA_ADDRESS, codamaIdl);
+            const { onOpenChange } = renderCatalog();
+            await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+            const finishPut = holdPut();
+
+            await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled());
+            expect(screen.getByRole('button', { name: name => name.startsWith('Program Metadata') })).toBeDisabled();
+            await userEvent.keyboard('{Escape}');
+            expect(onOpenChange).not.toHaveBeenCalled();
+            await act(async () => finishPut({ ok: true }));
+            expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+        });
+
         it('should remove the IDL and show the next program', async () => {
             await storeIdl(MODERN_ADDRESS, anchorModernIdl);
             await storeIdl(CODAMA_ADDRESS, codamaIdl);
@@ -302,6 +323,19 @@ describe('CustomIdlCatalog', () => {
             expect(screen.getByRole('navigation', { name: 'Programs with a custom IDL' })).toBeInTheDocument();
         });
 
+        it('should keep the new IDL open until the save ends', async () => {
+            renderCatalog();
+            await userEvent.click(await screen.findByText('Add IDL'));
+            await pasteIdl(JSON.stringify(anchorModernIdl));
+            const finishPut = holdPut();
+
+            await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled());
+            await act(async () => finishPut({ ok: true }));
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled());
+        });
+
         it('should go back to the list after a removal', async () => {
             await storeIdl(MODERN_ADDRESS, anchorModernIdl);
             renderCatalog();
@@ -362,6 +396,12 @@ function setViewport(viewport: 'desktop' | 'phone') {
         removeEventListener: vi.fn(),
         removeListener: vi.fn(),
     }));
+}
+
+function holdPut(): (result: StorageWriteResult) => void {
+    let finishPut: (result: StorageWriteResult) => void = () => undefined;
+    vi.spyOn(customIdlStorage, 'put').mockReturnValue(new Promise(resolve => (finishPut = resolve)));
+    return result => finishPut(result);
 }
 
 // `userEvent.type` reads braces as key descriptors, so the JSON goes in as one change.

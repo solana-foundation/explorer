@@ -26,7 +26,7 @@ export function CustomIdlForm({
     initialText?: string;
     initialOrigin?: CustomIdlOrigin;
     onSaved: (programAddress: string) => void;
-    onSavingChange?: (isSaving: boolean) => void;
+    onSavingChange: (isSaving: boolean) => void;
     children?: ReactNode;
 }) {
     const uploadCustomIdl = useSetAtom(uploadCustomIdlAtom);
@@ -68,10 +68,10 @@ export function CustomIdlForm({
     const submit = async () => {
         if (isSaving || pendingFile.current) return;
         setIsSaving(true);
-        onSavingChange?.(true);
+        onSavingChange(true);
         const result = await uploadCustomIdl({ origin, programAddress, text }).catch(() => undefined);
         setIsSaving(false);
-        onSavingChange?.(false);
+        onSavingChange(false);
         if (!result) setError(CUSTOM_IDL_SAVE_FAILED_MESSAGE);
         else if (result.ok) onSaved(result.programAddress);
         else setError(describeUploadError(result.error));
