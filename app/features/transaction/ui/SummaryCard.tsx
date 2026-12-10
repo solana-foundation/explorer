@@ -10,8 +10,9 @@ import { Button } from '@components/shared/ui/button';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Timestamp } from '@components/shared/ui/timestamp';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
+import { rawInstructionsOf } from '@entities/instruction-card';
 import { InstructionIntentList } from '@entities/instruction-intent';
-import { formatTransactionVersion, type RawTransaction } from '@entities/transaction-data';
+import { formatTransactionVersion } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
     estimateRequestedCostUnits,
@@ -365,30 +366,20 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             }
         >
             <KeyValueRows rows={rows} />
-            {transaction && (
-                <InstructionsIntentSummary
-                    transaction={transaction}
-                    raw={rawDetails?.data?.raw}
-                    rawFetchStatus={rawDetails?.status}
-                />
-            )}
+            {transaction && <InstructionsIntentSummary signature={signature} transaction={transaction} />}
         </OverviewCard>
     );
 }
 
-function InstructionsIntentSummary({
-    transaction,
-    raw,
-    rawFetchStatus,
-}: {
-    transaction: ParsedTransaction;
-    raw: RawTransaction | null | undefined;
-    rawFetchStatus: FetchStatus | undefined;
-}) {
-    const entries = useMemo(
-        () => toIntentListEntries({ parsed: transaction, raw: { fetchStatus: rawFetchStatus, tx: raw } }),
-        [raw, rawFetchStatus, transaction],
-    );
+function InstructionsIntentSummary({ signature, transaction }: SignatureProps & { transaction: ParsedTransaction }) {
+    const rawDetails = useRawTransactionDetails(signature);
+    const fetchRaw = useFetchRawTransaction();
+    const entries = useMemo(() => {
+        // fetchRaw here is only used to satisfy the type requirement of `RawInstructions`.
+        // The intent list never actually calls it.
+        const rawInstructions = rawInstructionsOf(rawDetails, () => fetchRaw(signature));
+        return toIntentListEntries({ parsed: transaction, rawInstructions });
+    }, [fetchRaw, rawDetails, signature, transaction]);
 
     return <InstructionIntentList entries={entries} />;
 }
