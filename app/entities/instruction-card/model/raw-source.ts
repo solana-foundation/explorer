@@ -8,7 +8,7 @@ export type RawInstructions =
     | { status: 'failed'; fetch: () => void }
     | {
           status: 'fetched';
-          /** `undefined` when the message cannot be decompiled. */
+          /** `undefined` when an instruction cannot be converted to web3.js form. */
           instructions: readonly TransactionInstruction[] | undefined;
           /** Keyed by the index of the top-level instruction that invoked them. */
           innerInstructions: ReadonlyMap<number, readonly (TransactionInstruction | undefined)[]> | undefined;
