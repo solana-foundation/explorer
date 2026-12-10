@@ -14,7 +14,7 @@ describe('TransactionDetailsDrawer', () => {
         vi.unstubAllGlobals();
     });
 
-    it('should show each memo in a numbered row with its own copy button', () => {
+    it('should show each memo in a numbered row and copy it as written on chain', () => {
         const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
         vi.stubGlobal('navigator', { clipboard: { writeText } });
         render(
@@ -25,7 +25,7 @@ describe('TransactionDetailsDrawer', () => {
                     signature={SIGNATURE}
                     slot={312_456_789}
                     blockTime={1_764_573_015}
-                    memos={['PAYOUT-EX-4c3424e7', 'CTX-3b70c2c9']}
+                    memos={['\u0015PAYOUT-EX-4c3424e7', 'CTX-3b70c2c9']}
                     statusLabel="Success"
                     statusVariant="success"
                     rowTransaction={{ status: 'loading' }}
@@ -40,6 +40,6 @@ describe('TransactionDetailsDrawer', () => {
         for (const button of screen.getAllByRole('button', { name: 'Copy memo' })) {
             fireEvent.click(button);
         }
-        expect(writeText.mock.calls).toEqual([['PAYOUT-EX-4c3424e7'], ['CTX-3b70c2c9']]);
+        expect(writeText.mock.calls).toEqual([['\u0015PAYOUT-EX-4c3424e7'], ['CTX-3b70c2c9']]);
     });
 });

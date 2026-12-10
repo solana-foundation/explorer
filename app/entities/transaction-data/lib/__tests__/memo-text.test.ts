@@ -3,7 +3,7 @@ import { type ParsedTransaction, PublicKey } from '@solana/web3.js';
 import { LEGACY_MEMO_PROGRAM_ADDRESS_V1, MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 
-import { getTransactionMemos, memoLabel, parseRpcMemo } from '../memo-text';
+import { getTransactionMemos, memoLabel, parseRpcMemo, toMemoDisplayText } from '../memo-text';
 
 describe('parseRpcMemo', () => {
     it('should return no memos for a row without one', () => {
@@ -17,11 +17,9 @@ describe('parseRpcMemo', () => {
         ]);
     });
 
-    it('should remove control and bidi characters and keep line breaks and emoji', () => {
-        expect(parseRpcMemo('[25] \u0015\u0000\u0000\u0000MyFarm withdrawal 958')).toEqual(['MyFarm withdrawal 958']);
-        expect(parseRpcMemo('[22] pay\u202Egnp.exe\nline two')).toEqual(['paygnp.exe\nline two']);
-        expect(parseRpcMemo('[21] gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67')).toEqual([
-            'gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67',
+    it('should keep the memo text as written on chain', () => {
+        expect(parseRpcMemo('[25] \u0015\u0000\u0000\u0000MyFarm withdrawal 958')).toEqual([
+            '\u0015\u0000\u0000\u0000MyFarm withdrawal 958',
         ]);
     });
 
@@ -35,12 +33,25 @@ describe('parseRpcMemo', () => {
         ]);
     });
 
-    it('should drop an entry the RPC could not decode or that cleanup empties', () => {
-        expect(parseRpcMemo('[3] (unparseable); [2] \u0000\u0000; [3]    ; [2] ok')).toEqual(['ok']);
+    it('should count the byte length in UTF-8 bytes', () => {
+        expect(parseRpcMemo('[21] gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67; [2] ok')).toEqual([
+            'gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67',
+            'ok',
+        ]);
     });
 
-    it('should keep a separator that no prefix follows inside one memo', () => {
+    it('should keep a separator and a byte length prefix that the memo text contains', () => {
         expect(parseRpcMemo('[22] order 42; paid in full')).toEqual(['order 42; paid in full']);
+        expect(parseRpcMemo('[13] pay 5; [2] ok')).toEqual(['pay 5; [2] ok']);
+    });
+
+    it('should drop an entry the RPC could not decode or that has no visible text', () => {
+        expect(parseRpcMemo('[64] (unparseable); [2] \u0000\u0000; [3]    ; [2] ok')).toEqual(['ok']);
+    });
+
+    it('should show a field that does not match its byte lengths as one memo', () => {
+        expect(parseRpcMemo('order 42')).toEqual(['order 42']);
+        expect(parseRpcMemo('[5] a; [1] b')).toEqual(['a; [1] b']);
     });
 });
 
@@ -57,12 +68,15 @@ describe('getTransactionMemos', () => {
         expect(memos).toEqual(['first', 'second']);
     });
 
-    it('should clean the memo text as the history does', () => {
+    it('should keep each memo as written on chain and skip a blank one', () => {
         const memos = getTransactionMemos(
-            transaction([parsedMemo(LEGACY_MEMO_PROGRAM_ADDRESS_V1, '\u0015\u0000\u0000\u0000MyFarm withdrawal 958')]),
+            transaction([
+                parsedMemo(LEGACY_MEMO_PROGRAM_ADDRESS_V1, '   '),
+                parsedMemo(LEGACY_MEMO_PROGRAM_ADDRESS_V1, '\u0015\u0000\u0000\u0000MyFarm withdrawal 958'),
+            ]),
         );
 
-        expect(memos).toEqual(['MyFarm withdrawal 958']);
+        expect(memos).toEqual(['\u0015\u0000\u0000\u0000MyFarm withdrawal 958']);
     });
 
     it('should skip a memo whose data the RPC left raw', () => {
@@ -73,6 +87,16 @@ describe('getTransactionMemos', () => {
         };
 
         expect(getTransactionMemos(transaction([raw]))).toEqual([]);
+    });
+});
+
+describe('toMemoDisplayText', () => {
+    it('should remove control and bidi characters and keep line breaks and emoji', () => {
+        expect(toMemoDisplayText('\u0015\u0000\u0000\u0000MyFarm withdrawal 958 ')).toBe('MyFarm withdrawal 958');
+        expect(toMemoDisplayText('pay\u202Egnp.exe\nline two')).toBe('paygnp.exe\nline two');
+        expect(toMemoDisplayText('gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67')).toBe(
+            'gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67',
+        );
     });
 });
 

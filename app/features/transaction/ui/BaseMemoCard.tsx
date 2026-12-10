@@ -1,5 +1,5 @@
 import { Copyable } from '@components/common/Copyable';
-import { memoLabel } from '@entities/transaction-data';
+import { memoLabel, toMemoDisplayText } from '@entities/transaction-data';
 
 import { KeyValueRows, TextValue } from '@/app/shared/ui/key-value';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
@@ -15,7 +15,7 @@ export function BaseMemoCard({ memos }: { memos: string[] }) {
                     value: (
                         <Copyable text={memo}>
                             <TextValue mono={false} preserveWhitespace>
-                                {memo}
+                                {toMemoDisplayText(memo)}
                             </TextValue>
                         </Copyable>
                     ),
