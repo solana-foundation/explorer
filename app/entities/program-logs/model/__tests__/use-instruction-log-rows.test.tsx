@@ -16,6 +16,7 @@ let selection = { cluster: Cluster.Mainnet, url: MAINNET_BETA_URL };
 const VOTING = 'AXcxp15oz1L4YYtqZo6Qt6EkUj1jtLR6wXYqaJvn4oye';
 const JUPITER = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
 const MARINADE = 'MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD';
+const BISON = 'BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi';
 
 const IDL_BY_PROGRAM: Record<string, unknown> = {
     [JUPITER]: idl('jupiter'),
@@ -74,6 +75,17 @@ describe('useInstructionLogRows', () => {
         ]);
 
         await waitForHook(() => expect(invokedLines(result.current)).toEqual(['Program invoked: Marinade']));
+    });
+
+    it('should show an inner program that has no IDL before any IDL loads', () => {
+        const { result } = render([
+            `Program ${VOTING} invoke [1]`,
+            `Program ${BISON} invoke [2]`,
+            `Program ${BISON} success`,
+            `Program ${VOTING} success`,
+        ]);
+
+        expect(invokedLines(result.current)).toEqual([`Program invoked: Unknown Program (${BISON})`]);
     });
 });
 
