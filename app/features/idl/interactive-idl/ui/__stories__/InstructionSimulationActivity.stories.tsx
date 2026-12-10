@@ -2,7 +2,7 @@ import { baseLogs, errorLogs } from '@entities/program-logs/model/mocks/logs';
 import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
-import { toResultLogs } from '../../model/transaction/parse-result-logs';
+import { toResultLogs } from '../../model/transaction/to-result-logs';
 import { InstructionSimulationActivity } from '../InstructionActivity';
 
 const FINISHED_AT = new Date('2026-01-01T00:00:00Z');

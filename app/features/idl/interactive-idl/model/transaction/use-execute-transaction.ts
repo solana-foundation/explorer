@@ -15,8 +15,8 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import type { BaseIdl } from '../unified-program';
 import { formatTransactionError } from './format-transaction-error';
-import { toResultLogs } from './parse-result-logs';
 import { serializeTransactionMessage, toBase64TransactionMessage } from './serialize-transaction-message';
+import { toResultLogs } from './to-result-logs';
 import type { ExecutionOptions, InstructionExecutionResult } from './types';
 
 export function useExecuteTransaction(opts: {
