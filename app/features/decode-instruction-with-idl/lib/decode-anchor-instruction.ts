@@ -37,6 +37,11 @@ export function isFullyDecodedAnchorInstruction(
     return Boolean(decoded.decodedIxData && decoded.ixAccounts && decoded.ixDef);
 }
 
+// A failed argument read keeps the name and leaves the data empty, the same as an instruction without arguments.
+export function hasEveryArg({ decodedIxData, ixDef }: FullyDecodedAnchorInstruction): boolean {
+    return ixDef.args.every(arg => arg.name in decodedIxData.data);
+}
+
 // Decode a single Anchor instruction against its program's IDL — the rich-path counterpart to the codama
 // decode in `decode-instruction-with-idl` (reached as the fallback when codama can't convert the IDL).
 // Pure: lifted out of the former AnchorDetailsCard so the card stays presentational. Handles self-CPI

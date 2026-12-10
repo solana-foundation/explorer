@@ -18,6 +18,7 @@ import {
     type AnchorInstructionDecoded,
     decodeAnchorInstruction,
     type FullyDecodedAnchorInstruction,
+    hasEveryArg,
     isFullyDecodedAnchorInstruction,
 } from './decode-anchor-instruction';
 
@@ -109,5 +110,5 @@ export type FullIdlInstructionDecode =
 export function isFullyDecoded(decode: IdlInstructionDecode): decode is FullIdlInstructionDecode {
     if (decode.kind === 'codama') return true;
     if (decode.kind === 'unknown') return false;
-    return isFullyDecodedAnchorInstruction(decode.details);
+    return isFullyDecodedAnchorInstruction(decode.details) && hasEveryArg(decode.details);
 }

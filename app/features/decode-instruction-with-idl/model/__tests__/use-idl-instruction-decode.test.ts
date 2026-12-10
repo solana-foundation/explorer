@@ -31,6 +31,15 @@ const customIdl = { kind: 'custom' } as unknown as CodamaIdl;
 const ANCHOR = { idl: anchorIdl, idlAddress: undefined, source: IdlVariant.Anchor, standard: 'Anchor' } as const;
 const PMP = { idl: pmpIdl, idlAddress: undefined, source: IdlVariant.ProgramMetadata, standard: 'Codama' } as const;
 const CUSTOM = { idl: customIdl, origin: { kind: 'pasted' }, source: 'custom', standard: 'Codama' } as const;
+// The Anchor decoder keeps the instruction name and returns empty data when the argument bytes do not decode.
+const ARGS_NOT_READ = {
+    cardTitle: '',
+    decodedIxData: { data: {}, name: 'updatePoolStatus' },
+    ixAccounts: [],
+    ixDef: { accounts: [], args: [{ name: 'status', type: 'u8' }], discriminator: [], name: 'updatePoolStatus' },
+    ixName: '',
+    programName: '',
+};
 
 describe('useIdlInstructionDecode', () => {
     beforeEach(() => {
@@ -81,9 +90,12 @@ describe('useIdlInstructionDecode', () => {
         expect(result.current).toEqual({ kind: 'codama', source: 'custom' });
     });
 
-    it('should return failed when the custom IDL cannot decode the instruction', () => {
+    it.each([
+        ['cannot decode the instruction', { kind: 'unknown' }],
+        ['cannot read the arguments', { details: ARGS_NOT_READ, kind: 'anchor', program: {} }],
+    ])('should return failed when the custom IDL %s', (_, decode) => {
         idlState.idls = [CUSTOM];
-        safeDecodeInstructionWithIdl.mockReturnValue({ kind: 'unknown' });
+        safeDecodeInstructionWithIdl.mockReturnValue(decode);
 
         const { result } = renderHook(() => useIdlInstructionDecode({ programId, raw }));
 
