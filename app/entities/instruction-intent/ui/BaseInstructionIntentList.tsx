@@ -50,15 +50,17 @@ export function BaseInstructionIntentList({
                 />
             </button>
             <div className={revealVariants({ open })}>
-                <div className="min-h-0 overflow-hidden">
+                <div className="min-h-0 overflow-hidden" inert={!open}>
                     <ol
                         id={listId}
                         className="m-0 grid list-none grid-cols-[max-content_1fr] gap-x-1.5 p-0 pt-1.5"
                         aria-live="polite"
-                        inert={!open}
                     >
                         {children}
                     </ol>
+                    <p className="m-0 pt-1.5 text-xs text-outer-space-300">
+                        Intents may use current account data, which can differ from the time of this transaction.
+                    </p>
                 </div>
             </div>
         </div>
