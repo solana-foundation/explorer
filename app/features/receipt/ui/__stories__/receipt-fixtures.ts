@@ -1,3 +1,5 @@
+import { toMemoDisplayText } from '@entities/transaction-data';
+
 import { Cluster } from '@/app/utils/cluster';
 
 import { formatReceiptData } from '../../model/receipt-data';
@@ -36,8 +38,9 @@ const baseSolReceipt: Receipt = {
     type: 'sol',
 };
 
-export const longMemoText =
-    'This is a longer description that demonstrates how the receipt component handles extended text content, including a couple of sentences about the purpose of the payment and any additional context relevant to the transaction.';
+export const longMemoText = toMemoDisplayText(
+    'This is a longer description that demonstrates how the receipt component handles extended text content, including a couple of sentences about the purpose of the payment and any additional context relevant to the transaction.',
+);
 
 export const defaultReceipt: FormattedReceipt = formatReceiptData(baseSolReceipt, CLUSTER);
 
@@ -55,7 +58,7 @@ export const receiptLargeAmount: FormattedReceipt = (() => {
 })();
 
 export const receiptLargeAmountWithMemo: FormattedReceipt = formatReceiptData(
-    { ...baseSolReceipt, memo: 'Large transfer', total: 100000000000 },
+    { ...baseSolReceipt, memo: toMemoDisplayText('Large transfer'), total: 100000000000 },
     CLUSTER,
 );
 
@@ -153,7 +156,7 @@ export const receiptMultiTokenTransferWithMemo: FormattedReceipt = formatReceipt
         date: raw.date,
         fee: 10001,
         logoURI: USDC_LOGO,
-        memo: 'Payroll batch — Q2',
+        memo: toMemoDisplayText('Payroll batch — Q2'),
         mint: USDC_MINT,
         receiver: raw.receiver,
         sender: raw.sender,

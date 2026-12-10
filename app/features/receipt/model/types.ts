@@ -1,4 +1,5 @@
 import type { TokenAmount } from '@entities/token-amount';
+import type { MemoDisplayText } from '@entities/transaction-data';
 import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 
 export type Transfer<Total> = {
@@ -13,7 +14,7 @@ export type BaseReceipt<Total> = {
     date: number;
     fee: number;
     total: Total;
-    memo?: string | undefined;
+    memo?: MemoDisplayText | undefined;
     transfers?: Transfer<Total>[] | undefined;
 };
 
