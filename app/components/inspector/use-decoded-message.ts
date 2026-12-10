@@ -28,16 +28,7 @@ export function useDecodedMessage(
     const lookupKeys = message.addressTableLookups.map(lookup => lookup.accountKey.toString());
     const hydratedTables = useAddressLookupTables(lookupKeys);
 
-    // A settled entry that is not a table (a not-found or invalid sentinel, or no data) leaves the message undecoded.
-    // It counts as failed, so the page shows an error card and not a loading card.
-    const failedLookupKey = lookupKeys.find((_, index) => {
-        const table = hydratedTables.at(index);
-        return (
-            table !== undefined &&
-            (table[1] === FetchStatus.FetchFailed ||
-                (table[1] !== FetchStatus.Fetching && !(table[0] instanceof AddressLookupTableAccount)))
-        );
-    });
+    const failedLookupKey = lookupKeys.find((_, index) => isFailedLookupTable(hydratedTables.at(index)));
     const lookupTables = hydratedTables.flatMap(table =>
         table?.[0] instanceof AddressLookupTableAccount ? [table[0]] : [],
     );
@@ -70,4 +61,14 @@ export function useDecodedMessage(
         if (!decoded) return { status: 'loading' };
         return { decoded, status: 'ready' };
     }, [decoded, failedLookupKey]);
+}
+
+// A settled entry that is not a table (a not-found or invalid sentinel, or no data) leaves the message undecoded.
+// It counts as failed, so the page shows an error card and not a loading card.
+function isFailedLookupTable(entry: ReturnType<typeof useAddressLookupTables>[number]): boolean {
+    if (!entry) return false;
+    const [table, status] = entry;
+    if (status === FetchStatus.FetchFailed) return true;
+    if (status === FetchStatus.Fetching) return false;
+    return !(table instanceof AddressLookupTableAccount);
 }

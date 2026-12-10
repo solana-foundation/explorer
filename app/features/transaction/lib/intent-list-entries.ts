@@ -6,6 +6,11 @@ import { FetchStatus } from '@providers/cache';
 import type { ParsedInstruction, ParsedTransaction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { intoTransactionInstruction } from '@utils/tx';
 
+/**
+ * One entry per top-level instruction, in the order of the parsed transaction that the instruction cards render.
+ * The parsed response holds only the decoded JSON of an RPC-parsed instruction, so its entry reads the raw transaction.
+ * An unparsed instruction has its accounts and data in the parsed response, so its entry needs no raw transaction.
+ */
 export function toIntentListEntries({
     parsed,
     raw,
