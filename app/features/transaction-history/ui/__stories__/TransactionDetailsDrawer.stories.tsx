@@ -76,7 +76,7 @@ export const Loading: Story = {
     args: { rowTransaction: { status: 'loading' } },
 };
 
-// No block time and no instructions to list, so the Time row is hidden and Programs shows "---".
+// No block time and no instructions to list, so the Time row is hidden and Programs shows a dash.
 export const Unavailable: Story = {
     args: { blockTime: null, rowTransaction: { messageBytes: MESSAGE_BYTES, status: 'loaded', summaries: [] } },
 };

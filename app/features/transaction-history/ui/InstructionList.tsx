@@ -16,7 +16,7 @@ export function ProgramsBlock({ state }: { state: RowTransactionState }) {
             return state.summaries.length > 0 ? (
                 <InstructionList instructions={state.summaries} />
             ) : (
-                <span className="text-outer-space-300">---</span>
+                <span className="text-outer-space-300">—</span>
             );
         default:
             return state satisfies never;
@@ -51,7 +51,7 @@ function InstructionLine({ instruction, count }: { instruction: InstructionSumma
     return (
         <span className="cursor-default text-sm">
             {count > 1 && <span className="mr-1.5 tabular-nums text-outer-space-300">{count} ×</span>}
-            <span className="text-muted">{instruction.programName}: </span>
+            <span className="text-outer-space-300">{instruction.programName}: </span>
             <span className="text-white">{instruction.name}</span>
         </span>
     );
