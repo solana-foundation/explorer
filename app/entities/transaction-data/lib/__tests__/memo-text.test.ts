@@ -38,6 +38,7 @@ describe('parseRpcMemo', () => {
             'gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67',
             'ok',
         ]);
+        expect(parseRpcMemo('[6] \uFEFFabc; [2] ok')).toEqual(['\uFEFFabc', 'ok']);
     });
 
     it('should keep a separator and a byte length prefix that the memo text contains', () => {
