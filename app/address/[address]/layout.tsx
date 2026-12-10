@@ -6,7 +6,7 @@ import { isAddressLookupTableAccount } from '@components/account/address-lookup-
 import { ConfigAccountSection } from '@components/account/ConfigAccountSection';
 import { FeatureAccountSection } from '@components/account/FeatureAccountSection';
 import { NonceAccountSection } from '@components/account/NonceAccountSection';
-import { detectSquadsAccountType, SquadsAccountSection } from '@components/account/squads/SquadsAccountSection';
+import { SquadsAccountSection } from '@components/account/squads/SquadsAccountSection';
 import { SysvarAccountSection } from '@components/account/SysvarAccountSection';
 import { TokenAccountSection } from '@components/account/TokenAccountSection';
 import { UnknownAccountCard } from '@components/account/UnknownAccountCard';
@@ -17,9 +17,11 @@ import { Header } from '@components/Header';
 import { useRefreshAccount } from '@entities/account';
 // Deliberately import from `lib/program-address`, NOT from `index`, which pulls the client and pako.
 import { isPmpAccount } from '@entities/pmp-account/lib/program-address';
+import { useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { isRedactedTokenAddress, type TokenInfo, useTokenInfo } from '@entities/token-info';
 import { ACCOUNT_COMPRESSION_PROGRAM_ADDRESS } from '@explorer/decoder-account-compression/program-ids';
 import { NFTOKEN_ADDRESS } from '@explorer/decoder-nftoken/program-ids';
+import { detectSquadsAccountType } from '@explorer/decoder-squads/detection';
 import {
     ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
     BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL,
@@ -47,6 +49,7 @@ import FLAGGED_ACCOUNTS_WARNING from '@providers/accounts/flagged-accounts';
 import { type CacheEntry, FetchStatus, isFetchingWithoutData } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
+import { toKitAddress } from '@shared/lib/web3js-compat';
 import { SOLANA_ATTESTATION_SERVICE_PROGRAM_ADDRESS as SAS_PROGRAM_ID } from '@solana/attestation';
 import type { Address } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
@@ -70,7 +73,6 @@ import {
     useWalletPlans,
 } from '@/app/features/subscriptions';
 import { useCompressedNft } from '@/app/providers/compressed-nft';
-import { useSquadsMultisigLookup } from '@/app/providers/squadsMultisig';
 import { type NavigationTab, NavigationTabLink, NavigationTabs } from '@/app/shared/ui/navigation-tabs';
 import { PageLayout, PageSections } from '@/app/shared/ui/page-layout';
 import { isAttestationAccount } from '@/app/utils/attestation-service';
@@ -287,7 +289,7 @@ function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: Tok
 
     // Squads v4 Batch / VaultTransaction accounts aren't RPC-parsed; detect them by
     // discriminator so we can surface a direct "Inspect" link to the transaction inspector.
-    const squadsAccountType = rawData ? detectSquadsAccountType(account.owner, rawData) : undefined;
+    const squadsAccountType = rawData ? detectSquadsAccountType(toKitAddress(account.owner), rawData) : undefined;
 
     // TODO: adopt @explorer/entity-inspector's accounts module (src/accounts: classifyAccountKindBase + kinds.ts; needs a browser-safe ./accounts subpath) instead of this inline kind chain
     if (isParsedAccountProgram(parsedData, BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL)) {
@@ -510,9 +512,9 @@ function CompressedNftTabs({ pubkey }: { pubkey: PublicKey }) {
 
 function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undefined }) {
     const { cluster } = useCluster();
-    const { data: squadMapInfo, error } = useSquadsMultisigLookup(authority, cluster);
+    const { data: vault } = useSquadsMultisigLookup(authority ? toKitAddress(authority) : undefined, cluster);
 
-    if (!squadMapInfo || error || !squadMapInfo.isSquad) {
+    if (!vault) {
         return null;
     }
 
@@ -522,7 +524,7 @@ function ProgramMultisigTab({ authority }: { authority: PublicKey | null | undef
 function WalletSubscriptionsTab({ walletAddress }: { walletAddress: string | null }) {
     // Non-suspense: this fires on every non-executable account page, so a failing RPC
     // (e.g. getProgramAccounts disabled/rate-limited) must hide the tab, not throw and
-    // take down the whole account page. Mirrors ProgramMultisigTab's error handling.
+    // take down the whole account page.
     const { data: delegationsData, error: delegationsError } = useWalletDelegations(walletAddress, {
         suspense: false,
     });

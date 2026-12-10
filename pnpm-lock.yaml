@@ -181,6 +181,9 @@ importers:
       '@explorer/decoder-serum':
         specifier: workspace:*
         version: link:packages/decoder-serum
+      '@explorer/decoder-squads':
+        specifier: workspace:*
+        version: link:packages/decoder-squads
       '@explorer/decoder-token-swap':
         specifier: workspace:*
         version: link:packages/decoder-token-swap
@@ -723,6 +726,22 @@ importers:
         specifier: catalog:vitest
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.6)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.0.0(@noble/hashes@2.4.0))(msw@2.14.6(@types/node@24.13.6)(typescript@5.7.3))(vite@6.4.5(@types/node@24.13.6)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.53.0)(terser@5.48.0)(tsx@4.21.0)(yaml@2.9.0))
 
+  packages/decoder-squads:
+    dependencies:
+      '@solana/kit':
+        specifier: ^8.6.0
+        version: 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
+      superstruct:
+        specifier: 0.15.3
+        version: 0.15.3
+    devDependencies:
+      typescript:
+        specifier: catalog:tooling
+        version: 5.7.3
+      vitest:
+        specifier: catalog:vitest
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.6)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.12)(jsdom@31.0.0(@noble/hashes@2.4.0))(msw@2.14.6(@types/node@24.13.6)(typescript@5.7.3))(vite@6.4.5(@types/node@24.13.6)(jiti@2.4.2)(lightningcss@1.29.2)(sass@1.53.0)(terser@5.48.0)(tsx@4.21.0)(yaml@2.9.0))
+
   packages/decoder-token-swap:
     dependencies:
       '@solana/kit':
@@ -751,6 +770,9 @@ importers:
 
   packages/entity-inspector:
     dependencies:
+      '@explorer/decoder-squads':
+        specifier: workspace:*
+        version: link:../decoder-squads
       '@explorer/idl-decode':
         specifier: workspace:*
         version: link:../idl-decode

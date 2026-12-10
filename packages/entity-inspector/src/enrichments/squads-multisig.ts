@@ -1,12 +1,15 @@
-// Ported from explorer-mcp's squads resolver — Squads Lambda lookup (mainnet only), then the
-// multisig account decoded with idl-decode over the bundled v3/v4 IDL stubs (no anchor).
+// Ported from explorer-mcp's squads resolver. Asks the Squads multisig API (mainnet only), then decodes the
+// multisig account with idl-decode over the bundled v3/v4 IDL stubs (no Anchor).
+import type { SquadsVault, SquadsVersion } from '@explorer/decoder-squads/vault-check';
+import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@explorer/decoder-squads/multisig-endpoint';
+import { SQUADS_PROGRAM_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import { type IdlClient, tryCreateIdlClient } from '@explorer/idl-decode';
-import { err, ok, type Result, toError } from '@explorer/utils';
+import { err, ok, type Result } from '@explorer/utils';
+import { isAddress } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
 import { normalizeAccountProbe } from '../accounts/account-normalizer.js';
-import { SQUADS_LAMBDA_URL } from '../shared/constants.js';
 import { squadsV3Idl } from './idls/squads-v3.js';
 import { squadsV4Idl } from './idls/squads-v4.js';
 import { asRecord, asSafeNumeric, asString } from '../shared/parse-helpers.js';
@@ -14,49 +17,34 @@ import { toLoggedError } from '../shared/logged-error.js';
 import type { RpcClient } from '../rpc/rpc.js';
 import type { MultisigReferenceResult } from './types.js';
 
-const LAMBDA_FETCH_TIMEOUT_MS = 5000;
-
 export type SquadsMultisigDependencies = {
     fetchAccountInfo: RpcClient['fetchAccountInfo'];
     logger: InspectorLogger;
 };
 
-type SquadsVersion = 'v3' | 'v4';
-
-type LambdaResult = {
-    isSquad: boolean;
-    version: SquadsVersion;
-    multisig: string;
-};
-
 type MultisigDetails = { threshold: number; members: string[] };
 
-async function fetchSquadsLambdaInfo(authority: string): Promise<Result<LambdaResult | null>> {
-    let response: Response;
-    try {
-        response = await fetch(`${SQUADS_LAMBDA_URL}/${encodeURIComponent(authority)}`, {
-            signal: AbortSignal.timeout(LAMBDA_FETCH_TIMEOUT_MS),
-        });
-    } catch (error) {
-        return err(toError(error));
+async function fetchSquadsVault(authority: string): Promise<Result<SquadsVault | null>> {
+    if (!isAddress(authority)) return err(new Error('Upgrade authority is not an address'));
+    const vaultCheck = await fetchSquadsVaultCheck(authority);
+    if (vaultCheck.kind === 'failed') {
+        return err(new Error(`Squads vault check failed: ${describeFailedVaultCheck(vaultCheck)}`));
     }
+    return ok(vaultCheck.kind === 'vault' ? vaultCheck.vault : null);
+}
 
-    if (!response.ok) {
-        return err(new Error(`Lambda responded with HTTP ${response.status}`));
+function describeFailedVaultCheck(vaultCheck: Extract<SquadsVaultCheckResult, { kind: 'failed' }>): string {
+    switch (vaultCheck.reason) {
+        case 'upstream-status':
+            return `upstream-status ${vaultCheck.status}`;
+        case 'invalid-response':
+            return `invalid-response: ${vaultCheck.validationError.message}`;
+        case 'unreachable':
+            return `unreachable: ${toLoggedError(vaultCheck.error).message}`;
+        case 'timeout':
+        case 'malformed-body':
+            return vaultCheck.reason;
     }
-
-    let data: Record<string, unknown> | null;
-    try {
-        data = asRecord(await response.json());
-    } catch (error) {
-        return err(toError(error));
-    }
-    if (!data || 'error' in data || !data['isSquad']) return ok(null);
-    const version = data['version'];
-    if (version !== 'v3' && version !== 'v4') return ok(null);
-    const multisig = asString(data['multisig']);
-    if (!multisig) return ok(null);
-    return ok({ isSquad: true, multisig, version });
 }
 
 function createSquadsClient(version: SquadsVersion): IdlClient {
@@ -72,11 +60,15 @@ async function fetchDecodedMultisigAccount(
     fetchAccountInfo: RpcClient['fetchAccountInfo'],
 ): Promise<Record<string, unknown>> {
     const probe = await fetchAccountInfo(multisigAddress, cluster, { encoding: 'base64' });
-    const bytes = normalizeAccountProbe(multisigAddress, probe)?.rawDataBytes;
-    if (!bytes) throw new Error('squads multisig account not found');
+    const account = normalizeAccountProbe(multisigAddress, probe);
+    if (!account?.rawDataBytes) throw new Error('squads multisig account not found');
+    // The Squads API names the multisig address, and the IDL decoder checks only the discriminator.
+    if (account.owner !== SQUADS_PROGRAM_ADDRESS[version]) {
+        throw new Error(`squads multisig account is not owned by the squads ${version} program`);
+    }
 
     const client = createSquadsClient(version);
-    const [error, decoded] = client.decodeAccountData<Record<string, unknown>>(bytes);
+    const [error, decoded] = client.decodeAccountData<Record<string, unknown>>(account.rawDataBytes);
     if (error) throw new Error(`squads ${version} multisig decode failed (code ${error.code})`);
     return decoded;
 }
@@ -111,35 +103,37 @@ export async function resolveSquadsMultisigReference(
         return { status: 'not_multisig' };
     }
 
-    // The Squads Lambda only indexes mainnet.
+    // The Squads multisig API takes no cluster, and its answers match mainnet accounts.
     if (cluster !== 'mainnet-beta') {
         return { reason: 'source_unavailable', status: 'unknown' };
     }
 
-    const [lambdaError, lambdaInfo] = await fetchSquadsLambdaInfo(upgradeAuthority);
-    if (lambdaError) {
-        logger.warn(ns('squads lambda lookup failed'), { error: toLoggedError(lambdaError), upgradeAuthority });
+    const [vaultCheckError, vault] = await fetchSquadsVault(upgradeAuthority);
+    if (vaultCheckError) {
+        logger.warn(ns('squads vault check failed'), { error: toLoggedError(vaultCheckError), upgradeAuthority });
         return { reason: 'source_unavailable', status: 'unknown' };
     }
-    if (!lambdaInfo) {
+    if (!vault) {
         return { status: 'not_multisig' };
     }
 
     try {
-        const account = await fetchDecodedMultisigAccount(
-            lambdaInfo.version,
-            lambdaInfo.multisig,
-            cluster,
-            fetchAccountInfo,
-        );
-        const details = toMultisigDetails(lambdaInfo.version, account);
+        const account = await fetchDecodedMultisigAccount(vault.version, vault.multisig, cluster, fetchAccountInfo);
+        const details = toMultisigDetails(vault.version, account);
+        if (!details) {
+            logger.warn(ns('squads multisig has no valid threshold or members'), {
+                multisigAddress: vault.multisig,
+                upgradeAuthority,
+                version: vault.version,
+            });
+        }
 
         return {
             members: details?.members ?? null,
-            multisig_address: lambdaInfo.multisig,
+            multisig_address: vault.multisig,
             status: 'is_multisig',
             threshold: details?.threshold ?? null,
-            version: lambdaInfo.version,
+            version: vault.version,
         };
     } catch (error) {
         logger.warn(ns('squads multisig resolve failed'), { error: toLoggedError(error), upgradeAuthority });
