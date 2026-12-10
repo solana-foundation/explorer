@@ -14,6 +14,7 @@ import {
 } from '@explorer/decoder-serum/detection';
 import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@explorer/parsers/programs/zk-elgamal-proof';
 import { getOwn } from '@shared/lib/object';
+import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 
@@ -239,6 +240,10 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
     LendZqTs7gn5CTSJU1jWKhKuVpjJGom45nnwPb2AMTi: {
         deployments: LIVE_CLUSTERS,
         name: PROGRAM_NAMES.LENDING,
+    },
+    [MEMO_PROGRAM_ADDRESS]: {
+        deployments: ALL_CLUSTERS,
+        name: PROGRAM_NAMES.MEMO,
     },
     MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD: {
         deployments: [Cluster.Mainnet],

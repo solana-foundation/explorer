@@ -1,7 +1,24 @@
 import { gen } from '@__fixtures__/gen';
+import { MEMO_PROGRAM_ADDRESS, SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
+import { Cluster, CLUSTERS } from '@utils/cluster';
+import { PROGRAM_NAMES } from '@utils/programs';
 import { describe, expect, it } from 'vitest';
 
-import { isSignatureValid } from '../tx';
+import { isSignatureValid, programLabel } from '../tx';
+
+describe('programLabel', () => {
+    it('should name every Memo program deployment on every cluster', () => {
+        const unnamed = SUPPORTED_MEMO_PROGRAM_ADDRESSES.filter(address =>
+            CLUSTERS.some(cluster => programLabel(address, cluster) === undefined),
+        );
+
+        expect(unnamed).toEqual([]);
+    });
+
+    it('should name the current Memo program PROGRAM_NAMES.MEMO', () => {
+        expect(programLabel(MEMO_PROGRAM_ADDRESS, Cluster.Devnet)).toBe(PROGRAM_NAMES.MEMO);
+    });
+});
 
 describe('isSignatureValid', () => {
     it('should return true for a valid signature', () => {

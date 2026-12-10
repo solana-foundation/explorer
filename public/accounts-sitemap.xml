@@ -133,6 +133,11 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://explorer.solana.com/address/Memo4c2pN8afCj432Lb7RMVKi9PbQnnW7ewFFaV3oAH</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://explorer.solana.com/address/MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD</loc>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
