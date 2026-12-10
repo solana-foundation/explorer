@@ -1,6 +1,5 @@
 import { createNextjsParameters, withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
-import { displayTimestampUtc, unixTimestampToMs } from '@utils/date';
 
 import { Signature } from '@/app/components/common/Signature';
 import { Slot } from '@/app/components/common/Slot';
@@ -16,6 +15,7 @@ import {
     type TransactionHistoryRowView,
 } from '../BaseTransactionHistoryCard';
 import { InstructionList } from '../InstructionList';
+import { TimeWithMemos } from '../TimeWithMemos';
 
 const SIGNATURES = {
     failed: '5YtADoExampleHistoryCardSignaturePlaceholderForStoriesLJatMabcdefghijkmn',
@@ -28,6 +28,7 @@ function makeRow(
 ): TransactionHistoryRowView {
     return {
         blockTime: undefined,
+        memos: [],
         slot: 312_456_789,
         status: 'success',
         ...overrides,
@@ -37,7 +38,7 @@ function makeRow(
 // A simplified row renderer for the story — the pure card owns the shell (external
 // header + filter slot + refresh + table head + footer); the container owns the row.
 // Real InstructionList keeps the programs cell representative without clipboard/download wiring.
-function renderRow(row: TransactionHistoryRowView, hasTimestamps: boolean) {
+function renderRow(row: TransactionHistoryRowView, hasTimeColumn: boolean) {
     const badge = STATUS_BADGE[row.status];
     const signatureLink = <Signature signature={row.signature} link />;
     const statusBadge = (
@@ -56,7 +57,7 @@ function renderRow(row: TransactionHistoryRowView, hasTimestamps: boolean) {
                 <div>{programs}</div>
             </div>
 
-            <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols(hasTimestamps))}>
+            <div className={cn('hidden items-baseline gap-4 lg:grid', ROW_PADDING, historyGridCols(hasTimeColumn))}>
                 <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 text-sm">{signatureLink}</span>
@@ -64,11 +65,7 @@ function renderRow(row: TransactionHistoryRowView, hasTimestamps: boolean) {
                     </div>
                     <div className="mt-1">{programs}</div>
                 </div>
-                {hasTimestamps && (
-                    <div className="text-outer-space-300">
-                        {row.blockTime ? displayTimestampUtc(unixTimestampToMs(row.blockTime), true) : '---'}
-                    </div>
-                )}
+                {hasTimeColumn && <TimeWithMemos blockTime={row.blockTime} memos={row.memos} />}
                 <div>
                     <Slot slot={row.slot} link />
                 </div>
@@ -129,6 +126,34 @@ export const WithTimestamps: Story = {
         rows: [
             makeRow({ blockTime: 1_718_000_000, signature: SIGNATURES.first, slot: 312_456_789 }),
             makeRow({ blockTime: 1_718_000_500, signature: SIGNATURES.third, slot: 312_456_790 }),
+        ],
+    },
+};
+
+export const WithMemos: Story = {
+    args: {
+        fetching: false,
+        foundOldest: false,
+        onLoadMore: () => {},
+        onRefresh: () => {},
+        renderRow,
+        rows: [
+            makeRow({
+                blockTime: 1_718_000_000,
+                memos: ['PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c'],
+                signature: SIGNATURES.first,
+                slot: 312_456_789,
+            }),
+            makeRow({ blockTime: 1_718_000_500, signature: SIGNATURES.third, slot: 312_456_790 }),
+            makeRow({
+                blockTime: 1_718_001_000,
+                memos: [
+                    '0xe3c344f7b37cd46c5364fa3836ebd14c6aadb068eaa5c7055a7e3775d5e0e198',
+                    '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b',
+                ],
+                signature: SIGNATURES.failed,
+                slot: 312_456_791,
+            }),
         ],
     },
 };

@@ -22,6 +22,7 @@ const withCluster: Decorator = Story => (
 const meta = {
     args: {
         blockTime: BLOCK_TIME,
+        memos: [],
         onOpenChange: fn(),
         open: true,
         rowTransaction: {
@@ -55,6 +56,15 @@ export const Default: Story = {
     play: async () => {
         // The drawer renders in a portal outside the story canvas.
         await expect(await within(document.body).findByText('215 bytes')).toBeVisible();
+    },
+};
+
+export const WithMemos: Story = {
+    args: {
+        memos: [
+            'PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c',
+            '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b',
+        ],
     },
 };
 

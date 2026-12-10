@@ -1,0 +1,45 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ClusterProvider } from '@/app/providers/cluster';
+
+import { TransactionDetailsDrawer } from '../TransactionDetailsDrawer';
+
+vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
+
+const SIGNATURE = '2JgaFoExampleDetailsDrawerSignaturePlaceholderForStoriesZBbGUabcdefghijkmnopqrstuv';
+
+describe('TransactionDetailsDrawer', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('should show each memo in a numbered row with its own copy button', () => {
+        const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
+        render(
+            <ClusterProvider>
+                <TransactionDetailsDrawer
+                    open
+                    onOpenChange={() => {}}
+                    signature={SIGNATURE}
+                    slot={312_456_789}
+                    blockTime={1_764_573_015}
+                    memos={['PAYOUT-EX-4c3424e7', 'CTX-3b70c2c9']}
+                    statusLabel="Success"
+                    statusVariant="success"
+                    rowTransaction={{ status: 'loading' }}
+                />
+            </ClusterProvider>,
+        );
+
+        expect(screen.getByText('Memo 1')).toBeInTheDocument();
+        expect(screen.getByText('PAYOUT-EX-4c3424e7')).toBeInTheDocument();
+        expect(screen.getByText('Memo 2')).toBeInTheDocument();
+        expect(screen.getByText('CTX-3b70c2c9')).toBeInTheDocument();
+        for (const button of screen.getAllByRole('button', { name: 'Copy memo' })) {
+            fireEvent.click(button);
+        }
+        expect(writeText.mock.calls).toEqual([['PAYOUT-EX-4c3424e7'], ['CTX-3b70c2c9']]);
+    });
+});
