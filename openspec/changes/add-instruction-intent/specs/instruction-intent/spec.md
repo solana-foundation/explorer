@@ -128,6 +128,12 @@ MUST share the account read and the intent computation.
 - **WHEN** the page loads and the list is not opened
 - **THEN** the list shows the instruction count, no account is fetched, and no intent is computed
 
+#### Scenario: The list is open
+
+- **WHEN** the reader opens the list
+- **THEN** the list MUST show "Intents may use current account data, which can differ from the time of this
+  transaction." below the rows
+
 #### Scenario: A card and a row for one instruction
 
 - **WHEN** the list and the card of the same instruction both open
@@ -163,3 +169,9 @@ MUST share the account read and the intent computation.
 
 - **WHEN** the reader clicks the number of a row and the section with the instruction cards is expanded
 - **THEN** the page MUST scroll to the card of that instruction
+
+#### Scenario: An Inspector lookup table is not found
+
+- **WHEN** an address lookup table of the inspected message is not found or is not a lookup table
+- **THEN** the Inspector MUST show the error card "Could not load address lookup table: <table address>", not a
+  loading card
