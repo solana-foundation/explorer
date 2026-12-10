@@ -1,4 +1,6 @@
 import { gen } from '@__fixtures__/gen';
+import type { RawTransaction } from '@entities/transaction-data';
+import { fromMessageBytes } from '@explorer/parsers/transaction';
 import { FetchStatus } from '@providers/cache';
 import {
     type ParsedInstruction,
@@ -6,6 +8,8 @@ import {
     type PartiallyDecodedInstruction,
     type PublicKey,
     SystemProgram,
+    type TransactionInstruction,
+    TransactionMessage,
 } from '@solana/web3.js';
 import { assert, describe, expect, it } from 'vitest';
 
@@ -47,6 +51,18 @@ describe('toIntentListEntries', () => {
             instruction: { programAddress: SYSTEM_PROGRAM_ID },
             status: 'success',
         });
+    });
+
+    it('should give each row the raw instruction at its own position', () => {
+        const entries = toIntentListEntries({
+            parsed: transactionWith([parsedIx(SystemProgram.programId), parsedIx(SystemProgram.programId)]),
+            raw: { fetchStatus: FetchStatus.Fetched, tx: rawWith([transferIx(1), transferIx(2)]) },
+        });
+
+        expect(entries.map(({ ixFetchResult }) => ixFetchResult)).toEqual([
+            expect.objectContaining({ instruction: expect.objectContaining({ data: transferData(1) }) }),
+            expect.objectContaining({ instruction: expect.objectContaining({ data: transferData(2) }) }),
+        ]);
     });
 
     it('should report failed when the raw instruction at the same index belongs to another program', () => {
@@ -116,6 +132,22 @@ function entriesFor(
 function transactionWith(instructions: (ParsedInstruction | PartiallyDecodedInstruction)[]): ParsedTransaction {
     assert.isDefined(PARSED_TX);
     return { ...PARSED_TX, message: { ...PARSED_TX.message, instructions } };
+}
+
+function rawWith(instructions: TransactionInstruction[]): RawTransaction {
+    assert.exists(RAW);
+    const messageBytes = new TransactionMessage({ instructions, payerKey: FEE_PAYER, recentBlockhash: gen.blockhash() })
+        .compileToLegacyMessage()
+        .serialize();
+    return { ...RAW, parsedTransaction: fromMessageBytes(messageBytes) };
+}
+
+function transferIx(lamports: number): TransactionInstruction {
+    return SystemProgram.transfer({ fromPubkey: FEE_PAYER, lamports, toPubkey: RECIPIENT });
+}
+
+function transferData(lamports: number): Uint8Array {
+    return new Uint8Array(transferIx(lamports).data);
 }
 
 function parsedIx(programId: PublicKey): ParsedInstruction {
