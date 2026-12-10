@@ -7,6 +7,8 @@ import { resolvePythInstructionName } from '@explorer/decoder-pyth/detection';
 import { resolveSerumInstructionName } from '@explorer/decoder-serum/detection';
 import { resolveTokenSwapInstructionName } from '@explorer/decoder-token-swap/detection';
 import { resolveWormholeInstructionName } from '@explorer/decoder-wormhole/detection';
+import type { Cluster } from '@utils/cluster';
+import { programLabel } from '@utils/tx';
 
 import { resolveComputeBudgetInstructionName } from './compute-budget-name';
 import { resolveMemoInstructionName } from './memo-name';
@@ -50,16 +52,22 @@ const NAME_SOURCES: readonly NameSource[] = [
  *
  * Hook-free: the caller passes the IDL names in, so one SWR entry serves a whole transaction and naming
  * an instruction never fetches.
- * @param lookup - The program + data lookup from `resolveInstructionNames`
+ * @param cluster - The cluster the transaction and the IDL names come from
  * @param idlNames - IDL-derived names per program id, for the programs in this transaction
+ * @param lookup - The program + data lookup from `resolveInstructionNames`
  */
-export function resolveNamesFromLookup(
-    lookup: InstructionNameLookup,
-    idlNames: Map<string, ProgramIdlNames>,
-): ResolvedNames {
+export function resolveNamesFromLookup({
+    cluster,
+    idlNames,
+    lookup,
+}: {
+    cluster: Cluster;
+    idlNames: Map<string, ProgramIdlNames>;
+    lookup: InstructionNameLookup;
+}): ResolvedNames {
     return {
         name: resolveName(lookup, idlNames),
-        programName: idlNames.get(lookup.programId)?.programName,
+        programName: programLabel(lookup.programId, cluster) ? undefined : idlNames.get(lookup.programId)?.programName,
     };
 }
 
@@ -67,14 +75,23 @@ export function resolveNamesFromLookup(
  * `names` with every gap a source can fill filled in. An unresolved field leaves the existing name
  * standing, so this is safe to apply to every row. Returns names only — a caller carrying a `programId`
  * re-attaches it.
- * @param names - The names resolved from the transaction alone
+ * @param cluster - The cluster the transaction and the IDL names come from
  * @param idlNames - IDL-derived names per program id, for the programs in this transaction
+ * @param names - The names resolved from the transaction alone
  */
-export function applyNameSources(names: InstructionNames, idlNames: Map<string, ProgramIdlNames>): InstructionNames {
+export function applyNameSources({
+    cluster,
+    idlNames,
+    names,
+}: {
+    cluster: Cluster;
+    idlNames: Map<string, ProgramIdlNames>;
+    names: InstructionNames;
+}): InstructionNames {
     // No lookup means the row is already named, and nothing here can improve it.
     if (!names.nameLookup) return { name: names.name, programName: names.programName };
 
-    const resolved = resolveNamesFromLookup(names.nameLookup, idlNames);
+    const resolved = resolveNamesFromLookup({ cluster, idlNames, lookup: names.nameLookup });
 
     return {
         name: resolved.name ?? names.name,
@@ -86,17 +103,23 @@ export function applyNameSources(names: InstructionNames, idlNames: Map<string, 
 /**
  * `applyNameSources` for summary rows. Only the shape differs: a summary's names are always displayable
  * strings, so an unresolved field falls back to its sentinel rather than to `undefined`.
- * @param summaries - Summary rows for one signature, names still at their sentinels
+ * @param cluster - The cluster the transaction and the IDL names come from
  * @param idlNames - IDL-derived names per program id, for the programs in this transaction
+ * @param summaries - Summary rows for one signature, names still at their sentinels
  */
-export function applyNameSourcesToSummaries(
-    summaries: readonly InstructionSummary[],
-    idlNames: Map<string, ProgramIdlNames>,
-): InstructionSummary[] {
+export function applyNameSourcesToSummaries({
+    cluster,
+    idlNames,
+    summaries,
+}: {
+    cluster: Cluster;
+    idlNames: Map<string, ProgramIdlNames>;
+    summaries: readonly InstructionSummary[];
+}): InstructionSummary[] {
     return summaries.map(summary => {
         if (!summary.nameLookup) return summary;
 
-        const resolved = resolveNamesFromLookup(summary.nameLookup, idlNames);
+        const resolved = resolveNamesFromLookup({ cluster, idlNames, lookup: summary.nameLookup });
         // Identity is preserved while no source resolves either name, so a memoizing consumer does not
         // re-render on every IDL fetch that lands without improving this row. Keyed on what the sources
         // returned, never on whether the strings changed: a summary already carries the sentinel

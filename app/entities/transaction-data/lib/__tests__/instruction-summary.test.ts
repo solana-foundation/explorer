@@ -20,6 +20,7 @@ import {
     PublicKey,
     SystemProgram,
 } from '@solana/web3.js';
+import { Cluster } from '@utils/cluster';
 
 import type { TransactionWithMeta } from '../../model/types';
 import { getInstructionSummaries, resolveInstructionNames, resolveNamesFromData } from '../instruction-summary';
@@ -360,7 +361,9 @@ describe('getInstructionSummaries with package instructions', () => {
     it('should read the same names the RPC parse gives once the name sources run', () => {
         const summaries = getInstructionSummaries(packageInstructions(1, [SYSTEM_TRANSFER, VOTE_TOWER_SYNC]));
 
-        expect(applyNameSourcesToSummaries(summaries, new Map())).toEqual([
+        expect(
+            applyNameSourcesToSummaries({ cluster: Cluster.Mainnet, idlNames: new Map(), summaries: summaries }),
+        ).toEqual([
             { name: 'Transfer', programName: 'System Program' },
             { name: 'Towersync', programName: 'Vote Program' },
         ]);

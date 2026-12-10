@@ -27,7 +27,7 @@ STAGE 2 — async, the ONLY I/O in the pipeline                    per transacti
 
 STAGE 3 — sync, no I/O                                        per instruction
 ─────────────────────────────────────────────────────────────────────────────
-  (InstructionNames, Map) ──→ applyNameSources · applyNameSourcesToSummaries
+  (InstructionNames, Map, Cluster) ──→ applyNameSources · applyNameSourcesToSummaries
                                     └─→ NAME_SOURCES, first hit wins
 ```
 

@@ -1,5 +1,7 @@
 import type { ProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
+import { Cluster } from '@utils/cluster';
+import { PROGRAM_NAMES } from '@utils/programs';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 
 import { UNKNOWN_PROGRAM_NAME } from '../get-program-name';
@@ -10,10 +12,11 @@ import type { InstructionNameLookup, InstructionNames, InstructionSummary } from
 describe('resolveNamesFromLookup', () => {
     describe('positive cases: a source names the instruction', () => {
         it('should resolve from the IDL name table', () => {
-            const names = resolveNamesFromLookup(
-                lookup('Prog1', 1),
-                idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
-            );
+            const names = resolveNamesFromLookup({
+                cluster: Cluster.Mainnet,
+                idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+                lookup: lookup('Prog1', 1),
+            });
 
             expect(names).toEqual({ name: 'Vote', programName: 'Voting' });
         });
@@ -52,7 +55,13 @@ describe('resolveNamesFromLookup', () => {
             // dropping or reordering resolveNativeProgramInstructionName fails nothing. Vote tag 2 = vote.
             ['native Vote', [VOTE_PROGRAM, 2, 0, 0, 0], 'Vote'],
         ] as const)('should resolve a %s name without any IDL', (_program, [programId, ...data], expected) => {
-            expect(resolveNamesFromLookup(lookup(programId, ...data), idlNames({})).name).toBe(expected);
+            expect(
+                resolveNamesFromLookup({
+                    cluster: Cluster.Mainnet,
+                    idlNames: idlNames({}),
+                    lookup: lookup(programId, ...data),
+                }).name,
+            ).toBe(expected);
         });
 
         /**
@@ -62,28 +71,35 @@ describe('resolveNamesFromLookup', () => {
          * fetches one — which is exactly why only a test can hold the ordering in place.
          */
         it('should prefer the generated client over the IDL name table', () => {
-            const names = resolveNamesFromLookup(
-                lookup(TOKEN_PROGRAM, 12),
-                idlNames({ [TOKEN_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' } }),
-            );
+            const names = resolveNamesFromLookup({
+                cluster: Cluster.Mainnet,
+                idlNames: idlNames({
+                    [TOKEN_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' },
+                }),
+                lookup: lookup(TOKEN_PROGRAM, 12),
+            });
 
             expect(names.name).toBe('Transfer Checked');
         });
 
         it('should prefer a built-in resolver over the IDL name table', () => {
-            const names = resolveNamesFromLookup(
-                lookup(ZK_PROGRAM, 3),
-                idlNames({ [ZK_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' } }),
-            );
+            const names = resolveNamesFromLookup({
+                cluster: Cluster.Mainnet,
+                idlNames: idlNames({
+                    [ZK_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' },
+                }),
+                lookup: lookup(ZK_PROGRAM, 3),
+            });
 
             expect(names.name).toBe('Verify Ciphertext-Commitment Equality');
         });
 
         it('should name the program even when no source names the instruction', () => {
-            const names = resolveNamesFromLookup(
-                lookup('Prog1', 9),
-                idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => undefined } }),
-            );
+            const names = resolveNamesFromLookup({
+                cluster: Cluster.Mainnet,
+                idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => undefined } }),
+                lookup: lookup('Prog1', 9),
+            });
 
             expect(names).toEqual({ name: undefined, programName: 'Voting' });
         });
@@ -91,16 +107,21 @@ describe('resolveNamesFromLookup', () => {
 
     describe('negative cases: nothing names the instruction', () => {
         it('should leave both names unset when the program has no entry', () => {
-            const names = resolveNamesFromLookup(lookup('Prog1', 9), idlNames({}));
+            const names = resolveNamesFromLookup({
+                cluster: Cluster.Mainnet,
+                idlNames: idlNames({}),
+                lookup: lookup('Prog1', 9),
+            });
 
             expect(names).toEqual({ name: undefined, programName: undefined });
         });
 
         it('should leave both names unset when the IDL has no usable table', () => {
-            const names = resolveNamesFromLookup(
-                lookup('Prog1', 9),
-                idlNames({ Prog1: { programName: undefined, resolveInstructionName: undefined } }),
-            );
+            const names = resolveNamesFromLookup({
+                cluster: Cluster.Mainnet,
+                idlNames: idlNames({ Prog1: { programName: undefined, resolveInstructionName: undefined } }),
+                lookup: lookup('Prog1', 9),
+            });
 
             expect(names).toEqual({ name: undefined, programName: undefined });
         });
@@ -114,16 +135,21 @@ describe('resolveNamesFromLookup', () => {
  */
 describe('applyNameSources', () => {
     it('should name a row and drop the lookup it no longer needs', () => {
-        const names = applyNameSources(
-            unnamed('Prog1', 1),
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
-        );
+        const names = applyNameSources({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            names: unnamed('Prog1', 1),
+        });
 
         expect(names).toEqual({ name: 'Vote', programName: 'Voting' });
     });
 
     it('should keep the lookup on a row nothing named', () => {
-        const names = applyNameSources(unnamed('Prog1', 1), idlNames({}));
+        const names = applyNameSources({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({}),
+            names: unnamed('Prog1', 1),
+        });
 
         expect(names).toEqual({
             name: undefined,
@@ -135,10 +161,11 @@ describe('applyNameSources', () => {
     // Still unnamed, so it must stay resolvable — a later IDL fetch carrying an instruction table is the
     // only thing that can name it.
     it('should keep the lookup when the IDL names the program but not the instruction', () => {
-        const names = applyNameSources(
-            unnamed('Prog1', 1),
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
-        );
+        const names = applyNameSources({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
+            names: unnamed('Prog1', 1),
+        });
 
         expect(names).toEqual({
             name: undefined,
@@ -148,24 +175,57 @@ describe('applyNameSources', () => {
     });
 
     it('should leave a row that carries no lookup untouched', () => {
-        const names = applyNameSources({ name: 'Transfer', programName: 'System Program' }, idlNames({}));
+        const names = applyNameSources({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({}),
+            names: { name: 'Transfer', programName: 'System Program' },
+        });
 
         expect(names).toEqual({ name: 'Transfer', programName: 'System Program' });
+    });
+
+    it('should keep the registry program name over the IDL program name', () => {
+        const names = applyNameSources({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({
+                [MARINADE_PROGRAM]: { programName: 'Marinade Finance', resolveInstructionName: () => 'Deposit' },
+            }),
+            names: { name: undefined, nameLookup: lookup(MARINADE_PROGRAM, 1), programName: PROGRAM_NAMES.MARINADE },
+        });
+
+        expect(names).toEqual({ name: 'Deposit', programName: PROGRAM_NAMES.MARINADE });
+    });
+
+    it('should name the program from its IDL when the registry names it on another cluster only', () => {
+        const names = applyNameSources({
+            cluster: Cluster.Devnet,
+            idlNames: idlNames({
+                [MARINADE_PROGRAM]: { programName: 'Marinade Finance', resolveInstructionName: () => 'Deposit' },
+            }),
+            names: { name: undefined, nameLookup: lookup(MARINADE_PROGRAM, 1), programName: PROGRAM_NAMES.MARINADE },
+        });
+
+        expect(names).toEqual({ name: 'Deposit', programName: 'Marinade Finance' });
     });
 });
 
 describe('applyNameSourcesToSummaries', () => {
     it('should name a row and drop the lookup it no longer needs', () => {
-        const [row] = applyNameSourcesToSummaries(
-            [summary('Prog1', 1)],
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
-        );
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            summaries: [summary('Prog1', 1)],
+        });
 
         expect(row).toEqual({ name: 'Vote', programName: 'Voting' });
     });
 
     it('should keep the lookup on a row nothing named', () => {
-        const [row] = applyNameSourcesToSummaries([summary('Prog1', 1)], idlNames({}));
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({}),
+            summaries: [summary('Prog1', 1)],
+        });
 
         expect(row?.nameLookup).toBeDefined();
         expect(row?.name).toBe(UNKNOWN_INSTRUCTION_NAME);
@@ -174,10 +234,11 @@ describe('applyNameSourcesToSummaries', () => {
     // Still unnamed, so it must stay resolvable — a later IDL fetch carrying an instruction table is the
     // only thing that can name it.
     it('should keep the lookup when the IDL names the program but not the instruction', () => {
-        const [row] = applyNameSourcesToSummaries(
-            [summary('Prog1', 1)],
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
-        );
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
+            summaries: [summary('Prog1', 1)],
+        });
 
         expect(row).toEqual({
             name: UNKNOWN_INSTRUCTION_NAME,
@@ -191,7 +252,11 @@ describe('applyNameSourcesToSummaries', () => {
     it('should return the same object when nothing resolved', () => {
         const input = summary('Prog1', 1);
 
-        const [row] = applyNameSourcesToSummaries([input], idlNames({}));
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({}),
+            summaries: [input],
+        });
 
         expect(row).toBe(input);
     });
@@ -204,12 +269,13 @@ describe('applyNameSourcesToSummaries', () => {
      * resolved, a string comparison differs on that field alone and passes for the wrong reason.
      */
     it('should drop the lookup when a source resolves the sentinel string and nothing else', () => {
-        const [row] = applyNameSourcesToSummaries(
-            [summary('Prog1', 1)],
-            idlNames({
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({
                 Prog1: { programName: undefined, resolveInstructionName: () => UNKNOWN_INSTRUCTION_NAME },
             }),
-        );
+            summaries: [summary('Prog1', 1)],
+        });
 
         expect(row).toEqual({ name: UNKNOWN_INSTRUCTION_NAME, programName: UNKNOWN_PROGRAM_NAME });
     });
@@ -217,10 +283,11 @@ describe('applyNameSourcesToSummaries', () => {
     it('should leave a row that carries no lookup untouched', () => {
         const input: InstructionSummary = { name: 'Transfer', programName: 'System Program' };
 
-        const [row] = applyNameSourcesToSummaries(
-            [input],
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
-        );
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            summaries: [input],
+        });
 
         expect(row).toBe(input);
     });
@@ -237,6 +304,7 @@ const PYTH_PROGRAM = 'FsJ3A3u2vn5cTVofAjvy6y5kwABJAqYWpe4975bi2epH';
 const TOKEN_SWAP_PROGRAM = 'SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8';
 const WORMHOLE_PROGRAM = 'WormT3McKhFJ2RkiGpdw9GKvNCrB2aB54gb2uV9MfQC';
 const VOTE_PROGRAM = 'Vote111111111111111111111111111111111111111';
+const MARINADE_PROGRAM = 'MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD';
 
 function lookup(programId: string, ...data: number[]): InstructionNameLookup {
     return { data: Uint8Array.from(data), programId };
