@@ -40,6 +40,7 @@ describe('decodeConcurrentMerkleTreeAccount', () => {
         ['an unknown account type', withByte(TREE_WITHOUT_CANOPY_DATA, 0, 2)],
         ['data shorter than the tree', TREE_WITHOUT_CANOPY_DATA.slice(0, 100)],
         ['empty data', new Uint8Array()],
+        ['an active index outside the change log buffer', withByte(TREE_WITHOUT_CANOPY_DATA, 64, 8)],
     ])('should reject %s', (_, data) => {
         expect(() => decodeConcurrentMerkleTreeAccount(data)).toThrow();
     });
