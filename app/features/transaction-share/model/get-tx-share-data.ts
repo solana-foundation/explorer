@@ -63,7 +63,7 @@ export async function getTxShareData(signature: string, cluster: ServerCluster):
         if (!tx) return { kind: 'not-found' };
 
         // Summarize the instructions in the transaction.
-        const summaries = getInstructionSummaries(tx);
+        const summaries = getInstructionSummaries(cluster, tx);
         // Get names for the custom programs and their instructions.
         const names = await getIdlNames({ cluster: cluster, programIds: idlProgramIds(summaries) });
         const instructions = applyNameSourcesToSummaries({ cluster, idlNames: names, summaries });

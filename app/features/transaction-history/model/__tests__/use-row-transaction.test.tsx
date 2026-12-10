@@ -2,12 +2,14 @@ import { gen } from '@__fixtures__/gen';
 import type { RawInstruction } from '@explorer/parsers/transaction';
 import { address } from '@solana/kit';
 import { act, renderHook } from '@testing-library/react';
+import { Cluster } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FAST_RETRY, settleRetries, swrWrapper, waitForHook } from '@/app/__tests__/swr-hook';
 import { UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 
-const mocks = vi.hoisted(() => {
+const mocks = await vi.hoisted(async () => {
+    const { Cluster } = await import('@utils/cluster');
     const queue = vi.fn((task: () => Promise<unknown>) => task());
     return {
         createRateLimitedQueue: vi.fn(() => queue),
@@ -15,7 +17,7 @@ const mocks = vi.hoisted(() => {
         getInstructionSummaries: vi.fn(),
         logWarning: vi.fn(),
         queue,
-        useCluster: vi.fn(() => ({ url: 'https://api.devnet.solana.com' })),
+        useCluster: vi.fn(() => ({ cluster: Cluster.Devnet, url: 'https://api.devnet.solana.com' })),
     };
 });
 
@@ -61,7 +63,7 @@ describe('useRowTransaction', () => {
         await waitForHook(() =>
             expect(result.current).toEqual({ messageBytes: MESSAGE_BYTES, status: 'loaded', summaries: SUMMARIES }),
         );
-        expect(mocks.getInstructionSummaries).toHaveBeenCalledWith(INSTRUCTIONS);
+        expect(mocks.getInstructionSummaries).toHaveBeenCalledWith(Cluster.Devnet, INSTRUCTIONS);
         expect(mocks.fetchRawTransaction).toHaveBeenCalledOnce();
     });
 
@@ -255,7 +257,7 @@ describe('useRowTransaction', () => {
 
         const { rerender, result } = renderHook(() => useRowTransaction('sig'), { wrapper });
         await waitForHook(() => expect(result.current.status).toBe('loaded'));
-        mocks.useCluster.mockReturnValue({ url: 'http://localhost:8899' });
+        mocks.useCluster.mockReturnValue({ cluster: Cluster.Custom, url: 'http://localhost:8899' });
         rerender();
 
         await waitForHook(() => expect(mocks.fetchRawTransaction).toHaveBeenCalledTimes(2));
@@ -268,7 +270,7 @@ describe('useRowTransaction', () => {
         const { rerender, result } = renderHook(() => useRowTransaction('sig'), { wrapper });
         await waitForHook(() => expect(result.current.status).toBe('failed'));
         mocks.fetchRawTransaction.mockReturnValue(new Promise(() => {}));
-        mocks.useCluster.mockReturnValue({ url: 'http://localhost:8899' });
+        mocks.useCluster.mockReturnValue({ cluster: Cluster.Custom, url: 'http://localhost:8899' });
         rerender();
 
         expect(result.current).toEqual({ status: 'loading' });
@@ -279,7 +281,7 @@ describe('useRowTransaction', () => {
         mocks.getInstructionSummaries.mockReturnValue(SUMMARIES);
 
         // The module keeps each cluster's queue across tests, so no other test may use these two URLs.
-        mocks.useCluster.mockReturnValue({ url: 'https://api.mainnet-beta.solana.com' });
+        mocks.useCluster.mockReturnValue({ cluster: Cluster.Mainnet, url: 'https://api.mainnet-beta.solana.com' });
         const { result: mainnetRows, unmount } = renderHook(
             () => [useRowTransaction('sig-1').status, useRowTransaction('sig-2').status],
             { wrapper },
@@ -287,7 +289,7 @@ describe('useRowTransaction', () => {
         await waitForHook(() => expect(mainnetRows.current).toEqual(['loaded', 'loaded']));
         unmount();
 
-        mocks.useCluster.mockReturnValue({ url: 'https://api.testnet.solana.com' });
+        mocks.useCluster.mockReturnValue({ cluster: Cluster.Testnet, url: 'https://api.testnet.solana.com' });
         const { result: testnetRow } = renderHook(() => useRowTransaction('sig-3').status, { wrapper });
         await waitForHook(() => expect(testnetRow.current).toBe('loaded'));
 

@@ -13,9 +13,10 @@ import type { TransactionWithMeta } from './types';
 export function useTransactionInstructionNames(
     transactionWithMeta: TransactionWithMeta | null | undefined,
 ): NamedInstruction[] {
+    const { cluster } = useCluster();
     const rows = useMemo(
-        () => transactionWithMeta?.transaction.message.instructions.map(toNamedInstruction) ?? [],
-        [transactionWithMeta],
+        () => transactionWithMeta?.transaction.message.instructions.map(ix => toNamedInstruction(cluster, ix)) ?? [],
+        [cluster, transactionWithMeta],
     );
 
     return useResolvedInstructionNames(rows);

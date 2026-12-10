@@ -4,8 +4,7 @@ import { Cluster } from '@utils/cluster';
 import { PROGRAM_NAMES } from '@utils/programs';
 import { LIGHTHOUSE_PROGRAM_ADDRESS } from 'lighthouse-sdk';
 
-import { UNKNOWN_PROGRAM_NAME } from '../get-program-name';
-import { UNKNOWN_INSTRUCTION_NAME } from '../instruction-summary';
+import { UNKNOWN_INSTRUCTION_NAME, UNKNOWN_PROGRAM_NAME } from '../instruction-summary';
 import { applyNameSources, applyNameSourcesToSummaries, resolveNamesFromLookup } from '../name-sources';
 import type { InstructionNameLookup, InstructionNames, InstructionSummary } from '../types';
 

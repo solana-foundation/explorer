@@ -17,7 +17,7 @@ STAGE 1 — sync, no I/O                                        per instruction
                                                         ├──→ InstructionNames
   compiled bytes ────────────→ resolveNamesFromData ────┘    { name         }
        (simulation, history rows)                            { programName  }
-                    both call findProgramName → programName   { nameLookup? }
+                    both call programLabel → programName      { nameLookup? }
 
 STAGE 2 — async, the ONLY I/O in the pipeline                    per transaction, one batch
 ─────────────────────────────────────────────────────────────────────────────
@@ -185,9 +185,7 @@ around it, while its tooltip shows one row alone, where `Instruction #4` identif
 needs one.
 
 Within the pipeline, `toSummary` is the only place those sentinels are introduced. Everything
-upstream of it returns `undefined`. `getProgramName` in `lib/get-program-name.ts` also defaults to
-`UNKNOWN_PROGRAM_NAME`, but it serves callers outside naming; the pipeline uses its `findProgramName`
-sibling, which returns `undefined`.
+upstream of it returns `undefined`.
 
 ## Everything else
 
