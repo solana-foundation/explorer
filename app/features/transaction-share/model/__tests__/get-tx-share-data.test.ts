@@ -88,6 +88,7 @@ const ROUTE: PartiallyDecodedInstruction = {
 const jupiterNames = {
     programName: 'Jupiter Aggregator V6',
     resolveInstructionName: (data: Uint8Array) => (data[0] === 1 ? 'Route' : undefined),
+    selected: 'onChain',
 };
 
 /** One unparsed instruction per program, so a transaction can overflow the row cap with distinct programs. */

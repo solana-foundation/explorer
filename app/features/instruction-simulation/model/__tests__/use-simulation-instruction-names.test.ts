@@ -141,7 +141,10 @@ describe('useSimulationInstructionNames', () => {
         it('should apply an IDL name once the fetch lands', () => {
             useProgramIdlNames.mockReturnValue(
                 new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
+                    [
+                        JUPITER_PROGRAM.toBase58(),
+                        { programName: 'Jupiter', resolveInstructionName: () => 'Route V2', selected: 'onChain' },
+                    ],
                 ]),
             );
 
@@ -196,7 +199,10 @@ describe('useSimulationInstructionNames', () => {
 
             useProgramIdlNames.mockReturnValue(
                 new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
+                    [
+                        JUPITER_PROGRAM.toBase58(),
+                        { programName: 'Jupiter', resolveInstructionName: () => 'Route V2', selected: 'onChain' },
+                    ],
                 ]),
             );
             rerender();
@@ -213,7 +219,10 @@ describe('useSimulationInstructionNames', () => {
         it('should not carry the lookup through to a resolved row', () => {
             useProgramIdlNames.mockReturnValue(
                 new Map([
-                    [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
+                    [
+                        JUPITER_PROGRAM.toBase58(),
+                        { programName: 'Jupiter', resolveInstructionName: () => 'Route V2', selected: 'onChain' },
+                    ],
                 ]),
             );
 

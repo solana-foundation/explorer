@@ -79,12 +79,13 @@ export function useProgramIdlNames(programIds: string[], cluster: Cluster, url: 
         const onChainById = new Map(data ?? []);
         for (const id of uniqueIds) {
             const onChain = onChainById.get(id);
-            const idls = getSelectedIdls(onChain ? getOnChainIdls(onChain) : [], records.get(id));
+            const record = records.get(id);
+            const idls = getSelectedIdls(onChain ? getOnChainIdls(onChain) : [], record);
             const names = buildProgramIdlNames(
                 idls.map(({ idl }) => idl),
                 id,
             );
-            if (names) resolvers.set(id, names);
+            if (names) resolvers.set(id, { ...names, selected: isCustomIdlSelected(record) ? 'custom' : 'onChain' });
         }
         return resolvers;
     }, [data, records, store.status, uniqueIds]);

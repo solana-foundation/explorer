@@ -169,6 +169,7 @@ describe('useProgramIdlNames', () => {
             expect(result.current.get(COMPUTE_BUDGET)?.resolveInstructionName?.(CREATE_AMM_CONFIG)).toBe(
                 'Create Amm Config',
             );
+            expect(result.current.get(COMPUTE_BUDGET)?.selected).toBe('custom');
             expect(mocks.fetch.mock.calls.flat().join(' ')).not.toContain(COMPUTE_BUDGET);
         });
 
@@ -179,6 +180,7 @@ describe('useProgramIdlNames', () => {
 
             await waitForHook(() => expect(result.current.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote'));
             expect(result.current.get(VOTING)?.resolveInstructionName?.(CREATE_AMM_CONFIG)).toBeUndefined();
+            expect(result.current.get(VOTING)?.selected).toBe('onChain');
         });
 
         it('should name a program from its on-chain IDLs when the browser blocks storage', async () => {

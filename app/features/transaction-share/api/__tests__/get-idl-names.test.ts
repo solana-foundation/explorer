@@ -13,7 +13,7 @@ import { getIdlNames } from '../get-idl-names';
 const FIRST = gen.address(1);
 const SECOND = gen.address(2);
 
-const firstNames = { programName: 'Jupiter Aggregator V6', resolveInstructionName: () => 'Route' };
+const firstNames = { programName: 'Jupiter Aggregator V6', resolveInstructionName: () => 'Route', selected: 'onChain' };
 
 // The stage budget, mirrored rather than imported: the constant is private, same as `maxRetries: 1` below.
 const IDL_FETCH_BUDGET_MS = 1_500;

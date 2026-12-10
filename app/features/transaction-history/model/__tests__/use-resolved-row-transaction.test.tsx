@@ -31,7 +31,7 @@ describe('useResolvedRowTransaction', () => {
     it('should replace the placeholder with the IDL-resolved name', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 1)]));
         useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: undefined, resolveInstructionName: () => 'Vote' }]]),
+            new Map([['Prog1', { programName: undefined, resolveInstructionName: () => 'Vote', selected: 'onChain' }]]),
         );
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
@@ -42,7 +42,7 @@ describe('useResolvedRowTransaction', () => {
     it('should replace the placeholder program with the IDL program name', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 1)]));
         useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => 'Vote' }]]),
+            new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' }]]),
         );
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
@@ -53,7 +53,9 @@ describe('useResolvedRowTransaction', () => {
     it('should name the program even when the instruction data is unresolved', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 9)]));
         useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => undefined }]]),
+            new Map([
+                ['Prog1', { programName: 'Voting', resolveInstructionName: () => undefined, selected: 'onChain' }],
+            ]),
         );
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
@@ -84,7 +86,9 @@ describe('useResolvedRowTransaction', () => {
     it('should keep the placeholder when no resolver names it', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 9)]));
         useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: undefined, resolveInstructionName: () => undefined }]]),
+            new Map([
+                ['Prog1', { programName: undefined, resolveInstructionName: () => undefined, selected: 'onChain' }],
+            ]),
         );
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));

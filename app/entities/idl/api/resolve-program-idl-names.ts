@@ -36,8 +36,9 @@ export async function resolveProgramIdlNames(
         shouldRetry: backoffOptions.shouldRetry ?? isRetryableError,
     })) as ProgramIdlPair;
 
-    return buildProgramIdlNames(
+    const names = buildProgramIdlNames(
         getOnChainIdls(idls).map(({ idl }) => idl),
         programId,
     );
+    return names && { ...names, selected: 'onChain' };
 }

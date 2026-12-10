@@ -12,7 +12,9 @@ describe('resolveNamesFromLookup', () => {
         it('should resolve from the IDL name table', () => {
             const names = resolveNamesFromLookup(
                 lookup('Prog1', 1),
-                idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+                idlNames({
+                    Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' },
+                }),
             );
 
             expect(names).toEqual({ name: 'Vote', programName: 'Voting' });
@@ -64,7 +66,13 @@ describe('resolveNamesFromLookup', () => {
         it('should prefer the generated client over the IDL name table', () => {
             const names = resolveNamesFromLookup(
                 lookup(TOKEN_PROGRAM, 12),
-                idlNames({ [TOKEN_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' } }),
+                idlNames({
+                    [TOKEN_PROGRAM]: {
+                        programName: undefined,
+                        resolveInstructionName: () => 'From Idl',
+                        selected: 'onChain',
+                    },
+                }),
             );
 
             expect(names.name).toBe('Transfer Checked');
@@ -73,16 +81,39 @@ describe('resolveNamesFromLookup', () => {
         it('should prefer a built-in resolver over the IDL name table', () => {
             const names = resolveNamesFromLookup(
                 lookup(ZK_PROGRAM, 3),
-                idlNames({ [ZK_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' } }),
+                idlNames({
+                    [ZK_PROGRAM]: {
+                        programName: undefined,
+                        resolveInstructionName: () => 'From Idl',
+                        selected: 'onChain',
+                    },
+                }),
             );
 
             expect(names.name).toBe('Verify Ciphertext-Commitment Equality');
         });
 
+        it('should prefer a selected custom IDL over a built-in resolver', () => {
+            const names = resolveNamesFromLookup(
+                lookup(COMPUTE_BUDGET_PROGRAM, 2, 0x40, 0x0d, 0x03, 0x00),
+                idlNames({
+                    [COMPUTE_BUDGET_PROGRAM]: {
+                        programName: undefined,
+                        resolveInstructionName: () => 'From Custom Idl',
+                        selected: 'custom',
+                    },
+                }),
+            );
+
+            expect(names.name).toBe('From Custom Idl');
+        });
+
         it('should name the program even when no source names the instruction', () => {
             const names = resolveNamesFromLookup(
                 lookup('Prog1', 9),
-                idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => undefined } }),
+                idlNames({
+                    Prog1: { programName: 'Voting', resolveInstructionName: () => undefined, selected: 'onChain' },
+                }),
             );
 
             expect(names).toEqual({ name: undefined, programName: 'Voting' });
@@ -99,7 +130,7 @@ describe('resolveNamesFromLookup', () => {
         it('should leave both names unset when the IDL has no usable table', () => {
             const names = resolveNamesFromLookup(
                 lookup('Prog1', 9),
-                idlNames({ Prog1: { programName: undefined, resolveInstructionName: undefined } }),
+                idlNames({ Prog1: { programName: undefined, resolveInstructionName: undefined, selected: 'onChain' } }),
             );
 
             expect(names).toEqual({ name: undefined, programName: undefined });
@@ -116,7 +147,7 @@ describe('applyNameSources', () => {
     it('should name a row and drop the lookup it no longer needs', () => {
         const names = applyNameSources(
             unnamed('Prog1', 1),
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' } }),
         );
 
         expect(names).toEqual({ name: 'Vote', programName: 'Voting' });
@@ -137,7 +168,7 @@ describe('applyNameSources', () => {
     it('should keep the lookup when the IDL names the program but not the instruction', () => {
         const names = applyNameSources(
             unnamed('Prog1', 1),
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
+            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined, selected: 'onChain' } }),
         );
 
         expect(names).toEqual({
@@ -158,7 +189,7 @@ describe('applyNameSourcesToSummaries', () => {
     it('should name a row and drop the lookup it no longer needs', () => {
         const [row] = applyNameSourcesToSummaries(
             [summary('Prog1', 1)],
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' } }),
         );
 
         expect(row).toEqual({ name: 'Vote', programName: 'Voting' });
@@ -176,7 +207,7 @@ describe('applyNameSourcesToSummaries', () => {
     it('should keep the lookup when the IDL names the program but not the instruction', () => {
         const [row] = applyNameSourcesToSummaries(
             [summary('Prog1', 1)],
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
+            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined, selected: 'onChain' } }),
         );
 
         expect(row).toEqual({
@@ -207,7 +238,11 @@ describe('applyNameSourcesToSummaries', () => {
         const [row] = applyNameSourcesToSummaries(
             [summary('Prog1', 1)],
             idlNames({
-                Prog1: { programName: undefined, resolveInstructionName: () => UNKNOWN_INSTRUCTION_NAME },
+                Prog1: {
+                    programName: undefined,
+                    resolveInstructionName: () => UNKNOWN_INSTRUCTION_NAME,
+                    selected: 'onChain',
+                },
             }),
         );
 
@@ -219,7 +254,7 @@ describe('applyNameSourcesToSummaries', () => {
 
         const [row] = applyNameSourcesToSummaries(
             [input],
-            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' } }),
         );
 
         expect(row).toBe(input);

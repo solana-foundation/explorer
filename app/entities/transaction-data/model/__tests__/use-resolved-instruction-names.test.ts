@@ -25,7 +25,7 @@ afterEach(() => vi.clearAllMocks());
 describe('useResolvedInstructionNames', () => {
     it('should name an instruction from the IDL resolver map and drop its nameLookup', () => {
         useProgramIdlNames.mockReturnValue(
-            new Map([[JUPITER, { programName: 'Voting', resolveInstructionName: () => 'Vote' }]]),
+            new Map([[JUPITER, { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' }]]),
         );
 
         const { result } = renderHook(() => useResolvedInstructionNames([unnamed(JUPITER, 1)]));
@@ -60,7 +60,7 @@ describe('useResolvedSummaryNames', () => {
 
     it('should replace the sentinel and drop nameLookup once a row is named', () => {
         useProgramIdlNames.mockReturnValue(
-            new Map([[JUPITER, { programName: 'Voting', resolveInstructionName: () => 'Vote' }]]),
+            new Map([[JUPITER, { programName: 'Voting', resolveInstructionName: () => 'Vote', selected: 'onChain' }]]),
         );
 
         const { result } = renderHook(() => useResolvedSummaryNames([unnamedSummary(JUPITER, 1)]));

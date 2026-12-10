@@ -13,6 +13,7 @@ import { arrayOrEmpty } from '@/app/shared/lib/array';
 import { startsWith } from '@/app/shared/lib/bytes';
 
 import type { AnchorIdl, CodamaIdl, SupportedIdl } from '../lib/types';
+import type { IdlSelection } from './custom-idl/types';
 import { formatSerdeIdl } from './formatters/format-serde-idl';
 import { getIdlStandard, getIdlVersion } from './idl-version';
 
@@ -28,11 +29,12 @@ export type InstructionNameTable = readonly InstructionNameEntry[];
 export type InstructionNameResolver = (data: Uint8Array) => string | undefined;
 
 // A program's IDL-derived names: its display name plus an instruction-name resolver. Both come from the
-// same fetched IDL set, so they travel together. Either may be absent (an IDL with no metadata name, or
+// same IDL set, so they travel together. Either may be absent (an IDL with no metadata name, or
 // one with no usable discriminator table).
 export type ProgramIdlNames = {
     programName: string | undefined;
     resolveInstructionName: InstructionNameResolver | undefined;
+    selected: IdlSelection;
 };
 
 // ---------------------------------------------------------------------------
@@ -46,7 +48,7 @@ export type ProgramIdlNames = {
 export function buildProgramIdlNames(
     idls: readonly (SupportedIdl | undefined)[],
     programAddress: string,
-): ProgramIdlNames | undefined {
+): Omit<ProgramIdlNames, 'selected'> | undefined {
     const convertedIdls = idls.map(idl => idl && convertIfLegacy(idl, programAddress));
     const programName = buildProgramName(convertedIdls);
     const resolveInstructionName = buildInstructionNameResolver(convertedIdls);
