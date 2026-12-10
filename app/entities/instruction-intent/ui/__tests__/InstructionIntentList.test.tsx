@@ -336,6 +336,18 @@ describe('InstructionIntentList', () => {
         );
     });
 
+    it('should shorten the address of an unlabeled program when its IDL is malformed', async () => {
+        const programId = gen.address(9);
+        mocks.useProgramIdls.mockReturnValue(anchorIdls({ ...anchorIdl('raydium_cp_swap'), instructions: [null] }));
+        renderList([{ ...transferSolEntry(), programId }]);
+
+        await openList();
+
+        expect(screen.getByTestId('instruction-intent-list-item-unavailable')).toHaveTextContent(
+            `Unknown Program (${abbreviateAddress(programId, { head: 5, tail: 5 })}) · intent unavailable`,
+        );
+    });
+
     it('should prefer the program label over the IDL name', async () => {
         mocks.useProgramIdls.mockReturnValue(anchorIdls(anchorIdl('other_program')));
         renderList([transferSolEntry()]);

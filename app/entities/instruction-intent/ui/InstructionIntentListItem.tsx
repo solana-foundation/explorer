@@ -18,10 +18,14 @@ export function InstructionIntentListItem({
     const { cluster, url } = useCluster();
     const { idls } = useProgramIdls(programId, url, cluster);
     const intent = useInstructionIntent({ enabled: true, ixFetchResult, programId });
-    const idlNames = useMemo(
-        () => buildProgramIdlNames(idls?.map(({ idl }) => idl) ?? [], programId),
-        [idls, programId],
-    );
+    const idlNames = useMemo(() => {
+        try {
+            return buildProgramIdlNames(idls?.map(({ idl }) => idl) ?? [], programId);
+        } catch {
+            // A published IDL is untrusted, and a malformed one throws while its names are read
+            return undefined;
+        }
+    }, [idls, programId]);
     const programName =
         programLabel(programId, cluster) ??
         idlNames?.programName ??
