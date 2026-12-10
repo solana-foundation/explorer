@@ -1,5 +1,6 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { render, screen } from '@testing-library/react';
+import { Cluster } from '@utils/cluster';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -15,12 +16,15 @@ import { InstructionExecutionActivity, InstructionSimulationActivity } from '../
 vi.mock('@entities/cluster', () => ({
     useExplorerLink: (path: string) => ({ link: `https://example.test${path}` }),
 }));
+vi.mock('@providers/cluster', () => ({
+    useCluster: () => ({ cluster: Cluster.Devnet, url: 'https://api.devnet.solana.com' }),
+}));
 
 const SIGNATURE = 'sig_abc123';
 const SERIALIZED = 'base64encodedmessage==';
 const ENCODED = encodeURIComponent(SERIALIZED);
 const FINISHED_AT = new Date('2026-01-01T00:00:00Z');
-const NO_LOGS = { raw: [], rows: [] };
+const NO_LOGS = { error: undefined, raw: [] };
 
 describe('InstructionExecutionActivity', () => {
     it('should not render a status header when lastResult is undefined', () => {

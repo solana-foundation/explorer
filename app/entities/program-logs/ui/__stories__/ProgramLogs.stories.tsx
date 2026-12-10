@@ -51,5 +51,6 @@ function toRows(lines: string[], instructions: { programId: PublicKey }[]) {
         error: undefined,
         instructions,
         logs: parseProgramLogs(lines),
+        programNames: new Map(),
     });
 }

@@ -134,5 +134,6 @@ function toRows({
         error,
         instructions: programAddresses?.map(address => ({ programId: { toBase58: () => address } })),
         logs: parseProgramLogs(lines),
+        programNames: new Map(),
     });
 }

@@ -11,10 +11,6 @@ import type { RpcSimulationFailedResult, SimulationExecutionFailedResult, Simula
 import { useSimulateTransaction } from '../use-simulate-transaction';
 import { makeTx } from './utils';
 
-vi.mock('@/app/providers/cluster', () => ({
-    useCluster: () => ({ cluster: 'devnet' }),
-}));
-
 function mockConnection(simReturn: Record<string, unknown>) {
     return {
         getLatestBlockhash: vi.fn().mockResolvedValue({

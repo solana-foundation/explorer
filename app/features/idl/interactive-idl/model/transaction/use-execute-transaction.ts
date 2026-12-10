@@ -10,7 +10,6 @@ import {
 } from '@solana/web3.js';
 import { useCallback, useState } from 'react';
 
-import { useCluster } from '@/app/providers/cluster';
 import { useWallet } from '@/app/providers/wallet/use-wallet';
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -118,7 +117,6 @@ function useExecutionState({
     onSuccess?: ((signature: string) => void) | undefined;
     onError?: ((error: string, signature?: string) => void) | undefined;
 }) {
-    const { cluster } = useCluster();
     const [isExecuting, setIsExecuting] = useState(false);
     const [lastResult, setLastResult] = useState<InstructionExecutionResult>();
 
@@ -136,7 +134,7 @@ function useExecutionState({
         setLastResult({
             finishedAt: new Date(),
             kind: 'execution',
-            logs: toResultLogs(logs, undefined, cluster),
+            logs: toResultLogs(logs, undefined),
             signature,
             status: 'success',
         });
@@ -163,7 +161,7 @@ function useExecutionState({
         setLastResult({
             finishedAt: new Date(),
             kind: 'execution',
-            logs: toResultLogs(logs, txError, cluster),
+            logs: toResultLogs(logs, txError),
             message,
             phase: 'broadcast_failed',
             serializedTxMessage: toBase64TransactionMessage(transaction),
@@ -186,7 +184,7 @@ function useExecutionState({
             finishedAt: new Date(),
             kind: 'execution',
             // No structured on-chain TransactionError before broadcast, so logs are not annotated.
-            logs: toResultLogs(logs, undefined, cluster),
+            logs: toResultLogs(logs, undefined),
             message,
             phase: 'pre_broadcast_failed',
             serializedTxMessage: serializeTransactionMessage(transaction),

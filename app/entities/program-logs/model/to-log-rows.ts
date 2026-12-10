@@ -22,11 +22,13 @@ export function toInstructionLogRows({
     error,
     instructions,
     logs,
+    programNames,
 }: {
     cluster: Cluster;
     error: ProgramError | undefined;
     instructions: readonly { programId: { toBase58(): string } }[] | undefined;
     logs: ParsedProgramLogs;
+    programNames: ReadonlyMap<string, string>;
 }): LogRow[] {
     const invocations = instructions
         ? pairLogsWithInstructions(
@@ -36,24 +38,31 @@ export function toInstructionLogRows({
         : logs.invocations;
 
     if (invocations.length === 0 && error) {
-        return [toLogRow({ cluster, invocation: undefined, runtimeError: error.message })];
+        return [toLogRow({ cluster, invocation: undefined, programNames, runtimeError: error.message })];
     }
 
     return invocations.map((invocation, index) =>
-        toLogRow({ cluster, invocation, runtimeError: error?.index === index ? error.message : undefined }),
+        toLogRow({
+            cluster,
+            invocation,
+            programNames,
+            runtimeError: error?.index === index ? error.message : undefined,
+        }),
     );
 }
 
 function toLogRow({
     cluster,
     invocation,
+    programNames,
     runtimeError,
 }: {
     cluster: Cluster;
     invocation: Invocation | undefined;
+    programNames: ReadonlyMap<string, string>;
     runtimeError: string | undefined;
 }): LogRow {
-    const lines = invocation ? toLogLines(invocation, cluster) : [];
+    const lines = invocation ? toLogLines({ cluster, invocation, programNames }) : [];
     if (invocation && hasFailed(invocation)) return { lines, status: 'failed' };
     if (runtimeError === undefined) return { lines, status: invocation ? 'success' : 'none' };
 
@@ -66,14 +75,26 @@ function toLogRow({
 const PREFIX = '> ';
 const INDENT = '\u00A0\u00A0';
 
-function toLogLines(invocation: Invocation, cluster: Cluster): LogLine[] {
+function toLogLines({
+    cluster,
+    invocation,
+    programNames,
+}: {
+    cluster: Cluster;
+    invocation: Invocation;
+    programNames: ReadonlyMap<string, string>;
+}): LogLine[] {
     return invocation.entries.flatMap((entry): LogLine[] => {
         if (entry.kind !== 'invocation') return [{ prefix: PREFIX, ...toStyledText(entry) }];
 
-        const programName = getProgramName(entry.invocation.programAddress, cluster);
+        const { programAddress } = entry.invocation;
+        const programName = programNames.get(programAddress) ?? getProgramName(programAddress, cluster);
         return [
             { prefix: PREFIX, style: 'info', text: `Program invoked: ${programName}` },
-            ...toLogLines(entry.invocation, cluster).map(line => ({ ...line, prefix: INDENT + line.prefix })),
+            ...toLogLines({ cluster, invocation: entry.invocation, programNames }).map(line => ({
+                ...line,
+                prefix: INDENT + line.prefix,
+            })),
         ];
     });
 }

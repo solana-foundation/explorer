@@ -3,7 +3,6 @@
 import { type Commitment, type Connection, type Transaction, VersionedTransaction } from '@solana/web3.js';
 import { useCallback, useState } from 'react';
 
-import { useCluster } from '@/app/providers/cluster';
 import { Logger } from '@/app/shared/lib/logger';
 
 import type { BaseIdl } from '../unified-program';
@@ -18,7 +17,6 @@ export function useSimulateTransaction(opts: {
     idlErrors?: BaseIdl['errors'];
 }) {
     const { connection, simulationCommitment, idlErrors } = opts;
-    const { cluster } = useCluster();
     const [isSimulating, setIsSimulating] = useState(false);
     const [lastSimulation, setLastSimulation] = useState<InstructionSimulationResult>();
 
@@ -53,7 +51,7 @@ export function useSimulateTransaction(opts: {
                     setLastSimulation({
                         finishedAt: new Date(),
                         kind: 'simulation',
-                        logs: toResultLogs(logs, result.value.err, cluster),
+                        logs: toResultLogs(logs, result.value.err),
                         message: formatTransactionError(result.value.err, idlErrors),
                         phase: 'rpc_simulation_failed',
                         serializedTxMessage,
@@ -64,7 +62,7 @@ export function useSimulateTransaction(opts: {
                 setLastSimulation({
                     finishedAt: new Date(),
                     kind: 'simulation',
-                    logs: toResultLogs(logs, undefined, cluster),
+                    logs: toResultLogs(logs, undefined),
                     returnData: result.value.returnData ?? undefined,
                     serializedTxMessage,
                     status: 'success',
@@ -84,7 +82,7 @@ export function useSimulateTransaction(opts: {
                 setIsSimulating(false);
             }
         },
-        [connection, simulationCommitment, idlErrors, cluster],
+        [connection, simulationCommitment, idlErrors],
     );
 
     return { isSimulating, lastSimulation, simulate };

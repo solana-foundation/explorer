@@ -1,5 +1,5 @@
-import type { LogRow } from '@entities/program-logs';
 import type { SimulatedTransactionResponse } from '@solana/web3.js';
+import type { ProgramError } from '@utils/program-err';
 
 // Options controlling how an instruction is executed.
 export type ExecutionOptions = {
@@ -8,8 +8,8 @@ export type ExecutionOptions = {
 };
 
 export type ResultLogs = {
+    error: ProgramError | undefined;
     raw: string[];
-    rows: LogRow[];
 };
 
 // Instruction Execution
