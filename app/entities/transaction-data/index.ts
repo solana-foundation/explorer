@@ -4,6 +4,7 @@ export { adaptParsedTransaction } from './lib/adapt-parsed-transaction';
 export { encodeTransactionData, type EncodingFormat } from './lib/encoding';
 export { formatTransactionVersion } from './lib/format-transaction-version';
 export { getInstructionSummaries, resolveNamesFromData, UNKNOWN_PROGRAM_NAME } from './lib/instruction-summary';
+export { getTransactionMemos, memoLabel, parseRpcMemo } from './lib/memo-text';
 export { mergeTransactionMap } from './lib/merge-transaction-map';
 export { resolveInnerInstructions } from './lib/resolve-inner-instructions';
 export { isResolvedLookupTable, rowAddresses } from './lib/row-addresses';

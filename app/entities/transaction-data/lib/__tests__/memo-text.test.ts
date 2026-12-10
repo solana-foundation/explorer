@@ -1,0 +1,100 @@
+import { getBase58Decoder } from '@solana/kit';
+import { type ParsedTransaction, PublicKey } from '@solana/web3.js';
+import { LEGACY_MEMO_PROGRAM_ADDRESS_V1, MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
+
+import { getTransactionMemos, memoLabel, parseRpcMemo } from '../memo-text';
+
+describe('parseRpcMemo', () => {
+    it('should return no memos for a row without one', () => {
+        expect(parseRpcMemo(null)).toEqual([]);
+        expect(parseRpcMemo('')).toEqual([]);
+    });
+
+    it('should remove the byte length prefix', () => {
+        expect(parseRpcMemo('[46] PAYOUT-EX-d19bd6ad-e9fd-4117-8b2b-986314b93118')).toEqual([
+            'PAYOUT-EX-d19bd6ad-e9fd-4117-8b2b-986314b93118',
+        ]);
+    });
+
+    it('should remove control and bidi characters and keep line breaks and emoji', () => {
+        expect(parseRpcMemo('[25] \u0015\u0000\u0000\u0000MyFarm withdrawal 958')).toEqual(['MyFarm withdrawal 958']);
+        expect(parseRpcMemo('[22] pay\u202Egnp.exe\nline two')).toEqual(['paygnp.exe\nline two']);
+        expect(parseRpcMemo('[21] gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67')).toEqual([
+            'gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67',
+        ]);
+    });
+
+    it('should split the memos the RPC joined', () => {
+        const field =
+            '[66] 0xe3c344f7b37cd46c5364fa3836ebd14c6aadb068eaa5c7055a7e3775d5e0e198; [66] 0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b';
+
+        expect(parseRpcMemo(field)).toEqual([
+            '0xe3c344f7b37cd46c5364fa3836ebd14c6aadb068eaa5c7055a7e3775d5e0e198',
+            '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b',
+        ]);
+    });
+
+    it('should drop an entry the RPC could not decode or that cleanup empties', () => {
+        expect(parseRpcMemo('[3] (unparseable); [2] \u0000\u0000; [3]    ; [2] ok')).toEqual(['ok']);
+    });
+
+    it('should keep a separator that no prefix follows inside one memo', () => {
+        expect(parseRpcMemo('[22] order 42; paid in full')).toEqual(['order 42; paid in full']);
+    });
+});
+
+describe('getTransactionMemos', () => {
+    it('should read the top-level memos of every memo program in order', () => {
+        const memos = getTransactionMemos(
+            transaction([
+                parsedMemo(LEGACY_MEMO_PROGRAM_ADDRESS_V1, 'first'),
+                transfer(),
+                parsedMemo(MEMO_PROGRAM_ADDRESS, 'second'),
+            ]),
+        );
+
+        expect(memos).toEqual(['first', 'second']);
+    });
+
+    it('should clean the memo text as the history does', () => {
+        const memos = getTransactionMemos(
+            transaction([parsedMemo(LEGACY_MEMO_PROGRAM_ADDRESS_V1, '\u0015\u0000\u0000\u0000MyFarm withdrawal 958')]),
+        );
+
+        expect(memos).toEqual(['MyFarm withdrawal 958']);
+    });
+
+    it('should skip a memo whose data the RPC left raw', () => {
+        const raw = {
+            accounts: [],
+            data: getBase58Decoder().decode(new Uint8Array([0xff, 0xfe])),
+            programId: new PublicKey(MEMO_PROGRAM_ADDRESS),
+        };
+
+        expect(getTransactionMemos(transaction([raw]))).toEqual([]);
+    });
+});
+
+describe('memoLabel', () => {
+    it('should number the memo labels only when a transaction has several', () => {
+        expect(memoLabel(0, 1)).toBe('Memo');
+        expect(memoLabel(0, 2)).toBe('Memo 1');
+    });
+});
+
+function transaction(instructions: ParsedTransaction['message']['instructions']): ParsedTransaction {
+    return { message: { accountKeys: [], instructions, recentBlockhash: '' }, signatures: [] };
+}
+
+function parsedMemo(programId: string, text: string) {
+    return { parsed: text, program: 'spl-memo', programId: new PublicKey(programId) };
+}
+
+function transfer() {
+    return {
+        parsed: { info: { lamports: 1 }, type: 'transfer' },
+        program: 'system',
+        programId: new PublicKey(SYSTEM_PROGRAM_ADDRESS),
+    };
+}
