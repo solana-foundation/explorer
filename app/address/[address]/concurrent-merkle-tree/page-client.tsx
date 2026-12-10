@@ -2,7 +2,10 @@
 
 import { ConcurrentMerkleTreeCard } from '@components/account/ConcurrentMerkleTreeCard';
 import { ParsedAccountRenderer } from '@components/account/ParsedAccountRenderer';
-import { PROGRAM_ID } from '@solana/spl-account-compression';
+import {
+    ACCOUNT_COMPRESSION_PROGRAM_ADDRESS,
+    decodeConcurrentMerkleTreeAccount,
+} from '@explorer/decoder-account-compression';
 import React from 'react';
 
 type Props = Readonly<{
@@ -16,10 +19,10 @@ function ConcurrentMerkleTreeCardRenderer({
     onNotFound,
 }: React.ComponentProps<React.ComponentProps<typeof ParsedAccountRenderer>['renderComponent']>) {
     const rawData = account?.data?.raw;
-    if (!rawData || account.owner.toBase58() !== PROGRAM_ID.toBase58()) {
+    if (!rawData || account.owner.toBase58() !== ACCOUNT_COMPRESSION_PROGRAM_ADDRESS) {
         return onNotFound();
     }
-    return <ConcurrentMerkleTreeCard data={rawData} />;
+    return <ConcurrentMerkleTreeCard tree={decodeConcurrentMerkleTreeAccount(rawData)} />;
 }
 
 export default function MetaplexNFTMetadataPageClient({ params: { address } }: Props) {

@@ -38,6 +38,11 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://explorer.solana.com/address/cmtDvXumGCrqC1Age74AVPhSRVXJMd8PJS91L8KbNCK</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://explorer.solana.com/address/ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL</loc>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
@@ -219,11 +224,6 @@
   </url>
   <url>
     <loc>https://explorer.solana.com/address/cjg3oHmg9uuPsP8D6g29NWvhySJkdYdAo9D25PRbKXJ</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://explorer.solana.com/address/cmtDvXumGCrqC1Age74AVPhSRVXJMd8PJS91L8KbNCK</loc>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
   </url>

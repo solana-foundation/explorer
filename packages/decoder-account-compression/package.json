@@ -1,0 +1,44 @@
+{
+    "name": "@explorer/decoder-account-compression",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./program-ids": {
+            "types": "./dist/program-ids.d.ts",
+            "import": "./dist/program-ids.js",
+            "default": "./dist/program-ids.js"
+        },
+        "./testing": {
+            "types": "./dist/testing/index.d.ts",
+            "import": "./dist/testing/index.js",
+            "default": "./dist/testing/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "test": "pnpm run typecheck && vitest run",
+        "test:changed": "git diff --cached --name-only --diff-filter=ACMR -z --relative -- . | xargs -0 -r vitest related --run",
+        "test:watch": "vitest",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@noble/hashes": "1.5.0"
+    },
+    "peerDependencies": {
+        "@solana/kit": "^8.6.0"
+    },
+    "devDependencies": {
+        "typescript": "catalog:tooling",
+        "vitest": "catalog:vitest"
+    }
+}

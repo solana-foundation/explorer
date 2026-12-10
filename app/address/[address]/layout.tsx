@@ -18,6 +18,7 @@ import { useRefreshAccount } from '@entities/account';
 // Deliberately import from `lib/program-address`, NOT from `index`, which pulls the client and pako.
 import { isPmpAccount } from '@entities/pmp-account/lib/program-address';
 import { isRedactedTokenAddress, type TokenInfo, useTokenInfo } from '@entities/token-info';
+import { ACCOUNT_COMPRESSION_PROGRAM_ADDRESS } from '@explorer/decoder-account-compression/program-ids';
 import { NFTOKEN_ADDRESS } from '@explorer/decoder-nftoken/program-ids';
 import {
     ADDRESS_LOOKUP_TABLE_PROGRAM_LABEL,
@@ -48,7 +49,6 @@ import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
 import { SOLANA_ATTESTATION_SERVICE_PROGRAM_ADDRESS as SAS_PROGRAM_ID } from '@solana/attestation';
 import type { Address } from '@solana/kit';
-import { PROGRAM_ID as ACCOUNT_COMPRESSION_ID } from '@solana/spl-account-compression';
 import { PublicKey } from '@solana/web3.js';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 import { ClusterStatus } from '@utils/cluster';
@@ -449,7 +449,7 @@ function getNavigationTabs(pubkey: PublicKey, account: Account): AddressTab[] {
     }
 
     const accountCompressionTabs = getOwn(TABS_LOOKUP, 'spl-account-compression');
-    if (accountCompressionTabs && account.owner.toBase58() === ACCOUNT_COMPRESSION_ID.toBase58()) {
+    if (accountCompressionTabs && account.owner.toBase58() === ACCOUNT_COMPRESSION_PROGRAM_ADDRESS) {
         tabs.push(...accountCompressionTabs);
     }
 
