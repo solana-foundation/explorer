@@ -85,8 +85,8 @@ The design puts the button in the card header and the intent row at the top of t
 - `entities/transaction-data` gains `getInstructionsFromRawTransaction`, which reads
   `RawTransaction.parsedTransaction`, `getInnerInstructionsFromRawTransaction`, `readRawInstructions`, and
   `readRawInnerInstructions`. `RawTransaction.meta` keeps `loadedAddresses`.
-- `@explorer/parsers/compat` gains `toLegacyInstruction`. `RawInstructions` gains the `failed` state and
-  `innerInstructions`.
+- `@explorer/parsers/compat` gains `toLegacyInstruction` and exports `toAccountRole`. `RawInstructions` gains the
+  `failed` state and `innerInstructions`.
 - `InstructionNodeCard` mounts a provider per top-level and per inner card. `BaseInstructionCard` places the button
   and the row.
 - `entities/instruction-intent` gains the transaction intents list: `InstructionIntentList`,

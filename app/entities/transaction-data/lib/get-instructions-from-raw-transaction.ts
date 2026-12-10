@@ -1,7 +1,6 @@
 import type { KitInstruction } from '@explorer/parsers';
-import { toKitInstruction } from '@explorer/parsers/compat';
+import { toAccountRole, toKitInstruction } from '@explorer/parsers/compat';
 import type { RawInstruction } from '@explorer/parsers/transaction';
-import { AccountRole } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 
 import { bridgeV1MessageBytes } from '@/app/shared/lib/v1-message-bridge';
@@ -46,9 +45,4 @@ function toKitInstructionFromRaw({ accounts, data, programAddress }: RawInstruct
         data,
         programAddress,
     };
-}
-
-function toAccountRole(isSigner: boolean, isWritable: boolean): AccountRole {
-    if (isSigner) return isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER;
-    return isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 }
