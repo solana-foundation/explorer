@@ -8,8 +8,8 @@ const PAYOUT = 'PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c';
 const HASH = '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b';
 
 describe('TimeWithMemos', () => {
-    it('should show each memo on its own line under the time with its full text in a tooltip', () => {
-        render(<TimeWithMemos blockTime={BLOCK_TIME} memos={[PAYOUT, HASH]} />);
+    it('should show each memo without hidden characters on its own line under the time and in a tooltip', () => {
+        render(<TimeWithMemos blockTime={BLOCK_TIME} memos={[`\u0015${PAYOUT}`, HASH]} />);
 
         const time = screen.getByRole('button');
         const payout = screen.getByText(PAYOUT);

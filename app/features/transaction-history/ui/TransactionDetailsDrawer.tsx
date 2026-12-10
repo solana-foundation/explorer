@@ -4,7 +4,7 @@ import { RawDataField } from '@components/shared/RawDataField';
 import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
-import { memoLabel } from '@entities/transaction-data';
+import { memoLabel, toMemoDisplayText } from '@entities/transaction-data';
 import Link from 'next/link';
 import { ArrowRight, X } from 'react-feather';
 
@@ -101,7 +101,7 @@ export function TransactionDetailsDrawer({
                             trailing={<CopyButton value={memo} noun="memo" className="relative top-[1px] my-[-4px]" />}
                         >
                             <TextValue mono={false} preserveWhitespace>
-                                {memo}
+                                {toMemoDisplayText(memo)}
                             </TextValue>
                         </CompactKeyValue>
                     );
