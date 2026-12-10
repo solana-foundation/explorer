@@ -12,9 +12,8 @@ export function normalizeAnchorIdl(idl: unknown, programAddress?: string): Suppo
     if (getIdlSpecType(idl) !== 'legacy') return idl as SupportedIdl;
 
     const legacyConstants = (idl as { constants?: IdlConst[] }).constants;
-    // Codama's rootNodeFromAnchor drops pre-0.30 inline-field events, and formatCodamaIdl renders the
-    // Events tab only from these — so carry every legacy-shape event (one with a `fields` array), including
-    // a valid event that happens to declare no fields.
+    // rootNodeFromAnchor drops pre-0.30 inline-field events, which formatCodamaIdl needs for the Events
+    // tab. Carry every event with a `fields` array (even an empty one) so none is lost.
     const legacyEvents = (idl as { events?: LegacyAnchorEvent[] }).events?.filter(event => Array.isArray(event.fields));
     const withAddress =
         programAddress && !(idl as { metadata?: { address?: string } }).metadata?.address
@@ -24,8 +23,8 @@ export function normalizeAnchorIdl(idl: unknown, programAddress?: string): Suppo
     const [error, converted] = convertToCodama(withAddress as Parameters<typeof convertToCodama>[0]);
     if (error || !converted) {
         Logger.error(new Error('[idl] Failed to convert legacy IDL to Codama', { cause: error }), { programAddress });
-        // Conversion failed, but the published document is still valid on-chain data. Keep it (as the raw
-        // Anchor IDL) so RAW, Download, and the program name keep working instead of the IDL disappearing.
+        // Conversion failed, but the published IDL is still valid on-chain data — keep it as the raw Anchor
+        // IDL so RAW, Download, and the program name keep working.
         return idl as SupportedIdl;
     }
 

@@ -8,11 +8,10 @@ type SourcedIdlLike = { standard: 'Anchor' | 'Codama'; idl: unknown };
  * The display program name resolved from a program's IDLs (PMP-first), or `undefined` so the caller can
  * fall back to a built Anchor `Program` / native label.
  *
- * Understands converted-legacy Codama roots: a legacy Anchor IDL is normalized to a Codama root before
- * it reaches the UI, so a built Anchor `Program` can no longer name it. We read the published Anchor
- * name off the root's `legacyAnchorIdl` through `snakeToTitleCase`, matching master's
- * `getAnchorProgramName` byte-for-byte (e.g. Squads v4 → "Squads Multisig"). Native Codama roots fall
- * back to their capitalized `program.name`.
+ * A legacy Anchor IDL is converted to a Codama root before it reaches the UI, so a built Anchor
+ * `Program` can no longer name it. Read the published Anchor name off the root's `legacyAnchorIdl`
+ * through `snakeToTitleCase`, reproducing `getAnchorProgramName` (e.g. Squads v4 → "Squads Multisig");
+ * native Codama roots fall back to their capitalized `program.name`.
  */
 export function programNameFromIdls(idls: readonly SourcedIdlLike[] | undefined): string | undefined {
     const selected = idls?.at(0);

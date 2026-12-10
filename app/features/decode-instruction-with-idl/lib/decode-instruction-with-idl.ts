@@ -55,7 +55,7 @@ export function decodeInstructionWithIdl(ix: TransactionInstruction, idl: unknow
 
     // A codama root — native, or an Anchor IDL the resolver already converted (legacy pre-0.30) — decodes
     // through the codama engine. A legacy IDL must never reach `new Program()`: anchor 0.30.1 throws on it,
-    // and its instructions, events and accounts now decode via codama.
+    // and its instructions, events and accounts decode via codama.
     const isRootNode = (idl as { kind?: string })?.kind === 'rootNode';
     if (isRootNode) {
         return codamaDecode(idl as RootNode);

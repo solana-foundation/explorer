@@ -7,9 +7,9 @@ import devi51Legacy from '@/app/entities/idl/mocks/anchor/anchor-0.29.0-devi51mZ
 
 import { decodeInstructionWithIdl } from '../decode-instruction-with-idl';
 
-// The master spec that built a real anchor Program from a legacy IDL to decode its instructions was
-// removed; Anchor 0.30 can no longer build one from a pre-0.30 IDL. This is its equivalent on a real
-// legacy fixture through the Codama path — no mocks, no `new Program()`.
+// Anchor 0.30 can no longer build a Program from a pre-0.30 IDL, so a legacy instruction must decode
+// through the Codama path instead. Exercised on a real legacy fixture end to end — no mocks, no
+// `new Program()`.
 
 const PROGRAM = 'devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH';
 

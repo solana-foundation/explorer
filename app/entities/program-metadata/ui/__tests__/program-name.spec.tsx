@@ -57,9 +57,9 @@ describe('ProgramName', () => {
         },
     );
 
-    // r4473558547 / r4629080363: a program with only a legacy Anchor IDL (now a Codama root from the
-    // Anchor PDA) kept resolving to "Unknown Program" because the name was deferred to a built Anchor
-    // Program the legacy IDL can't produce. Name it from the converted root instead.
+    // r4473558547 / r4629080363: a program with only a legacy Anchor IDL (a Codama root from the Anchor
+    // PDA) must be named from the converted root — deferring the name to a built Anchor Program the
+    // legacy IDL can't produce resolves to "Unknown Program".
     it('should name a legacy Anchor IDL from the Anchor PDA by its converted Codama root', () => {
         mockIdls([{ idl: LEGACY_AS_CODAMA, idlAddress: undefined, source: IdlVariant.Anchor, standard: 'Codama' }]);
 

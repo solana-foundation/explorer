@@ -49,9 +49,7 @@ export function useSquadsMultisigLookup(programAuthority: PublicKey | null | und
 }
 
 // Squads v3/v4 ship legacy (pre-0.30) Anchor IDLs, so they convert to codama and cannot build an anchor
-// `Program` — decode the account bytes through the codama engine instead. The decoded account exposes the
-// same fields the on-chain IDL declares: v4 `Multisig` → `members[].key` + `threshold`; v3 `Ms` →
-// `keys[]` + `threshold`.
+// `Program` — decode the account bytes through the codama engine instead.
 type DecodedSquadsAccount = {
     keys?: readonly string[];
     members?: ReadonlyArray<{ key: string }>;

@@ -83,7 +83,7 @@ describe('functional: codama IDLs (dynamic-client fixtures)', () => {
 
     // SPL Memo v4: ONE instruction, remainder utf8 arg, no discriminator — a real PMP snapshot, the
     // fixtures tarball ships no such IDL. codama's single-candidate identification fallback
-    // (https://github.com/codama-idl/codama/pull/1010) ships with dynamic-parsers >= 1.2.3 (now 1.4.2).
+    // (https://github.com/codama-idl/codama/pull/1010) ships with dynamic-parsers >= 1.2.3.
     describe('memo (single discriminator-less instruction)', () => {
         it('should decode the single discriminator-less instruction via the fallback', () => {
             const { client, decode } = decodeMemo();
