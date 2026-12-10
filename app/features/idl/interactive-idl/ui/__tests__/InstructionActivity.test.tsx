@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { render, screen } from '@testing-library/react';
-import { Cluster } from '@utils/cluster';
+import { Cluster, DEVNET_URL } from '@utils/cluster';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -17,7 +17,7 @@ vi.mock('@entities/cluster', () => ({
     useExplorerLink: (path: string) => ({ link: `https://example.test${path}` }),
 }));
 vi.mock('@providers/cluster', () => ({
-    useCluster: () => ({ cluster: Cluster.Devnet, url: 'https://api.devnet.solana.com' }),
+    useCluster: () => ({ cluster: Cluster.Devnet, url: DEVNET_URL }),
 }));
 
 const SIGNATURE = 'sig_abc123';
