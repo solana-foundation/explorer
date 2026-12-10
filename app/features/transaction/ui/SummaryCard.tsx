@@ -230,6 +230,19 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         },
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
         { label: 'Signature', value: <Signature signature={signature} alignItems="start" noTruncate /> },
+        blockTime !== undefined && {
+            label: 'Timestamp',
+            value: <Timestamp unixTimestamp={blockTime} />,
+        },
+        blockTime === undefined &&
+            transactionFetchesSucceeded && {
+                label: 'Timestamp',
+                value: (
+                    <InfoTooltip bottom text="Timestamps are only available for confirmed blocks">
+                        Unavailable
+                    </InfoTooltip>
+                ),
+            },
         feePayer && {
             label: 'Fee payer',
             value: <Address pubkey={feePayer} link noTruncate />,
@@ -312,19 +325,6 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             ),
             valueClassName: 'flex-wrap items-baseline gap-x-2',
         },
-        blockTime !== undefined && {
-            label: 'Timestamp',
-            value: <Timestamp unixTimestamp={blockTime} />,
-        },
-        blockTime === undefined &&
-            transactionFetchesSucceeded && {
-                label: 'Timestamp',
-                value: (
-                    <InfoTooltip bottom text="Timestamps are only available for confirmed blocks">
-                        Unavailable
-                    </InfoTooltip>
-                ),
-            },
     ];
 
     return (
