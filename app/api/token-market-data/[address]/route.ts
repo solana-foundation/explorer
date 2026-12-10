@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { is } from 'superstruct';
 
 import { isRetryableFetchError } from '@/app/shared/lib/errors';
+import { isTransientStatus } from '@/app/shared/lib/http-status';
 import {
     CACHE_HEADERS,
     ERROR_CACHE_HEADERS,
@@ -45,6 +46,11 @@ export async function GET(_request: Request, props: Params) {
                 Logger.warn('[api:token-market-data] Rate limit exceeded', { sentry: true });
             } else if (response.status === 404) {
                 Logger.warn('[api:token-market-data] No data found', { address });
+            } else if (isTransientStatus(response.status)) {
+                Logger.warn(`[api:token-market-data] Upstream returned ${response.status}`, {
+                    sentry: true,
+                    sentryExtras: { address },
+                });
             } else {
                 Logger.panic(new Error(`CoinGecko contract API error: ${response.status}`));
             }
