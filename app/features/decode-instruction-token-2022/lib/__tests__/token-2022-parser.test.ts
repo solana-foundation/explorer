@@ -5,6 +5,7 @@ import {
     getInitializeTokenGroupInstructionDataEncoder,
     getInitializeTokenMetadataInstructionDataEncoder,
     getRemoveTokenMetadataKeyInstructionDataEncoder,
+    getTransferCheckedInstructionDataEncoder,
     getUpdateTokenGroupMaxSizeInstructionDataEncoder,
     getUpdateTokenGroupUpdateAuthorityInstructionDataEncoder,
     getUpdateTokenMetadataFieldInstructionDataDecoder,
@@ -150,5 +151,12 @@ describe('parseToken2022Instruction — SPL interface instructions', () => {
             value: 'X',
         });
         expect(getUpdateTokenMetadataFieldInstructionDataDecoder().decode(data)).toMatchObject({ value: 'X' });
+    });
+
+    test('should build uiAmountString as an exact decimal for transferChecked', () => {
+        const data = getTransferCheckedInstructionDataEncoder().encode({ amount: 1n, decimals: 9 });
+        const parsed = parse(data, [MINT_AUTHORITY, MINT, METADATA, AUTHORITY]);
+
+        expect(parsed?.info).toMatchObject({ tokenAmount: { uiAmountString: '0.000000001' } });
     });
 });

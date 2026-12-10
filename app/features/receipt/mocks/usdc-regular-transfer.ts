@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 /**
  * Mock transaction data for testing a USDC token transfer (regular transfer, not transferChecked).
@@ -30,15 +31,13 @@ export const mockUsdcRegularTransferTransaction = {
                 accountIndex: 1,
                 mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
                 owner: '65MUMxiopKUaZbazs6pRUr9y774mj4Z1TdDgUh3L2Fhk',
-                programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
-                uiTokenAmount: { amount: '2000000', decimals: 6, uiAmount: 2, uiAmountString: '2' },
+                tokenAmount: { amount: 2000000n, decimals: 6 },
             },
             {
                 accountIndex: 2,
                 mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
                 owner: 'Hd3f3TdvcEqEEkCE5pV8qZxtw4CRZ82SU8ggYVR3bD5',
-                programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
-                uiTokenAmount: { amount: '18000000', decimals: 6, uiAmount: 18, uiAmountString: '18' },
+                tokenAmount: { amount: 18000000n, decimals: 6 },
             },
         ],
         preBalances: [69079299131, 2039280, 2039280, 8738370969],
@@ -47,15 +46,13 @@ export const mockUsdcRegularTransferTransaction = {
                 accountIndex: 1,
                 mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
                 owner: '65MUMxiopKUaZbazs6pRUr9y774mj4Z1TdDgUh3L2Fhk',
-                programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
-                uiTokenAmount: { amount: '1000000', decimals: 6, uiAmount: 1, uiAmountString: '1' },
+                tokenAmount: { amount: 1000000n, decimals: 6 },
             },
             {
                 accountIndex: 2,
                 mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
                 owner: 'Hd3f3TdvcEqEEkCE5pV8qZxtw4CRZ82SU8ggYVR3bD5',
-                programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
-                uiTokenAmount: { amount: '19000000', decimals: 6, uiAmount: 19, uiAmountString: '19' },
+                tokenAmount: { amount: 19000000n, decimals: 6 },
             },
         ],
     },
@@ -108,4 +105,4 @@ export const mockUsdcRegularTransferTransaction = {
         signatures: ['5CBBFXjdu32noWfSdzAdiEBad73ZmMChN17CEFeTLiQQJZBMzL4J9dj7YLcaag8z6xKiBws7GVPeQ7KmUGiozC4Z'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

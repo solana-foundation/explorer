@@ -21,29 +21,33 @@ describe('getCurrentTokenScaledUiAmountMultiplier', () => {
             description: 'extensions do not include scaledUiAmountConfig',
             extensions: [{ extension: 'transferFeeConfig', state: {} }],
         },
-    ])('should return 1 when $description', ({ extensions }) => {
-        expect(getCurrentTokenScaledUiAmountMultiplier(extensions)).toBe('1');
+    ])('should return no multiplier when $description', ({ extensions }) => {
+        expect(getCurrentTokenScaledUiAmountMultiplier(extensions)).toBeUndefined();
     });
 
     it.each([
-        { expected: '1', moment: 'before', offsetSeconds: 3600 },
+        { expected: '1.5', moment: 'before', offsetSeconds: 3600 },
         { expected: '2', moment: 'after', offsetSeconds: -3600 },
         { expected: '2', moment: 'at', offsetSeconds: 0 },
     ])(
         'should return multiplier $expected when current time is $moment effective timestamp',
         ({ expected, offsetSeconds }) => {
-            const extensions: TokenExtension[] = [
-                {
-                    extension: 'scaledUiAmountConfig',
-                    state: {
-                        multiplier: '1',
-                        newMultiplier: '2',
-                        newMultiplierEffectiveTimestamp: NOW_SECONDS + offsetSeconds,
-                    },
-                },
-            ];
-
-            expect(getCurrentTokenScaledUiAmountMultiplier(extensions)).toBe(expected);
+            expect(getCurrentTokenScaledUiAmountMultiplier(scaledUiAmountExtensions('1.5', '2', offsetSeconds))).toBe(
+                expected,
+            );
         },
     );
+
+    it('should return no multiplier when the current multiplier is 1', () => {
+        expect(getCurrentTokenScaledUiAmountMultiplier(scaledUiAmountExtensions('2', '1', 0))).toBeUndefined();
+    });
 });
+
+function scaledUiAmountExtensions(multiplier: string, newMultiplier: string, offsetSeconds: number): TokenExtension[] {
+    return [
+        {
+            extension: 'scaledUiAmountConfig',
+            state: { multiplier, newMultiplier, newMultiplierEffectiveTimestamp: NOW_SECONDS + offsetSeconds },
+        },
+    ];
+}

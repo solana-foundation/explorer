@@ -1,4 +1,5 @@
-import { type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { PublicKey } from '@solana/web3.js';
 
 import {
     DESTINATION_TOKEN_ACCOUNT,
@@ -29,15 +30,13 @@ export const mockUsdcMultisigTransferTransaction = {
                 accountIndex: 1,
                 mint: MINT.publicKey.toBase58(),
                 owner: RECEIVER.publicKey.toBase58(),
-                programId: TOKEN_PROGRAM_ID.toBase58(),
-                uiTokenAmount: { amount: '1000000', decimals: 6, uiAmount: 1, uiAmountString: '1' },
+                tokenAmount: { amount: 1000000n, decimals: 6 },
             },
             {
                 accountIndex: 2,
                 mint: MINT.publicKey.toBase58(),
                 owner: SENDER.publicKey.toBase58(),
-                programId: TOKEN_PROGRAM_ID.toBase58(),
-                uiTokenAmount: { amount: '19000000', decimals: 6, uiAmount: 19, uiAmountString: '19' },
+                tokenAmount: { amount: 19000000n, decimals: 6 },
             },
         ],
         preBalances: [55479309131, 2039280, 2039280, 1],
@@ -46,15 +45,13 @@ export const mockUsdcMultisigTransferTransaction = {
                 accountIndex: 1,
                 mint: MINT.publicKey.toBase58(),
                 owner: RECEIVER.publicKey.toBase58(),
-                programId: TOKEN_PROGRAM_ID.toBase58(),
-                uiTokenAmount: { amount: '0', decimals: 6, uiAmount: null, uiAmountString: '0' },
+                tokenAmount: { amount: 0n, decimals: 6 },
             },
             {
                 accountIndex: 2,
                 mint: MINT.publicKey.toBase58(),
                 owner: SENDER.publicKey.toBase58(),
-                programId: TOKEN_PROGRAM_ID.toBase58(),
-                uiTokenAmount: { amount: '20000000', decimals: 6, uiAmount: 20, uiAmountString: '20' },
+                tokenAmount: { amount: 20000000n, decimals: 6 },
             },
         ],
     },
@@ -108,4 +105,4 @@ export const mockUsdcMultisigTransferTransaction = {
         signatures: ['3xyzMultisigSignature123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

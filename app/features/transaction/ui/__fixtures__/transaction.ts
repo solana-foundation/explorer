@@ -1,11 +1,11 @@
 import { DEFAULT_SIGNATURE } from '@__fixtures__/gen';
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import type { RawTransaction } from '@entities/transaction-data';
 import {
     createV1TransactionBytes,
     createWeb3TransactionBytes,
 } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { fromRpcTransaction } from '@explorer/parsers/transaction';
-import type { ParsedTransactionWithMeta } from '@solana/web3.js';
 import { PublicKey, SystemProgram, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 import {
     mockParsedTransactionDetails,
@@ -47,13 +47,7 @@ const BASE_TX = {
                 accountIndex: 2,
                 mint: TOKEN_MINT.toBase58(),
                 owner: RECIPIENT.toBase58(),
-                programId: TOKEN_ACCOUNT.toBase58(),
-                uiTokenAmount: {
-                    amount: '1500000',
-                    decimals: 6,
-                    uiAmount: 1.5,
-                    uiAmountString: '1.5',
-                },
+                tokenAmount: { amount: 1500000n, decimals: 6 },
             },
         ],
         preBalances: [1_000_000_000, 0, 1_000_000_000, 1],
@@ -62,13 +56,7 @@ const BASE_TX = {
                 accountIndex: 2,
                 mint: TOKEN_MINT.toBase58(),
                 owner: RECIPIENT.toBase58(),
-                programId: TOKEN_ACCOUNT.toBase58(),
-                uiTokenAmount: {
-                    amount: '500000',
-                    decimals: 6,
-                    uiAmount: 0.5,
-                    uiAmountString: '0.5',
-                },
+                tokenAmount: { amount: 500000n, decimals: 6 },
             },
         ],
         rewards: [],
@@ -108,7 +96,7 @@ const BASE_TX = {
         signatures: [DEFAULT_SIGNATURE],
     },
     version: 'legacy',
-} as unknown as ParsedTransactionWithMeta;
+} as unknown as TransactionWithMeta;
 
 export const MOCK_PARSED_TX = mockParsedTransactionDetails({ transactionWithMeta: BASE_TX });
 
@@ -127,7 +115,7 @@ export const MOCK_FAILED_TX = mockParsedTransactionDetails({
                 'Program log: insufficient funds',
                 'Program 11111111111111111111111111111111 failed: custom program error: 0x1',
             ],
-        } as unknown as ParsedTransactionWithMeta['meta'],
+        } as unknown as TransactionWithMeta['meta'],
     },
 });
 
@@ -191,12 +179,12 @@ export const MOCK_PARSED_V1_NO_LIMIT_TX = mockParsedTransactionDetails({
         ...BASE_TX,
         meta: { ...BASE_TX.meta, computeUnitsConsumed: 0, costUnits: 1331 },
         version: 1,
-    } as unknown as ParsedTransactionWithMeta,
+    } as unknown as TransactionWithMeta,
 });
 
 export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
     transactionWithMeta: {
         ...BASE_TX,
-        meta: { ...BASE_TX.meta, logMessages: null } as unknown as ParsedTransactionWithMeta['meta'],
+        meta: { ...BASE_TX.meta, logMessages: null } as unknown as TransactionWithMeta['meta'],
     },
 });

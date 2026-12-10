@@ -1,4 +1,5 @@
-import { Keypair, type ParsedTransactionWithMeta, PublicKey } from '@solana/web3.js';
+import type { TransactionWithMeta } from '@entities/transaction-data';
+import { Keypair, PublicKey } from '@solana/web3.js';
 
 const FEE_PAYER = Keypair.generate().publicKey;
 const AUTHORITY = Keypair.generate().publicKey;
@@ -30,22 +31,19 @@ export const mockUsdcFpPrecisionTransfersTransaction = {
                 accountIndex: 1,
                 mint: USDC_MINT.toBase58(),
                 owner: RECEIVER_A.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '100000', decimals: 6, uiAmount: 0.1, uiAmountString: '0.1' },
+                tokenAmount: { amount: 100000n, decimals: 6 },
             },
             {
                 accountIndex: 2,
                 mint: USDC_MINT.toBase58(),
                 owner: AUTHORITY.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '0', decimals: 6, uiAmount: null, uiAmountString: '0' },
+                tokenAmount: { amount: 0n, decimals: 6 },
             },
             {
                 accountIndex: 3,
                 mint: USDC_MINT.toBase58(),
                 owner: RECEIVER_B.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '200000', decimals: 6, uiAmount: 0.2, uiAmountString: '0.2' },
+                tokenAmount: { amount: 200000n, decimals: 6 },
             },
         ],
         preBalances: [5000, 2039280, 2039280, 2039280, 1],
@@ -96,4 +94,4 @@ export const mockUsdcFpPrecisionTransfersTransaction = {
         signatures: ['mockSignatureForFpPrecisionTransfersTestOnly'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

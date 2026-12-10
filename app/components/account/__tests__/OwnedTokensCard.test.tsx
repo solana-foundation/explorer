@@ -68,7 +68,7 @@ vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', 
         <span
             data-testid="scaled-tooltip"
             data-multiplier={scaledUiAmountMultiplier.multiplier}
-            data-raw-amount={rawAmount}
+            data-raw-amount={String(rawAmount.amount)}
         />
     ),
 }));
@@ -87,10 +87,10 @@ const USDC: TokenInfo = {
     verified: true,
 };
 
-type TokenAmount = { amount: string; decimals: number; uiAmountString: string };
+type TokenAmount = { amount: bigint; decimals: number; uiAmountString: string };
 
 /** One base unit at zero decimals, for specs that assert on order rather than on balances. */
-const UNIT_AMOUNT: TokenAmount = { amount: '1', decimals: 0, uiAmountString: '1' };
+const UNIT_AMOUNT: TokenAmount = { amount: 1n, decimals: 0, uiAmountString: '1' };
 
 beforeEach(() => {
     useClusterMock.mockReturnValue({
@@ -161,7 +161,7 @@ describe('should render OwnedTokensCard', () => {
         // 2^53 + 1 base units: Number() rounds this to ...992, dropping the trailing 3 from the displayed amount.
         useAccountOwnedTokensMock.mockReturnValue(
             makeEntryWith([
-                makeTokenAccount({ amount: '9007199254740993', decimals: 6, uiAmountString: '18014398509.481986' }),
+                makeTokenAccount({ amount: 9007199254740993n, decimals: 6, uiAmountString: '18014398509.481986' }),
             ]),
         );
 
@@ -169,7 +169,7 @@ describe('should render OwnedTokensCard', () => {
 
         const tooltip = grid().getByTestId('scaled-tooltip');
         expect(tooltip.getAttribute('data-multiplier')).toBe('2');
-        expect(tooltip.getAttribute('data-raw-amount')).toBe('9007199254.740993');
+        expect(tooltip.getAttribute('data-raw-amount')).toBe('9007199254740993');
     });
 
     it('should sum rawAmount across token accounts of the same mint in summary display', () => {
@@ -180,7 +180,7 @@ describe('should render OwnedTokensCard', () => {
         expect(grid().getByText('8')).toBeInTheDocument();
         const tooltip = grid().getByTestId('scaled-tooltip');
         expect(tooltip.getAttribute('data-multiplier')).toBe('2');
-        expect(tooltip.getAttribute('data-raw-amount')).toBe('4');
+        expect(tooltip.getAttribute('data-raw-amount')).toBe('4000000');
     });
 
     it('should sum rawAmount across token accounts of the same mint in detail display', () => {
@@ -192,7 +192,7 @@ describe('should render OwnedTokensCard', () => {
         expect(grid().getByText('8')).toBeInTheDocument();
         const tooltip = grid().getByTestId('scaled-tooltip');
         expect(tooltip.getAttribute('data-multiplier')).toBe('2');
-        expect(tooltip.getAttribute('data-raw-amount')).toBe('4');
+        expect(tooltip.getAttribute('data-raw-amount')).toBe('4000000');
     });
 });
 
@@ -342,8 +342,8 @@ function makeTokenAccount(tokenAmount: TokenAmount, pubkey: string = TOKEN_ACCOU
 // One mint held in two accounts, each scaled by 2: the row totals 8, so the tooltip must show 4 pre-scaling.
 function twoAccountsOfOneMint() {
     return makeEntryWith([
-        makeTokenAccount({ amount: '1000000', decimals: 6, uiAmountString: '2' }, TOKEN_ACCOUNT_A),
-        makeTokenAccount({ amount: '3000000', decimals: 6, uiAmountString: '6' }, TOKEN_ACCOUNT_B),
+        makeTokenAccount({ amount: 1000000n, decimals: 6, uiAmountString: '2' }, TOKEN_ACCOUNT_A),
+        makeTokenAccount({ amount: 3000000n, decimals: 6, uiAmountString: '6' }, TOKEN_ACCOUNT_B),
     ]);
 }
 
@@ -352,7 +352,7 @@ function makeEntryWith(tokens: ReturnType<typeof makeTokenAccount>[]) {
 }
 
 function makeEntry() {
-    return makeEntryWith([makeTokenAccount({ amount: '1234560000', decimals: 6, uiAmountString: '1234.56' })]);
+    return makeEntryWith([makeTokenAccount({ amount: 1234560000n, decimals: 6, uiAmountString: '1234.56' })]);
 }
 
 function listVerified(...tokens: TokenInfo[]) {

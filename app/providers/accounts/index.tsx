@@ -44,6 +44,7 @@ import { ConfigAccount } from '@validators/accounts/config';
 import { NonceAccount } from '@validators/accounts/nonce';
 import { SysvarAccount } from '@validators/accounts/sysvar';
 import { MintAccountInfo, TokenAccount, TokenAccountInfo } from '@validators/accounts/token';
+import { FEE_AMOUNT_KEYS } from '@validators/accounts/token-extension';
 import {
     ProgramDataAccount,
     type ProgramDataAccountInfo,
@@ -400,7 +401,7 @@ async function handleParsedAccountData(
 ): Promise<ParsedData | undefined> {
     // kit upcasts every integral value in the jsonParsed payload to a bigint; the superstruct
     // validators below expect plain-JSON numbers.
-    const info = create(withNumbersInsteadOfBigInts(accountData.parsed), ParsedInfo);
+    const info = create(withNumbersInsteadOfBigInts(accountData.parsed, { exceptKeys: FEE_AMOUNT_KEYS }), ParsedInfo);
     // TODO: adopt @explorer/entity-inspector's accounts module (src/accounts: classifyAccountKindBase + kinds.ts; needs a browser-safe ./accounts subpath) instead of this inline kind switch
     switch (accountData.program) {
         case BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL: {

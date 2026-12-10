@@ -99,7 +99,7 @@ describe('TokenDetailsCard', () => {
                 ['Destination', DESTINATION.toBase58()],
                 ['Mint', MINT.toBase58()],
                 ['Source', SOURCE.toBase58()],
-                ['Amount', '1.500000'],
+                ['Amount', '1.5'],
             ]);
         });
         expect(screen.getByText('Token Program: Transfer (Checked)')).toBeInTheDocument();
@@ -126,10 +126,10 @@ describe('TokenDetailsCard', () => {
                 PROGRAM_2022_ROW,
                 ['Authority', AUTHORITY.toBase58()],
                 ['Destination', DESTINATION.toBase58()],
-                ['FeeAmount', '0.015000'],
+                ['FeeAmount', '0.015'],
                 ['Mint', MINT.toBase58()],
                 ['Source', SOURCE.toBase58()],
-                ['Amount', '1.500000'],
+                ['Amount', '1.5'],
             ]);
         });
         expect(screen.getByText('Token-2022 Program: Transfer With Fee (Checked)')).toBeInTheDocument();
@@ -152,7 +152,7 @@ describe('TokenDetailsCard', () => {
             expect(readCardRows()).toEqual([
                 PROGRAM_ROW,
                 ['Token', MINT.toBase58()],
-                ['Amount', '1.500000 USDC'],
+                ['Amount', '1.5 USDC'],
                 ['Authority', AUTHORITY.toBase58()],
                 ['Destination', DESTINATION.toBase58()],
                 ['Source', SOURCE.toBase58()],
@@ -181,6 +181,25 @@ describe('TokenDetailsCard', () => {
                 ['Destination', DESTINATION.toBase58()],
                 ['Source', SOURCE.toBase58()],
             ]);
+        });
+    });
+
+    it('should show the amount of an Unwrap Lamports', async () => {
+        renderTxCard(
+            card(
+                'unwrapLamports',
+                {
+                    amount: '1500000',
+                    authority: AUTHORITY.toBase58(),
+                    destination: DESTINATION.toBase58(),
+                    source: SOURCE.toBase58(),
+                },
+                TOKEN_2022_PROGRAM_ID,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(readCardRows()).toContainEqual(['Amount (raw)', '1,500,000']);
         });
     });
 
@@ -290,6 +309,27 @@ describe('TokenDetailsCard', () => {
                 ['NewAuthority', '(none)'],
                 ['UpdateAuthority', AUTHORITY.toBase58()],
             ]);
+        });
+    });
+
+    it('should keep every digit of a maximum fee above the safe integer range', async () => {
+        vi.mocked(useMintAccountInfo).mockImplementation(mint =>
+            mint === MINT.toBase58() ? ({ decimals: 6 } as ReturnType<typeof useMintAccountInfo>) : undefined,
+        );
+        vi.mocked(useTokenInfo).mockImplementation(({ mint }) =>
+            mint === MINT.toBase58() ? USDC_TOKEN_INFO : NO_TOKEN_INFO,
+        );
+
+        renderTxCard(
+            card(
+                'setTransferFee',
+                { maximumFee: 18_446_744_073_709_551_615n, mint: MINT.toBase58(), transferFeeBasisPoints: 100 },
+                TOKEN_2022_PROGRAM_ID,
+            ),
+        );
+
+        await waitFor(() => {
+            expect(readCardRows()).toContainEqual(['MaximumFee', '18,446,744,073,709.551615 USDC']);
         });
     });
 
@@ -502,7 +542,7 @@ describe('TokenDetailsCard with an instruction in byte form', () => {
                 ['DestinationWritable', DESTINATION.toBase58()],
                 ['AuthoritySigner', AUTHORITY.toBase58()],
                 ARGUMENT_HEADER,
-                ['amount', 'string', '1,500,000'],
+                ['amount', 'bignum', '1,500,000'],
                 ['decimals', 'number', '6'],
             ]);
         });
@@ -522,7 +562,7 @@ describe('TokenDetailsCard with an instruction in byte form', () => {
         await waitFor(() => {
             expect(readRowCells()).toContainEqual(['Token', MINT.toBase58()]);
         });
-        expect(readRowCells()).toContainEqual(['amount', 'string', shown]);
+        expect(readRowCells()).toContainEqual(['amount', 'bignum', shown]);
     });
 
     it.each([

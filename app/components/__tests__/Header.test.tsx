@@ -32,7 +32,7 @@ describe('Header', () => {
     });
 
     it('should show the token verification and market data for a fungible token mint', () => {
-        vi.mocked(useMintAccountInfo).mockReturnValue(mintInfo({ decimals: 6, supply: '1000000' }));
+        vi.mocked(useMintAccountInfo).mockReturnValue(mintInfo({ decimals: 6, supply: 1_000_000n }));
 
         render(<Header address={ADDRESS} account={makeMintAccount()} isTokenInfoLoading={false} />);
 
@@ -42,7 +42,7 @@ describe('Header', () => {
     });
 
     it('should hide the token verification and market data for an NFT mint', () => {
-        vi.mocked(useMintAccountInfo).mockReturnValue(mintInfo({ decimals: 0, supply: '1' }));
+        vi.mocked(useMintAccountInfo).mockReturnValue(mintInfo({ decimals: 0, supply: 1n }));
 
         render(<Header address={ADDRESS} account={makeMintAccount(makeNftData())} isTokenInfoLoading={false} />);
 
@@ -68,7 +68,7 @@ function makeMintAccount(nftData?: NFTData): Account {
     };
 }
 
-function mintInfo({ decimals, supply }: { decimals: number; supply: string }) {
+function mintInfo({ decimals, supply }: { decimals: number; supply: bigint }) {
     return { decimals, freezeAuthority: null, isInitialized: true, mintAuthority: null, supply } as ReturnType<
         typeof useMintAccountInfo
     >;

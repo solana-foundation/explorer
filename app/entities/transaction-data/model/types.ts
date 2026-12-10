@@ -1,7 +1,9 @@
+import type { TransactionTokenBalance } from '@entities/token-amount/@x/transaction-data';
 import type { ParsedTransaction, RawInstruction } from '@explorer/parsers/transaction';
 import type { TransactionVersion } from '@solana/kit';
 import type {
     CompiledInnerInstruction,
+    ParsedTransactionMeta,
     ParsedTransactionWithMeta,
     TransactionMessage,
     VersionedMessage,
@@ -20,10 +22,16 @@ export type TransactionConfig = V1TransactionConfig;
 /**
  * A parsed transaction in the shape the transaction detail page consumes.
  *
- * Matches web3.js `ParsedTransactionWithMeta` so existing consumers are unaffected, with the
- * version widened to cover v1, which web3.js `TransactionVersion` cannot describe.
+ * Matches web3.js `ParsedTransactionWithMeta` except for two fields. The version covers v1, which
+ * web3.js `TransactionVersion` cannot describe. The token balances hold exact amounts.
  */
-export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'version'> & {
+export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'meta' | 'version'> & {
+    meta:
+        | (Omit<ParsedTransactionMeta, 'postTokenBalances' | 'preTokenBalances'> & {
+              postTokenBalances?: TransactionTokenBalance[];
+              preTokenBalances?: TransactionTokenBalance[];
+          })
+        | null;
     version?: TransactionVersion | undefined;
 };
 

@@ -303,6 +303,41 @@ describe('createReceipt', () => {
             });
         });
 
+        it('should print a token total below 1e-6 as a decimal', async () => {
+            const authority = Keypair.generate().publicKey;
+            const source = Keypair.generate().publicKey;
+            const destination = Keypair.generate().publicKey;
+            const mint = Keypair.generate().publicKey;
+            const owner = Keypair.generate().publicKey;
+            const tx = buildParsedTransaction({
+                accountKeys: [authority, source, destination, mint],
+                instructions: [
+                    buildTokenTransferCheckedIx({
+                        amount: '5',
+                        authority,
+                        decimals: 8,
+                        destinationTokenAccount: destination,
+                        mint,
+                        sourceTokenAccount: source,
+                    }),
+                ],
+                postTokenBalances: [
+                    {
+                        accountIndex: 2,
+                        mint: mint.toBase58(),
+                        owner: owner.toBase58(),
+                        tokenAmount: { amount: 5n, decimals: 8 },
+                    },
+                ],
+            });
+            vi.mocked(getTx).mockResolvedValueOnce({ cluster: Cluster.Mainnet, transaction: tx });
+            vi.mocked(lookupTokenInfo).mockResolvedValueOnce(listedToken('USDC'));
+
+            const receipt = unwrap(await createReceipt(mockSignature));
+
+            expect(receipt.total).toMatchObject({ formatted: '0.00000005', unit: 'USDC' });
+        });
+
         it('should create a formatted token transfer receipt for regular transfer', async () => {
             const mockTokenInfo = listedToken('USDC');
 
@@ -567,15 +602,13 @@ describe('createReceipt', () => {
                         accountIndex: indexOf(destinationTokenAccount1),
                         mint: mint.toBase58(),
                         owner: receiverOwner1.toBase58(),
-                        programId: tokenProgram.toBase58(),
-                        uiTokenAmount: { amount: '1000000', decimals: 6, uiAmount: 1, uiAmountString: '1' },
+                        tokenAmount: { amount: 1000000n, decimals: 6 },
                     },
                     {
                         accountIndex: indexOf(destinationTokenAccount2),
                         mint: mint.toBase58(),
                         owner: receiverOwner2.toBase58(),
-                        programId: tokenProgram.toBase58(),
-                        uiTokenAmount: { amount: '841', decimals: 6, uiAmount: 0.000841, uiAmountString: '0.000841' },
+                        tokenAmount: { amount: 841n, decimals: 6 },
                     },
                 ],
             });
@@ -693,8 +726,7 @@ describe('createReceipt', () => {
                         accountIndex: accountKeys.findIndex(k => k.equals(destinationTokenAccount)),
                         mint: mint.toBase58(),
                         owner: receiverOwner.toBase58(),
-                        programId: tokenProgram.toBase58(),
-                        uiTokenAmount: { amount: '1000000', decimals: 6, uiAmount: 1, uiAmountString: '1' },
+                        tokenAmount: { amount: 1000000n, decimals: 6 },
                     },
                 ],
             });
@@ -737,6 +769,43 @@ describe('createReceipt', () => {
             // 0.1 + 0.2 via naive float addition would yield 0.30000000000000004.
             expect(receipt.total.raw).toBe(0.3);
             expect(receipt.total.formatted).toBe('0.3');
+        });
+
+        it('should keep every digit of a token amount above 2^53 base units', async () => {
+            const authority = Keypair.generate().publicKey;
+            const sourceTokenAccount = Keypair.generate().publicKey;
+            const destinationTokenAccount = Keypair.generate().publicKey;
+            const receiver = Keypair.generate().publicKey;
+            const mint = Keypair.generate().publicKey;
+            const transferChecked = (amount: string) =>
+                buildTokenTransferCheckedIx({
+                    amount,
+                    authority,
+                    decimals: 6,
+                    destinationTokenAccount,
+                    mint,
+                    sourceTokenAccount,
+                });
+            const tx = buildParsedTransaction({
+                accountKeys: [authority, sourceTokenAccount, destinationTokenAccount],
+                instructions: [transferChecked((2n ** 60n).toString()), transferChecked('1')],
+                postTokenBalances: [
+                    {
+                        accountIndex: 2,
+                        mint: mint.toBase58(),
+                        owner: receiver.toBase58(),
+                        tokenAmount: { amount: 0n, decimals: 6 },
+                    },
+                ],
+            });
+            vi.mocked(getTx).mockResolvedValueOnce({ cluster: Cluster.Mainnet, transaction: tx });
+            vi.mocked(lookupTokenInfo).mockResolvedValueOnce(listedToken('USDC'));
+
+            const receipt = unwrap(await createReceipt(mockSignature));
+
+            expect(receipt.total.formatted).toBe('1,152,921,504,606.846977');
+            expect(receipt.total.baseUnits).toBe('1152921504606846977');
+            expect(receipt.transfers?.[0]?.amount.formatted).toBe('1,152,921,504,606.846976');
         });
     });
 });

@@ -84,12 +84,12 @@ export const USDC_RECEIPT = buildFormattedReceipt({
     memo: undefined,
     mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
     symbol: 'USDC',
-    total: { formatted: '125.50', raw: 125.5, unit: 'USDC' },
+    total: { baseUnits: '125500000', formatted: '125.50', raw: 125.5, unit: 'USDC' },
 });
 
 export function buildMultiSolReceipt(count: number, perTransferRaw = 100_000_000) {
     const transfers = Array.from({ length: count }, (_, i) => ({
-        amount: { formatted: '0.1', raw: perTransferRaw, unit: 'SOL' },
+        amount: { baseUnits: String(perTransferRaw), formatted: '0.1', raw: perTransferRaw, unit: 'SOL' },
         receiver: {
             address: `Recv${i.toString().padStart(2, '0')}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`,
             truncated: `R${i}`,

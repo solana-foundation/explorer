@@ -1,5 +1,6 @@
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
-import { Keypair, type ParsedTransactionWithMeta } from '@solana/web3.js';
+import { Keypair } from '@solana/web3.js';
 
 const FEE_PAYER = Keypair.generate().publicKey;
 const AUTHORITY = Keypair.generate().publicKey;
@@ -32,29 +33,25 @@ export const mockMixedMintTransfersTransaction = {
                 accountIndex: 1,
                 mint: USDC_MINT.toBase58(),
                 owner: RECEIVER_USDC.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '1000000', decimals: 6, uiAmount: 1, uiAmountString: '1' },
+                tokenAmount: { amount: 1000000n, decimals: 6 },
             },
             {
                 accountIndex: 2,
                 mint: USDC_MINT.toBase58(),
                 owner: AUTHORITY.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '0', decimals: 6, uiAmount: null, uiAmountString: '0' },
+                tokenAmount: { amount: 0n, decimals: 6 },
             },
             {
                 accountIndex: 3,
                 mint: BONK_MINT.toBase58(),
                 owner: RECEIVER_BONK.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '500', decimals: 5, uiAmount: 0.005, uiAmountString: '0.005' },
+                tokenAmount: { amount: 500n, decimals: 5 },
             },
             {
                 accountIndex: 4,
                 mint: BONK_MINT.toBase58(),
                 owner: AUTHORITY.toBase58(),
-                programId: TOKEN_PROGRAM.toBase58(),
-                uiTokenAmount: { amount: '0', decimals: 5, uiAmount: null, uiAmountString: '0' },
+                tokenAmount: { amount: 0n, decimals: 5 },
             },
         ],
         preBalances: [5000, 2039280, 2039280, 2039280, 2039280, 1],
@@ -106,4 +103,4 @@ export const mockMixedMintTransfersTransaction = {
         signatures: ['mockSignatureForMixedMintTransfersTestOnly'],
     },
     version: 'legacy',
-} satisfies ParsedTransactionWithMeta;
+} satisfies TransactionWithMeta;

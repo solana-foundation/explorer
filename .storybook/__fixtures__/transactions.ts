@@ -1,10 +1,10 @@
 import { DEFAULT_SIGNATURE } from '@__fixtures__/gen';
+import type { TransactionWithMeta } from '@entities/transaction-data';
 import type { CacheEntry } from '@providers/cache';
 import { FetchStatus } from '@providers/cache';
 import type { TransactionStatus } from '@providers/transactions';
 import type { Details as ParsedDetails } from '@providers/transactions/parsed';
 import type { Details as RawDetails } from '@providers/transactions/raw';
-import type { ParsedTransactionWithMeta } from '@solana/web3.js';
 
 // Factories build well-typed CacheEntry<T> objects matching the real provider shapes.
 // Each factory accepts a Partial<...> override so stories can vary specific fields without
@@ -36,7 +36,7 @@ export function mockTransactionStatus(overrides: StatusOverrides = {}): CacheEnt
 }
 
 type ParsedOverrides = Partial<{
-    transactionWithMeta: ParsedTransactionWithMeta | null;
+    transactionWithMeta: TransactionWithMeta | null;
 }>;
 
 export function mockParsedTransactionDetails(overrides: ParsedOverrides = {}): CacheEntry<ParsedDetails> {

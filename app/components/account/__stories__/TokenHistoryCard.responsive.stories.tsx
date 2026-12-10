@@ -36,7 +36,7 @@ const tokensStateValue: TokensState = {
                             mint: new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'),
                             owner: PublicKey.default,
                             state: 'initialized',
-                            tokenAmount: { amount: '0', decimals: 6, uiAmountString: '0' },
+                            tokenAmount: { amount: 0n, decimals: 6, uiAmountString: '0' },
                         },
                         pubkey: new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),
                     },

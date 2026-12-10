@@ -28,6 +28,14 @@ describe('withNumbersInsteadOfBigInts', () => {
         });
     });
 
+    it('should keep the value at a key in exceptKeys at any depth', () => {
+        const parsed = { extensions: [{ state: { epoch: 200n, maximumFee: 18_446_744_073_709_551_615n } }] };
+
+        expect(withNumbersInsteadOfBigInts(parsed, { exceptKeys: new Set(['maximumFee']) })).toStrictEqual({
+            extensions: [{ state: { epoch: 200, maximumFee: 18_446_744_073_709_551_615n } }],
+        });
+    });
+
     it('should produce a JSON-serializable payload', () => {
         const converted = withNumbersInsteadOfBigInts({ InstructionError: [0n, { Custom: 1n }] });
 

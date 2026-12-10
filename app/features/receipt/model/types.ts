@@ -1,45 +1,38 @@
+import type { TokenAmount } from '@entities/token-amount';
 import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 
-export type Transfer = {
+export type Transfer<Total> = {
     receiver: string;
     sender: string;
-    total: number;
+    total: Total;
 };
 
-export type BaseReceipt = {
+export type BaseReceipt<Total> = {
     sender: string;
     receiver: string;
     date: number;
     fee: number;
-    total: number;
+    total: Total;
     memo?: string | undefined;
+    transfers?: Transfer<Total>[] | undefined;
 };
 
-export type ReceiptSol = BaseReceipt & {
+/** `total` is in lamports. */
+export type ReceiptSol = BaseReceipt<number> & {
     type: 'sol';
-    transfers?: Transfer[] | undefined;
 };
 
-export type ReceiptToken = BaseReceipt & {
+export type ReceiptToken = BaseReceipt<TokenAmount> & {
     type: 'token';
     mint: string | undefined;
     symbol: string | undefined;
     logoURI: string | undefined;
-    transfers?: Transfer[] | undefined;
 };
 
 export type Receipt = ReceiptSol | ReceiptToken;
 
-export function isSolReceipt(receipt: Receipt): receipt is ReceiptSol {
-    return receipt.type === 'sol';
-}
-
 export function isTokenReceipt(receipt: Receipt): receipt is ReceiptToken {
     return receipt.type === 'token';
-}
-
-export function hasTransfers(receipt: Receipt): receipt is Receipt & { transfers: Transfer[] } {
-    return Boolean(receipt.transfers?.length);
 }
 
 export function isParsedInstruction(

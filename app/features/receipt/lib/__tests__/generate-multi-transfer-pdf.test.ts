@@ -120,7 +120,12 @@ describe('generateMultiTransferPdf', () => {
         // Build 20 transfers where amount.raw is the inverse of the index: index 0 → smallest, index 19 → largest.
         // The 16 largest are therefore indices 19..4 (in any order); indices 0..3 must be excluded.
         const transfers = Array.from({ length: 20 }, (_, i) => ({
-            amount: { formatted: `${i + 1}`, raw: (i + 1) * 1_000_000, unit: 'SOL' },
+            amount: {
+                baseUnits: String((i + 1) * 1_000_000),
+                formatted: `${i + 1}`,
+                raw: (i + 1) * 1_000_000,
+                unit: 'SOL',
+            },
             receiver: {
                 address: `Recv${i.toString().padStart(2, '0')}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`,
                 truncated: `R${i}`,
