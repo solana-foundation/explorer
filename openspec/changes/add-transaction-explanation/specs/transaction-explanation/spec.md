@@ -2,7 +2,7 @@
 
 ### Requirement: The server SHALL build the model input from a transaction it fetched itself
 
-The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet and for a transaction version the inspector can read.
+The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0 and version 1.
 
 #### Scenario: Request the route does not accept
 
@@ -11,8 +11,13 @@ The route SHALL take the version, the cluster and the signature from its path, a
 
 #### Scenario: Page the card does not support
 
-- **WHEN** the transaction page shows a version 1 transaction, or a devnet, testnet or custom cluster
+- **WHEN** the transaction page shows a transaction of a devnet, testnet or custom cluster
 - **THEN** the explanation card SHALL NOT render
+
+#### Scenario: Version 1 transaction
+
+- **WHEN** the transaction page shows a finalized version 1 transaction on mainnet
+- **THEN** the explanation card SHALL render an enabled Explain button
 
 ### Requirement: The model call SHALL start only on a click
 

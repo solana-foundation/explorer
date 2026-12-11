@@ -102,6 +102,12 @@ describe('TransactionExplanation', () => {
         expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
     });
 
+    it('should offer Explain for a version 1 transaction', () => {
+        arrange({ version: 1 });
+
+        expect(screen.getByRole('button', { name: 'Explain' })).toBeEnabled();
+    });
+
     it('should disable the button for a transaction that is not finalized', () => {
         arrange({ confirmations: 12 });
 
@@ -109,7 +115,6 @@ describe('TransactionExplanation', () => {
     });
 
     it.each([
-        ['a version 1 transaction', () => arrange({ version: 1 })],
         ['a devnet cluster', () => arrange({ cluster: Cluster.Devnet })],
         ['no configured model', () => (vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', ''), arrange())],
         ['BotID turned off', () => (vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'false'), arrange())],

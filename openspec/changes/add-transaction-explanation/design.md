@@ -9,7 +9,6 @@ A card above the Summary card shows one button. The card renders only when all o
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` holds a model id
 - `NEXT_PUBLIC_BOTID_ENABLED` is on, because the route refuses a request without a BotID challenge result
 - the cluster is mainnet
-- the inspector can read the transaction's version
 
 ```
 Before the click

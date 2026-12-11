@@ -23,7 +23,7 @@ Code facts were read at `fc1390db9`.
 - `Address` with `fetchTokenLabelInfo` reads the name of a mint through `useTokenInfo`, which requests the token list with `includeOnChainFallback: false`. `useTokenInfos` of the Tokens card requests `includeOnChainFallback: true`, so the unit after a balance in that card can come from Metaplex metadata, which the update authority of the mint writes.
 - The receipt feature, which `SummaryCard` links through `ViewReceiptButton`, states the sender, the receiver and the amount of a transfer from the parsed instructions. `isJitoTransfer` removes a Jito tip from the transfers.
 - `app/@analytics/default.tsx` calls `gtag('config', id)`. GA4 then sends a `page_view` with the page URL, and the URL of a transaction page holds the signature.
-- `SummaryCard` renders for every transaction version. `@explorer/entity-inspector`, which builds the model input, returns an error for a version 1 transaction.
+- `SummaryCard` renders for every transaction version. `@explorer/entity-inspector`, which builds the model input, reads the legacy version, version 0 and version 1.
 
 ### Measured
 
@@ -111,7 +111,6 @@ unknown           nothing                                 no row
 
 A language model adds little at this state:
 
-- **The model card reaches fewer transactions.** The inspector cannot read a version 1 transaction: 1,233 of 2,093 in the second sample.
 - **The row has no cost per view.** It needs no route, no key, no cache, no bot check and no spend limit.
 - **The words are the part with the least evidence.** The model spike checked 14 headlines of three swaps by hand, and no step sentence or failure sentence. A sentence with valid amounts and the wrong direction passes `parseExplanation`.
 - **Where the transaction holds text, the template states the same text.** The amounts, the instruction names and the error names are the facts of a model answer. The model adds the words between them.
