@@ -23,9 +23,13 @@ export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'meta'> & {
         | null;
 };
 
-type RawTransactionBase = {
+/**
+ * A transaction's wire bytes and the parts of its metadata the inspector needs.
+ */
+export type RawTransaction = {
     /** Unix timestamp in seconds. */
     blockTime?: number | undefined;
+    message: VersionedMessage;
     messageBytes: Uint8Array;
     meta?:
         | {
@@ -47,12 +51,5 @@ type RawTransactionBase = {
     serializedSize: number;
     /** The slot that confirmed the transaction. */
     slot: number;
-};
-
-/**
- * A transaction's wire bytes and the parts of its metadata the inspector needs.
- */
-export type RawTransaction = RawTransactionBase & {
-    message: VersionedMessage;
     transaction: TransactionMessage;
 };
