@@ -54,21 +54,24 @@ export function buildModelInput(
             isAddress(run) ? (accounts.includes(run) ? toAccountReference(run) : '@unknown') : run,
         );
     const toAmountReference = (amount: Amount): string => `@m${amounts.push(amount) - 1}`;
+    const decodedProgramNames = new Map<string, string>();
 
     const toInstruction = (instruction: InstructionEntry): Record<string, unknown> => {
         const base = {
             accounts: instruction.accounts.map(toAccountReference),
             program: toAccountReference(instruction.program_id),
         };
+        if (instruction.decoded?.program !== undefined) {
+            decodedProgramNames.set(instruction.program_id, instruction.decoded.program);
+        }
         if (MEMO_PROGRAMS.has(instruction.program_id)) {
             return { ...base, memo_bytes: getBase58Encoder().encode(instruction.data).length };
         }
         if (!instruction.decoded) return base;
-        const { accounts: roles, ui_amount: uiAmount, info, program, type } = instruction.decoded;
+        const { accounts: roles, ui_amount: uiAmount, info, type } = instruction.decoded;
         const mint = roles?.['mint'];
         return {
             ...base,
-            ...(program === undefined ? {} : { decoded_by: program }),
             info: mapStrings(info, replaceAddresses),
             type,
             ...(roles ? { roles: mapStrings(roles, replaceAddresses) } : {}),
@@ -103,9 +106,10 @@ export function buildModelInput(
     };
     const logs = toModelLogs(entity.log_messages ?? []).map(replaceLogAddresses);
 
+    // The card shows the explorer's name for a program, so the model reads that name when one exists.
     const labels = new Map(
         accounts.flatMap((address, index) => {
-            const label = getLabel(address);
+            const label = getLabel(address) ?? decodedProgramNames.get(address);
             return label ? [[`@a${index}`, label] as const] : [];
         }),
     );

@@ -130,7 +130,7 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 
 - The server replaces every account address in the model input with `@a<index>`, the index into `Accounts`. The model input holds no account address.
 - The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
-- The model input has one label list: the program name or the UTL symbol of each account that has one. The model cannot read a name from an address it does not see.
+- The model input has one label list: the explorer's program name or the UTL symbol of each account that has one. A program that the explorer does not name gets the name that its decoder gives, such as the name in its on-chain IDL. The model cannot read a name from an address it does not see.
 
 ## Model and keys
 
@@ -171,7 +171,7 @@ type Segment =
 type Explanation<S> = {
     kind: "swap" | "transfer" | "stake" | "vote" | "mint" | "deploy" | "other"; // selects the title of the card
     headline: S[];
-    steps: { segments: S[]; instructions: number[] }[]; // only instructions that move value or change an account
+    steps: { segments: S[]; instructions: number[] }[]; // each decoded instruction and each instruction that moves value, except Compute Budget and setup
     note: S[] | null; // one sentence about setup, such as a nonce advance
     failure: S[] | null;
 };

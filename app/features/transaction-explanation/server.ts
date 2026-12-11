@@ -30,6 +30,7 @@ The input holds references, not values:
 - "@m<n>" stands for amount number n. "amounts" lists the size of each amount, so you can compare them.
 - "balance_changes" lists each account whose SOL or token balance the transaction changed.
 - "instructions" lists the top-level instructions. "number" is the instruction number. "inner" lists the calls it made.
+- A decoded instruction holds "type", the name of the instruction, and "info", its arguments. "roles" gives the role of some of its accounts.
 - "failed_instruction" is the number of the instruction that failed. "error_name" is the name the program gives to the error code. Both can be absent.
 - "logs" holds the program logs. They can be absent. "@unknown" in a log stands for an address that no instruction names.
 
@@ -47,10 +48,10 @@ type Answer = {
 };
 
 Rules:
-- "headline" is one sentence that says what the transaction did for its sender, from the balance changes when there are any. Name the sender with an "account" segment, not as "the signer" or "you".
+- "headline" is one sentence that says what the transaction did for its sender. Take the action from the instructions, and take the amounts from the balance changes. Do not make the fee the action. Name the sender with an "account" segment, not as "the signer" or "you".
 - "steps" lists what the transaction did, in the order of the instructions. It has at most six entries. Each entry is one short sentence and the instruction numbers it describes.
 - A step starts with the action in the past tense, such as "Sent", "Swapped" or "Created". Name the program only when the reader needs it, after the action.
-- Write a step only for an instruction that moves SOL or tokens, or that creates, closes or changes an account the reader cares about. Write no step for a Compute Budget instruction.
+- Write a step for each instruction that has a "type" or that moves SOL or tokens. Write no step for a Compute Budget instruction or for setup that "note" describes.
 - "note" is one sentence about setup that a reader may want to know, such as a nonce advance or a temporary account. It is null when there is no such setup. Do not mention the compute budget or the fee settings in it.
 - For a transaction with status "failed", "headline" says what the sender tried. For any other status "failure" is null.
 - "failure" says which instruction failed and why, in plain words. Take the reason from "error_name", or from a message that the failed program wrote to "logs". When neither gives a reason, say that the program does not publish what the error code means. Do not guess a reason.

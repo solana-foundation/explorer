@@ -101,6 +101,18 @@ describe('buildModelInput', () => {
         expect(context).toMatchObject({ failed: false, instructionCount: 2, labels: ['Token Program'] });
     });
 
+    it('should label a program with the name its decoder gives when the explorer has no name for it', () => {
+        const transaction = inspected();
+        const [transfer] = transaction.payload.entity.instructions;
+        if (transfer?.decoded) transfer.decoded.program = 'spl_token';
+
+        const named = buildModelInput(transaction, OPTIONS);
+        const unnamed = buildModelInput(transaction, { ...OPTIONS, getLabel: () => undefined });
+
+        expect(JSON.parse(named.input ?? '').labels).toEqual({ '@a3': 'Token Program' });
+        expect(JSON.parse(unnamed.input ?? '').labels).toEqual({ '@a3': 'spl_token' });
+    });
+
     it('should hold a reference in place of an address that an instruction argument holds', () => {
         const transaction = inspected();
         const [transfer] = transaction.payload.entity.instructions;

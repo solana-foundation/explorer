@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getExplanationVersion } from '../../model/explanation';
 import { fetchExplanation } from '../fetch-explanation';
 
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
@@ -27,7 +28,7 @@ describe('fetchExplanation', () => {
             status: 'ready',
         });
         expect(fetchMock).toHaveBeenCalledWith(
-            `/api/transaction-explanation/4-deepseek-chat/mainnet-beta/${SIGNATURE}`,
+            `/api/transaction-explanation/${getExplanationVersion('deepseek-chat')}/mainnet-beta/${SIGNATURE}`,
         );
     });
 

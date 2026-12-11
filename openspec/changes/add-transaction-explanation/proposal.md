@@ -102,7 +102,7 @@ Alternatives considered:
 Reach:
 
 - The spike held no version 1 transaction, and version 1 is 54% of the random sample. The answer rates above are not measured for version 1.
-- The explanation names no action for a transaction whose programs have no decoder. The headline then states the fee and that the signer called a program.
+- The explanation names no action for a transaction whose programs have no decoder. The headline then states that the signer called a program.
 - A token outside the UTL list has no name in the model input, so the model writes "a token" for it.
 - A reader waits for the model after the click: 7.0 s at the median in the spike.
 - `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for one hour.
@@ -119,6 +119,7 @@ Wrong output that remains possible:
 - Program logs are sender-written, so a crafted transaction can steer the wording, and a log line can hold a domain that the model repeats.
 - A valid index in the wrong place shows a real amount next to the wrong step. The hand check found none in the headlines of three swaps, and covered no other transaction.
 - A raw integer of up to three digits passes the rule for numbers in text. Accepted answers in the spike hold "45 lots" and "a commission of 3".
+- A program with no explorer name gets its IDL name as a label, so the parse allows the digits in that name. The upgrade authority of the program writes the IDL, so the upgrade authority chooses text that the model can repeat on the card.
 - The "AI-generated" label is the only control for a misleading sentence.
 
 Code and platform:
