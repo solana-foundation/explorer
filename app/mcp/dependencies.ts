@@ -1,7 +1,7 @@
 // Fails the build if this module (which reads key-bearing RPC env) is ever imported into a client bundle.
 import 'server-only';
 
-import type { EntityInspectorConfig, McpRequestHandler } from '@explorer/entity-inspector';
+import type { EntityInspectorConfig, InspectTransaction, McpRequestHandler } from '@explorer/entity-inspector';
 import { isParsedInstruction } from '@explorer/parsers';
 import { getBase58Encoder } from '@solana/kit';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
@@ -95,4 +95,21 @@ async function importRequestHandler(): Promise<McpRequestHandler> {
         // Sentry auto-instruments tool calls with spans + error capture (dev-facing observability).
         wrapServer: wrapMcpServerWithSentry,
     });
+}
+
+let inspectTransactionPromise: Promise<InspectTransaction> | undefined;
+
+/** The transaction reader behind `/mcp`, for a route that needs the payload without an MCP request. */
+export function getTransactionInspector(): Promise<InspectTransaction> {
+    if (!inspectTransactionPromise) {
+        inspectTransactionPromise = import('@explorer/entity-inspector')
+            .then(({ createTransactionInspector }) =>
+                createTransactionInspector({ decodeInstructionFallback, logger, rpcEndpoints: resolveRpcEndpoints() }),
+            )
+            .catch(error => {
+                inspectTransactionPromise = undefined;
+                throw error;
+            });
+    }
+    return inspectTransactionPromise;
 }

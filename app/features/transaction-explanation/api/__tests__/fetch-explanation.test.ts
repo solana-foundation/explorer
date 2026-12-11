@@ -1,0 +1,74 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { fetchExplanation } from '../fetch-explanation';
+
+const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
+const EXPLANATION = {
+    failure: null,
+    headline: [{ text: 'Paid a fee', type: 'text' }],
+    kind: 'other',
+    note: null,
+    steps: [],
+};
+const fetchMock = vi.fn();
+
+describe('fetchExplanation', () => {
+    beforeEach(() => vi.stubGlobal('fetch', fetchMock));
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        fetchMock.mockReset();
+    });
+
+    it('should request the route of the prompt version and the model, and return a valid explanation', async () => {
+        fetchMock.mockResolvedValue(Response.json({ explanation: EXPLANATION, status: 'ok' }));
+
+        expect(await fetchExplanation(SIGNATURE, 'deepseek-chat')).toEqual({
+            explanation: EXPLANATION,
+            status: 'ready',
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            `/api/transaction-explanation/4-deepseek-chat/mainnet-beta/${SIGNATURE}`,
+        );
+    });
+
+    it.each(['rejected', 'too-large', 'paused'])(
+        'should give the reason %s for that status in a 200 body',
+        async status => {
+            fetchMock.mockResolvedValue(Response.json({ status }));
+
+            expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason: status, status: 'unavailable' });
+        },
+    );
+
+    it.each([
+        [
+            'rate-limited',
+            'a 429 from the firewall with a body that is not JSON',
+            () => new Response('Too Many Requests', { status: 429 }),
+        ],
+        [
+            'refused',
+            'a 429 with the challenge header',
+            () => new Response('<html>', { headers: { 'x-vercel-mitigated': 'challenge' }, status: 429 }),
+        ],
+        ['refused', 'the status of the bot response', () => Response.json({ error: 'bot' }, { status: 401 })],
+        ['outdated', 'a 410', () => Response.json({ error: 'Outdated version' }, { status: 410 })],
+        [
+            'error',
+            'a 200 body that fails the struct',
+            () => Response.json({ explanation: { kind: 'swap' }, status: 'ok' }),
+        ],
+        ['error', 'a 200 body that is not JSON', () => new Response('<html>')],
+        ['error', 'a 503 for a failed function', () => new Response('', { status: 503 })],
+    ])('should give the reason %s for %s', async (reason, _name, respond) => {
+        fetchMock.mockResolvedValue(respond());
+
+        expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason, status: 'unavailable' });
+    });
+
+    it('should give the reason error when the request fails on the network', async () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+        expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason: 'error', status: 'unavailable' });
+    });
+});

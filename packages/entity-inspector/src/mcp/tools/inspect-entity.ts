@@ -34,9 +34,7 @@ import { asRecord, asString } from '../../shared/parse-helpers.js';
 import { toLoggedError } from '../../shared/logged-error.js';
 import { base64Decoder } from '../../rpc/codecs.js';
 import { isSourceUnavailableError, type RpcClient } from '../../rpc/rpc.js';
-import { buildTransactionPayload } from '../../transactions/build-payload.js';
-import { decodeTransactionInstructions } from '../../transactions/decode-instructions.js';
-import { normalizeTransactionProbe } from '../../transactions/normalizer.js';
+import { inspectTransaction } from '../../transactions/inspect-transaction.js';
 import type {
     AccountEntityKind,
     AccountPayloadContext,
@@ -353,48 +351,25 @@ async function resolveTransaction(
 ): Promise<CallToolResult> {
     const logger = dependencies.logger ?? consoleLogger;
     try {
-        const [transactionProbe, signatureStatus] = await Promise.all([
-            dependencies.fetchTransaction(identifier, cluster),
-            // Confirmation detail is best-effort — its outage must not take down the whole lookup.
-            dependencies.fetchSignatureStatus(identifier, cluster).catch(error => {
-                logger.warn(ns('inspect_entity signature status fetch failed'), {
-                    error: toLoggedError(error),
-                    identifier,
-                });
-                return null;
-            }),
-        ]);
-
-        const transactionContext = normalizeTransactionProbe(identifier, transactionProbe, signatureStatus, logger);
-        if (transactionContext === null) {
+        const inspected = await inspectTransaction(identifier, cluster, dependencies);
+        if (inspected === null) {
             return toToolResult({
                 errors: [notFound()],
                 payload: toKindOnlyPayload('transaction'),
             });
         }
 
-        const { resolveIdlClient } = dependencies;
-        const instructions = await decodeTransactionInstructions(transactionContext, {
-            logger,
-            ...(dependencies.decodeInstructionFallback
-                ? { decodeInstructionFallback: dependencies.decodeInstructionFallback }
-                : {}),
-            ...(resolveIdlClient
-                ? { resolveIdlClient: (programAddress: string) => resolveIdlClient(programAddress, cluster) }
-                : {}),
-        });
-
-        // A null status only means the status fetch failed (the RPC never legitimately resolves null) —
+        // A missing status only means the status fetch failed (the RPC never legitimately resolves null) —
         // surface it as a non-fatal error so callers can tell "outage" from "not yet confirmed".
         const errors: McpToolError[] = [];
-        if (signatureStatus === null) {
+        if (!inspected.hasSignatureStatus) {
             errors.push(internalError('Confirmation status temporarily unavailable.'));
         }
 
         return toToolResult({
             errors,
             isError: false,
-            payload: buildTransactionPayload(transactionContext, instructions),
+            payload: inspected.payload,
         });
     } catch (error) {
         logger.error(ns('inspect_entity transaction resolution failed'), { error: toLoggedError(error), identifier });

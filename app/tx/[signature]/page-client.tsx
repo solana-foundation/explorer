@@ -5,6 +5,7 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { CUProfilingSection } from '@features/cu-profiling';
 import { Receipt } from '@features/receipt';
 import { isReceiptEnabled } from '@features/receipt';
+import { TransactionExplanation } from '@features/transaction-explanation';
 import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
@@ -95,6 +96,7 @@ export function TransactionDetailsPageClient({ params: { signature: raw } }: Pro
                     <ErrorCard text="RPC is not responding. Please change your RPC url and try again." />
                 ) : (
                     <>
+                        <TransactionExplanation key={signature} signature={signature} />
                         <SummaryCard signature={signature} autoRefresh={autoRefresh} />
                         <Suspense fallback={<LoadingCard message="Loading transaction details" />}>
                             <DetailsSection signature={signature} />
