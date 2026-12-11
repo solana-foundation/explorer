@@ -55,6 +55,10 @@ describe('parseRpcMemo', () => {
         expect(parseRpcMemo('[32] (unparseable); [12] abcdefghijkl; [2] ok')).toEqual(['abcdefghijkl', 'ok']);
     });
 
+    it('should keep memo text that starts with (unparseable) when the byte length covers the rest of the field', () => {
+        expect(parseRpcMemo('[21] (unparseable); [2] ok')).toEqual(['(unparseable); [2] ok']);
+    });
+
     it('should keep memo text that starts with (unparseable) when no byte length prefix follows', () => {
         expect(parseRpcMemo('[17] (unparseable); hi')).toEqual(['(unparseable); hi']);
     });
