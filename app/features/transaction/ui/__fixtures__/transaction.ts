@@ -102,7 +102,7 @@ export const MOCK_PARSED_TX = mockParsedTransactionDetails({ transactionWithMeta
 
 /** The transfer with a fee above its single signer's base fee, so a priority fee derived from it is not 0. */
 export const MOCK_PARSED_PRIORITY_FEE_TX = mockParsedTransactionDetails({
-    transactionWithMeta: { ...BASE_TX, meta: { ...BASE_TX.meta, fee: 15_000 } } as unknown as ParsedTransactionWithMeta,
+    transactionWithMeta: { ...BASE_TX, meta: { ...BASE_TX.meta, fee: 15_000 } } as unknown as TransactionWithMeta,
 });
 
 export const MOCK_PARSED_TX_NO_BLOCK_TIME = mockParsedTransactionDetails({
@@ -196,7 +196,7 @@ export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
 });
 
 export const MOCK_PARSED_V1_TX = mockParsedTransactionDetails({
-    transactionWithMeta: { ...BASE_TX, version: 1 } as unknown as ParsedTransactionWithMeta,
+    transactionWithMeta: { ...BASE_TX, version: 1 } as unknown as TransactionWithMeta,
 });
 
 /** A v1 transaction declaring every resource limit with a distinct value, so a value in the wrong row shows. */
