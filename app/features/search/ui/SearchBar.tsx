@@ -1,11 +1,13 @@
 'use client';
 
 import { useDebouncedValue } from '@mantine/hooks';
-import { useCallback, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { searchAnalytics } from '@/app/shared/lib/analytics';
 
 import { computeFilterArgs, type FilterId } from '../lib/filter-tabs';
+import { SEARCH_QUERY_PARAM } from '../lib/search-query-param';
 import type { SearchItem } from '../lib/types';
 import { useSearch } from '../model/use-search';
 import { useSearchAnalytics } from '../model/use-search-analytics';
@@ -15,10 +17,30 @@ import { BaseSearch } from './BaseSearch';
 export const SEARCH_DEBOUNCE_MS = 500;
 
 export function SearchBar() {
-    const [search, setSearch] = useState('');
-    const [open, setOpen] = useState(false);
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
+    // Lazy initializers so the `?q=` lookup runs once on mount rather than on
+    // every render, and `searchParams` is guarded (it is nullable under the
+    // App Router), matching the defensive pattern in use-search-navigation.ts.
+    const [search, setSearch] = useState(() => searchParams?.get(SEARCH_QUERY_PARAM) ?? '');
+    const [open, setOpen] = useState(() => (searchParams?.get(SEARCH_QUERY_PARAM) ?? '').trim().length > 0);
     const [activeFilter, setActiveFilter] = useState<FilterId>('all');
     const [debouncedSearch] = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+
+    // SearchBar is mounted once in the root layout, so lazy state never re-reads
+    // `q`. Consume any present `q` into local state, then strip it from the URL
+    // so Back / cluster switches / clear cannot leave a stale query param.
+    useEffect(() => {
+        if (!searchParams?.has(SEARCH_QUERY_PARAM)) return;
+        const q = searchParams.get(SEARCH_QUERY_PARAM) ?? '';
+        setSearch(q);
+        setOpen(q.trim().length > 0);
+        const next = new URLSearchParams(searchParams.toString());
+        next.delete(SEARCH_QUERY_PARAM);
+        const qs = next.toString();
+        router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
+    }, [pathname, router, searchParams]);
 
     const { data: results = [], isLoading: isFetching } = useSearch(debouncedSearch);
     const isSearchPending = search.trim().length > 0 && search !== debouncedSearch;
