@@ -190,9 +190,9 @@ export function decodeInstructionWithCustomDiscriminator(ixData: Uint8Array, pro
     return null;
 }
 
-export function getAnchorNameForInstruction(instructionData: Uint8Array, program: Program): string | null {
+export function getAnchorNameForInstruction(ixData: Uint8Array, program: Program): string | null {
     // Anchor's Borsh coder takes a Buffer
-    const data = toBuffer(instructionData);
+    const data = toBuffer(ixData);
     if (instructionIsSelfCPI(data)) {
         return ANCHOR_SELF_CPI_NAME;
     }
