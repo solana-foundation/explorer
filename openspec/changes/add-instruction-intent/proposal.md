@@ -36,25 +36,24 @@ unscaled, and the SDK withholds the sentence.
 
 ### Instruction bytes
 
-- **`RawTransaction.parsedTransaction` (picked).** `SummaryCard` fetches the base64 transaction on mount, so the
-  bytes need no extra RPC call. `fetchRawTransaction` parses the response once with `fromRpcTransaction` for legacy,
-  v0, and v1, and `getInstructionsFromRawTransaction` converts its top-level instructions to Kit form. The compute
-  units in the Summary card and the intents then read one parse.
-- **A second decode of the bytes.** web3.js `raw.transaction` for legacy and v0, Kit `decompileTransactionMessage`
-  for v1. Two decoders of one instruction list can disagree on an account or a version, and the v1 branch needs its
-  own error path.
+- **The raw transaction (picked).** `SummaryCard` fetches the base64 transaction on mount, so the bytes need no
+  extra RPC call. `fetchRawTransaction` already decompiles the message of every version with web3.js, with its
+  lookup tables resolved.
+- **`RawTransaction.parsedTransaction`.** One Kit parse for legacy, v0, and v1, but the Raw view renders web3.js, so
+  each top-level instruction converts from Kit to web3.js with `toLegacyInstruction`, and each inner instruction
+  converts from web3.js to Kit and back.
 
 Inner instructions come from the same response. `fetchRawTransaction` keeps `meta.loadedAddresses`, and
-`getInnerInstructionsFromRawTransaction` resolves the compiled `meta.innerInstructions` against the static keys and
-the loaded addresses. The cards come from the parsed response and the bytes from the raw one, so their positions can
-disagree. The intent code compares the program of the raw instruction with the program of the card or the row before
-the parse. A mismatch means that the positions disagree, not that the metadata lacks the instruction, so it reads
+`readRawInnerInstructions` resolves the compiled `meta.innerInstructions` against the static keys and the loaded
+addresses. The cards come from the parsed response and the bytes from the raw one, so their positions can disagree.
+The intent code compares the program of the raw instruction with the program of the card or the row before the
+parse. A mismatch means that the positions disagree, not that the metadata lacks the instruction, so it reads
 `failed` and not `no-instruction-intent`.
 
 The intent takes the instruction from `InstructionSurface`, the data the Raw view shows: `node.ix` when the RPC did
-not parse it, else the raw form in `RawInstructions`. The Raw view uses web3.js, so `readRawInstructions` and
-`readRawInnerInstructions` convert the Kit instructions with `toLegacyInstruction`. A row of the transaction intents
-list takes its instruction by the same rule, so a row and its card explain the same instruction.
+not parse it, else the raw form in `RawInstructions`. Both forms are web3.js instructions, the form the Raw view
+renders. A row of the transaction intents list takes its instruction by the same rule, so a row and its card
+explain the same instruction.
 
 ### Eager check, lazy fetch
 
@@ -82,11 +81,9 @@ The design puts the button in the card header and the intent row at the top of t
 - `entities/idl` and `entities/cluster` gain `@x/instruction-intent`. `useProgramIdls` returns the fetch `error`, and
   `isProgramMetadataSource` picks the Program Metadata IDL.
 - `Button` gains a `dashed` variant. `abbreviateAddress` is exported from `AddressLink`.
-- `entities/transaction-data` gains `getInstructionsFromRawTransaction`, which reads
-  `RawTransaction.parsedTransaction`, `getInnerInstructionsFromRawTransaction`, `readRawInstructions`, and
-  `readRawInnerInstructions`. `RawTransaction.meta` keeps `loadedAddresses`.
-- `@explorer/parsers/compat` gains `toLegacyInstruction` and exports `toAccountRole`. `RawInstructions` gains the
-  `failed` state and `innerInstructions`.
+- `entities/transaction-data` gains `readRawInnerInstructions`. `RawTransaction.meta` keeps `loadedAddresses`.
+- `@explorer/parsers/compat` gains `toLegacyInstruction`. `RawInstructions` gains the `failed` state and
+  `innerInstructions`.
 - `InstructionNodeCard` mounts a provider per top-level and per inner card. `BaseInstructionCard` places the button
   and the row.
 - `entities/instruction-intent` gains the transaction intents list: `InstructionIntentList`,
