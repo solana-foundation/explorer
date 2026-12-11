@@ -15,7 +15,7 @@
 | Dynamic | `/address/[address]/domains` | 440 kB | 760 kB |
 | Dynamic | `/address/[address]/entries` | 440 kB | 760 kB |
 | Dynamic | `/address/[address]/feature-gate` | 440 kB | 760 kB |
-| Dynamic | `/address/[address]/idl` | 570 kB | 890 kB |
+| Dynamic | `/address/[address]/idl` | 580 kB | 890 kB |
 | Dynamic | `/address/[address]/metadata` | 440 kB | 760 kB |
 | Dynamic | `/address/[address]/nftoken-collection-nfts` | 440 kB | 760 kB |
 | Dynamic | `/address/[address]/program-multisig` | 440 kB | 760 kB |
@@ -51,9 +51,9 @@
 | Dynamic | `/api/token-price/[mintAddress]` | — | — |
 | Dynamic | `/api/verification/coingecko/[address]` | — | — |
 | Dynamic | `/api/verification/rugcheck/[mintAddress]` | — | — |
-| Dynamic | `/block/[slot]` | 260 kB | 570 kB |
-| Dynamic | `/block/[slot]/accounts` | 240 kB | 560 kB |
-| Dynamic | `/block/[slot]/programs` | 240 kB | 560 kB |
+| Dynamic | `/block/[slot]` | 260 kB | 580 kB |
+| Dynamic | `/block/[slot]/accounts` | 250 kB | 560 kB |
+| Dynamic | `/block/[slot]/programs` | 250 kB | 560 kB |
 | Dynamic | `/block/[slot]/rewards` | 250 kB | 560 kB |
 | Dynamic | `/epoch/[epoch]` | 20 kB | 330 kB |
 | Static | `/feature-gates` | 50 kB | 360 kB |
@@ -66,6 +66,6 @@
 | Static | `/opengraph-image.png` | — | — |
 | Dynamic | `/robots.txt` | — | — |
 | Static | `/tos` | 10 kB | 330 kB |
-| Dynamic | `/tx/[signature]` | 560 kB | 880 kB |
+| Dynamic | `/tx/[signature]` | 570 kB | 880 kB |
 | Dynamic | `/tx/[signature]/inspect` | 530 kB | 840 kB |
 | Static | `/tx/inspector` | 530 kB | 840 kB |
