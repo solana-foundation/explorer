@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import { AccountBadges } from '../AccountBadges';
@@ -31,5 +31,13 @@ describe('AccountBadges', () => {
         );
 
         expect(container.childNodes.length).toBeGreaterThan(0);
+    });
+
+    test('should render the lookup table badge for a lookup-table-sourced account', () => {
+        const lookupAccount: ParsedMessageAccount = { ...readonlyAccount, source: 'lookupTable' };
+
+        render(<AccountBadges index={1} message={message} pubkey={PUBKEY} account={lookupAccount} />);
+
+        expect(screen.getByText('Address Table Lookup')).toBeInTheDocument();
     });
 });

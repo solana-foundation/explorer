@@ -43,7 +43,7 @@ export type ParsedTransaction<TInstruction extends TransactionInstruction = Tran
 - `config` sits on the v1 arm and is required, because every v1 message carries a config mask. A mask that
   declares no limits reads as `{}`. Agave sends `transactionConfig` on every v1 RPC message too.
 - `TransactionConfig` repeats kit's `V1TransactionConfig` field for field, under a name the union can use on
-  any version. kit does export that type, so the comment in `v1-message-bridge.ts` saying otherwise is stale.
+  any version.
 
 The union does not carry `meta`. Balances, inner instructions, consumed compute units and the fee are
 execution results.

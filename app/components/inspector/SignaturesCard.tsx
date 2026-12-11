@@ -59,7 +59,7 @@ const COLUMNS: ReadonlyArray<GridTableColumn<SignatureRow>> = [
 ];
 
 async function verifySignatures(
-    signatures: (string | undefined)[],
+    signatures: readonly (string | undefined)[],
     message: VersionedMessage,
     rawMessage: Uint8Array,
 ): Promise<(boolean | undefined)[]> {
@@ -83,7 +83,7 @@ export function TransactionSignatures({
     message,
     rawMessage,
 }: {
-    signatures: (string | undefined)[];
+    signatures: readonly (string | undefined)[];
     message: VersionedMessage;
     rawMessage: Uint8Array;
 }) {
@@ -91,7 +91,7 @@ export function TransactionSignatures({
         message: VersionedMessage;
         rawMessage: Uint8Array;
         results: (boolean | undefined)[];
-        signatures: (string | undefined)[];
+        signatures: readonly (string | undefined)[];
     }>();
 
     React.useEffect(() => {

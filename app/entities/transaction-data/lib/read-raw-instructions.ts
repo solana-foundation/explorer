@@ -46,5 +46,8 @@ export function readRawInnerInstructions(
 }
 
 function browserReport(raw: RawTransaction) {
-    return { sentry: 'always', sentryExtras: { signature: raw.signatures[0], version: raw.version } } as const;
+    return {
+        sentry: 'always',
+        sentryExtras: { signature: raw.parsedTransaction.signatures[0], version: raw.version },
+    } as const;
 }

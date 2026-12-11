@@ -8,7 +8,7 @@ import { usePrevious } from '@mantine/hooks';
 import { useFetchAccountInfo } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { useFetchRawTransaction, useRawTransactionDetails } from '@providers/transactions/raw';
-import { getBase58Decoder, getBase58Encoder } from '@solana/kit';
+import { getBase58Decoder, getBase58Encoder, V1_TRANSACTION_SIZE_LIMIT, type V1TransactionConfig } from '@solana/kit';
 import {
     type CompiledInnerInstruction,
     Connection,
@@ -33,12 +33,7 @@ import { useCluster } from '@/app/providers/cluster';
 import { DownloadDropdown } from '@/app/shared/components/DownloadDropdown';
 import { toBase64 } from '@/app/shared/lib/bytes';
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
-import {
-    bridgeV1MessageBytes,
-    isV1MessageBytes,
-    V1_TRANSACTION_SIZE_LIMIT,
-    type V1TransactionConfig,
-} from '@/app/shared/lib/v1-message-bridge';
+import { bridgeV1MessageBytes, isV1MessageBytes } from '@/app/shared/lib/v1-message-bridge';
 import { type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
@@ -91,7 +86,7 @@ export type TransactionData = {
     version?: 1;
     /** Message-level resource limits; v1 only, and only when the message sets at least one. */
     transactionConfig?: V1TransactionConfig | undefined;
-    signatures?: (string | undefined)[] | undefined;
+    signatures?: readonly (string | undefined)[] | undefined;
     accountBalances?:
         | {
               preBalances: number[];
@@ -529,7 +524,7 @@ export function PermalinkView({
         return <ErrorCard text="Transaction was not found" retry={reset} retryText="Reset" />;
     }
 
-    const { message, messageBytes, signatures, meta } = transaction;
+    const { message, messageBytes, meta, parsedTransaction } = transaction;
     const resolvedMessage = message ?? bridged?.message;
     if (!resolvedMessage) {
         return (
@@ -549,7 +544,7 @@ export function PermalinkView({
         }),
         message: resolvedMessage,
         rawMessage: messageBytes,
-        signatures,
+        signatures: parsedTransaction.signatures,
         ...(bridged ? { transactionConfig: bridged.transactionConfig, version: 1 as const } : undefined),
     };
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
