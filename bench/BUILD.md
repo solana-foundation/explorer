@@ -49,6 +49,7 @@
 | Dynamic | `/api/token-info/verified` | — | — |
 | Dynamic | `/api/token-market-data/[address]` | — | — |
 | Dynamic | `/api/token-price/[mintAddress]` | — | — |
+| Dynamic | `/api/transaction-explanation/[version]/[cluster]/[signature]` | — | — |
 | Dynamic | `/api/verification/coingecko/[address]` | — | — |
 | Dynamic | `/api/verification/rugcheck/[mintAddress]` | — | — |
 | Dynamic | `/block/[slot]` | 260 kB | 570 kB |

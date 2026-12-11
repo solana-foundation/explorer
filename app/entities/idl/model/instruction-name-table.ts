@@ -7,13 +7,14 @@ import {
     getU16Encoder,
     getU32Encoder,
 } from '@solana/kit';
-import { type InstructionNode, isNode, titleCase } from 'codama';
+import { type InstructionNode, isNode, pascalCase, titleCase } from 'codama';
 
 import { arrayOrEmpty } from '@/app/shared/lib/array';
 import { startsWith } from '@/app/shared/lib/bytes';
 
 import type { AnchorIdl, CodamaIdl, SupportedIdl } from '../lib/types';
 import { formatSerdeIdl } from './formatters/format-serde-idl';
+import { findIdlError } from './idl-error';
 import { getIdlStandard, getIdlVersion } from './idl-version';
 
 export type InstructionNameEntry = {
@@ -27,12 +28,15 @@ export type InstructionNameTable = readonly InstructionNameEntry[];
 
 export type InstructionNameResolver = (data: Uint8Array) => string | undefined;
 
-// A program's IDL-derived names: its display name plus an instruction-name resolver. Both come from the
-// same fetched IDL set, so they travel together. Either may be absent (an IDL with no metadata name, or
-// one with no usable discriminator table).
+type ErrorNameResolver = (code: number) => string | undefined;
+
+// A program's IDL-derived names: its display name, an instruction-name resolver and an error-name
+// resolver. All come from the same fetched IDL set, so they travel together. Each may be absent (an IDL
+// with no metadata name, one with no usable discriminator table, or one with no errors).
 export type ProgramIdlNames = {
     programName: string | undefined;
     resolveInstructionName: InstructionNameResolver | undefined;
+    resolveErrorName: ErrorNameResolver | undefined;
 };
 
 // ---------------------------------------------------------------------------
@@ -40,8 +44,9 @@ export type ProgramIdlNames = {
 // ---------------------------------------------------------------------------
 
 /**
- * Build a program's IDL-derived names — display name and instruction-name resolver — from its IDLs in
- * preference order (program-metadata beats Anchor). Returns undefined when no IDL yields either.
+ * Build a program's IDL-derived names (display name, instruction-name resolver and error-name resolver)
+ * from its IDLs in preference order (program-metadata beats Anchor). Returns undefined when no IDL yields
+ * any of them.
  */
 export function buildProgramIdlNames(
     idls: readonly (SupportedIdl | undefined)[],
@@ -50,8 +55,29 @@ export function buildProgramIdlNames(
     const convertedIdls = idls.map(idl => idl && convertIfLegacy(idl, programAddress));
     const programName = buildProgramName(convertedIdls);
     const resolveInstructionName = buildInstructionNameResolver(convertedIdls);
-    if (programName === undefined && resolveInstructionName === undefined) return undefined;
-    return { programName, resolveInstructionName };
+    const resolveErrorName = buildErrorNameResolver(convertedIdls);
+    if (programName === undefined && resolveInstructionName === undefined && resolveErrorName === undefined) {
+        return undefined;
+    }
+    return { programName, resolveErrorName, resolveInstructionName };
+}
+
+function buildErrorNameResolver(idls: readonly (SupportedIdl | undefined)[]): ErrorNameResolver | undefined {
+    const errorLists = idls.map(idl => (idl ? idlErrors(idl) : [])).filter(errors => errors.length > 0);
+    if (errorLists.length === 0) return undefined;
+    return code => {
+        for (const errors of errorLists) {
+            const error = findIdlError(errors, code);
+            if (error) return pascalCase(error.name);
+        }
+        return undefined;
+    };
+}
+
+function idlErrors(idl: SupportedIdl): readonly { code: number; name: string }[] {
+    return getIdlStandard(idl) === 'Codama'
+        ? arrayOrEmpty((idl as CodamaIdl).program?.errors)
+        : arrayOrEmpty((idl as AnchorIdl).errors);
 }
 
 function convertIfLegacy(idl: SupportedIdl, programAddress: string): SupportedIdl {

@@ -1,0 +1,289 @@
+## ADDED Requirements
+
+### Requirement: The server SHALL build the model input from a transaction it fetched itself
+
+The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0 and version 1.
+
+#### Scenario: Request the route does not accept
+
+- **WHEN** a request to the route has a query string, or the cluster in its path is `devnet`
+- **THEN** the route SHALL respond `400` and SHALL make no model call
+
+#### Scenario: Page the card does not support
+
+- **WHEN** the transaction page shows a transaction of a devnet, testnet or custom cluster
+- **THEN** the explanation card SHALL NOT render
+
+#### Scenario: Version 1 transaction
+
+- **WHEN** the transaction page shows a finalized version 1 transaction on mainnet
+- **THEN** the explanation card SHALL render an enabled Explain button
+
+### Requirement: The model call SHALL start only on a click
+
+The Explain control SHALL be a `<button>`. The route URL SHALL NOT appear in an `href` and SHALL NOT be prefetched.
+
+#### Scenario: Page view without a click
+
+- **WHEN** a reader opens a transaction page and does not press Explain
+- **THEN** the browser SHALL send no request to the explanation route
+
+#### Scenario: Crawler follows the links of a transaction page
+
+- **WHEN** a crawler requests every `href` of a transaction page
+- **THEN** no request SHALL reach the route
+
+### Requirement: Every address and amount in an explanation SHALL be a value the server read from the transaction
+
+The model SHALL return an index for each address and each amount. `parseExplanation` SHALL replace each index with the value at that index in the list the server built, and SHALL be the only function that builds the response the browser receives. `parseExplanation` SHALL apply a `superstruct` struct to the model output before it reads an index, and SHALL reject the whole answer in each reject scenario of this requirement.
+
+#### Scenario: Output does not match the struct
+
+- **WHEN** the model returns an `index` that is a string, or the output ends before the object is complete
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Index or instruction number outside the transaction
+
+- **WHEN** an `account` or `amount` index is outside its list, or a step names an instruction number that the transaction does not have
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Address or reference written as text
+
+- **WHEN** a `text` segment contains a base58 run as long as an address, or a reference such as `@a0` or `@m3`
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Raw amount written as text
+
+- **WHEN** a `text` segment contains `270363287` or `270.363287`
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Number that is not an amount
+
+- **WHEN** a `text` segment contains `2 of 3 signers`, or `Token2022` with `Token` and `Token2022` in the label list, or `6001` or `0x1771` with `Custom: 6001` in the transaction's `err`
+- **THEN** `parseExplanation` SHALL NOT reject the answer for that text
+
+#### Scenario: Unit written after a SOL amount
+
+- **WHEN** a `text` segment that follows an amount of native SOL starts with the word `SOL`
+- **THEN** `parseExplanation` SHALL remove that word, because the card shows `SOL` after the amount
+
+#### Scenario: Failure field disagrees with the status
+
+- **WHEN** the transaction succeeded and the model returns a `failure` that is not `null`, or the transaction failed and the model returns `failure: null`
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Valid answer
+
+- **WHEN** every index and instruction number is valid
+- **THEN** each `address` and `amount` in the response SHALL equal the list entry at its index, and an amount of native SOL SHALL have `asset: 'sol'` and no mint
+
+### Requirement: The model input SHALL hold references in place of addresses and amounts
+
+The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change and each UI amount with a reference that holds its index into the amounts list.
+
+#### Scenario: Model input of a swap
+
+- **WHEN** the server builds the model input of a transaction
+- **THEN** the model input SHALL contain no base58 run as long as an address in an account position
+
+#### Scenario: Reference and index agree
+
+- **WHEN** the model returns an `account` segment with the index of the reference `@a12`
+- **THEN** the `address` in the response SHALL be the address that `@a12` replaced
+
+### Requirement: Memo text, on-chain token symbols and compute unit counts SHALL NOT reach the model
+
+The model input SHALL hold the byte length of a memo and not its text. Token symbols SHALL come from `lookupTokenInfos` only, without the on-chain fallback. The model input SHALL hold no log line that states the compute units a program consumed.
+
+#### Scenario: Transaction with a memo
+
+- **WHEN** a transaction has a memo instruction with the text `claim at evil.example`
+- **THEN** the model input SHALL NOT contain `evil.example`, in the instruction data, in the decode, or in a log line
+
+#### Scenario: Token outside the token list
+
+- **WHEN** `lookupTokenInfos` returns no token for a mint and its Metaplex metadata has the symbol `USDC`
+- **THEN** the model input SHALL hold no symbol for that mint
+
+#### Scenario: Compute unit log line
+
+- **WHEN** the logs hold `Program <id> consumed 14677 of 84133 compute units`
+- **THEN** the model input SHALL NOT contain that line
+
+### Requirement: Text from the model SHALL render as plain text
+
+The card SHALL render each `text` segment as plain text, never as markdown or HTML.
+
+#### Scenario: Text contains markup
+
+- **WHEN** a `text` segment contains `<a href="https://example.com">` or `[label](https://example.com)`
+- **THEN** the card SHALL show those characters and SHALL render no link
+
+### Requirement: A rejected answer SHALL be a cached response
+
+The route SHALL answer a rejected model output with status `200` and `status: 'rejected'`, and SHALL NOT call the model a second time for the same request.
+
+#### Scenario: Model output is rejected or the model refuses
+
+- **WHEN** `parseExplanation` rejects the model output, or the model returns a refusal and no object
+- **THEN** the route SHALL respond `200` with `status: 'rejected'` and an `s-maxage` of one hour
+
+### Requirement: The CDN cache key SHALL change with the prompt and the model
+
+The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year, and each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+
+#### Scenario: Prompt change
+
+- **WHEN** a change edits the prompt and leaves `PROMPT_VERSION` as it is
+- **THEN** a unit test SHALL fail
+
+#### Scenario: Model change
+
+- **WHEN** an environment sets `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` to another model
+- **THEN** the version in the route path SHALL change
+
+#### Scenario: Request for another version
+
+- **WHEN** the version in the path does not hold the prompt version and the model id of the deployment
+- **THEN** the route SHALL respond `410` and SHALL make no model call
+
+#### Scenario: Transaction fetch fails
+
+- **WHEN** the RPC fails, or returns a transaction the inspector cannot read
+- **THEN** the route SHALL respond `502` with `no-store` and SHALL make no model call
+
+#### Scenario: Transaction not finalized
+
+- **WHEN** the transaction is confirmed and not finalized
+- **THEN** the route SHALL respond `404` with `no-store` and SHALL make no model call, and the Explain button SHALL be disabled
+
+### Requirement: The route SHALL make a model call only for a request verified as human
+
+The route SHALL call `checkBotId()` before it fetches the transaction. The card SHALL NOT render when `NEXT_PUBLIC_BOTID_ENABLED` is off.
+
+#### Scenario: Request that BotID does not verify
+
+- **WHEN** a request carries no BotID challenge result, or `checkBotId()` throws, or `checkBotId()` reports a bot or a verified bot
+- **THEN** the route SHALL refuse the request and SHALL make no model call
+
+### Requirement: Only an Explorer page SHALL be able to call the route from a browser
+
+A firewall rule SHALL deny a request to the route that does not carry `Sec-Fetch-Site: same-origin`, before the CDN cache answers. No Bypass rule SHALL exempt the route from Bot Filter. No response of the route SHALL carry an `Access-Control-Allow-Origin` header.
+
+#### Scenario: Call from outside an Explorer page
+
+- **WHEN** a page on another origin requests the route, or a reader opens the route URL in the address bar, and the CDN holds a cached answer for that URL
+- **THEN** the firewall SHALL deny the request and the cached answer SHALL NOT be returned
+
+#### Scenario: Call from the transaction page
+
+- **WHEN** the card on an Explorer page requests the route with `fetch`
+- **THEN** the firewall SHALL pass the request
+
+### Requirement: The route SHALL bound the size and the duration of a model call
+
+The model call SHALL carry `MAX_OUTPUT_TOKENS`, SHALL abort after `MODEL_TIMEOUT_MS`, and SHALL NOT be retried.
+
+#### Scenario: Input over the cap only with logs
+
+- **WHEN** the model input is over `MAX_INPUT_BYTES` with the logs and under it without them
+- **THEN** the route SHALL call the model with an input that has no logs
+
+#### Scenario: Input over the cap without logs
+
+- **WHEN** the model input is over `MAX_INPUT_BYTES` without the logs
+- **THEN** the route SHALL respond `200` with `status: 'too-large'` and SHALL make no model call
+
+#### Scenario: Model call exceeds the timeout
+
+- **WHEN** the model does not answer within `MODEL_TIMEOUT_MS`
+- **THEN** the route SHALL respond `504` with `no-store` and SHALL make no second model call
+
+### Requirement: The route SHALL answer each provider failure with its own response
+
+No response to a provider failure SHALL be cached.
+
+#### Scenario: Spend limit reached
+
+- **WHEN** the provider refuses the model call because the spend limit is reached
+- **THEN** the route SHALL respond `200` with `status: 'paused'` and `no-store`
+
+#### Scenario: Provider overloaded
+
+- **WHEN** the provider answers with a rate limit or an overload error
+- **THEN** the route SHALL respond `503` with `no-store` and SHALL make no second model call
+
+#### Scenario: Provider rejects the key
+
+- **WHEN** the provider answers that the API key is not valid
+- **THEN** the route SHALL respond `500` with `no-store` and SHALL report an error to Sentry
+
+### Requirement: The card SHALL show one state for each response the browser can receive
+
+The card SHALL read the status code before the body, and SHALL parse a `200` body with a `superstruct` struct. The card SHALL show the reason `rejected`, `too-large` or `paused` for that `status` in a `200` body.
+
+#### Scenario: Rate limit from the firewall
+
+- **WHEN** the firewall answers `429` without the header `x-vercel-mitigated: challenge`, with a body that is not JSON
+- **THEN** the card SHALL show the `rate-limited` reason
+
+#### Scenario: Request refused as a bot
+
+- **WHEN** the firewall answers `429` with the header `x-vercel-mitigated: challenge`, or the route answers with the status of `BOT_RESPONSE`
+- **THEN** the card SHALL show the `refused` reason
+
+#### Scenario: Earlier version
+
+- **WHEN** the route answers `410`
+- **THEN** the card SHALL show the `outdated` reason, which tells the reader to reload the page
+
+#### Scenario: Any other failure
+
+- **WHEN** the route answers `200` with a body that fails the struct, or the platform answers `503` for a failed function, or the request fails on the network
+- **THEN** the card SHALL show the `error` reason with a retry button, not the `paused` reason
+
+### Requirement: The card SHALL send its events to GA4
+
+The card SHALL send `txexp_requested` on a press of Explain, `txexp_shown` with the `kind` when it reaches ready, and `txexp_failed` with the reason when it reaches unavailable. Each event SHALL carry the signature.
+
+#### Scenario: Cached rejected answer
+
+- **WHEN** the CDN returns a cached `status: 'rejected'`
+- **THEN** the card SHALL send `txexp_failed` with `reason: 'rejected'` and the signature
+
+### Requirement: The environment SHALL choose the model and the provider
+
+The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. The card SHALL NOT render and the route SHALL respond `404` unless the model id is set.
+
+#### Scenario: Two environments with two providers
+
+- **WHEN** production sets a Claude model with the Anthropic URL and key, and development sets a DeepSeek model with the DeepSeek URL and key
+- **THEN** each environment SHALL call its own provider with its own model, with no code change
+
+#### Scenario: Model set without a provider
+
+- **WHEN** the model id is set and the URL or the key is unset
+- **THEN** the route SHALL respond `500` with `no-store`, SHALL make no model call and SHALL report an error to Sentry
+
+#### Scenario: Model unset
+
+- **WHEN** `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` is unset
+- **THEN** the card SHALL NOT render, and a direct request to the route SHALL get `404` with no model call and no Sentry error
+
+### Requirement: The `/mcp` transaction payload SHALL NOT change
+
+`inspectTransaction()` SHALL return the balance changes next to the payload. The MCP handler SHALL serialize the payload only.
+
+#### Scenario: MCP client inspects a transaction
+
+- **WHEN** an MCP client calls `inspect_entity` for a transaction
+- **THEN** the `structuredContent` SHALL hold no balance changes
+
+### Requirement: The explanation and the Token Balances card SHALL pair token balances with one function
+
+The pre and post balances of each token account SHALL be paired by one function in `@explorer/utils`. `generateTokenBalanceRows` and the inspector's balance changes SHALL both call it.
+
+#### Scenario: Rows of the Token Balances card
+
+- **WHEN** `generateTokenBalanceRows` runs on a transaction after the move, including one with a token account closed in the transaction
+- **THEN** its rows SHALL equal the rows from before the move

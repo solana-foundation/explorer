@@ -94,11 +94,12 @@ describe('CUProfilingSection', () => {
     describe('names resolvable only from an IDL', () => {
         it('should name an instruction once its program IDL resolves', () => {
             mockTransaction([jupiterRoute()], [invocation(JUPITER_PROGRAM, 159483)]);
-            useProgramIdlNames.mockReturnValue(
-                new Map([
+            useProgramIdlNames.mockReturnValue({
+                idlNames: new Map([
                     [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
                 ]),
-            );
+                settled: true,
+            });
 
             renderSection();
 
@@ -124,7 +125,7 @@ describe('CUProfilingSection', () => {
 
         it('should fall back to the position while the IDL fetch is in flight', () => {
             mockTransaction([jupiterRoute()], [invocation(JUPITER_PROGRAM, 159483)]);
-            useProgramIdlNames.mockReturnValue(new Map());
+            useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
             renderSection();
 
@@ -160,7 +161,7 @@ function mockTransaction(
     logLines: string[][],
     err: TransactionError | null = null,
 ): void {
-    useProgramIdlNames.mockReturnValue(new Map());
+    useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
     const transactionWithMeta = {
         meta: { computeUnitsConsumed: 405, err, logMessages: logLines.flat() },
         transaction: { message: { accountKeys: [], instructions } },

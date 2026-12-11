@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest';
+
+import { type ParseContext, parseExplanation } from '../explanation';
+
+const PAYER = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+const CONTEXT: ParseContext = {
+    accounts: [PAYER, MINT],
+    amounts: [
+        { amount: '0.000042665', asset: 'sol' },
+        { amount: '270.363287', asset: 'token', mint: MINT },
+    ],
+    customErrorCode: undefined,
+    failed: false,
+    instructionCount: 3,
+    labels: ['Token', 'Token2022'],
+};
+
+function output(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        failure: null,
+        headline: [
+            { text: 'Swapped ', type: 'text' },
+            { index: 0, type: 'amount' },
+            { text: ' for ', type: 'text' },
+            { index: 1, type: 'amount' },
+        ],
+        kind: 'swap',
+        steps: [
+            {
+                instructions: [2, 3],
+                segments: [
+                    { index: 0, type: 'account' },
+                    { text: ' sold the SOL', type: 'text' },
+                ],
+            },
+        ],
+        ...overrides,
+    };
+}
+
+function withText(text: string, context: ParseContext = CONTEXT) {
+    return parseExplanation(output({ headline: [{ text, type: 'text' }] }), context);
+}
+
+describe('parseExplanation', () => {
+    it('should replace each index with the value at that index, and keep native SOL without a mint', () => {
+        expect(parseExplanation(output(), CONTEXT)).toEqual({
+            explanation: {
+                failure: null,
+                headline: [
+                    { text: 'Swapped ', type: 'text' },
+                    { amount: { amount: '0.000042665', asset: 'sol' }, type: 'amount' },
+                    { text: ' for ', type: 'text' },
+                    { amount: { amount: '270.363287', asset: 'token', mint: MINT }, type: 'amount' },
+                ],
+                kind: 'swap',
+                note: null,
+                steps: [
+                    {
+                        instructions: [2, 3],
+                        segments: [
+                            { address: PAYER, type: 'address' },
+                            { text: ' sold the SOL', type: 'text' },
+                        ],
+                    },
+                ],
+            },
+            status: 'ok',
+        });
+    });
+
+    it.each([
+        ['an index that is a string', output({ headline: [{ index: '0', type: 'account' }] })],
+        ['an output cut before the object is complete', '{"kind":"swap","headline":[{"type":"te'],
+        ['no output', undefined],
+    ])('should reject %s', (_name, modelOutput) => {
+        expect(parseExplanation(modelOutput, CONTEXT)).toEqual({ rejectCase: 'struct', status: 'rejected' });
+    });
+
+    it.each([
+        ['an account index', { headline: [{ index: 2, type: 'account' }] }, 'index'],
+        ['an amount index', { headline: [{ index: -1, type: 'amount' }] }, 'index'],
+        ['an instruction number', { steps: [{ instructions: [4], segments: [] }] }, 'instruction'],
+        ['the instruction number zero', { steps: [{ instructions: [0], segments: [] }] }, 'instruction'],
+    ])('should reject %s outside the transaction', (_name, overrides, rejectCase) => {
+        expect(parseExplanation(output(overrides), CONTEXT)).toEqual({ rejectCase, status: 'rejected' });
+    });
+
+    it('should reject an address or a reference written as text', () => {
+        expect(withText(`Sent to ${PAYER}`)).toEqual({ rejectCase: 'address', status: 'rejected' });
+        expect(withText('a nonce account, @a0 in the input')).toEqual({ rejectCase: 'reference', status: 'rejected' });
+        expect(withText('paid @m3')).toEqual({ rejectCase: 'reference', status: 'rejected' });
+    });
+
+    it('should reject a raw amount written as text', () => {
+        expect(withText('Sold 270363287 units')).toEqual({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sold 270.363287 ANSEM')).toEqual({ rejectCase: 'number', status: 'rejected' });
+    });
+
+    it('should reject an address or an amount that two text segments form together', () => {
+        const split = (first: string, second: string) =>
+            parseExplanation(output({ headline: [first, second].map(text => ({ text, type: 'text' })) }), CONTEXT);
+
+        expect(split(PAYER.slice(0, 22), PAYER.slice(22))).toEqual({ rejectCase: 'address', status: 'rejected' });
+        expect(split('Sold 999', '999 units')).toEqual({ rejectCase: 'number', status: 'rejected' });
+    });
+
+    it('should reject an amount that holds the digits of the custom code or of a label', () => {
+        const failure = [{ text: 'Tried to send 1111.11 tokens', type: 'text' }];
+        const failed = { ...CONTEXT, customErrorCode: 1, failed: true };
+
+        expect(parseExplanation(output({ failure }), failed)).toEqual({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['9', '.', '9999.5'] })).toEqual({
+            rejectCase: 'number',
+            status: 'rejected',
+        });
+    });
+
+    it('should reject an amount written with grouped digits or with digits outside ASCII', () => {
+        expect(withText('Sent 1 000 000 units')).toEqual({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sent １２３４５ units')).toEqual({ rejectCase: 'number', status: 'rejected' });
+    });
+
+    it('should reject an answer with no headline, or with an empty failure for a failed transaction', () => {
+        expect(parseExplanation(output({ headline: [] }), CONTEXT)).toEqual({
+            rejectCase: 'struct',
+            status: 'rejected',
+        });
+        expect(parseExplanation(output({ headline: [{ text: '  ', type: 'text' }] }), CONTEXT)).toEqual({
+            rejectCase: 'struct',
+            status: 'rejected',
+        });
+        expect(parseExplanation(output({ failure: [] }), { ...CONTEXT, failed: true })).toEqual({
+            rejectCase: 'struct',
+            status: 'rejected',
+        });
+    });
+
+    it('should hold the note as segments, and hold no note for a blank or absent one', () => {
+        const note = [
+            { text: 'Advanced the nonce of ', type: 'text' },
+            { index: 0, type: 'account' },
+        ];
+
+        expect(parseExplanation(output({ note }), CONTEXT)).toMatchObject({
+            explanation: { note: [note[0], { address: CONTEXT.accounts[0], type: 'address' }] },
+        });
+        expect(parseExplanation(output({ note: [{ text: ' ', type: 'text' }] }), CONTEXT)).toMatchObject({
+            explanation: { note: null },
+        });
+        expect(parseExplanation(output(), CONTEXT)).toMatchObject({ explanation: { note: null } });
+    });
+
+    it('should reject a note that states an amount as text', () => {
+        expect(parseExplanation(output({ note: [{ text: 'Paid 0.5 SOL of rent', type: 'text' }] }), CONTEXT)).toEqual({
+            rejectCase: 'number',
+            status: 'rejected',
+        });
+    });
+
+    it('should name each instruction of a step once', () => {
+        const parsed = parseExplanation(
+            output({ steps: [{ instructions: [1, 1, 2], segments: [{ text: 'Paid', type: 'text' }] }] }),
+            CONTEXT,
+        );
+
+        expect(parsed).toMatchObject({ explanation: { steps: [{ instructions: [1, 2] }] } });
+    });
+
+    it('should remove the SOL that the model writes after a SOL amount', () => {
+        const headline = [
+            { text: 'Paid ', type: 'text' },
+            { index: 0, type: 'amount' },
+            { text: ' SOL to ', type: 'text' },
+            { index: 0, type: 'account' },
+        ];
+
+        expect(parseExplanation(output({ headline }), CONTEXT)).toMatchObject({
+            explanation: { headline: [{ text: 'Paid ' }, { type: 'amount' }, { text: ' to ' }, { type: 'address' }] },
+        });
+    });
+
+    it('should accept a number that is not an amount', () => {
+        const failed = { ...CONTEXT, customErrorCode: 6001, failed: true };
+        const failure = [{ text: 'The program returned 6001 (0x1771)', type: 'text' }];
+
+        expect(withText('Approved by 2 of 3 signers with Token2022').status).toBe('ok');
+        expect(parseExplanation(output({ failure }), failed).status).toBe('ok');
+    });
+
+    it('should reject a failure field that disagrees with the status of the transaction', () => {
+        const failure = [{ text: 'Slippage exceeded', type: 'text' }];
+
+        expect(parseExplanation(output({ failure }), CONTEXT)).toEqual({ rejectCase: 'failure', status: 'rejected' });
+        expect(parseExplanation(output(), { ...CONTEXT, failed: true })).toEqual({
+            rejectCase: 'failure',
+            status: 'rejected',
+        });
+    });
+});

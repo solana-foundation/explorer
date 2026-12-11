@@ -1,0 +1,301 @@
+# Design: Explain a transaction in plain English with a language model
+
+[`proposal.md`](proposal.md) holds the reasons and the rejected alternatives. [`specs/transaction-explanation/spec.md`](specs/transaction-explanation/spec.md) holds the requirements.
+
+## Reader flow
+
+A card above the Summary card shows one button. The card renders only when all of these hold:
+
+- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` holds a model id
+- `NEXT_PUBLIC_BOTID_ENABLED` is on, because the route refuses a request without a BotID challenge result
+- the cluster is mainnet
+
+```
+Before the click
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ✦ Explain this transaction                                     [ ✦ Explain ] │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌ Summary ───────────────────────────────── [Receipt] [Inspect] [⟳] [⤓] ───────┐
+
+Loading: the counts come from the page
+│ ✦ Reading 7 instructions and 14 inner instructions…                          │
+│ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                 │
+│ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                           │
+
+Ready: the Solscan example; each #n is its real instruction number
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ⇄  Swapped 0.000042665 ◎WSOL for 270.363287 ●ANSEM on 💊Pump.fun AMM          │
+│                                                                              │
+│  · Wrapped 0.000042665 SOL into a new WSOL account Gr4N…e7wT          #3 #4  │
+│  · Sold the WSOL for 270.363287 ●ANSEM in pool Ays3…N2JR4             #6     │
+│  · Closed the WSOL account to recover its rent                        #7     │
+│                                                                              │
+│  AI-generated from on-chain data. Check it against the details below. ⧉      │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+Failed transaction (illustration): the cause comes first, read from the IDL error name and the logs
+│ ✕  Swap failed: the pool returned less ANSEM than the minimum set      #6    │
+│    The program logged "ExceededSlippage". Only the fee was charged.          │
+```
+
+- Each address renders as `<Address link fetchTokenLabelInfo />`, so program names, token labels, nicknames and copy behave as elsewhere on the page.
+- Each `#n` scrolls to its instruction card through the anchor that `InstructionCardFrame` already sets, by `getInstructionCardScrollAnchorId`.
+- The card has five states. Each failure the browser can see maps to one `reason`, and the same `reason` goes to GA4.
+
+```
+idle          the button is enabled
+waiting       the page does not show the transaction as finalized; the button is disabled
+loading
+ready         200 { status: 'ok' }
+unavailable   reason         from                                           the card says
+              rejected       200 { status: 'rejected' }                     could not explain this transaction
+              too-large      200 { status: 'too-large' }                    too large to explain
+              paused         200 { status: 'paused' }                       paused, try again later
+              rate-limited   429 without the challenge header               try again in a minute
+              refused        the status of BOT_RESPONSE, or 429 with        could not verify the browser
+                             x-vercel-mitigated: challenge
+              outdated       410                                            reload the page
+              error          any other status, a network error,             could not load, with a retry button
+                             or a 200 body that fails the struct
+```
+
+The browser reads the status code first. It parses a `200` body with a `superstruct` struct of `ExplanationResponse`, because a firewall response is not JSON.
+
+## Request flow
+
+```
+[Explain] ──GET /api/transaction-explanation/<version>/<cluster>/<signature>──▶ Vercel CDN
+                                                                  │ hit: cached JSON, no model call
+                                                                  ▼ miss
+  Route handler (Node runtime)
+    0. answer 404 when NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL is unset
+    1. refuse a query string, a cluster other than mainnet-beta,           400, no model call
+       or a signature that is not valid
+       refuse a version that is not the prompt version and the model id    410, no model call
+    2. checkBotId(); refuse a bot, a verified bot, and a failed check
+    3. inspectTransaction(signature, cluster)   the decoder behind /mcp; returns the payload and the balance changes
+    4. build the accounts and amounts lists     the values an index segment can point at
+       build the model input                    the payload, the balance changes and the label list
+       remove memo text                         see "Sender text"
+       remove compute unit log lines            see "Compute units"
+       replace addresses and amounts            see "References in the model input"
+       apply MAX_INPUT_BYTES                    over it: drop the logs; still over it: status 'too-large'
+    5. generateExplanation()                    one request to the configured provider, returns the model output
+    6. parseExplanation()                       replaces each index with its value, returns Explanation<Segment>
+    7. the response, by outcome:
+
+    valid answer                            200 { status: 'ok', explanation }   s-maxage of one year
+    input over MAX_INPUT_BYTES              200 { status: 'too-large' }         s-maxage of one year
+    output fails the struct or a reject     200 { status: 'rejected' }          s-maxage of one hour
+      rule, is cut at MAX_OUTPUT_TOKENS,
+      or the model refuses
+    provider spend limit reached            200 { status: 'paused' }            no-store
+    not finalized or not found              404                                 no-store
+    the RPC fails, or the inspector         502                                 no-store
+      cannot read the transaction
+    no answer within MODEL_TIMEOUT_MS       504                                 no-store
+    provider rate limit or overload         503                                 no-store
+    provider rejects the key or the         500, and Logger.panic with Sentry   no-store
+      request, or the URL or key is unset
+```
+
+- `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
+- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test.
+- Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`.
+
+## Sender text
+
+The sender of a transaction writes its memos, its program logs and the on-chain metadata of its tokens.
+
+- The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data, from its decode, and from the memo program's log lines.
+- Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback. A mint that the token list does not carry has no symbol in the model input.
+- Program logs stay in the model input, because the cause of a failed transaction is in them.
+- For a failed transaction the model input holds the number of the failed instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When it gives no name, the model input has none.
+- The prompt takes the cause of a failure from the error name or from a message in the logs. With neither, the failure line says that the program does not publish the meaning of the code, and states no cause. The line then says what did not happen and that the sender paid only the fee.
+- The memo program writes the memo text to a log line. The server removes each `Program log:` line that the memo program writes.
+
+## Compute units
+
+A compute unit count has no reference, so `parseExplanation` rejects an answer that states one.
+
+- The server removes each log line of the form `Program <id> consumed <n> of <m> compute units` from the model input. It also removes each `Program data:` line, which holds bytes the model cannot read.
+- The prompt forbids a compute unit count, limit or price and a size in bytes in a `text` segment. The arguments of a Compute Budget instruction stay in the model input.
+
+## References in the model input
+
+```diff
+- "program_id": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA", "accounts": ["Gr4N…e7wT", "Ays3…N2JR4"]
++ "program_id": "@a7", "accounts": ["@a12", "@a31"]
+```
+
+- The server replaces every account address in the model input with `@a<index>`, the index into `Accounts`. The model input holds no account address.
+- The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
+- The model input has one label list: the explorer's program name on mainnet or the UTL symbol of each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder gives, such as the name in its on-chain IDL. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
+
+## Model and keys
+
+```
+NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL   the model id; unset turns the feature off
+TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API
+TRANSACTION_EXPLANATION_API_KEY             the key of that provider
+
+production    claude-haiku-5-5   https://api.anthropic.com/v1
+development   deepseek-chat      https://api.deepseek.com
+```
+
+- `generateExplanation()` sends one `POST <url>/chat/completions` with `fetch`. Anthropic and DeepSeek both serve this wire format, so an environment changes provider with three variables and no code change.
+- The request sets no `response_format`. Anthropic accepts only `json_schema` there and DeepSeek accepts only `json_object`. The prompt states the output shape, and the struct decides what the route accepts.
+- The model id is public because the browser builds the route path from it.
+- Anthropic documents its OpenAI-compatible endpoint as a way to test and compare models, not as its production API. A native call per provider is the alternative, at the cost of one code path per provider.
+
+## Response type
+
+```ts
+// The lists the server puts in the prompt, next to the inspector payload.
+type Accounts = string[]; // every account key of the transaction, lookup-table accounts included
+type Amount = { asset: "sol"; amount: string } | { asset: "token"; amount: string; mint: string }; // a UI amount
+type Amounts = Amount[]; // each balance change, and each token amount the inspector formats as a UI amount
+
+// The model returns an explanation of ModelSegment.
+type ModelSegment =
+    | { type: "text"; text: string }
+    | { type: "account"; index: number } // into Accounts
+    | { type: "amount"; index: number }; // into Amounts
+
+// The browser receives Explanation<Segment>. Only parseExplanation builds it.
+type Segment =
+    | { type: "text"; text: string } // rendered as plain text, never as markdown or HTML
+    | { type: "address"; address: string }
+    | { type: "amount"; amount: Amount };
+
+type Explanation<S> = {
+    kind: "swap" | "transfer" | "stake" | "vote" | "mint" | "deploy" | "other"; // selects the title of the card
+    headline: S[];
+    steps: { segments: S[]; instructions: number[] }[]; // each decoded instruction and each instruction that moves value, except Compute Budget and setup
+    note: S[] | null; // one sentence about setup, such as a nonce advance
+    failure: S[] | null;
+};
+```
+
+Each segment has a `type` tag and no field is optional, because the strict structured-output modes of the providers do not all accept an untagged union or an optional field. The parser reads a missing `note` as `null`, so an answer without the field is not rejected.
+
+Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint, the card would label native SOL as WSOL.
+
+`parseExplanation` rejects the whole answer in six cases:
+
+- an `index` is outside its list
+- an `instructions` number is not an instruction of the transaction
+- a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text
+- a `text` segment contains a reference, `@a<index>` or `@m<index>`, so the card cannot show a reference in place of its value
+- a `text` segment contains a decimal number or a run of four or more digits, after the names in the label list are removed from it, longest name first, so the model cannot write a raw amount as plain text. With `Token` removed before `Token2022`, the digits `2022` remain. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it.
+- `failure` is `null` for a failed transaction, or not `null` for any other transaction
+
+The route logs each rejected answer with the case that rejected it. No retry runs.
+
+```ts
+type ExplanationResponse =
+    | { status: "ok"; explanation: Explanation<Segment> }
+    | { status: "rejected" }
+    | { status: "too-large" }
+    | { status: "paused" };
+```
+
+The CDN holds a rejected answer for one hour, so repeated clicks on one transaction make one model call per hour. The hour ends because a second model call can return a valid answer.
+
+## Schema
+
+`model/explanation.ts` holds one `superstruct` struct of the model output. `parseExplanation` applies it before it reads an index. The prompt states the same shape as a TypeScript type for the model to read. No JSON Schema goes to the provider.
+
+## Limits
+
+```
+MAX_INPUT_BYTES      24,000. The model input as compact JSON. Over it the server drops the logs.
+                     Still over it, the route makes no model call and returns status 'too-large'.
+MAX_OUTPUT_TOKENS    4,096. Passed to the model call. A truncated output fails the struct and is a rejected answer.
+MODEL_TIMEOUT_MS     30,000. Aborts the model call. The route returns 504 with no-store.
+no retry             the route makes one `fetch` call and never repeats it
+```
+
+`too-large` depends only on the transaction, so the CDN caches it as long as a valid answer.
+
+## Analytics
+
+`app/shared/lib/analytics/transaction-explanation.ts` follows `receipt.ts`. The browser sends every event, so GA4 counts cached answers too.
+
+```
+txexp_requested   { signature }            the reader pressed Explain
+txexp_shown       { signature, kind }      the card reached ready
+txexp_failed      { signature, reason }    the card reached unavailable; reason is the card's reason
+```
+
+- `kind` and `reason` are registered as custom dimensions in the GA4 property. Without the registration the reports do not show them.
+
+## Abuse controls
+
+```
+Before the CDN cache, in the firewall
+1. Bot Filter at challenge                     no Bypass rule for the route; a client that is not a browser gets 429
+2. Deny rule on Sec-Fetch-Site                 a request to the route without `Sec-Fetch-Site: same-origin` is denied,
+                                               so another site and a pasted URL cannot call the route or read the cache
+3. Rate limit per IP                           for example 10 per 60 s
+
+4. CDN cache per (version, cluster, signature) a repeat view makes no model call; the route refuses a query string,
+                                               so one transaction has one cache entry
+
+On a cache miss, in the route
+5. checkBotId(), fail closed                   a bot, a verified bot, a thrown check and a missing challenge are refused
+6. Spend limit at each provider, on a key      a hard ceiling; past it the route returns status 'paused'
+   that only this route uses
+```
+
+- The route's check is separate from `botIdMiddleware`, which passes a request when the check throws and blocks a bot only in challenge mode. A refusal uses `BOT_RESPONSE`.
+
+## Eval and CI
+
+The eval is not built. It needs provider keys as secrets of `solana-foundation/explorer`.
+
+```
+ci.yaml                    unit tests stub the model, read no key, and run in every repository
+explanation-eval.yml       calls the real model on the eval transactions
+    on: workflow_dispatch (input: model), and push to master on server.ts, model/explanation.ts and eval/
+    if: github.repository == 'solana-foundation/explorer'
+```
+
+Each eval transaction has an expected answer, written by a person: its `kind`, and the amounts its headline must hold. The eval calls the model five times per transaction, so 20 transactions give 100 answers. The eval reports, per model:
+
+```
+reject rate            answers that parseExplanation rejects, by reject case
+kind match             answers whose kind equals the expected kind
+headline match         answers whose headline holds exactly the expected amounts
+tokens and latency     the input and output tokens from the provider's usage, and the time of each call
+```
+
+- The provider keys are secrets of `solana-foundation/explorer` only. The `if` makes the eval job skip in a fork instead of failing on a missing key.
+- The eval is not a pull request check. A pull request from a fork gets no secrets, so the eval runs on `master` after the merge, or by dispatch with a candidate model before a model change merges.
+
+## Code layout
+
+```
+packages/utils/src/token-balance-pairs.ts                       the pre and post balances of each token account; moved
+                                                                out of generateTokenBalanceRows, which now calls it
+packages/utils/src/decimal.ts                                   formatDecimal and subtractDecimalStrings for UI amounts
+packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
+packages/entity-inspector/src/index.ts                          exports inspectTransaction(), which returns
+                                                                { payload, balanceChanges }; /mcp serializes payload only
+app/features/transaction-explanation/
+    model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation, Segment,
+                                            ExplanationResponse, the structs, parseExplanation
+    model/model-input.ts                    buildModelInput: the model input with its references
+    server.ts                               the prompt, the limits, generateExplanation(), explainTransaction()
+    api/fetch-explanation.ts                the browser request; maps each response to a card state
+    ui/BaseTransactionExplanation.tsx       the five states, with a story
+    ui/TransactionExplanation.tsx           fetches on click, sends the GA4 events
+app/shared/lib/analytics/transaction-explanation.ts             the three GA4 events
+app/api/transaction-explanation/[version]/[cluster]/[signature]/route.ts
+app/features/transaction/lib/token-balance-rows.ts              generateTokenBalanceRows calls @explorer/utils
+app/tx/[signature]/page-client.tsx         renders the card above SummaryCard
+config/bot-response.mjs                    BOT_RESPONSE, read by the middleware, the route and the browser
+app/mcp/dependencies.ts                    getTransactionInspector()
+.env.example                               the three TRANSACTION_EXPLANATION variables
+docs/firewall.md                           the deny rule on Sec-Fetch-Site and the rate-limit rule
+```

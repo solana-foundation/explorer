@@ -24,7 +24,7 @@ const JUPITER_ROUTE = new Uint8Array([229, 23, 203, 151, 122, 227, 173, 42]);
 const SET_CU_PRICE = new Uint8Array([3, 0x90, 0x06, 0, 0, 0, 0, 0, 0]);
 
 // No IDLs by default; the tests that need them override this.
-beforeEach(() => useProgramIdlNames.mockReturnValue(new Map()));
+beforeEach(() => useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true }));
 afterEach(() => vi.clearAllMocks());
 
 describe('useSimulationInstructionNames', () => {
@@ -139,11 +139,12 @@ describe('useSimulationInstructionNames', () => {
 
     describe('names resolvable only from an IDL', () => {
         it('should apply an IDL name once the fetch lands', () => {
-            useProgramIdlNames.mockReturnValue(
-                new Map([
+            useProgramIdlNames.mockReturnValue({
+                idlNames: new Map([
                     [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
                 ]),
-            );
+                settled: true,
+            });
 
             const { result } = renderNames({
                 accountKeys: [JUPITER_PROGRAM],
@@ -194,11 +195,12 @@ describe('useSimulationInstructionNames', () => {
 
             expect(result.current.instructions.map(row => row.name)).toEqual(['Transfer Checked', undefined]);
 
-            useProgramIdlNames.mockReturnValue(
-                new Map([
+            useProgramIdlNames.mockReturnValue({
+                idlNames: new Map([
                     [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
                 ]),
-            );
+                settled: true,
+            });
             rerender();
 
             expect(result.current.instructions.map(row => row.name)).toEqual(['Transfer Checked', 'Route V2']);
@@ -211,11 +213,12 @@ describe('useSimulationInstructionNames', () => {
         // nameLookup is consumed by resolution, so a resolved row must not carry one — a consumer that
         // re-resolved it would flip a real name back to the sentinel on a slow or failed fetch.
         it('should not carry the lookup through to a resolved row', () => {
-            useProgramIdlNames.mockReturnValue(
-                new Map([
+            useProgramIdlNames.mockReturnValue({
+                idlNames: new Map([
                     [JUPITER_PROGRAM.toBase58(), { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
                 ]),
-            );
+                settled: true,
+            });
 
             const { result } = renderNames({
                 accountKeys: [JUPITER_PROGRAM],

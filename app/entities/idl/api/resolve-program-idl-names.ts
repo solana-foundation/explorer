@@ -9,11 +9,11 @@ import { resolveProgramIdls } from './resolve-program-idls';
 import type { ProgramIdlPair } from './types';
 
 /**
- * A program's IDL-derived names - its display name and its instruction-name resolver - or undefined when no
- * IDL names it.
+ * A program's IDL-derived names (its display name, its instruction-name resolver and its error-name
+ * resolver), or undefined when no IDL names it.
  *
  * Undefined covers three cases: a non-anchor program, a program with no IDL, and a
- * program whose IDLs give neither a program name nor a usable discriminator table.
+ * program whose IDLs give no program name, no usable discriminator table and no errors.
  * @param url - The RPC URL to resolve against
  * @param programId - The program whose IDLs to read
  * @param backoffOptions - Retry configuration for handling RPC failures
