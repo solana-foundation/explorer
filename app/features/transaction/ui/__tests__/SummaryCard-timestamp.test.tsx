@@ -49,10 +49,13 @@ describe('SummaryCard timestamp', () => {
         expect(await findTimestampRow()).toHaveTextContent(FIXTURE_BLOCK_TIME_UTC);
     });
 
-    it('should render a single timestamp row', async () => {
+    it('should render a single timestamp row between Signature and Fee payer', async () => {
         renderSummary();
 
         expect(await screen.findAllByText('Timestamp')).toHaveLength(1);
+        const timestamp = screen.getByText('Timestamp');
+        expect(screen.getByText('Signature').compareDocumentPosition(timestamp)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(timestamp.compareDocumentPosition(screen.getByText('Fee payer'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('should omit the timestamp row while both transaction fetches are in flight', async () => {
