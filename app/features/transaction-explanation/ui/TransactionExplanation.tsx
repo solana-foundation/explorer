@@ -20,12 +20,8 @@ export function TransactionExplanation({ signature }: { signature: string }) {
     const [request, setRequest] = useState<ExplanationResult | { status: 'loading' }>();
 
     const model = getExplanationModel();
-    const version = transactionWithMeta?.version;
-    // The route refuses a request with no BotID challenge result, and the inspector reads only these versions.
-    const isSupported =
-        isEnvEnabled(process.env.NEXT_PUBLIC_BOTID_ENABLED) &&
-        cluster === Cluster.Mainnet &&
-        (version === 'legacy' || version === 0);
+    // The route refuses a request with no BotID challenge result.
+    const isSupported = isEnvEnabled(process.env.NEXT_PUBLIC_BOTID_ENABLED) && cluster === Cluster.Mainnet;
     if (!model || !isSupported) return undefined;
 
     const explain = async () => {
