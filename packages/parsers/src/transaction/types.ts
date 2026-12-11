@@ -1,6 +1,14 @@
-import type { Address, Signature } from '@solana/kit';
+import type {
+    Address,
+    CompiledTransactionMessage,
+    CompiledTransactionMessageWithLifetime,
+    Signature,
+} from '@solana/kit';
 
 export type TransactionVersion = 'legacy' | 0 | 1;
+
+/** A compiled message as decoded from wire bytes: the message plus its lifetime token. */
+export type CompiledMessage = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
 
 /**
  * The version as an RPC client returns it, before `normalizeVersion` checks it.

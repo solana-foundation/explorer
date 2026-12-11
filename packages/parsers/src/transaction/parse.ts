@@ -6,7 +6,6 @@ import {
     type Base64EncodedDataResponse,
     bytesEqual,
     type CompiledTransactionMessage,
-    type CompiledTransactionMessageWithLifetime,
     decodeTransactionFromRpcResponse,
     getBase58Decoder,
     getBase58Encoder,
@@ -32,6 +31,7 @@ import {
 } from './errors.js';
 import type {
     AddressTableLookup,
+    CompiledMessage,
     FromMessageOptions,
     ParsedTransaction,
     RawInstruction,
@@ -53,7 +53,7 @@ const BASE58_ENCODER = getBase58Encoder();
 type KitJsonResponse = Parameters<typeof decodeTransactionFromRpcResponse>[0];
 
 export function fromCompiledMessage(
-    message: CompiledTransactionMessage & CompiledTransactionMessageWithLifetime,
+    message: CompiledMessage,
     options: FromMessageOptions = {},
 ): ParsedTransaction<RawInstruction> {
     const addressTableLookups =
@@ -62,7 +62,7 @@ export function fromCompiledMessage(
 }
 
 function parseCompiledMessage(
-    message: CompiledTransactionMessage & CompiledTransactionMessageWithLifetime,
+    message: CompiledMessage,
     options: FromMessageOptions & { addressTableLookups: readonly AddressTableLookup[] | undefined },
 ): ParsedTransaction<RawInstruction> {
     // `lookups` is `undefined` when the source did not report the tables, and always for legacy and v1.
@@ -169,23 +169,18 @@ export function fromRpcTransaction(response: RpcTransactionResponse): ParsedTran
  * Throws {@link UnsupportedTransactionVersionError}, {@link InvalidTransactionConfigError}
  * or {@link MalformedTransactionError}.
  */
-export function decodeCompiledMessage(
-    bytes: Uint8Array,
-): CompiledTransactionMessage & CompiledTransactionMessageWithLifetime {
+export function decodeCompiledMessage(bytes: Uint8Array): CompiledMessage {
     return tryRunDecode(() => getCompiledTransactionMessageDecoder().decode(bytes));
 }
 
-function decodeMessageBytes(bytes: Uint8Array): CompiledTransactionMessage & CompiledTransactionMessageWithLifetime {
+function decodeMessageBytes(bytes: Uint8Array): CompiledMessage {
     const compiled = decodeCompiledMessage(bytes);
     assertCanonicalMessage(compiled, bytes);
     return compiled;
 }
 
 /** The message decoder ignores trailing bytes and can decode a truncated message. A round trip detects both. */
-function assertCanonicalMessage(
-    compiled: CompiledTransactionMessage & CompiledTransactionMessageWithLifetime,
-    bytes: ReadonlyUint8Array,
-): void {
+function assertCanonicalMessage(compiled: CompiledMessage, bytes: ReadonlyUint8Array): void {
     const encoded = getCompiledTransactionMessageEncoder().encode(compiled);
     if (!bytesEqual(encoded, bytes)) {
         throw new Error(

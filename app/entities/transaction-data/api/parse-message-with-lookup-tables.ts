@@ -1,16 +1,14 @@
 import type { SolanaRpc } from '@entities/cluster/@x/transaction-data';
 import {
+    type CompiledMessage,
     decodeCompiledMessage,
     fromCompiledMessage,
     type ParsedTransaction,
     type RawInstruction,
     readAddressTableLookups,
 } from '@explorer/parsers/transaction';
-import type { CompiledTransactionMessage, CompiledTransactionMessageWithLifetime } from '@solana/kit';
 
 import { fetchLoadedAddresses } from './fetch-loaded-addresses';
-
-export type CompiledMessage = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
 
 export type ParsedMessage = { compiled: CompiledMessage; transaction: ParsedTransaction<RawInstruction> };
 

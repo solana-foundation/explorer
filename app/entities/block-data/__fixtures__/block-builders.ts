@@ -1,15 +1,9 @@
 import { gen } from '@__fixtures__/gen';
-import { fromCompiledMessage } from '@explorer/parsers/transaction';
-import {
-    blockhash,
-    type CompiledTransactionMessage,
-    type CompiledTransactionMessageWithLifetime,
-    lamports,
-} from '@solana/kit';
+import { type CompiledMessage, fromCompiledMessage } from '@explorer/parsers/transaction';
+import { blockhash, lamports } from '@solana/kit';
 
 import type { BlockData, BlockTransaction, BlockTransactionMeta } from '../model/types';
 
-type Message = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 const BLOCKHASH = blockhash('11111111111111111111111111111111');
@@ -22,7 +16,7 @@ export function makeBlockTransaction({
     signatures = [gen.signature(index)],
 }: {
     index?: number;
-    message: DistributiveOmit<Message, 'header' | 'lifetimeToken'> & { header?: Message['header'] };
+    message: DistributiveOmit<CompiledMessage, 'header' | 'lifetimeToken'> & { header?: CompiledMessage['header'] };
     meta?: Partial<BlockTransactionMeta> | null;
     signatures?: readonly string[];
 }): BlockTransaction {

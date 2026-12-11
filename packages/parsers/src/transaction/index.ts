@@ -1,5 +1,6 @@
 export type {
     AddressTableLookup,
+    CompiledMessage,
     FromMessageOptions,
     ParsedTransaction,
     PriorityFeeLamports,

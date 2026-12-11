@@ -27,6 +27,7 @@ import { assert } from 'vitest';
 import { gen } from '../../__tests__/gen.js';
 import { fromCompiledMessage } from '../parse.js';
 import type {
+    CompiledMessage,
     ParsedTransaction,
     RawInstruction,
     RpcJsonParsedTransaction,
@@ -50,10 +51,9 @@ const RPC_TRANSACTION_CONFIG_WITHOUT_LIMITS: RpcTransactionConfig = {
     priorityFee: null,
 };
 
-type CompiledMessageFixture = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
-type MessageFixture = { compiled: CompiledMessageFixture; messageBytes: Uint8Array };
+type MessageFixture = { compiled: CompiledMessage; messageBytes: Uint8Array };
 
-function compiledMessageFor(version: TransactionVersion): CompiledMessageFixture {
+function compiledMessageFor(version: TransactionVersion): CompiledMessage {
     const instruction: Instruction = { data: INSTRUCTION_DATA, programAddress: PROGRAM_ADDRESS };
     if (version !== 1) return compile(version, [instruction]);
 
@@ -62,7 +62,7 @@ function compiledMessageFor(version: TransactionVersion): CompiledMessageFixture
     ]);
 }
 
-function compile(version: TransactionVersion, instructions: readonly Instruction[]): CompiledMessageFixture {
+function compile(version: TransactionVersion, instructions: readonly Instruction[]): CompiledMessage {
     return compileTransactionMessage(
         pipe(
             createTransactionMessage({ version }),
@@ -98,7 +98,7 @@ export function v0CompiledWithLookupTable(): MessageFixture & { loadedAddress: A
 }
 
 /** The fee payer at index 0 and again as a readonly key at index 2, with one instruction naming both. */
-export function compiledWithDuplicateFeePayer(version: TransactionVersion): CompiledMessageFixture {
+export function compiledWithDuplicateFeePayer(version: TransactionVersion): CompiledMessage {
     const compiled = compiledMessageFor(version);
     const [feePayer, program] = compiled.staticAccounts;
     assert.isDefined(feePayer);
@@ -125,7 +125,7 @@ export function compiledWithDuplicateFeePayer(version: TransactionVersion): Comp
 
 /** A v0 message whose lookup table loads the fee payer again, with one instruction naming both copies. */
 export function v0CompiledWithFeePayerInLUT(): {
-    compiled: CompiledMessageFixture;
+    compiled: CompiledMessage;
     loadedAddresses: { readonly: Address[]; writable: Address[] };
     lookupTableAddress: Address;
 } {
@@ -161,7 +161,7 @@ export function transactionWithSigners(version: 'legacy' | 0, numSigners: number
     return withMessageBytes(version === 0 ? { ...base, addressTableLookups: [], version } : { ...base, version });
 }
 
-export function legacyTransactionWithHeader(header: Partial<CompiledMessageFixture['header']>): MessageFixture {
+export function legacyTransactionWithHeader(header: Partial<CompiledMessage['header']>): MessageFixture {
     const base = compiledMessageFor('legacy');
     const compiled = { ...base, header: { ...base.header, ...header } };
 
@@ -177,12 +177,12 @@ function encode(compiled: CompiledTransactionMessage): Uint8Array {
     return new Uint8Array(getCompiledTransactionMessageEncoder().encode(compiled));
 }
 
-function withMessageBytes(compiled: CompiledMessageFixture): MessageFixture {
+function withMessageBytes(compiled: CompiledMessage): MessageFixture {
     return { compiled, messageBytes: encode(compiled) };
 }
 
 type TransactionFixture = (() => ParsedTransaction<RawInstruction>) & {
-    compiled: () => CompiledMessageFixture;
+    compiled: () => CompiledMessage;
     messageBytes: () => Uint8Array;
 };
 
@@ -203,7 +203,7 @@ type V1Config = {
 };
 
 /** Overrides a compiled v1 message's config, so a spec can express any mask. */
-export function v1CompiledWithConfig(overrides: V1Config): CompiledMessageFixture {
+export function v1CompiledWithConfig(overrides: V1Config): CompiledMessage {
     return { ...compiledMessageFor(1), ...overrides };
 }
 
