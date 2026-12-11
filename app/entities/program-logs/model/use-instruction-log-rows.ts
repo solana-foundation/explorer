@@ -24,11 +24,11 @@ export function useInstructionLogRows({
     return useMemo(() => {
         if (!logs) return undefined;
 
-        const programNames = new Map<string, string>();
+        const idlProgramNames = new Map<string, string>();
         for (const [address, { programName }] of idlNames) {
-            if (programName) programNames.set(address, programName);
+            if (programName) idlProgramNames.set(address, programName);
         }
-        return toInstructionLogRows({ cluster, error, instructions, logs, programNames });
+        return toInstructionLogRows({ cluster, error, idlProgramNames, instructions, logs });
     }, [cluster, error, idlNames, instructions, logs]);
 }
 

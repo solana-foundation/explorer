@@ -5,7 +5,7 @@ import { Cluster, CLUSTERS } from '@utils/cluster';
 import { PROGRAM_NAMES } from '@utils/programs';
 import { describe, expect, it } from 'vitest';
 
-import { isSignatureValid, programLabel } from '../tx';
+import { isSignatureValid, programLabel, programLabelOrIdlName } from '../tx';
 
 describe('programLabel', () => {
     it('should name every Memo program deployment on every cluster', () => {
@@ -46,6 +46,28 @@ describe('programLabel', () => {
             PROGRAM_NAMES.SWAP,
             PROGRAM_NAMES.SWAP,
         ]);
+    });
+});
+
+describe('programLabelOrIdlName', () => {
+    const MARINADE = 'MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD';
+
+    it('should keep the label over the IDL name on a cluster that labels the program', () => {
+        expect(
+            programLabelOrIdlName({ address: MARINADE, cluster: Cluster.Mainnet, idlName: 'Marinade Finance' }),
+        ).toBe(PROGRAM_NAMES.MARINADE);
+    });
+
+    it('should take the IDL name on a cluster that does not label the program', () => {
+        expect(programLabelOrIdlName({ address: MARINADE, cluster: Cluster.Devnet, idlName: 'Marinade Finance' })).toBe(
+            'Marinade Finance',
+        );
+    });
+
+    it('should return undefined for an unlabeled program with no IDL name', () => {
+        expect(programLabelOrIdlName({ address: gen.address(1), cluster: Cluster.Mainnet, idlName: undefined })).toBe(
+            undefined,
+        );
     });
 });
 

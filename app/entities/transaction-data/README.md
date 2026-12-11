@@ -17,7 +17,7 @@ STAGE 1 — sync, no I/O                                        per instruction
                                                         ├──→ InstructionNames
   compiled bytes ────────────→ resolveNamesFromData ────┘    { name         }
        (simulation, history rows)                            { programName  }
-                    both call programLabel → programName      { nameLookup? }
+  Cluster ─→ both call programLabel → programName            { nameLookup? }
 
 STAGE 2 — async, the ONLY I/O in the pipeline                    per transaction, one batch
 ─────────────────────────────────────────────────────────────────────────────
@@ -30,6 +30,9 @@ STAGE 3 — sync, no I/O                                        per instruction
   (InstructionNames, Map, Cluster) ──→ applyNameSources · applyNameSourcesToSummaries
                                     └─→ NAME_SOURCES, first hit wins
 ```
+
+In stage 3, `programLabelOrIdlName` keeps the label that `programLabel` gives a program on the cluster, and
+takes the IDL name only for a program with no label there.
 
 `name` and `programName` are required keys holding `string | undefined`, not optional keys — see the
 comment on `ResolvedNames` in `lib/types.ts` for why that distinction is load-bearing. Only `nameLookup`

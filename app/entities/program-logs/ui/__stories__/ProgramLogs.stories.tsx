@@ -49,8 +49,8 @@ function toRows(lines: string[], instructions: { programId: PublicKey }[]) {
     return toInstructionLogRows({
         cluster: Cluster.Mainnet,
         error: undefined,
+        idlProgramNames: new Map(),
         instructions,
         logs: parseProgramLogs(lines),
-        programNames: new Map(),
     });
 }

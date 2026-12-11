@@ -201,7 +201,7 @@ describe('applyNameSources', () => {
             idlNames: idlNames({
                 [MARINADE_PROGRAM]: { programName: 'Marinade Finance', resolveInstructionName: () => 'Deposit' },
             }),
-            names: { name: undefined, nameLookup: lookup(MARINADE_PROGRAM, 1), programName: PROGRAM_NAMES.MARINADE },
+            names: unnamed(MARINADE_PROGRAM, 1),
         });
 
         expect(names).toEqual({ name: 'Deposit', programName: 'Marinade Finance' });
@@ -250,6 +250,22 @@ describe('applyNameSourcesToSummaries', () => {
     // without improving this row.
     it('should return the same object when nothing resolved', () => {
         const input = summary('Prog1', 1);
+
+        const [row] = applyNameSourcesToSummaries({
+            cluster: Cluster.Mainnet,
+            idlNames: idlNames({}),
+            summaries: [input],
+        });
+
+        expect(row).toBe(input);
+    });
+
+    it('should return the same object for a labeled program when nothing names the instruction', () => {
+        const input: InstructionSummary = {
+            name: UNKNOWN_INSTRUCTION_NAME,
+            nameLookup: lookup(MARINADE_PROGRAM, 9, 9),
+            programName: PROGRAM_NAMES.MARINADE,
+        };
 
         const [row] = applyNameSourcesToSummaries({
             cluster: Cluster.Mainnet,

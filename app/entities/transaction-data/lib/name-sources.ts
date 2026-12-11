@@ -8,7 +8,7 @@ import { resolveSerumInstructionName } from '@explorer/decoder-serum/detection';
 import { resolveTokenSwapInstructionName } from '@explorer/decoder-token-swap/detection';
 import { resolveWormholeInstructionName } from '@explorer/decoder-wormhole/detection';
 import type { Cluster } from '@utils/cluster';
-import { programLabel } from '@utils/tx';
+import { programLabelOrIdlName } from '@utils/tx';
 
 import { resolveComputeBudgetInstructionName } from './compute-budget-name';
 import { resolveMemoInstructionName } from './memo-name';
@@ -67,7 +67,11 @@ export function resolveNamesFromLookup({
 }): ResolvedNames {
     return {
         name: resolveName(lookup, idlNames),
-        programName: programLabel(lookup.programId, cluster) ? undefined : idlNames.get(lookup.programId)?.programName,
+        programName: programLabelOrIdlName({
+            address: lookup.programId,
+            cluster,
+            idlName: idlNames.get(lookup.programId)?.programName,
+        }),
     };
 }
 
@@ -120,12 +124,14 @@ export function applyNameSourcesToSummaries({
         if (!summary.nameLookup) return summary;
 
         const resolved = resolveNamesFromLookup({ cluster, idlNames, lookup: summary.nameLookup });
-        // Identity is preserved while no source resolves either name, so a memoizing consumer does not
-        // re-render on every IDL fetch that lands without improving this row. Keyed on what the sources
-        // returned, never on whether the strings changed: a summary already carries the sentinel
-        // `Unknown Instruction` in `name`, so an equality test would read a source returning that exact
-        // string as "resolved nothing" and hand back a named row still carrying its lookup.
-        if (resolved.name === undefined && resolved.programName === undefined) return summary;
+        // Identity is preserved while no source names the instruction or changes the program name, so a
+        // memoizing consumer does not re-render on every IDL fetch that lands without improving this row.
+        // `name` is keyed on what the sources returned, never on whether the string changed: a summary
+        // already carries the sentinel `Unknown Instruction` in `name`, so an equality test would read a
+        // source returning that exact string as "resolved nothing" and hand back a named row still
+        // carrying its lookup.
+        const programNameUnchanged = resolved.programName === undefined || resolved.programName === summary.programName;
+        if (resolved.name === undefined && programNameUnchanged) return summary;
 
         return {
             name: resolved.name ?? summary.name,
