@@ -2,7 +2,7 @@ import { gen } from '@__fixtures__/gen';
 import type { RawInstruction } from '@explorer/parsers/transaction';
 import { address } from '@solana/kit';
 import { act, renderHook } from '@testing-library/react';
-import { Cluster } from '@utils/cluster';
+import { Cluster, DEVNET_URL } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FAST_RETRY, settleRetries, swrWrapper, waitForHook } from '@/app/__tests__/swr-hook';
@@ -262,6 +262,21 @@ describe('useRowTransaction', () => {
 
         await waitForHook(() => expect(mocks.fetchRawTransaction).toHaveBeenCalledTimes(2));
         expect(mocks.fetchRawTransaction).toHaveBeenLastCalledWith('http://localhost:8899', 'sig', expect.anything());
+    });
+
+    it('should summarize for the new cluster when the URL stays the same', async () => {
+        mocks.fetchRawTransaction.mockResolvedValue(RAW);
+        mocks.getInstructionSummaries.mockImplementation((cluster: Cluster) =>
+            cluster === Cluster.Devnet ? SUMMARIES : [{ name: 'Transfer', programName: 'Unknown Program' }],
+        );
+        mocks.useCluster.mockReturnValue({ cluster: Cluster.Custom, url: DEVNET_URL });
+
+        const { rerender, result } = renderHook(() => useRowTransaction('sig'), { wrapper });
+        await waitForHook(() => expect(result.current.status).toBe('loaded'));
+        mocks.useCluster.mockReturnValue({ cluster: Cluster.Devnet, url: DEVNET_URL });
+        rerender();
+
+        await waitForHook(() => expect(result.current).toMatchObject({ summaries: SUMMARIES }));
     });
 
     it('should show loading, not failed, after a failed row moves to another cluster', async () => {

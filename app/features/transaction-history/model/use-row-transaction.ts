@@ -27,7 +27,7 @@ export type RowTransactionState =
  */
 export function useRowTransaction(signature: string, enabled = true): RowTransactionState {
     const { cluster, url } = useCluster();
-    const key = `history-row-transaction:${url}:${signature}`;
+    const key = `history-row-transaction:${cluster}:${url}:${signature}`;
     const [failedKey, setFailedKey] = useState<string>();
     useEnabledQueueKey(key, enabled);
     // A landed transaction never changes, so treat it as immutable: fetch once,
