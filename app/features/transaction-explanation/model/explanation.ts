@@ -14,7 +14,7 @@ import {
 } from 'superstruct';
 
 /** Changes with every edit of the prompt or of the parse, so the CDN serves no answer of an earlier version. */
-export const PROMPT_VERSION = '4';
+export const PROMPT_VERSION = '5';
 
 /** The model id, or `undefined` when the feature is off. */
 export function getExplanationModel(): string | undefined {
