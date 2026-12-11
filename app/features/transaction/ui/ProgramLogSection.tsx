@@ -34,7 +34,7 @@ export function ProgramLogSection({ signature }: SignatureProps) {
     const transactionWithMeta = details?.data?.transactionWithMeta;
     const logMessages = transactionWithMeta?.meta?.logMessages || undefined;
 
-    const instructions = useTransactionInstructionNames(transactionWithMeta);
+    const { instructions } = useTransactionInstructionNames(transactionWithMeta);
 
     const logs = React.useMemo(() => logMessages && parseProgramLogs(logMessages), [logMessages]);
     const error = React.useMemo(

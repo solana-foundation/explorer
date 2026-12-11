@@ -19,7 +19,7 @@ export function useInstructionLogRows({
 }): LogRow[] | undefined {
     const { cluster, url } = useCluster();
     const unlabeledPrograms = useMemo(() => (logs ? unlabeledInnerPrograms(logs, cluster) : []), [logs, cluster]);
-    const idlNames = useProgramIdlNames(unlabeledPrograms, cluster, url);
+    const { idlNames } = useProgramIdlNames(unlabeledPrograms, cluster, url);
 
     return useMemo(() => {
         if (!logs) return undefined;

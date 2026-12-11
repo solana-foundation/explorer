@@ -15,13 +15,14 @@ export { isIdlProgramIdMismatch, isInteractiveIdlSupported } from './model/inter
 export { IdlVariant } from './model/idl-variant';
 export { getIdlDeclaredAddress } from './lib/utils';
 
-// Per-program names built from each program's IDL — a display name plus an instruction-name resolver
-// matched by discriminator (no Borsh decode) — used to label transaction rows the RPC leaves as
-// "Unknown Program" / "Unknown Instruction". One of the name sources `transaction-data` tries, not the
-// whole of instruction naming.
+// Per-program names built from each program's IDL: a display name, an instruction-name resolver matched
+// by discriminator (no Borsh decode) and an error-name resolver. They label transaction rows the RPC
+// leaves as "Unknown Program" / "Unknown Instruction", and name the custom code of a failed transaction.
+// One of the name sources `transaction-data` tries, not the whole of instruction naming.
 export { useProgramIdlNames } from './model/use-program-idl-names';
 export type { InstructionNameResolver, ProgramIdlNames } from './model/use-program-idl-names';
 export { buildProgramName } from './model/instruction-name-table';
+export { findIdlError } from './model/idl-error';
 
 export { getIdlSpecType as getDisplayIdlSpecType } from './model/converters/convert-display-idl';
 export { formatDisplayIdl, formatSerdeIdl, getFormattedIdl } from './model/formatters/format';

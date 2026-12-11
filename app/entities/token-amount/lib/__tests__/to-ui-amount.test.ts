@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toUiAmount } from '../to-ui-amount';
+import { toUiAmount, toUiDelta } from '../to-ui-amount';
 
 describe('toUiAmount', () => {
     it('should truncate a scaled amount to the decimals of the mint', () => {
@@ -31,5 +31,18 @@ describe('toUiAmount', () => {
         const uiAmount = toUiAmount({ amount: 18446744073709551615n, decimals: 9 });
 
         expect(uiAmount.toFixed()).toBe('18446744073.709551615');
+    });
+});
+
+describe('toUiDelta', () => {
+    it('should scale each balance before it subtracts, as the RPC scales each balance', () => {
+        const delta = toUiDelta({
+            decimals: 8,
+            multiplier: '1.007474126658766',
+            postAmount: 200000000000n,
+            preAmount: 500000000000n,
+        });
+
+        expect(delta.toFixed()).toBe('-3022.42237998');
     });
 });
