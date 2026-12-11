@@ -1,11 +1,8 @@
-import { type NamedInstruction, resolveNamesFromData } from '@entities/transaction-data';
+import { type NamedInstruction, toNamedInstruction } from '@entities/transaction-data';
 import { useResolvedInstructionNames } from '@entities/transaction-data/client';
 import type { ParsedTransaction, RawInstruction } from '@explorer/parsers/transaction';
 import { useCluster } from '@providers/cluster';
-import type { Cluster } from '@utils/cluster';
 import { useMemo } from 'react';
-
-import { toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 
 /**
  * One named row per simulated instruction.
@@ -21,13 +18,4 @@ export function useSimulationInstructionNames(
         [cluster, transaction],
     );
     return useResolvedInstructionNames(rows);
-}
-
-function toNamedInstruction(cluster: Cluster, instruction: RawInstruction): NamedInstruction {
-    const programId = toLegacyPublicKey(instruction.programAddress);
-    return {
-        ...resolveNamesFromData({ cluster, data: instruction.data, programId }),
-        data: instruction.data,
-        programId,
-    };
 }

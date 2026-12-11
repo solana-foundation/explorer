@@ -4,7 +4,7 @@ export { parseMessageWithLookupTables, type ParsedMessage } from './api/parse-me
 export { adaptParsedTransaction } from './lib/adapt-parsed-transaction';
 export { encodeTransactionData, type EncodingFormat } from './lib/encoding';
 export { formatTransactionVersion } from './lib/format-transaction-version';
-export { getInstructionSummaries, resolveNamesFromData, UNKNOWN_PROGRAM_NAME } from './lib/instruction-summary';
+export { getInstructionSummaries, toNamedInstruction, UNKNOWN_PROGRAM_NAME } from './lib/instruction-summary';
 export { mergeTransactionMap } from './lib/merge-transaction-map';
 export { resolveInnerInstructions } from './lib/resolve-inner-instructions';
 export { isResolvedLookupTable, rowAddresses } from './lib/row-addresses';

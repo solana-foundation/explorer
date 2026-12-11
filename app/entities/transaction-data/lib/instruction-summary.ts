@@ -73,8 +73,12 @@ export function resolveInstructionNames(
 
 export function toNamedInstruction(
     cluster: Cluster,
-    ix: ParsedInstruction | PartiallyDecodedInstruction,
+    ix: ParsedInstruction | PartiallyDecodedInstruction | RawInstruction,
 ): NamedInstruction {
+    if ('programAddress' in ix) {
+        const programId = toLegacyPublicKey(ix.programAddress);
+        return { ...resolveNamesFromData({ cluster, data: ix.data, programId }), data: ix.data, programId };
+    }
     if ('parsed' in ix) return { ...resolveInstructionNames(cluster, ix), data: undefined, programId: ix.programId };
 
     const data = new Uint8Array(BASE58_ENCODER.encode(ix.data));
