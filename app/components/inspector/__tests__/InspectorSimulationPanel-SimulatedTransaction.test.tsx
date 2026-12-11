@@ -27,7 +27,9 @@ vi.mock('@entities/program-logs', async importOriginal => ({
 vi.mock('@/app/features/instruction-simulation/ui/BaseSimulatorCUProfilingCard', () => ({
     BaseSimulatorCUProfilingCard: CUProfilingCard,
 }));
-vi.mock('@entities/idl/@x/transaction-data', () => ({ useProgramIdlNames: () => new Map() }));
+vi.mock('@entities/idl/@x/transaction-data', () => ({
+    useProgramIdlNames: () => ({ idlNames: new Map(), settled: true }),
+}));
 vi.mock('@providers/cluster', () => ({
     useCluster: () => ({ cluster: Cluster.Devnet, url: DEFAULT_RPC_URL }),
 }));

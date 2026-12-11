@@ -148,6 +148,7 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
 
     it.each([
         ['200 paused for a reached spend limit', { kind: 'response', response: { status: 'paused' } }, 200],
+        ['502 for a failed IDL fetch', { kind: 'idl-unavailable' }, 502],
         ['503 for an overloaded provider', { kind: 'overloaded' }, 503],
         ['504 for a timeout', { kind: 'timeout' }, 504],
         ['500 for a provider error', { error: new Error('401'), kind: 'error' }, 500],

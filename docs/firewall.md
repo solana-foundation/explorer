@@ -8,7 +8,9 @@ Bypass for Automation secret here.
 
 Bot Filter is active at `challenge`, so anything Vercel cannot identify as a browser gets `429` +
 `x-vercel-mitigated: challenge`. Some rules below exempt a path that breaks under it, the rest cap how fast one client
-can hit a path an exemption opened. All seventeen must exist in the dashboard, and live config matches this set.
+can hit a path an exemption opened. All seventeen, and the two rules in
+[Transaction explanation route](#transaction-explanation-route), must exist in the dashboard, and live config matches
+this set.
 
 Rules named `[EMERGENCY]` are disabled by default. Switch them on during a spike, off afterwards.
 

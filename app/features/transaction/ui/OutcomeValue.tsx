@@ -1,5 +1,5 @@
-import { Address } from '@components/common/Address';
 import { BalanceDeltaText } from '@components/common/BalanceDelta';
+import { InlineAddress } from '@components/common/InlineAddress';
 import { toUiDelta } from '@entities/token-amount';
 import type { NamedInstruction } from '@entities/transaction-data';
 import { PublicKey } from '@solana/web3.js';
@@ -49,7 +49,7 @@ function FailedSentence({ cause }: { cause: FailureCause }) {
                 {cause.account?.kind === 'address' && (
                     <>
                         {' '}
-                        <InlineAddress pubkey={cause.account.address} />
+                        <InlineAddress pubkey={cause.account.address} link />
                     </>
                 )}
                 {cause.account?.kind === 'index' && `, account #${cause.account.index + 1}`}
@@ -97,7 +97,7 @@ function BalanceChangeSentence({
         <>
             {subject && (
                 <>
-                    <InlineAddress pubkey={subject} />{' '}
+                    <InlineAddress pubkey={subject} link />{' '}
                 </>
             )}
             {paid.length > 0 && (
@@ -142,7 +142,7 @@ function TokenAmount({ change }: { change: Extract<BalanceChange, { kind: 'token
             <span className="font-mono">
                 <BalanceDeltaText delta={delta} />
             </span>{' '}
-            <InlineAddress pubkey={new PublicKey(change.mint)} fetchTokenLabelInfo />
+            <InlineAddress pubkey={new PublicKey(change.mint)} link fetchTokenLabelInfo />
         </>
     );
 }
@@ -169,17 +169,8 @@ function InstructionList({ instructions }: { instructions: NamedInstruction[] })
 function InstructionName({ instruction: { name, programId, programName } }: { instruction: NamedInstruction }) {
     return (
         <>
-            {programName ?? <InlineAddress pubkey={programId} />}
+            {programName ?? <InlineAddress pubkey={programId} link />}
             {name !== undefined && `: ${name}`}
         </>
-    );
-}
-
-// `Address` renders a full-width block, which breaks the sentence without this wrapper.
-function InlineAddress({ pubkey, fetchTokenLabelInfo }: { pubkey: PublicKey; fetchTokenLabelInfo?: boolean }) {
-    return (
-        <span className="inline-block max-w-full align-bottom">
-            <Address pubkey={pubkey} link fetchTokenLabelInfo={fetchTokenLabelInfo} />
-        </span>
     );
 }

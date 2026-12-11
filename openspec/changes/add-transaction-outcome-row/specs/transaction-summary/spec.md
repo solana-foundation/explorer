@@ -87,12 +87,17 @@ The failed program SHALL be the program of the first `Program <address> failed` 
 
 ### Requirement: A balance-change outcome SHALL state the net change of the first signer whose balance changed
 
-The subject SHALL be the first signer, in signer order, with a net change that is not zero. The SOL change of the fee payer SHALL exclude the fee. The token change SHALL be the sum per mint of the `generateTokenBalanceRows` rows that the subject owns, so the row and the Tokens card state the same deltas. The outcome SHALL hold a paid list and a received list, and the row SHALL name no receiver.
+The subject SHALL be the first signer, in signer order, with a net change that is not zero. The SOL change of the fee payer SHALL exclude the fee. The token change SHALL be the sum per mint of the `generateTokenBalanceRows` rows that the subject owns, so the row and the Tokens card state the same deltas. A token account that the transaction closes SHALL count for the owner of its pre balance entry. A token account whose owner changes SHALL count its pre amount for the owner of its pre balance entry and its post amount for the owner of its post balance entry, so the row and the Tokens card can state different deltas for that account. The outcome SHALL hold a paid list and a received list, and the row SHALL name no receiver.
 
 #### Scenario: Subject pays one asset and receives another
 
 - **WHEN** a successful transaction lowers the fee payer's SOL balance by 0.000042665 SOL beyond the fee and raises a token balance of the fee payer by 270.363287
 - **THEN** the row SHALL show 0.000042665 SOL as paid and 270.363287 of that mint as received
+
+#### Scenario: Token account changes owner
+
+- **WHEN** the fee payer sends 4 of the 10 tokens in its token account and makes the second signer the owner of that account
+- **THEN** the row SHALL show the fee payer as the subject with 10 tokens as paid
 
 #### Scenario: Transfer of SOL
 
@@ -103,6 +108,11 @@ The subject SHALL be the first signer, in signer order, with a net change that i
 
 - **WHEN** the subject owns two token accounts of one mint, and their deltas are -5 and -2
 - **THEN** the row SHALL show 7 of that mint as paid, once
+
+#### Scenario: Token account that the transaction closes
+
+- **WHEN** the subject owns a token account that holds 4 tokens, and the transaction closes it, so the account has a pre balance entry and no post balance entry
+- **THEN** the row SHALL show 4 of that mint as paid
 
 #### Scenario: Move between two accounts of the subject
 

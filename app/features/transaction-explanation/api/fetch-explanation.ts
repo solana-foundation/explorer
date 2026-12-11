@@ -10,7 +10,6 @@ export type UnavailableReason = 'rejected' | 'too-large' | 'paused' | 'rate-limi
 export type ExplanationResult =
     { status: 'ready'; explanation: Explanation } | { status: 'unavailable'; reason: UnavailableReason };
 
-/** Requests the explanation of a mainnet transaction. Every failure the browser can see is one reason. */
 export async function fetchExplanation(signature: string, model: string): Promise<ExplanationResult> {
     const version = encodeURIComponent(getExplanationVersion(model));
     let response: Response;
@@ -20,7 +19,6 @@ export async function fetchExplanation(signature: string, model: string): Promis
         return unavailable('error');
     }
 
-    // The firewall answers a challenge and a rate limit with the same status and a body that is not JSON.
     if (response.status === 429) {
         return unavailable(response.headers.get('x-vercel-mitigated') === 'challenge' ? 'refused' : 'rate-limited');
     }

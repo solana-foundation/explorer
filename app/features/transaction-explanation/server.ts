@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { resolveProgramIdlNames } from '@entities/idl/server';
+import { type ProgramIdlNames, resolveProgramIdlNames } from '@entities/idl/server';
 import { lookupTokenInfos } from '@entities/token-info/server';
 import type { InspectedTransaction } from '@explorer/entity-inspector';
 import { toError } from '@explorer/utils';
@@ -10,7 +10,7 @@ import { array, is, nonempty, nullable, string, type } from 'superstruct';
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 import { Cluster, serverClusterUrl } from '@/app/utils/cluster';
-import { programNameByAddress } from '@/app/utils/programs';
+import { programLabelOrIdlName } from '@/app/utils/tx';
 
 import { type ExplanationResponse, parseExplanation } from './model/explanation';
 import { buildModelInput, findCustomError, getMints } from './model/model-input';
@@ -54,7 +54,7 @@ Rules:
 - Write a step for each instruction that has a "type" or that moves SOL or tokens. Write no step for a Compute Budget instruction or for setup that "note" describes.
 - "note" is one sentence about setup that a reader may want to know, such as a nonce advance or a temporary account. It is null when there is no such setup. Do not mention the compute budget or the fee settings in it.
 - For a transaction with status "failed", "headline" says what the sender tried. For any other status "failure" is null.
-- "failure" says which instruction failed and why, in plain words. Take the reason from "error_name", or from a message that the failed program wrote to "logs". When neither gives a reason, say that the program does not publish what the error code means. Do not guess a reason.
+- "failure" says why the transaction failed, in plain words, and which instruction failed when "failed_instruction" is present. Take the reason from "error_name", from the name of a built-in error in "error", or from a message that the failed program wrote to "logs". When none of them gives a reason, say that the reason is not known. Do not guess a reason.
 - "failure" then says what did not happen because of the failure, such as a transfer that a later instruction holds, and that the sender paid only the fee. It has at most three sentences.
 - Name an account or an amount only with an "account" or "amount" segment. A reader sees the address or the number and its token in place of the segment, so do not write a token name next to an "amount" segment.
 - Never write "@a<n>", "@m<n>", "@unknown", an address, or the size of an amount in a "text" segment.
@@ -65,11 +65,11 @@ Rules:
 
 export type ExplainTransactionResult =
     | { kind: 'response'; response: ExplanationResponse }
+    | { kind: 'idl-unavailable' }
     | { kind: 'overloaded' }
     | { kind: 'timeout' }
     | { kind: 'error'; error: Error };
 
-/** Explains a transaction the server fetched. Makes at most one model call. */
 export async function explainTransaction(
     inspected: InspectedTransaction,
     model: string,
@@ -79,9 +79,12 @@ export async function explainTransaction(
         lookupSymbols(getMints(inspected)),
         customError && lookupErrorName(customError),
     ]);
+    if (errorName?.kind === 'unavailable') return { kind: 'idl-unavailable' };
     const { context, input } = buildModelInput(inspected, {
-        errorName,
-        getLabel: address => programNameByAddress(address) ?? symbols.get(address),
+        errorName: errorName?.name,
+        getLabel: (address, decodedProgramName) =>
+            programLabelOrIdlName({ address, cluster: Cluster.Mainnet, idlName: decodedProgramName }) ??
+            symbols.get(address),
         maxBytes: MAX_INPUT_BYTES,
     });
     if (input === undefined) return { kind: 'response', response: { status: 'too-large' } };
@@ -108,10 +111,6 @@ type ModelCallResult =
     | { kind: 'timeout' }
     | { kind: 'error'; error: Error };
 
-/**
- * Calls the chat completions endpoint of the configured provider once. Any provider that serves the
- * OpenAI wire format works, so the base URL, the key and the model id choose the provider.
- */
 export async function generateExplanation(input: string, model: string): Promise<ModelCallResult> {
     const baseUrl = process.env.TRANSACTION_EXPLANATION_API_URL;
     const apiKey = process.env.TRANSACTION_EXPLANATION_API_KEY;
@@ -141,7 +140,6 @@ export async function generateExplanation(input: string, model: string): Promise
         return isTimeoutError(error) ? { kind: 'timeout' } : { error: toError(error), kind: 'error' };
     }
 
-    // Both documented providers answer 402 when the account has no credit left.
     if (response.status === 402) return { kind: 'paused' };
     if (response.status === 429 || response.status >= 500) return { kind: 'overloaded' };
     if (!response.ok) return { error: new Error(`The model provider answered ${response.status}`), kind: 'error' };
@@ -152,14 +150,12 @@ export async function generateExplanation(input: string, model: string): Promise
     } catch (error) {
         return isTimeoutError(error) ? { kind: 'timeout' } : { error: toError(error), kind: 'error' };
     }
-    // A body that is not a chat completion is a provider failure, not an answer to reject and cache.
     if (!is(body, ChatCompletionStruct)) {
         return { error: new Error('The model provider answered a body that is not a chat completion'), kind: 'error' };
     }
     return { kind: 'answer', output: readAnswer(body.choices[0]?.message.content) };
 }
 
-// A refusal, an empty answer and an answer cut at the token limit all give `undefined`, which the parse rejects.
 function readAnswer(content: string | null | undefined): unknown {
     if (!content) return undefined;
     try {
@@ -185,22 +181,22 @@ async function lookupSymbols(mints: string[]): Promise<Map<string, string>> {
     }
 }
 
-// A missing name costs one phrase of the answer, so a slow or failed IDL fetch does not fail the request.
 async function lookupErrorName({
     code,
     programAddress,
 }: {
     code: number;
     programAddress: string;
-}): Promise<string | undefined> {
+}): Promise<{ kind: 'resolved'; name: string | undefined } | { kind: 'unavailable' }> {
+    let names: ProgramIdlNames | undefined;
     try {
-        const names = await resolveProgramIdlNames(serverClusterUrl(Cluster.Mainnet), programAddress, {
+        names = await resolveProgramIdlNames(serverClusterUrl(Cluster.Mainnet), programAddress, {
             abortSignal: AbortSignal.timeout(ERROR_NAME_TIMEOUT_MS),
             initialDelay: 200,
             maxRetries: 1,
         });
-        return names?.resolveErrorName?.(code);
     } catch {
-        return undefined;
+        return { kind: 'unavailable' };
     }
+    return { kind: 'resolved', name: names?.resolveErrorName?.(code) };
 }

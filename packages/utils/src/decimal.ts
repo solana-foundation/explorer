@@ -1,4 +1,3 @@
-/** `value / 10^scale` as a decimal string with no trailing zero. Exact for any size, and signed. */
 export function formatDecimal(value: bigint, scale: number): string {
     const digits = (value < 0n ? -value : value).toString().padStart(scale + 1, '0');
     const whole = digits.slice(0, digits.length - scale);
@@ -7,7 +6,6 @@ export function formatDecimal(value: bigint, scale: number): string {
     return `${value < 0n ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
 }
 
-/** `a - b` for two decimal strings, exact for any number of digits. */
 export function subtractDecimalStrings(a: string, b: string): string {
     const scale = Math.max(fractionDigits(a), fractionDigits(b));
     return formatDecimal(toScaledInteger(a, scale) - toScaledInteger(b, scale), scale);

@@ -1,7 +1,8 @@
-import { Address } from '@components/common/Address';
+import { InlineAddress } from '@components/common/InlineAddress';
 import { Button } from '@components/shared/ui/button';
 import { formatUiAmount } from '@entities/token-amount';
 import { PublicKey } from '@solana/web3.js';
+import { pluralUnits } from '@utils/index';
 import type { ReactNode } from 'react';
 import { Zap } from 'react-feather';
 
@@ -16,7 +17,6 @@ export type ExplanationCardState =
 
 type Props = {
     state: ExplanationCardState;
-    /** The count of top-level instructions, shown while the model reads them. */
     instructionCount: number | undefined;
     onExplain: () => void;
 };
@@ -62,7 +62,7 @@ function Content({ state, instructionCount, onExplain }: Props) {
                     text={
                         instructionCount === undefined
                             ? 'Reading the transaction…'
-                            : `Reading ${instructionCount} instruction${instructionCount === 1 ? '' : 's'}…`
+                            : `Reading ${pluralUnits(instructionCount, 'instruction')}…`
                     }
                 />
             );
@@ -89,7 +89,6 @@ function StatusRow({ text, children }: { text: string; children?: ReactNode }) {
     );
 }
 
-// A button, not a link: a crawler that follows every href must not start a model call.
 function ExplainButton({ label, disabled, onClick }: { label: string; disabled?: boolean; onClick: () => void }) {
     return (
         <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onClick}>
@@ -160,21 +159,18 @@ function Segments({ segments }: { segments: Segment[] }) {
     return segments.map((segment, index) => {
         // The segments of one sentence never reorder, and two segments can hold the same value.
         if (segment.type === 'text') return <span key={index}>{segment.text}</span>;
-        if (segment.type === 'address') return <InlineAddress key={index} address={segment.address} />;
+        if (segment.type === 'address')
+            return <InlineAddress key={index} pubkey={new PublicKey(segment.address)} link fetchTokenLabelInfo />;
         const { amount } = segment;
         return (
             <span key={index}>
                 <strong className="font-semibold text-white">{formatUiAmount(amount.amount)}</strong>{' '}
-                {amount.asset === 'sol' ? SOL_UNIT : <InlineAddress address={amount.mint} fetchTokenLabelInfo />}
+                {amount.asset === 'sol' ? (
+                    SOL_UNIT
+                ) : (
+                    <InlineAddress pubkey={new PublicKey(amount.mint)} link fetchTokenLabelInfo />
+                )}
             </span>
         );
     });
-}
-
-function InlineAddress({ address, fetchTokenLabelInfo }: { address: string; fetchTokenLabelInfo?: boolean }) {
-    return (
-        <span className="inline-block max-w-full align-bottom">
-            <Address pubkey={new PublicKey(address)} link fetchTokenLabelInfo={fetchTokenLabelInfo} />
-        </span>
-    );
 }

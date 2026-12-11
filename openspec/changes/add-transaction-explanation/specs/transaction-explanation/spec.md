@@ -14,6 +14,11 @@ The route SHALL take the version, the cluster and the signature from its path, a
 - **WHEN** the transaction page shows a transaction of a devnet, testnet or custom cluster
 - **THEN** the explanation card SHALL NOT render
 
+#### Scenario: Signature the cluster does not have
+
+- **WHEN** the transaction status holds no transaction for the signature, or the status has not loaded
+- **THEN** the explanation card SHALL NOT render
+
 #### Scenario: Version 1 transaction
 
 - **WHEN** the transaction page shows a finalized version 1 transaction on mainnet
@@ -35,7 +40,7 @@ The Explain control SHALL be a `<button>`. The route URL SHALL NOT appear in an 
 
 ### Requirement: Every address and amount in an explanation SHALL be a value the server read from the transaction
 
-The model SHALL return an index for each address and each amount. `parseExplanation` SHALL replace each index with the value at that index in the list the server built, and SHALL be the only function that builds the response the browser receives. `parseExplanation` SHALL apply a `superstruct` struct to the model output before it reads an index, and SHALL reject the whole answer in each reject scenario of this requirement.
+The model SHALL return an index for each address and each amount. `parseExplanation` SHALL replace each index with the value at that index in the list the server built, and SHALL be the only function that builds the explanation the browser receives. `parseExplanation` SHALL apply a `superstruct` struct to the model output before it reads an index, and SHALL reject the whole answer in each reject scenario of this requirement.
 
 #### Scenario: Output does not match the struct
 
@@ -49,7 +54,7 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 
 #### Scenario: Address or reference written as text
 
-- **WHEN** a `text` segment contains a base58 run as long as an address, or a reference such as `@a0` or `@m3`
+- **WHEN** a `text` segment contains a base58 run as long as an address, or a reference such as `@a0`, `@m3` or `@unknown`
 - **THEN** `parseExplanation` SHALL reject the whole answer
 
 #### Scenario: Raw amount written as text
@@ -57,9 +62,19 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 - **WHEN** a `text` segment contains `270363287` or `270.363287`
 - **THEN** `parseExplanation` SHALL reject the whole answer
 
+#### Scenario: Two digits joined by one separator
+
+- **WHEN** a `text` segment contains `1 000` or `3,4`, where one `.`, `,`, `'`, `_` or whitespace character joins two digits
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Label with no letter
+
+- **WHEN** a `text` segment contains `9999.5` and the label list holds `9999.5`
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
 #### Scenario: Number that is not an amount
 
-- **WHEN** a `text` segment contains `2 of 3 signers`, or `Token2022` with `Token` and `Token2022` in the label list, or `6001` or `0x1771` with `Custom: 6001` in the transaction's `err`
+- **WHEN** a `text` segment contains `2 of 3 signers`, or `Token2022` with `Token` and `Token2022` in the label list, or `Token-2022` with `Token-2022 Program` in the label list, or `6001` or `0x1771` with `Custom: 6001` in the transaction's `err`
 - **THEN** `parseExplanation` SHALL NOT reject the answer for that text
 
 #### Scenario: Unit written after a SOL amount
@@ -79,7 +94,12 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 
 ### Requirement: The model input SHALL hold references in place of addresses and amounts
 
-The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change and each UI amount with a reference that holds its index into the amounts list.
+The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change and each UI amount with a reference that holds its index into the amounts list. The SOL change of the fee payer SHALL exclude the fee, as in the Outcome row.
+
+#### Scenario: SOL transfer of the fee payer
+
+- **WHEN** the fee payer sends 1 SOL and pays a fee of 0.000005 SOL
+- **THEN** the amounts list SHALL hold 1 SOL as the change of the fee payer
 
 #### Scenario: Model input of a swap
 
@@ -90,6 +110,11 @@ The server SHALL replace every account address with a reference that holds its i
 
 - **WHEN** the model returns an `account` segment with the index of the reference `@a12`
 - **THEN** the `address` in the response SHALL be the address that `@a12` replaced
+
+#### Scenario: Address that only a log line holds
+
+- **WHEN** a log line holds an address that the accounts list does not hold
+- **THEN** the model input SHALL hold `@unknown` in place of that address, and the accounts list SHALL NOT hold the address
 
 ### Requirement: Memo text, on-chain token symbols and compute unit counts SHALL NOT reach the model
 
@@ -150,6 +175,11 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 #### Scenario: Transaction fetch fails
 
 - **WHEN** the RPC fails, or returns a transaction the inspector cannot read
+- **THEN** the route SHALL respond `502` with `no-store` and SHALL make no model call
+
+#### Scenario: IDL fetch for the error name fails
+
+- **WHEN** the transaction failed with a `Custom` error code, and the IDL fetch for the error name fails or reaches its time limit
 - **THEN** the route SHALL respond `502` with `no-store` and SHALL make no model call
 
 #### Scenario: Transaction not finalized

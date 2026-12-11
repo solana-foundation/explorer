@@ -5,6 +5,8 @@ import { lookupTokenInfos } from '@entities/token-info/server';
 import type { InspectedTransaction } from '@explorer/entity-inspector';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Logger } from '@/app/shared/lib/logger';
+
 import { PROMPT_VERSION } from '../model/explanation';
 import { explainTransaction, MAX_OUTPUT_TOKENS, PROMPT } from '../server';
 
@@ -89,7 +91,7 @@ function completion(content: unknown, status = 200): Response {
 describe('explainTransaction', () => {
     beforeEach(() => {
         vi.stubGlobal('fetch', fetchMock);
-        vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', 'https://api.deepseek.com/');
+        vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', 'https://api.anthropic.com/v1');
         vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', 'key');
     });
 
@@ -97,6 +99,7 @@ describe('explainTransaction', () => {
         vi.unstubAllGlobals();
         vi.unstubAllEnvs();
         fetchMock.mockReset();
+        vi.mocked(Logger.warn).mockClear();
     });
 
     it('should call the configured provider once with the model, the token limit and no address', async () => {
@@ -124,11 +127,20 @@ describe('explainTransaction', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
         const [url, init] = fetchMock.mock.calls[0] ?? [];
         const body = JSON.parse(init.body);
-        expect(String(url)).toBe('https://api.deepseek.com/chat/completions');
+        expect(String(url)).toBe('https://api.anthropic.com/v1/chat/completions');
         expect(init.headers.Authorization).toBe('Bearer key');
         expect(body).toMatchObject({ max_tokens: MAX_OUTPUT_TOKENS, model: MODEL });
         expect(body.messages[1].content).not.toContain(PAYER);
         expect(init.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('should join the chat completions path to a base URL that ends in a slash', async () => {
+        vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', 'https://api.anthropic.com/v1/');
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        await explainTransaction(inspected(), MODEL);
+
+        expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.anthropic.com/v1/chat/completions');
     });
 
     it.each([
@@ -146,6 +158,19 @@ describe('explainTransaction', () => {
             response: { status: 'rejected' },
         });
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('should log the case that rejected an answer', async () => {
+        fetchMock.mockResolvedValue(
+            completion(JSON.stringify({ ...ANSWER, headline: [{ index: 9, type: 'account' }] })),
+        );
+
+        await explainTransaction(inspected(), MODEL);
+
+        expect(Logger.warn).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({ sentryExtras: expect.objectContaining({ rejectCase: 'index' }) }),
+        );
     });
 
     it('should answer paused when the provider reports that no credit is left', async () => {
@@ -214,14 +239,21 @@ describe('explainTransaction', () => {
         expect(readModelInput()).toMatchObject({ error_name: 'SlippageExceeded', failed_instruction: 1 });
     });
 
-    it('should call the model without an error name when the IDL fetch fails', async () => {
-        vi.mocked(resolveProgramIdlNames).mockRejectedValueOnce(new Error('fetch failed'));
+    it('should call the model without an error name when the IDL has no name for the code', async () => {
+        vi.mocked(resolveProgramIdlNames).mockResolvedValueOnce(undefined);
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
         await explainTransaction(failedWithCustomError(), MODEL);
 
         expect(readModelInput()).not.toHaveProperty('error_name');
         expect(readModelInput()).toMatchObject({ failed_instruction: 1 });
+    });
+
+    it('should make no model call when the IDL fetch fails', async () => {
+        vi.mocked(resolveProgramIdlNames).mockRejectedValueOnce(new Error('fetch failed'));
+
+        expect(await explainTransaction(failedWithCustomError(), MODEL)).toEqual({ kind: 'idl-unavailable' });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('should report an error when the provider rejects the key', async () => {
@@ -263,6 +295,6 @@ describe('PROMPT', () => {
     it('should change PROMPT_VERSION with every edit of the prompt', () => {
         const hash = createHash('sha256').update(PROMPT).digest('hex').slice(0, 12);
 
-        expect({ hash, version: PROMPT_VERSION }).toEqual({ hash: '9b3dd89b839a', version: '5' });
+        expect({ hash, version: PROMPT_VERSION }).toEqual({ hash: '976502f7314d', version: '7' });
     });
 });

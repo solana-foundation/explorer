@@ -1,4 +1,4 @@
-import { Address } from '@components/common/Address';
+import { InlineAddress } from '@components/common/InlineAddress';
 import { abbreviateAddress } from '@components/shared/address';
 import type { Address as KitAddress } from '@solana/kit';
 
@@ -21,14 +21,11 @@ export function IntentSentence({ parts }: { parts: readonly IntentSentencePart[]
 
 function SentenceAddress({ address }: { address: KitAddress }) {
     return (
-        // `Address` lays itself out as a full-width row, and the inline block keeps it in the sentence flow
-        <span className="inline-block max-w-full align-bottom">
-            <Address
-                address={address}
-                link
-                noNicknameEditing
-                fallbackText={abbreviateAddress(address, { head: 5, tail: 5 })}
-            />
-        </span>
+        <InlineAddress
+            address={address}
+            link
+            noNicknameEditing
+            fallbackText={abbreviateAddress(address, { head: 5, tail: 5 })}
+        />
     );
 }
