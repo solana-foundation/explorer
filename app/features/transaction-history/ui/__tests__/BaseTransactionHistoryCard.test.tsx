@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { BaseTransactionHistoryCard } from '../BaseTransactionHistoryCard';
+import { BaseTransactionHistoryCard, type TransactionHistoryRowView } from '../BaseTransactionHistoryCard';
 
 describe('BaseTransactionHistoryCard', () => {
     it('should keep the refresh button usable after a refresh fails', () => {
@@ -14,12 +14,28 @@ describe('BaseTransactionHistoryCard', () => {
         expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
         expect(screen.queryByText('Refreshed')).not.toBeInTheDocument();
     });
+
+    it('should head the time column "Time / Memo" only when a row has a memo', () => {
+        const { rerender } = render(card({ rows: [row({ blockTime: undefined, memos: ['PAYOUT-EX-d19bd6ad'] })] }));
+        expect(screen.getByText('Time / Memo')).toBeInTheDocument();
+
+        rerender(card({ rows: [row({ blockTime: 1_718_000_000, memos: [] })] }));
+        expect(screen.getByText('Time')).toBeInTheDocument();
+    });
 });
 
-function card({ fetching, failed }: { fetching: boolean; failed: boolean }) {
+function card({
+    fetching = false,
+    failed = false,
+    rows = [],
+}: {
+    fetching?: boolean;
+    failed?: boolean;
+    rows?: TransactionHistoryRowView[];
+}) {
     return (
         <BaseTransactionHistoryCard
-            rows={[]}
+            rows={rows}
             fetching={fetching}
             failed={failed}
             foundOldest
@@ -28,4 +44,13 @@ function card({ fetching, failed }: { fetching: boolean; failed: boolean }) {
             renderRow={() => null}
         />
     );
+}
+
+function row(overrides: Pick<TransactionHistoryRowView, 'blockTime' | 'memos'>): TransactionHistoryRowView {
+    return {
+        signature: '2JgaFoExampleHistoryCardSignaturePlaceholderForStoriesZBbGUabcdefghijkmnop',
+        slot: 312_456_789,
+        status: 'success',
+        ...overrides,
+    };
 }

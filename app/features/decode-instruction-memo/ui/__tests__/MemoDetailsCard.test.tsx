@@ -29,6 +29,14 @@ describe('MemoDetailsCard', () => {
         expect(screen.getByText('Memo Program: Memo')).toBeInTheDocument();
     });
 
+    it('should show the memo without control and bidi characters', async () => {
+        renderCard(memoInstruction('\u0015pay\u202Egnp.exe'));
+
+        await waitFor(() => {
+            expect(readCardRows()[1]).toEqual(['Data (UTF-8)', 'paygnp.exe']);
+        });
+    });
+
     // A memo is free-form text of any length, so the card breaks it rather than letting it stretch the row.
     it('should break a memo longer than a line', async () => {
         const memo = 'a'.repeat(120);

@@ -16,4 +16,14 @@ describe('OverviewCard', () => {
         expect(screen.getByText('Heads up')).toBeInTheDocument();
         expect(screen.getByText('Body')).toBeInTheDocument();
     });
+
+    it('should draw no header row without a title or actions', () => {
+        render(
+            <OverviewCard>
+                <div>Body</div>
+            </OverviewCard>,
+        );
+
+        expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    });
 });

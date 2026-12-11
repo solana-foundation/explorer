@@ -20,6 +20,7 @@ export type TransactionHistoryRowView = {
     slot: number;
     blockTime: number | null | undefined;
     status: TransactionStatus;
+    memos: string[];
 };
 
 export type BaseTransactionHistoryCardProps = {
@@ -31,15 +32,15 @@ export type BaseTransactionHistoryCardProps = {
     onLoadMore: () => void;
     headerActions?: ReactNode;
     headerSubRow?: ReactNode;
-    renderRow: (row: TransactionHistoryRowView, hasTimestamps: boolean) => ReactNode;
+    renderRow: (row: TransactionHistoryRowView, hasTimeColumn: boolean) => ReactNode;
 };
 
 // Desktop (lg+) column track shared by the header and every row so they stay aligned: the signature
-// column takes the slack; Time (only when a row has a timestamp), Block and Size are fixed-share tracks
+// column takes the slack; Time (only when a row has a timestamp or a memo), Block and Size are fixed-share tracks
 // mirroring the previous table's column widths. Below lg the rows render as stacked cards, so this is
 // scoped to `lg:`.
-export function historyGridCols(hasTimestamps: boolean): string {
-    return hasTimestamps
+export function historyGridCols(hasTimeColumn: boolean): string {
+    return hasTimeColumn
         ? 'lg:grid-cols-[minmax(0,1fr)_minmax(190px,26%)_minmax(150px,19%)_minmax(120px,16%)]'
         : 'lg:grid-cols-[minmax(0,1fr)_minmax(150px,19%)_minmax(120px,16%)]';
 }
@@ -55,7 +56,8 @@ export function BaseTransactionHistoryCard({
     headerSubRow,
     renderRow,
 }: BaseTransactionHistoryCardProps) {
-    const hasTimestamps = rows.some(row => row.blockTime);
+    const hasMemos = rows.some(row => row.memos.length > 0);
+    const hasTimeColumn = hasMemos || rows.some(row => row.blockTime);
     const isEmpty = rows.length === 0;
 
     const header = !isEmpty ? (
@@ -63,11 +65,11 @@ export function BaseTransactionHistoryCard({
             className={cn(
                 'hidden items-baseline gap-4 border-0 border-b border-solid border-white/10 text-xs uppercase text-outer-space-300 lg:grid',
                 ROW_PADDING,
-                historyGridCols(hasTimestamps),
+                historyGridCols(hasTimeColumn),
             )}
         >
             <div>Transaction Signature</div>
-            {hasTimestamps && <div>Time</div>}
+            {hasTimeColumn && <div>{hasMemos ? 'Time / Memo' : 'Time'}</div>}
             <div>Block</div>
             <div>Size (bytes)</div>
         </div>
@@ -112,7 +114,7 @@ export function BaseTransactionHistoryCard({
             header={header}
             footer={footer}
         >
-            {rows.map(row => renderRow(row, hasTimestamps))}
+            {rows.map(row => renderRow(row, hasTimeColumn))}
         </DataListCard>
     );
 }

@@ -22,6 +22,7 @@ const withCluster: Decorator = Story => (
 const meta = {
     args: {
         blockTime: BLOCK_TIME,
+        memos: [],
         onOpenChange: fn(),
         open: true,
         rowTransaction: {
@@ -58,6 +59,15 @@ export const Default: Story = {
     },
 };
 
+export const WithMemos: Story = {
+    args: {
+        memos: [
+            'PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c',
+            '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b',
+        ],
+    },
+};
+
 // A failed transaction shows the warning badge.
 export const Failed: Story = {
     args: {
@@ -76,7 +86,7 @@ export const Loading: Story = {
     args: { rowTransaction: { status: 'loading' } },
 };
 
-// No block time and no instructions to list, so the Time row is hidden and Programs shows "---".
+// No block time and no instructions to list, so the Time row is hidden and Programs shows a dash.
 export const Unavailable: Story = {
     args: { blockTime: null, rowTransaction: { messageBytes: MESSAGE_BYTES, status: 'loaded', summaries: [] } },
 };

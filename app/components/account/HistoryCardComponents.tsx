@@ -1,4 +1,5 @@
-import type { ConfirmedSignatureInfo, TransactionError } from '@solana/web3.js';
+import type { HistoryRow } from '@features/transaction-history';
+import type { TransactionError } from '@solana/web3.js';
 
 export type TransactionRow = {
     slot: number;
@@ -7,10 +8,10 @@ export type TransactionRow = {
     blockTime: number | null | undefined;
     statusClass: string;
     statusText: string;
-    signatureInfo: ConfirmedSignatureInfo;
+    signatureInfo: HistoryRow;
 };
 
-export function getTransactionRows(transactions: ConfirmedSignatureInfo[]): TransactionRow[] {
+export function getTransactionRows(transactions: HistoryRow[]): TransactionRow[] {
     const transactionRows: TransactionRow[] = [];
     for (const transaction of transactions) {
         let statusText;

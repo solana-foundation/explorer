@@ -2,7 +2,7 @@ import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
 
 import type { InstructionNameLookup } from './types';
 
-const MEMO_PROGRAM_IDS: ReadonlySet<string> = new Set(SUPPORTED_MEMO_PROGRAM_ADDRESSES);
+export const MEMO_PROGRAM_IDS: ReadonlySet<string> = new Set(SUPPORTED_MEMO_PROGRAM_ADDRESSES);
 
 /**
  * `'Memo'` for any SPL Memo deployment, or undefined for any other program.

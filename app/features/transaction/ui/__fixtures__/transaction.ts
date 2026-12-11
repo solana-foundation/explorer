@@ -7,6 +7,7 @@ import {
 } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { fromRpcTransaction } from '@explorer/parsers/transaction';
 import { PublicKey, SystemProgram, TransactionMessage, VersionedMessage } from '@solana/web3.js';
+import { LEGACY_MEMO_PROGRAM_ADDRESS_V1 } from '@solana-program/memo';
 import {
     mockParsedTransactionDetails,
     mockRawTransactionDetails,
@@ -103,6 +104,28 @@ export const MOCK_PARSED_TX = mockParsedTransactionDetails({ transactionWithMeta
 /** The transfer with a fee above its single signer's base fee, so a priority fee derived from it is not 0. */
 export const MOCK_PARSED_PRIORITY_FEE_TX = mockParsedTransactionDetails({
     transactionWithMeta: { ...BASE_TX, meta: { ...BASE_TX.meta, fee: 15_000 } } as unknown as TransactionWithMeta,
+});
+
+export const MEMO_TEXT = 'PAYOUT-EX-abac8c1d-741d-4d1c-af22-07dece7c0518';
+
+export const MOCK_PARSED_MEMO_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        transaction: {
+            ...BASE_TX.transaction,
+            message: {
+                ...BASE_TX.transaction.message,
+                instructions: [
+                    ...BASE_TX.transaction.message.instructions,
+                    {
+                        parsed: MEMO_TEXT,
+                        program: 'spl-memo',
+                        programId: new PublicKey(LEGACY_MEMO_PROGRAM_ADDRESS_V1),
+                    },
+                ],
+            },
+        },
+    },
 });
 
 export const MOCK_PARSED_TX_NO_BLOCK_TIME = mockParsedTransactionDetails({
