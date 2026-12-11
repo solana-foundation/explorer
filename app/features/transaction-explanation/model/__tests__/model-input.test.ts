@@ -44,16 +44,17 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
                 fee_lamports: 5000,
                 instructions: [
                     {
-                        accounts: [TOKEN_ACCOUNT, MINT, PAYER],
+                        accounts: [TOKEN_ACCOUNT, MINT, DESTINATION, PAYER],
                         data: '3Bxs',
                         decoded: {
-                            info: { amount: '270363287', decimals: 6, destination: DESTINATION, mint: MINT },
-                            type: 'transferChecked',
+                            accounts: { authority: PAYER, destination: DESTINATION, mint: MINT, source: TOKEN_ACCOUNT },
+                            info: { amount: '270363287', decimals: 6, discriminator: 12 },
+                            type: 'Transfer Checked',
                             ui_amount: '270.363287',
                         },
                         inner_instructions: [],
                         program_id: TOKEN_PROGRAM,
-                        source: 'bundled',
+                        source: 'idl',
                     },
                     {
                         accounts: [PAYER],
@@ -87,7 +88,7 @@ describe('buildModelInput', () => {
                 { account: '@a0', amount: '@m0', asset: 'SOL', change: 'decrease' },
                 { account: '@a1', amount: '@m1', change: 'decrease', mint: '@a2', owner: '@a0' },
             ],
-            instructions: [{ amount: '@m2', info: { destination: '@a5' }, number: 1, program: '@a3' }, { number: 2 }],
+            instructions: [{ amount: '@m2', number: 1, program: '@a3', roles: { destination: '@a5' } }, { number: 2 }],
             labels: { '@a3': 'Token Program' },
             logs: ['Program @a3 invoke [1]'],
         });
@@ -98,6 +99,16 @@ describe('buildModelInput', () => {
             { amount: '270.363287', asset: 'token', mint: MINT },
         ]);
         expect(context).toMatchObject({ failed: false, instructionCount: 2, labels: ['Token Program'] });
+    });
+
+    it('should hold a reference in place of an address that an instruction argument holds', () => {
+        const transaction = inspected();
+        const [transfer] = transaction.payload.entity.instructions;
+        if (transfer?.decoded) transfer.decoded.info = { newAuthority: DESTINATION };
+
+        const { input } = buildModelInput(transaction, OPTIONS);
+
+        expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{ info: { newAuthority: '@a5' } }, {}] });
     });
 
     it('should serialize an instruction field that the RPC client decodes as a bigint', () => {
