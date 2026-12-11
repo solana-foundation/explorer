@@ -10,7 +10,7 @@ import { array, is, nonempty, nullable, string, type } from 'superstruct';
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 import { Cluster, serverClusterUrl } from '@/app/utils/cluster';
-import { programNameByAddress } from '@/app/utils/programs';
+import { programLabelOrIdlName } from '@/app/utils/tx';
 
 import { type ExplanationResponse, parseExplanation } from './model/explanation';
 import { buildModelInput, findCustomError, getMints } from './model/model-input';
@@ -81,7 +81,9 @@ export async function explainTransaction(
     ]);
     const { context, input } = buildModelInput(inspected, {
         errorName,
-        getLabel: address => programNameByAddress(address) ?? symbols.get(address),
+        getLabel: (address, decodedProgramName) =>
+            programLabelOrIdlName({ address, cluster: Cluster.Mainnet, idlName: decodedProgramName }) ??
+            symbols.get(address),
         maxBytes: MAX_INPUT_BYTES,
     });
     if (input === undefined) return { kind: 'response', response: { status: 'too-large' } };

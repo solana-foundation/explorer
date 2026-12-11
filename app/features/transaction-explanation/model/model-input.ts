@@ -36,7 +36,11 @@ export function buildModelInput(
         errorName,
         getLabel,
         maxBytes,
-    }: { errorName: string | undefined; getLabel: (address: string) => string | undefined; maxBytes: number },
+    }: {
+        errorName: string | undefined;
+        getLabel: (address: string, decodedProgramName: string | undefined) => string | undefined;
+        maxBytes: number;
+    },
 ): { input: string | undefined; context: ParseContext } {
     const accounts = entity.accounts.map(account => account.address);
     const amounts: Amount[] = [];
@@ -106,10 +110,9 @@ export function buildModelInput(
     };
     const logs = toModelLogs(entity.log_messages ?? []).map(replaceLogAddresses);
 
-    // The card shows the explorer's name for a program, so the model reads that name when one exists.
     const labels = new Map(
         accounts.flatMap((address, index) => {
-            const label = getLabel(address) ?? decodedProgramNames.get(address);
+            const label = getLabel(address, decodedProgramNames.get(address));
             return label ? [[`@a${index}`, label] as const] : [];
         }),
     );
