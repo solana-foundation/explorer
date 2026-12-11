@@ -20,6 +20,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { describe, expect, test, vi } from 'vitest';
 
+import { toBase64 } from '@/app/shared/lib/bytes';
+
 import { EXAMPLE_LABEL } from '../BaseCodeExample';
 import {
     EXAMPLE_CLI_FOCUS,
@@ -29,6 +31,7 @@ import {
     rustExample,
 } from '../inspector-examples';
 import { RawInput } from '../RawInputCard';
+import { WEB3JS_ONLY_MESSAGE } from './__fixtures__/web3js-only-message';
 
 vi.mock('next/navigation', () => ({
     usePathname: vi.fn(),
@@ -69,6 +72,18 @@ describe('RawInput', () => {
         expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
         expect(screen.queryByRole('alert')).toBeNull();
         expect(setTransactionData).toHaveBeenLastCalledWith(undefined);
+    });
+
+    test('should reject a pasted message kit cannot decode', () => {
+        const setTransactionData = vi.fn();
+        render(<RawInput setTransactionData={setTransactionData} />);
+
+        fireEvent.input(screen.getByLabelText('Inspector input'), {
+            target: { value: toBase64(WEB3JS_ONLY_MESSAGE) },
+        });
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Transaction could not be decoded.');
+        expect(setTransactionData).not.toHaveBeenCalled();
     });
 
     test('should explain the instructions below the input', () => {

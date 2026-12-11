@@ -1,27 +1,18 @@
 import { getBase58Encoder } from '@solana/kit';
-import { PublicKey, VersionedMessage } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
-import { MIN_MESSAGE_LENGTH, parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
+import { MIN_MESSAGE_LENGTH } from '@/app/shared/lib/parse-transaction-bytes';
 
 import { BaseInspectorInput } from './BaseInspectorInput';
+import { decodeInspectorInput, type InspectorData } from './inspector-data';
 import { InspectorInstructions } from './InspectorInstructions';
-import type { InspectorData, TransactionData } from './InspectorPage';
 
 const BASE58_ENCODER = getBase58Encoder();
 
 export { MIN_MESSAGE_LENGTH };
-
-function getTransactionDataFromUserSuppliedBytes(bytes: Uint8Array): TransactionData {
-    const { messageBytes, signatures } = parseTransactionBytes(bytes);
-    return {
-        message: VersionedMessage.deserialize(messageBytes),
-        rawMessage: messageBytes,
-        ...(signatures ? { signatures } : undefined),
-    };
-}
 
 function parseAccountAddresses(input: string): string[] {
     // Split by commas, newlines, or spaces and filter out empty strings
@@ -113,7 +104,7 @@ export function RawInput({
             if (buffer.length < MIN_MESSAGE_LENGTH) {
                 throw new Error('Input is not long enough to be a valid transaction message.');
             }
-            const transactionData = getTransactionDataFromUserSuppliedBytes(buffer);
+            const transactionData = decodeInspectorInput(buffer);
             setTransactionData(transactionData);
             setError(undefined);
         } catch (err) {

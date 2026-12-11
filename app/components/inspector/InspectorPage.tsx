@@ -18,7 +18,7 @@ import { useFetchAccountInfo } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { useFetchRawTransaction, useRawTransactionDetails } from '@providers/transactions/raw';
 import { getBase58Decoder, getBase58Encoder } from '@solana/kit';
-import { type CompiledInnerInstruction, Connection, MessageV0, PublicKey, VersionedMessage } from '@solana/web3.js';
+import { Connection, MessageV0, PublicKey, type VersionedMessage } from '@solana/web3.js';
 // Type-only imports are erased at build, so they don't pull `@sqds/multisig` into the bundle.
 import type { generated } from '@sqds/multisig';
 import { ClusterStatus } from '@utils/cluster';
@@ -45,6 +45,12 @@ import { useClusterPath } from '@/app/utils/url';
 import { AccountsCard } from './AccountsCard';
 import { AddressTableLookupsCard } from './AddressTableLookupsCard';
 import { AddressWithContext, createFeePayerValidator } from './AddressWithContext';
+import {
+    decodeInspectorMessage,
+    type InspectorData,
+    type SquadsProposalAccountData,
+    type TransactionData,
+} from './inspector-data';
 import { InspectorSimulationPanel } from './InspectorSimulationPanel';
 import { InstructionsSection } from './InstructionsSection';
 import { toIntentListEntries } from './intent-list-entries';
@@ -79,26 +85,6 @@ export function vaultMessageToVersionedMessage(message: generated.VaultTransacti
         staticAccountKeys: message.accountKeys,
     });
 }
-
-export type TransactionData = {
-    /** web3.js view of `rawMessage` for the cards. Kit types replace it once the inspector drops web3.js. */
-    message: VersionedMessage;
-    rawMessage: Uint8Array;
-    signatures?: readonly (string | undefined)[] | undefined;
-    accountBalances?:
-        | {
-              preBalances: number[];
-              postBalances: number[];
-          }
-        | undefined;
-    compiledInnerInstructions?: CompiledInnerInstruction[] | undefined;
-};
-
-export type SquadsProposalAccountData = {
-    account: string;
-};
-
-export type InspectorData = TransactionData | SquadsProposalAccountData;
 
 function isSquadsProposalAccountData(data: InspectorData): data is SquadsProposalAccountData {
     return 'account' in data;
@@ -205,8 +191,7 @@ function decodeUrlParams(
             throw new Error('message buffer is too short');
         }
 
-        const data: TransactionData = { message: VersionedMessage.deserialize(buffer), rawMessage: buffer, signatures };
-        return [data, params, refreshUrl];
+        return [decodeInspectorMessage(buffer, signatures), params, refreshUrl];
     } catch (_err) {
         params.delete('message');
         refreshUrl = true;

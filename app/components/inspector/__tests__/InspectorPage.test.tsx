@@ -20,6 +20,7 @@ import { instructionParserDispatcher } from '@/app/tx/instruction-parser-dispatc
 
 import { ADDRESS_TABLE_LOOKUPS_CARD_TITLE } from '../AddressTableLookupsCard';
 import { TransactionInspectorPage, vaultMessageToVersionedMessage } from '../InspectorPage';
+import { WEB3JS_ONLY_MESSAGE } from './__fixtures__/web3js-only-message';
 
 vi.mock('swr', () => ({
     __esModule: true,
@@ -210,6 +211,16 @@ describe('TransactionInspectorPage with a ?message= param', () => {
         expect(
             await screen.findByText('Failed to decode the instructions: Message header is invalid'),
         ).toBeInTheDocument();
+    });
+
+    test('should return a message kit cannot decode to the input', async () => {
+        setParam('message', toBase64(WEB3JS_ONLY_MESSAGE));
+
+        renderPage({ transactions: false });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Transaction could not be decoded.');
+        expect(screen.getByLabelText('Inspector input')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Overview' })).toBeNull();
     });
 
     test('should render a SystemProgram::CreateAccount instruction', async () => {
