@@ -99,7 +99,6 @@ async function importRequestHandler(): Promise<McpRequestHandler> {
 
 let inspectTransactionPromise: Promise<InspectTransaction> | undefined;
 
-/** The transaction reader behind `/mcp`, for a route that needs the payload without an MCP request. */
 export function getTransactionInspector(): Promise<InspectTransaction> {
     if (!inspectTransactionPromise) {
         inspectTransactionPromise = import('@explorer/entity-inspector')

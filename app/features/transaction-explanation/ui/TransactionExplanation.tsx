@@ -20,9 +20,8 @@ export function TransactionExplanation({ signature }: { signature: string }) {
     const [request, setRequest] = useState<ExplanationResult | { status: 'loading' }>();
 
     const model = getExplanationModel();
-    // The route refuses a request with no BotID challenge result.
     const isSupported = isEnvEnabled(process.env.NEXT_PUBLIC_BOTID_ENABLED) && cluster === Cluster.Mainnet;
-    if (!model || !isSupported) return undefined;
+    if (!model || !isSupported || !info) return undefined;
 
     const explain = async () => {
         transactionExplanationAnalytics.trackRequested(signature);
@@ -38,7 +37,7 @@ export function TransactionExplanation({ signature }: { signature: string }) {
 
     return (
         <BaseTransactionExplanation
-            state={request ?? { status: info?.confirmations === 'max' ? 'idle' : 'waiting' }}
+            state={request ?? { status: info.confirmations === 'max' ? 'idle' : 'waiting' }}
             instructionCount={transactionWithMeta?.transaction.message.instructions.length}
             onExplain={explain}
         />

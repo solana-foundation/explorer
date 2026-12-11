@@ -9,6 +9,7 @@ A card above the Summary card shows one button. The card renders only when all o
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` holds a model id
 - `NEXT_PUBLIC_BOTID_ENABLED` is on, because the route refuses a request without a BotID challenge result
 - the cluster is mainnet
+- the transaction status holds the transaction
 
 ```
 Before the click
@@ -17,8 +18,8 @@ Before the click
 └──────────────────────────────────────────────────────────────────────────────┘
 ┌ Summary ───────────────────────────────── [Receipt] [Inspect] [⟳] [⤓] ───────┐
 
-Loading: the counts come from the page
-│ ✦ Reading 7 instructions and 14 inner instructions…                          │
+Loading: the count of top-level instructions comes from the page
+│ ✦ Reading 7 instructions…                                                    │
 │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                 │
 │ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                           │
 
@@ -44,7 +45,7 @@ Failed transaction (illustration): the cause comes first, read from the IDL erro
 
 ```
 idle          the button is enabled
-waiting       the page does not show the transaction as finalized; the button is disabled
+waiting       the transaction is not finalized; the button is disabled
 loading
 ready         200 { status: 'ok' }
 unavailable   reason         from                                           the card says
@@ -92,7 +93,8 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     provider spend limit reached            200 { status: 'paused' }            no-store
     not finalized or not found              404                                 no-store
     the RPC fails, or the inspector         502                                 no-store
-      cannot read the transaction
+      cannot read the transaction, or the
+      IDL fetch for the error name fails
     no answer within MODEL_TIMEOUT_MS       504                                 no-store
     provider rate limit or overload         503                                 no-store
     provider rejects the key or the         500, and Logger.panic with Sentry   no-store
@@ -110,13 +112,13 @@ The sender of a transaction writes its memos, its program logs and the on-chain 
 - The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data, from its decode, and from the memo program's log lines.
 - Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback. A mint that the token list does not carry has no symbol in the model input.
 - Program logs stay in the model input, because the cause of a failed transaction is in them.
-- For a failed transaction the model input holds the number of the failed instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When it gives no name, the model input has none.
-- The prompt takes the cause of a failure from the error name or from a message in the logs. With neither, the failure line says that the program does not publish the meaning of the code, and states no cause. The line then says what did not happen and that the sender paid only the fee.
+- For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
+- The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a message in the logs. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
 - The memo program writes the memo text to a log line. The server removes each `Program log:` line that the memo program writes.
 
 ## Compute units
 
-A compute unit count has no reference, so `parseExplanation` rejects an answer that states one.
+A compute unit count has no reference, so `parseExplanation` rejects an answer that states a count of four or more digits.
 
 - The server removes each log line of the form `Program <id> consumed <n> of <m> compute units` from the model input. It also removes each `Program data:` line, which holds bytes the model cannot read.
 - The prompt forbids a compute unit count, limit or price and a size in bytes in a `text` segment. The arguments of a Compute Budget instruction stay in the model input.
@@ -129,8 +131,9 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 ```
 
 - The server replaces every account address in the model input with `@a<index>`, the index into `Accounts`. The model input holds no account address.
+- The SOL change of the fee payer excludes the fee, as in the Outcome row, so the card and the row state one amount. The model input holds no fee.
 - The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
-- The model input has one label list: the explorer's program name or the UTL symbol of each account that has one. A program that the explorer does not name gets the name that its decoder gives, such as the name in its on-chain IDL. The model cannot read a name from an address it does not see.
+- The model input has one label list: the explorer's program name on mainnet or the UTL symbol of each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder gives, such as the name in its on-chain IDL. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
 
 ## Model and keys
 
@@ -152,7 +155,7 @@ development   deepseek-chat      https://api.deepseek.com
 
 ```ts
 // The lists the server puts in the prompt, next to the inspector payload.
-type Accounts = string[]; // every account key of the transaction, lookup-table accounts included
+type Accounts = string[]; // every account key of the transaction, lookup-table accounts included, then each other address that a decoded instruction, a balance change or the error holds
 type Amount = { asset: "sol"; amount: string } | { asset: "token"; amount: string; mint: string }; // a UI amount
 type Amounts = Amount[]; // each balance change, and each token amount the inspector formats as a UI amount
 
@@ -181,13 +184,14 @@ Each segment has a `type` tag and no field is optional, because the strict struc
 
 Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint, the card would label native SOL as WSOL.
 
-`parseExplanation` rejects the whole answer in six cases:
+`parseExplanation` rejects the whole answer in seven cases:
 
+- the output does not match the struct, or its `headline` holds only blank text
 - an `index` is outside its list
 - an `instructions` number is not an instruction of the transaction
 - a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text
-- a `text` segment contains a reference, `@a<index>` or `@m<index>`, so the card cannot show a reference in place of its value
-- a `text` segment contains a decimal number or a run of four or more digits, after the names in the label list are removed from it, longest name first, so the model cannot write a raw amount as plain text. With `Token` removed before `Token2022`, the digits `2022` remain. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it.
+- a `text` segment contains a reference, `@a<index>`, `@m<index>` or `@unknown`, so the card cannot show a reference in place of its value. `buildModelInput` writes `@unknown` in place of an address in a log line that the accounts list does not hold, so a log line adds no address to the accounts list.
+- a `text` segment contains a run of four or more digits, or two digits joined by one separator (`.`, `,`, `'`, `_` or whitespace) such as `270.363287`, `1 000` or `3,4`, after the names in the label list, each word of a name that holds a letter, and the error name are removed from it, longest first, so the model cannot write a raw amount as plain text. A name is split into words at each space, so `Token-2022` is exempt when the label is `Token-2022 Program`. With `Token` removed before `Token 2022 Program`, the digits `2022` remain. A label with no letter is never exempt, so a label `9999.5` does not exempt the amount `9999.5`. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it.
 - `failure` is `null` for a failed transaction, or not `null` for any other transaction
 
 The route logs each rejected answer with the case that rejected it. No retry runs.
@@ -280,7 +284,7 @@ packages/utils/src/token-balance-pairs.ts                       the pre and post
                                                                 out of generateTokenBalanceRows, which now calls it
 packages/utils/src/decimal.ts                                   formatDecimal and subtractDecimalStrings for UI amounts
 packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
-packages/entity-inspector/src/index.ts                          exports inspectTransaction(), which returns
+packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
                                                                 { payload, balanceChanges }; /mcp serializes payload only
 app/features/transaction-explanation/
     model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation, Segment,

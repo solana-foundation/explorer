@@ -165,6 +165,20 @@ describe('instruction-name-table', () => {
 
             expect(names?.resolveErrorName?.(6001)).toBe('InvalidTick');
         });
+
+        it('should give no error name for an error entry that has no name', () => {
+            const unnamed = { errors: [{ code: 6001, msg: 'Slippage exceeded' }] } as unknown as SupportedIdl;
+
+            expect(buildProgramIdlNames([unnamed], VOTING_ADDRESS)?.resolveErrorName?.(6001)).toBeUndefined();
+        });
+
+        it('should give no error name for an IDL whose errors are malformed', () => {
+            const resolve = (errors: unknown): string | undefined =>
+                buildProgramIdlNames([{ errors } as unknown as SupportedIdl], VOTING_ADDRESS)?.resolveErrorName?.(6001);
+
+            expect(resolve([null])).toBeUndefined();
+            expect(resolve('SlippageExceeded')).toBeUndefined();
+        });
     });
 
     describe('buildProgramIdlNames', () => {

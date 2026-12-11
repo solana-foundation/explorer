@@ -10,12 +10,12 @@ function tokenBalance(accountIndex: number, uiAmountString: string | undefined) 
 }
 
 describe('getBalanceChanges', () => {
-    it('should give the SOL and token changes in UI amounts, and omit an account whose balance stays the same', () => {
+    it('should give the SOL and token changes in UI amounts, without the fee, and omit an account whose balance stays the same', () => {
         const changes = getBalanceChanges(
             {
                 err: null,
                 fee: 5000,
-                postBalances: [999_957_335n, 42_665, 2_039_280, 1],
+                postBalances: [999_952_335n, 42_665, 2_039_280, 1],
                 postTokenBalances: [tokenBalance(2, '270.363287'), tokenBalance(3, '8')],
                 preBalances: [1_000_000_000n, 0, 2_039_280, 1],
                 preTokenBalances: [tokenBalance(3, '8')],
@@ -42,6 +42,29 @@ describe('getBalanceChanges', () => {
         );
 
         expect(changes).toEqual([]);
+    });
+
+    it('should give no token change when a UI amount string is not a plain decimal', () => {
+        const changes = getBalanceChanges(
+            {
+                err: null,
+                fee: 5000,
+                postTokenBalances: [tokenBalance(2, 'inf'), tokenBalance(3, '7')],
+                preTokenBalances: [tokenBalance(2, '1'), tokenBalance(3, '-1e3')],
+            },
+            KEYS,
+        );
+
+        expect(changes).toEqual([]);
+    });
+
+    it('should keep the owner of a token account that the transaction closes', () => {
+        const changes = getBalanceChanges(
+            { err: null, fee: 5000, postTokenBalances: [], preTokenBalances: [tokenBalance(2, '8')] },
+            KEYS,
+        );
+
+        expect(changes).toEqual([{ account: 'tokenAccount', asset: 'token', delta: '-8', mint: MINT, owner: 'payer' }]);
     });
 
     it('should give no change when the meta is absent or holds no balances', () => {

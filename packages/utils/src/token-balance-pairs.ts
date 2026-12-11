@@ -1,24 +1,17 @@
-/** The fields of a token balance that pairing reads. */
 type TokenBalanceEntry = {
     accountIndex: number;
     mint: string;
     owner?: string | undefined;
 };
 
-/** One token account and mint, with its balance before and after a transaction. */
 export type TokenBalancePair<T> = {
     accountIndex: number;
     mint: string;
-    /** The owner after the transaction. An account closed in the transaction has none. */
     owner: string | undefined;
     pre: T;
     post: T;
 };
 
-/**
- * Pairs the balances of each token account by account index. A side with no balance gets
- * `withZeroAmount` of the other side, and an account whose mint changed gives one pair per mint.
- */
 export function pairTokenBalances<T extends TokenBalanceEntry>(
     preTokenBalances: readonly T[],
     postTokenBalances: readonly T[],

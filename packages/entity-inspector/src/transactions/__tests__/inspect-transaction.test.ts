@@ -37,7 +37,7 @@ describe('inspectTransaction', () => {
         const inspected = await inspectTransaction(SIGNATURE, 'mainnet-beta', dependencies(PROBE));
 
         expect(inspected?.balanceChanges).toEqual([
-            { account: SIGNER, asset: 'sol', delta: '-0.000006' },
+            { account: SIGNER, asset: 'sol', delta: '-0.000001' },
             { account: PROGRAM, asset: 'sol', delta: '0.000001' },
         ]);
         expect(inspected?.payload.entity).toMatchObject({ confirmation_status: 'finalized', fee_lamports: 5000 });

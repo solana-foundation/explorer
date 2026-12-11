@@ -101,16 +101,28 @@ describe('buildModelInput', () => {
         expect(context).toMatchObject({ failed: false, instructionCount: 2, labels: ['Token Program'] });
     });
 
-    it('should label a program with the name its decoder gives when the explorer has no name for it', () => {
+    it('should mark a positive balance change as an increase', () => {
+        const transaction = inspected();
+        transaction.balanceChanges = [{ account: PAYER, asset: 'sol', delta: '0.5' }];
+
+        const { input } = buildModelInput(transaction, OPTIONS);
+
+        expect(JSON.parse(input ?? '').balance_changes).toEqual([
+            { account: '@a0', amount: '@m0', asset: 'SOL', change: 'increase' },
+        ]);
+    });
+
+    it('should give getLabel the name that the decoder gives a program', () => {
         const transaction = inspected();
         const [transfer] = transaction.payload.entity.instructions;
         if (transfer?.decoded) transfer.decoded.program = 'spl_token';
 
-        const named = buildModelInput(transaction, OPTIONS);
-        const unnamed = buildModelInput(transaction, { ...OPTIONS, getLabel: () => undefined });
+        const { input } = buildModelInput(transaction, {
+            ...OPTIONS,
+            getLabel: (_address, decodedProgramName) => decodedProgramName,
+        });
 
-        expect(JSON.parse(named.input ?? '').labels).toEqual({ '@a3': 'Token Program' });
-        expect(JSON.parse(unnamed.input ?? '').labels).toEqual({ '@a3': 'spl_token' });
+        expect(JSON.parse(input ?? '').labels).toEqual({ '@a3': 'spl_token' });
     });
 
     it('should hold a reference in place of an address that an instruction argument holds', () => {
@@ -121,6 +133,31 @@ describe('buildModelInput', () => {
         const { input } = buildModelInput(transaction, OPTIONS);
 
         expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{ info: { newAuthority: '@a5' } }, {}] });
+    });
+
+    it('should hold references in place of the addresses and the amount of an inner instruction', () => {
+        const transaction = inspected();
+        const [transfer] = transaction.payload.entity.instructions;
+        transfer?.inner_instructions.push({
+            accounts: [TOKEN_ACCOUNT, MINT, DESTINATION, PAYER],
+            data: '3Bxs',
+            decoded: {
+                accounts: { authority: PAYER, destination: DESTINATION, mint: MINT, source: TOKEN_ACCOUNT },
+                info: { amount: '1000000', decimals: 6 },
+                type: 'Transfer Checked',
+                ui_amount: '1',
+            },
+            program_id: TOKEN_PROGRAM,
+            source: 'idl',
+        });
+
+        const { context, input } = buildModelInput(transaction, OPTIONS);
+
+        expect(input).not.toMatch(ADDRESS_RUN);
+        expect(JSON.parse(input ?? '')).toMatchObject({
+            instructions: [{ inner: [{ accounts: ['@a1', '@a2', '@a5', '@a0'], amount: '@m3', program: '@a3' }] }, {}],
+        });
+        expect(context.amounts[3]).toEqual({ amount: '1', asset: 'token', mint: MINT });
     });
 
     it('should serialize an instruction field that the RPC client decodes as a bigint', () => {
@@ -195,6 +232,15 @@ describe('buildModelInput', () => {
     it('should hold no error name when no IDL names the error code', () => {
         expect(JSON.parse(buildModelInput(failed(), OPTIONS).input ?? '')).not.toHaveProperty('error_name');
     });
+
+    it('should hold the name of a built-in error', () => {
+        const transaction = failed();
+        transaction.payload.entity.error = { InstructionError: [0n, 'InvalidAccountData'] };
+
+        expect(JSON.parse(buildModelInput(transaction, OPTIONS).input ?? '')).toMatchObject({
+            error: { InstructionError: ['0', 'InvalidAccountData'] },
+        });
+    });
 });
 
 describe('findCustomError', () => {
@@ -219,7 +265,6 @@ describe('findCustomError', () => {
     });
 });
 
-// The RPC client decodes the instruction index and the custom code as a bigint.
 function failed(logMessages: string[] = []): InspectedTransaction {
     const transaction = inspected(logMessages);
     transaction.payload.entity = {

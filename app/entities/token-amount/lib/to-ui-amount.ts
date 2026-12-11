@@ -10,7 +10,6 @@ export function toUiAmount({
     return scaleRawAmount(amount, multiplier).shiftedBy(-decimals);
 }
 
-/** The change of one token account in UI units. Each side truncates on its own, as the RPC scales each balance. */
 export function toUiDelta({
     preAmount,
     postAmount,

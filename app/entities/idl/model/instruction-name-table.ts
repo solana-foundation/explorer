@@ -8,6 +8,7 @@ import {
     getU32Encoder,
 } from '@solana/kit';
 import { type InstructionNode, isNode, pascalCase, titleCase } from 'codama';
+import { is, number, type } from 'superstruct';
 
 import { arrayOrEmpty } from '@/app/shared/lib/array';
 import { startsWith } from '@/app/shared/lib/bytes';
@@ -68,17 +69,20 @@ function buildErrorNameResolver(idls: readonly (SupportedIdl | undefined)[]): Er
     return code => {
         for (const errors of errorLists) {
             const error = findIdlError(errors, code);
-            if (error) return pascalCase(error.name);
+            if (typeof error?.name === 'string') return pascalCase(error.name);
         }
         return undefined;
     };
 }
 
-function idlErrors(idl: SupportedIdl): readonly { code: number; name: string }[] {
-    return getIdlStandard(idl) === 'Codama'
-        ? arrayOrEmpty((idl as CodamaIdl).program?.errors)
-        : arrayOrEmpty((idl as AnchorIdl).errors);
+function idlErrors(idl: SupportedIdl): readonly { code: number; name?: unknown }[] {
+    const errors: unknown =
+        getIdlStandard(idl) === 'Codama' ? (idl as CodamaIdl).program?.errors : (idl as AnchorIdl).errors;
+    if (!Array.isArray(errors)) return [];
+    return errors.filter(error => is(error, IdlErrorStruct));
 }
+
+const IdlErrorStruct = type({ code: number() });
 
 function convertIfLegacy(idl: SupportedIdl, programAddress: string): SupportedIdl {
     if (getIdlVersion(idl) !== 'Legacy') return idl;

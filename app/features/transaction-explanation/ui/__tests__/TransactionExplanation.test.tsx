@@ -1,14 +1,22 @@
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
+import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Cluster } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NATIVE_MINT_ADDRESS } from '@/app/shared/model/token-program';
+
 import { TransactionExplanation } from '../TransactionExplanation';
 
 vi.mock('@providers/cluster', () => ({ useCluster: vi.fn() }));
 vi.mock('@providers/transactions', () => ({ useTransactionDetails: vi.fn(), useTransactionStatus: vi.fn() }));
+vi.mock('@components/common/Address', () => ({
+    Address: ({ pubkey, fetchTokenLabelInfo }: { pubkey: PublicKey; fetchTokenLabelInfo?: boolean }) => (
+        <span>{fetchTokenLabelInfo ? `token label of ${pubkey.toBase58()}` : pubkey.toBase58()}</span>
+    ),
+}));
 
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
 const MARKUP = '<a href="https://example.com">x</a> [label](https://example.com)';
@@ -17,10 +25,11 @@ const mocks = { fetch: vi.fn(), gtag: vi.fn() };
 function arrange({
     cluster = Cluster.Mainnet,
     confirmations = 'max' as number | 'max',
+    found = true,
     version = 0 as number | 'legacy',
 } = {}) {
     vi.mocked(useCluster).mockReturnValue({ cluster } as ReturnType<typeof useCluster>);
-    vi.mocked(useTransactionStatus).mockReturnValue({ data: { info: { confirmations } } } as ReturnType<
+    vi.mocked(useTransactionStatus).mockReturnValue({ data: { info: found ? { confirmations } : null } } as ReturnType<
         typeof useTransactionStatus
     >);
     vi.mocked(useTransactionDetails).mockReturnValue({
@@ -79,6 +88,50 @@ describe('TransactionExplanation', () => {
         ]);
     });
 
+    it('should show the SOL unit after an amount of native SOL', async () => {
+        respondWith({
+            explanation: {
+                failure: null,
+                headline: [
+                    { text: 'Paid ', type: 'text' },
+                    { amount: { amount: '0.5', asset: 'sol' }, type: 'amount' },
+                ],
+                kind: 'transfer',
+                note: null,
+                steps: [],
+            },
+            status: 'ok',
+        });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText((_, element) => element?.textContent === '0.5 SOL')).toBeInTheDocument();
+    });
+
+    it('should fetch the token label of every address on the card', async () => {
+        respondWith({
+            explanation: {
+                failure: null,
+                headline: [
+                    { address: PublicKey.default.toBase58(), type: 'address' },
+                    { text: ' sent ', type: 'text' },
+                    { amount: { amount: '1', asset: 'token', mint: NATIVE_MINT_ADDRESS }, type: 'amount' },
+                ],
+                kind: 'transfer',
+                note: null,
+                steps: [],
+            },
+            status: 'ok',
+        });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText(`token label of ${PublicKey.default.toBase58()}`)).toBeInTheDocument();
+        expect(screen.getByText(`token label of ${NATIVE_MINT_ADDRESS}`)).toBeInTheDocument();
+    });
+
     it('should show the reason of a rejected answer and send it with the signature', async () => {
         respondWith({ status: 'rejected' });
         arrange();
@@ -118,6 +171,7 @@ describe('TransactionExplanation', () => {
         ['a devnet cluster', () => arrange({ cluster: Cluster.Devnet })],
         ['no configured model', () => (vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', ''), arrange())],
         ['BotID turned off', () => (vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'false'), arrange())],
+        ['a signature that the cluster does not have', () => arrange({ found: false })],
     ])('should render nothing for %s', (_name, renderCard) => {
         expect(renderCard().container).toBeEmptyDOMElement();
     });

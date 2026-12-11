@@ -92,6 +92,7 @@ describe('parseExplanation', () => {
         expect(withText(`Sent to ${PAYER}`)).toEqual({ rejectCase: 'address', status: 'rejected' });
         expect(withText('a nonce account, @a0 in the input')).toEqual({ rejectCase: 'reference', status: 'rejected' });
         expect(withText('paid @m3')).toEqual({ rejectCase: 'reference', status: 'rejected' });
+        expect(withText('refunded to @unknown')).toEqual({ rejectCase: 'reference', status: 'rejected' });
     });
 
     it('should reject a raw amount written as text', () => {
@@ -113,6 +114,10 @@ describe('parseExplanation', () => {
 
         expect(parseExplanation(output({ failure }), failed)).toEqual({ rejectCase: 'number', status: 'rejected' });
         expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['9', '.', '9999.5'] })).toEqual({
+            rejectCase: 'number',
+            status: 'rejected',
+        });
+        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['USDC 9999.5'] })).toEqual({
             rejectCase: 'number',
             status: 'rejected',
         });
@@ -188,6 +193,19 @@ describe('parseExplanation', () => {
 
         expect(withText('Approved by 2 of 3 signers with Token2022').status).toBe('ok');
         expect(parseExplanation(output({ failure }), failed).status).toBe('ok');
+    });
+
+    it('should accept one word of a label that holds digits', () => {
+        const context = { ...CONTEXT, labels: ['Token-2022 Program', 'Ed25519 SigVerify Precompile'] };
+
+        expect(withText('Moved a Token-2022 token', context).status).toBe('ok');
+        expect(withText('Verified an Ed25519 signature', context).status).toBe('ok');
+    });
+
+    it('should accept a label that holds a number and a shorter label', () => {
+        const context = { ...CONTEXT, labels: ['Token', 'Token 2022 Program'] };
+
+        expect(withText('Used the Token 2022 Program', context).status).toBe('ok');
     });
 
     it('should reject a failure field that disagrees with the status of the transaction', () => {

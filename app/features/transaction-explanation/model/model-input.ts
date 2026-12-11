@@ -12,12 +12,10 @@ const MEMO_PROGRAMS = new Set<string>(SUPPORTED_MEMO_PROGRAM_ADDRESSES);
 // eslint-disable-next-line no-restricted-syntax -- finds each address inside free text such as a log line
 const BASE58_RUN = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/g;
 
-/** The mints whose symbols the label list can hold. */
 export function getMints({ balanceChanges }: InspectedTransaction): string[] {
     return [...new Set(balanceChanges.flatMap(change => (change.asset === 'token' ? [change.mint] : [])))];
 }
 
-/** The custom error code of a failed transaction and the program that returned it, when the logs name the program. */
 export function findCustomError({
     payload: { entity },
 }: InspectedTransaction): { code: number; programAddress: string } | undefined {
@@ -26,17 +24,17 @@ export function findCustomError({
     return cause?.kind === 'custom' && programAddress ? { code: cause.code, programAddress } : undefined;
 }
 
-/**
- * The JSON the model reads, and the lists its references point into. `input` is `undefined` when the
- * transaction is over `maxBytes` even without its logs.
- */
 export function buildModelInput(
     { balanceChanges, payload: { entity } }: InspectedTransaction,
     {
         errorName,
         getLabel,
         maxBytes,
-    }: { errorName: string | undefined; getLabel: (address: string) => string | undefined; maxBytes: number },
+    }: {
+        errorName: string | undefined;
+        getLabel: (address: string, decodedProgramName: string | undefined) => string | undefined;
+        maxBytes: number;
+    },
 ): { input: string | undefined; context: ParseContext } {
     const accounts = entity.accounts.map(account => account.address);
     const amounts: Amount[] = [];
@@ -48,7 +46,6 @@ export function buildModelInput(
     };
     const replaceAddresses = (text: string): string =>
         text.replaceAll(BASE58_RUN, run => (isAddress(run) ? toAccountReference(run) : run));
-    // The sender writes the logs. An address that only a log holds gets no index, so the card cannot show it.
     const replaceLogAddresses = (text: string): string =>
         text.replaceAll(BASE58_RUN, run =>
             isAddress(run) ? (accounts.includes(run) ? toAccountReference(run) : '@unknown') : run,
@@ -106,10 +103,9 @@ export function buildModelInput(
     };
     const logs = toModelLogs(entity.log_messages ?? []).map(replaceLogAddresses);
 
-    // The card shows the explorer's name for a program, so the model reads that name when one exists.
     const labels = new Map(
         accounts.flatMap((address, index) => {
-            const label = getLabel(address) ?? decodedProgramNames.get(address);
+            const label = getLabel(address, decodedProgramNames.get(address));
             return label ? [[`@a${index}`, label] as const] : [];
         }),
     );
@@ -125,7 +121,6 @@ export function buildModelInput(
     const inputs = [{ ...withoutLogs, logs }, withoutLogs].map(value =>
         JSON.stringify(
             { ...value, amounts: amounts.map(toAmountText), labels: Object.fromEntries(labels) },
-            // The RPC client decodes a large integer field as a bigint, and JSON has no bigint.
             (_key, field: unknown) => (typeof field === 'bigint' ? field.toString() : field),
         ),
     );
@@ -137,13 +132,10 @@ function toAmount(change: BalanceChange): Amount {
     return change.asset === 'sol' ? { amount, asset: 'sol' } : { amount, asset: 'token', mint: change.mint };
 }
 
-// The model reads the size of each amount here. It writes the index, never the number.
 function toAmountText({ amount }: Amount, index: number): string {
     return `@m${index} = ${amount}`;
 }
 
-// The memo program repeats the sender's memo text in a log line, and an answer that states a compute unit
-// count is rejected, so the model reads neither.
 function toModelLogs(logs: readonly string[]): string[] {
     const invoked: string[] = [];
     return logs.filter(line => {

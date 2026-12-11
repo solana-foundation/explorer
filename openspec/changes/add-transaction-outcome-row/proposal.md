@@ -5,7 +5,7 @@
 Code facts were read at `fc1390db9`.
 
 - The transaction page shows decoded instructions, balances and logs. A reader who does not know the programs must read every instruction card to learn what the transaction did.
-- [`add-transaction-explanation`](../add-transaction-explanation/proposal.md) proposes a card that a language model writes. The first iteration ships with no language model.
+- [`add-transaction-explanation`](../add-transaction-explanation/proposal.md) proposes a card that a language model writes. The Outcome row of this change uses no language model.
 - The `Status` row of `SummaryCard` states a failed instruction as `Program Error: "Instruction #3 Failed"`. `getTransactionInstructionError` also returns a message for the error, and `SummaryCard` does not show it.
 - `getTransactionInstructionError` returns the message `Unknown instruction error` for an error name that `instructionErrorMessage` does not hold.
 - The page already holds every input of a statement about the outcome:
@@ -23,7 +23,7 @@ Code facts were read at `fc1390db9`.
 - `Address` with `fetchTokenLabelInfo` reads the name of a mint through `useTokenInfo`, which requests the token list with `includeOnChainFallback: false`. `useTokenInfos` of the Tokens card requests `includeOnChainFallback: true`, so the unit after a balance in that card can come from Metaplex metadata, which the update authority of the mint writes.
 - The receipt feature, which `SummaryCard` links through `ViewReceiptButton`, states the sender, the receiver and the amount of a transfer from the parsed instructions. `isJitoTransfer` removes a Jito tip from the transfers.
 - `app/@analytics/default.tsx` calls `gtag('config', id)`. GA4 then sends a `page_view` with the page URL, and the URL of a transaction page holds the signature.
-- `SummaryCard` renders for every transaction version. `@explorer/entity-inspector`, which builds the model input, reads the legacy version, version 0 and version 1.
+- `SummaryCard` renders for every transaction version. `@explorer/entity-inspector`, which fetches and decodes the transaction for the model card, reads the legacy version, version 0 and version 1.
 
 ### Measured
 
@@ -103,7 +103,7 @@ unknown           nothing                                 no row
 - The outcome is `unknown` for a successful transaction while the details fetch is open, and when the fetch returns no transaction. A failed transaction with no details is `failed`, with the cause that `err` of the status holds and no instruction name.
 - Each instruction of a `calls` outcome holds the name that `useTransactionInstructionNames` returns, or the address of its program when no name source resolves a name.
 - The subject is the first signer whose balance changed. The fee payer is the first signer, so the subject is the fee payer for 398 of the 404 sampled transactions with a balance change. The sentence names the subject when the subject is not the fee payer.
-- A `balance-change` outcome also lists the instructions, so the program states the action: `Paid 0.000042665 SOL, received 270.363287 ANSEM. Pump.fun AMM: Buy`. The sentence shows `ANSEM` when the token list holds the mint, and the address of the mint when it does not.
+- A `balance-change` outcome also lists the instructions, so the program states the action: `Paid -◎0.000042665, received +270.363287 ANSEM. Pump.fun AMM: Buy`. The sentence shows `ANSEM` when the token list holds the mint, and the address of the mint when it does not.
 - `program-error-named` takes the name and the message from the AnchorError log line. Without that line the cause takes the name from the IDL of the failed program.
 - The failed program is the program of the first `Program <address> failed` log line: the invocation of `parseProgramLogs` that holds the first `failed` entry. Without that line the row states no name from an IDL. The top-level program was not the failed program for 9 of 159 sampled custom codes.
 - Every sentence holds only values from the transaction, the IDL, the token list and `instructionErrorMessage`.
@@ -119,7 +119,7 @@ A language model adds little at this state:
 
 Alternatives considered:
 
-- **The model card of `add-transaction-explanation` first.** Rejected for the first four reasons above. The last two are unknowns that the class counts settle.
+- **The model card of `add-transaction-explanation` in place of the Outcome row.** Rejected for the first four reasons above. The last two are unknowns that the class counts settle. The Outcome row does not depend on the card.
 - **A separate card above `SummaryCard`.** Rejected: the outcome is one or two lines, and `SummaryCard` already holds the status, the fee payer and the fee that the lines refer to.
 - **Keep the failure cause in the `Status` row and add a row for a successful transaction only.** Rejected: one function would render in two places, and the row would be absent for 46% of the sample.
 - **Name the action from the balance change: "Swapped", "Bought".** Rejected: the balance change does not prove the action. The instruction name from the program states it.
@@ -141,7 +141,7 @@ Alternatives considered:
 - `useProgramIdlNames` also returns whether its fetch settled.
 - A parser in `app/entities/program-logs` reads the name and the message of an AnchorError log line. The failed program comes from the invocations of `parseProgramLogs`.
 - The `builtin-instruction-error` sentence states the error name from `meta.err` when `instructionErrorMessage` holds no message for it.
-- Each amount renders through `BalanceDelta`. Each account and mint renders through `Address`, with `fetchTokenLabelInfo` for a mint, so the name of a mint comes from the token list only. Each name and message renders as plain text.
+- Each amount renders through `BalanceDeltaText`, as text with no badge. Each account and mint renders through `Address`, with `fetchTokenLabelInfo` for a mint, so the name of a mint comes from the token list only. Each name and message renders as plain text.
 - The row lists at most three instructions, in transaction order, and states the count of the others. It omits Compute Budget with the `isComputeBudgetProgramId` rule of `getInstructionSummaries`.
 - `app/shared/lib/analytics` gains one GA4 event that `SummaryCard` sends once per viewed transaction, with the class and the transaction version. An `unknown` outcome has no row, so the row cannot send the event. `SummaryCard` sends the event after the details fetch and the IDL names fetch settle.
 - The `transaction-summary` spec gains the requirements for the row.
@@ -162,7 +162,7 @@ Wrong or partial output that remains possible:
 - While the IDL names fetch is open the row shows the custom code or the program address. The name replaces it when the fetch settles.
 - A failed transaction with no details gets the cause from `err` alone: no instruction name, no error name, and the account number in place of the address for `InsufficientFundsForRent`.
 - A mint outside the token list shows as an address.
-- A token account whose balance entry has no `owner` is not counted. `owner` can be undefined in the `TransactionTokenBalance` type. 0 of 3,153 sampled balance entries had no `owner`.
+- A token account that the transaction closes has no post balance entry, so the owner of its pre balance entry counts for it. A token account whose balance entries have no `owner` is not counted. `owner` can be undefined in the `TransactionTokenBalance` type. 0 of 3,153 sampled balance entries had no `owner`.
 - The author of a program writes its IDL names and its AnchorError messages, so a program can name itself after another program. The Logs card and the instruction cards already show the same text.
 - A truncated log can hold no `failed` line. The row then states the custom code with no name from an IDL.
 - The row states the instructions of a multi-instruction transaction as a list of names, not as one action.
@@ -173,9 +173,9 @@ Code:
 - A mint with a scaled UI amount needs the multiplier of `useScaledUiAmountMultiplier` on the row's amount, as `TokenBalanceRow` applies it.
 - `getTransactionErrorReason` in `SummaryCard.tsx` is deleted. Its `InsufficientFundsForRent` link moves to the `transaction-error` sentence.
 - The IDL of the failed program is fetched through `useProgramIdlNames`. `useTransactionInstructionNames` calls it only for a program that no other name source names, so a failed program with another name source costs one more IDL fetch. A failed program that is not a top-level program costs one more.
-- `formatTransactionError` in `app/features/idl/interactive-idl` changes its lookup call. Its output must stay the same.
-- No server code, no dependency and no environment variable changes.
-- `add-transaction-explanation` stays a proposal.
+- `formatTransactionError` in `app/features/idl/interactive-idl` changes its lookup call. It and the Logs card show the error name, or `custom program error: 0`, where they showed `Unknown instruction error`.
+- The Outcome row adds no server code, no dependency and no environment variable.
+- The model card, its route and its environment variables belong to `add-transaction-explanation`.
 
 Open questions:
 

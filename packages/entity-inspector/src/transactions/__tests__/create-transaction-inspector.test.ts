@@ -56,4 +56,21 @@ describe('createTransactionInspector', () => {
         expect(inspected).toMatchObject({ hasSignatureStatus: false });
         expect(logger.warn).toHaveBeenCalledTimes(1);
     });
+
+    it('should reject with the cluster for an endpoint of that cluster that is not a URL', async () => {
+        const inspectTransaction = createTransactionInspector({
+            rpcEndpoints: { ...ENDPOINTS, 'mainnet-beta': 'https//m/?api-key=SECRET' },
+        });
+
+        await expect(inspectTransaction(SIGNATURE, 'mainnet-beta')).rejects.toThrow(/rpcEndpoints\[mainnet-beta\]/);
+    });
+
+    it('should read a mainnet transaction when the endpoint of another cluster is empty', async () => {
+        const inspected = await createTransactionInspector({ rpcEndpoints: { ...ENDPOINTS, devnet: '' } })(
+            SIGNATURE,
+            'mainnet-beta',
+        );
+
+        expect(inspected).toMatchObject({ hasSignatureStatus: true });
+    });
 });

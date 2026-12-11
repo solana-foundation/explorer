@@ -14,21 +14,18 @@ import {
 } from 'superstruct';
 
 /** Changes with every edit of the prompt or of the parse, so the CDN serves no answer of an earlier version. */
-export const PROMPT_VERSION = '5';
+export const PROMPT_VERSION = '7';
 
-/** The model id, or `undefined` when the feature is off. */
 export function getExplanationModel(): string | undefined {
     return process.env.NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL || undefined;
 }
 
-/** The version in the route path: the prompt version and the model id, which together decide an answer. */
 export function getExplanationVersion(model: string): string {
     return `${PROMPT_VERSION}-${model}`;
 }
 
 export type Amount = { asset: 'sol'; amount: string } | { asset: 'token'; amount: string; mint: string };
 
-/** The unit the card shows after an amount of native SOL. */
 export const SOL_UNIT = 'SOL';
 
 const KINDS = ['swap', 'transfer', 'stake', 'vote', 'mint', 'deploy', 'other'] as const;
@@ -46,7 +43,6 @@ const ModelExplanationStruct = object({
     headline: nonempty(array(ModelSegmentStruct)),
 
     kind: enums(KINDS),
-    // A model can leave the field out when it has nothing to add.
     note: optional(nullable(array(ModelSegmentStruct))),
     steps: array(object({ instructions: array(integer()), segments: array(ModelSegmentStruct) })),
 });
@@ -69,7 +65,6 @@ const ExplanationStruct = object({
     headline: array(SegmentStruct),
 
     kind: enums(KINDS),
-    /** One sentence about the setup instructions, such as a nonce advance. `null` when there is none. */
     note: nullable(array(SegmentStruct)),
     steps: array(object({ instructions: array(integer()), segments: array(SegmentStruct) })),
 });
@@ -83,16 +78,12 @@ export const ExplanationResponseStruct = union([
 ]);
 export type ExplanationResponse = Infer<typeof ExplanationResponseStruct>;
 
-/** What the server read from the transaction. `parseExplanation` checks the model output against it. */
 export type ParseContext = {
     accounts: string[];
     amounts: Amount[];
-    /** The count of top-level instructions. A step names an instruction by its number, from 1. */
     instructionCount: number;
-    /** The names the model input holds. A digit inside a name is not an amount. */
     labels: string[];
     failed: boolean;
-    /** The `Custom` code of the transaction error, which a failure sentence can cite. */
     customErrorCode: number | undefined;
 };
 
@@ -101,7 +92,6 @@ export type RejectCase = 'struct' | 'index' | 'instruction' | 'address' | 'refer
 export type ParsedExplanation =
     { status: 'ok'; explanation: Explanation } | { status: 'rejected'; rejectCase: RejectCase };
 
-/** Replaces each index of the model output with the value the server read, or rejects the whole answer. */
 export function parseExplanation(output: unknown, context: ParseContext): ParsedExplanation {
     if (!is(output, ModelExplanationStruct) || isBlank(output.headline)) return rejected('struct');
     if ((output.failure !== null) !== context.failed) return rejected('failure');
@@ -153,7 +143,6 @@ function toSegment(segment: ModelSegment, { accounts, amounts }: ParseContext): 
     return amount && { amount, type: 'amount' };
 }
 
-// The card shows the unit after a SOL amount, so a "SOL" that the model writes there shows twice.
 function removeSolAfterSolAmounts(segments: Segment[]): Segment[] {
     return segments.map((segment, index) => {
         const previous = segments[index - 1];
@@ -168,7 +157,6 @@ function isBlank(segments: ModelSegment[]): boolean {
     return segments.every(segment => segment.type === 'text' && segment.text.trim() === '');
 }
 
-// The card shows adjacent text segments as one run of characters, so the rules read them as one text.
 function toTextRuns(segments: ModelSegment[]): string[] {
     const runs = [''];
     for (const segment of segments) {
@@ -182,7 +170,6 @@ function toTextRuns(segments: ModelSegment[]): string[] {
 const ADDRESS_LENGTH_BASE58_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
 // eslint-disable-next-line no-restricted-syntax -- the shape of a reference in the model input
 const REFERENCE = /@(?:[am]\d+|unknown)/;
-// More than three digits in a row, or two digits around one separator. "2 of 3 signers" has neither.
 // eslint-disable-next-line no-restricted-syntax -- digits of every script count, so a character class is needed
 const AMOUNT_LIKE_NUMBER = /\p{Nd}{4,}|\p{Nd}[.,'_\s]\p{Nd}/u;
 // eslint-disable-next-line no-restricted-syntax -- letters of every script count, so a character class is needed
@@ -200,14 +187,11 @@ function findRejectCase(text: string, context: ParseContext): RejectCase | undef
 
 function removeAllowedNumbers(text: string, { customErrorCode, labels }: ParseContext): string {
     const code = customErrorCode === undefined ? [] : [`0x${customErrorCode.toString(16)}`, String(customErrorCode)];
-    // A label with no letter is a number, not a name. The longest name goes first: with `Token` removed
-    // before `Token2022`, the digits `2022` stay.
-    const names = labels.filter(label => LETTER.test(label));
+    const names = labels.flatMap(label => [label, ...label.split(' ')]).filter(name => LETTER.test(name));
     const allowed = [...names, ...code].sort((a, b) => b.length - a.length);
     return allowed.reduce(removeWholeWord, text);
 }
 
-// Removes the name only where no letter or digit touches it, so the code `1` stays inside `1111.11`.
 function removeWholeWord(text: string, name: string): string {
     const lowerText = text.toLowerCase();
     const lowerName = name.toLowerCase();

@@ -273,6 +273,38 @@ describe('getOutcomeSummary', () => {
             });
         });
 
+        it('should count the pre amount for the old owner and the post amount for the new owner', () => {
+            const outcome = outcomeOf({
+                transactionWithMeta: transaction({
+                    lamports: [
+                        { post: 1_000_000_000 - FEE, pre: 1_000_000_000 },
+                        { post: 2_000_000, pre: 2_000_000 },
+                    ],
+                    signers: [PAYER, SECOND_SIGNER],
+                    tokens: [{ account: TOKEN_ACCOUNT_A, owner: SECOND_SIGNER, post: 6n, pre: 10n, preOwner: PAYER }],
+                }),
+            });
+
+            expect(outcome).toMatchObject({
+                paid: [{ balances: [{ postAmount: 0n, preAmount: 10n }], kind: 'token', mint: MINT }],
+                received: [],
+                subject: PAYER,
+            });
+        });
+
+        it('should count the post amount for a signer that becomes the owner', () => {
+            const outcome = outcomeOf({
+                transactionWithMeta: transaction({
+                    tokens: [{ account: TOKEN_ACCOUNT_A, owner: PAYER, post: 6n, pre: 10n, preOwner: OTHER }],
+                }),
+            });
+
+            expect(outcome).toMatchObject({
+                paid: [],
+                received: [{ balances: [{ postAmount: 6n, preAmount: 0n }], kind: 'token', mint: MINT }],
+            });
+        });
+
         it('should not count a change of an account that no signer owns', () => {
             const outcome = outcomeOf({
                 transactionWithMeta: transaction({
@@ -353,7 +385,13 @@ function errorNames(namesByCode: Record<number, string>): ProgramIdlNames {
     return { programName: undefined, resolveErrorName: code => namesByCode[code], resolveInstructionName: undefined };
 }
 
-type TokenAccountFixture = { account: PublicKey; owner: PublicKey | undefined; pre?: bigint; post?: bigint };
+type TokenAccountFixture = {
+    account: PublicKey;
+    owner: PublicKey | undefined;
+    pre?: bigint;
+    post?: bigint;
+    preOwner?: PublicKey;
+};
 
 function transaction({
     signers = [PAYER],
@@ -370,14 +408,14 @@ function transaction({
 } = {}): TransactionWithMeta {
     const firstTokenIndex = signers.length + 1;
     const tokenBalances = (side: 'pre' | 'post') =>
-        tokens.flatMap(({ owner, [side]: amount }, i) =>
+        tokens.flatMap(({ owner, preOwner, [side]: amount }, i) =>
             amount === undefined
                 ? []
                 : [
                       {
                           accountIndex: firstTokenIndex + i,
                           mint: MINT,
-                          owner: owner?.toBase58(),
+                          owner: (side === 'pre' && preOwner ? preOwner : owner)?.toBase58(),
                           tokenAmount: { amount, decimals: 6 },
                       },
                   ],

@@ -2,6 +2,7 @@ import type { ProgramIdlNames } from '@entities/idl';
 import { findFailedProgramAddress, parseAnchorErrorLog, parseProgramLogs } from '@entities/program-logs';
 import type { NamedInstruction, TransactionWithMeta } from '@entities/transaction-data';
 import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-budget';
+import { getLamportChangeExcludingFee } from '@explorer/utils';
 import { toKitAddress } from '@shared/lib/web3js-compat';
 import type { PublicKey } from '@solana/web3.js';
 import { parseInstructionError, type SupportedTransactionError } from '@utils/program-err';
@@ -32,10 +33,6 @@ type FailedInstruction = { index: number; instruction: NamedInstruction | undefi
 
 type ErrorAccount = { kind: 'address'; address: PublicKey } | { kind: 'index'; index: number };
 
-/**
- * A SOL `delta` is in lamports. A token change keeps the raw amounts of each account, so the row scales
- * them as the Tokens card does.
- */
 export type BalanceChange =
     { kind: 'sol'; delta: bigint } | { kind: 'token'; mint: string; decimals: number; balances: TokenAmounts[] };
 
@@ -188,15 +185,9 @@ function getSubjectBalanceChange({
 
 type Meta = NonNullable<TransactionWithMeta['meta']>;
 
-const FEE_PAYER_INDEX = 0;
-
-function getSolChange({ fee, postBalances, preBalances }: Meta, index: number): BalanceChange[] {
-    const pre = preBalances.at(index);
-    const post = postBalances.at(index);
-    if (pre === undefined || post === undefined) return [];
-
-    const delta = BigInt(post) - BigInt(pre) + (index === FEE_PAYER_INDEX ? BigInt(fee) : 0n);
-    return delta === 0n ? [] : [{ delta, kind: 'sol' }];
+function getSolChange(meta: Meta, index: number): BalanceChange[] {
+    const delta = getLamportChangeExcludingFee(meta, index);
+    return delta === undefined || delta === 0n ? [] : [{ delta, kind: 'sol' }];
 }
 
 type TokenDelta = TokenAmounts & { owner: string | undefined; mint: string; decimals: number };
@@ -208,14 +199,17 @@ function getTokenDeltas(
     if (!preTokenBalances || !postTokenBalances) return [];
 
     const preOwners = new Map(preTokenBalances.map(({ accountIndex, owner }) => [accountIndex, owner]));
-    return generateTokenBalanceRows(preTokenBalances, postTokenBalances, accountKeys).map(
-        ({ accountIndex, decimals, mint, owner, postAmount, preAmount }) => ({
-            decimals,
-            mint,
-            owner: owner ?? preOwners.get(accountIndex),
-            postAmount,
-            preAmount,
-        }),
+    return generateTokenBalanceRows(preTokenBalances, postTokenBalances, accountKeys).flatMap(
+        ({ accountIndex, decimals, mint, owner, postAmount, preAmount }) => {
+            const preOwner = preOwners.get(accountIndex);
+            if (!owner || !preOwner || owner === preOwner) {
+                return [{ decimals, mint, owner: owner ?? preOwner, postAmount, preAmount }];
+            }
+            return [
+                { decimals, mint, owner: preOwner, postAmount: 0n, preAmount },
+                { decimals, mint, owner, postAmount, preAmount: 0n },
+            ];
+        },
     );
 }
 

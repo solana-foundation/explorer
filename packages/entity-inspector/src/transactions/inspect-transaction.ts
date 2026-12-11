@@ -2,6 +2,7 @@ import type { SupportedCluster } from '../config.js';
 import { consoleLogger, type InspectorLogger, ns } from '../logger.js';
 import type { ResolveIdlClient } from '../enrichments/idl-clients.js';
 import { createIdlClientResolver } from '../enrichments/idl-clients.js';
+import { assertValidRpcEndpoint } from '../rpc/resolve-rpc-endpoint.js';
 import { createRpcClient, type RpcClient } from '../rpc/rpc.js';
 import { toLoggedError } from '../shared/logged-error.js';
 import type { EntityInspectorConfig } from '../types.js';
@@ -22,17 +23,11 @@ export type TransactionInspectorDependencies = {
 export type InspectedTransaction = {
     payload: TransactionPayloadOutput;
     balanceChanges: BalanceChange[];
-    /** False when the signature status fetch failed, so the payload holds no confirmation status. */
     hasSignatureStatus: boolean;
 };
 
 export type InspectTransaction = (signature: string, cluster: SupportedCluster) => Promise<InspectedTransaction | null>;
 
-/**
- * Fetches and decodes a finalized transaction, or resolves `null` when the cluster has none.
- *
- * @throws when the RPC fails or returns a transaction the inspector cannot read.
- */
 export async function inspectTransaction(
     signature: string,
     cluster: SupportedCluster,
@@ -74,7 +69,6 @@ export async function inspectTransaction(
     };
 }
 
-/** The transaction reader behind `/mcp`, for a host app that needs the payload without an MCP request. */
 export function createTransactionInspector(
     config: Pick<EntityInspectorConfig, 'decodeInstructionFallback' | 'logger' | 'rpcEndpoints'>,
 ): InspectTransaction {
@@ -87,5 +81,8 @@ export function createTransactionInspector(
         resolveIdlClient: createIdlClientResolver(config.rpcEndpoints, logger),
         ...(config.decodeInstructionFallback ? { decodeInstructionFallback: config.decodeInstructionFallback } : {}),
     };
-    return (signature, cluster) => inspectTransaction(signature, cluster, dependencies);
+    return async (signature, cluster) => {
+        assertValidRpcEndpoint(cluster, config.rpcEndpoints[cluster]);
+        return inspectTransaction(signature, cluster, dependencies);
+    };
 }
