@@ -16,7 +16,3 @@ export { trustedInnerInstructions } from './lib/trusted-inner-instructions';
 export { applyNameSourcesToSummaries } from './lib/name-sources';
 export type { InstructionSummary, NamedInstruction } from './lib/types';
 export type { RawTransaction, TransactionWithMeta } from './model/types';
-export {
-    getInnerInstructionsFromRawTransaction,
-    getInstructionsFromRawTransaction,
-} from './lib/get-instructions-from-raw-transaction';

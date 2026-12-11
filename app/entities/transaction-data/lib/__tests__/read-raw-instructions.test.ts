@@ -1,8 +1,8 @@
 import { DEFAULT_SIGNATURE, gen } from '@__fixtures__/gen';
+import { toKitInstruction } from '@explorer/parsers/compat';
 import { fromMessageBytes } from '@explorer/parsers/transaction';
 import {
     AccountRole,
-    type Address,
     address,
     appendTransactionMessageInstruction,
     blockhash,
@@ -10,100 +10,50 @@ import {
     createTransactionMessage,
     getBase58Decoder,
     getCompiledTransactionMessageEncoder,
+    type Instruction,
     pipe,
     setTransactionMessageFeePayer,
     setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit';
-import { PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
+import {
+    AddressLookupTableAccount,
+    PublicKey,
+    SystemProgram,
+    TransactionInstruction,
+    TransactionMessage,
+    VersionedMessage,
+} from '@solana/web3.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
 import { createWeb3TransactionMessage, FEE_PAYER, RECIPIENT } from '../../__fixtures__/wire-transactions';
 import type { RawTransaction } from '../../model/types';
-import { readRawInnerInstructions, readRawInstructions } from '../read-raw-instructions';
+import { readRawInnerInstructions } from '../read-raw-instructions';
 
 type CompiledInner = { accounts: number[]; data: string; programIdIndex: number };
+type LoadedAddresses = { readonly: string[]; writable: string[] };
 
 const PROGRAM = address(gen.address(5));
+const TABLE = new PublicKey(gen.address(6));
+const READONLY = address(gen.address(7));
 const DATA = new Uint8Array([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
-const BROWSER_REPORT = { sentry: 'always', sentryExtras: { signature: DEFAULT_SIGNATURE, version: 1 } };
+const DATA_BASE58 = getBase58Decoder().decode(DATA);
+const BROWSER_REPORT = { sentry: 'always', sentryExtras: { signature: DEFAULT_SIGNATURE, version: 0 } };
 const PLACEHOLDER_PARSED_TRANSACTION = fromMessageBytes(
     createWeb3TransactionMessage().compileToV0Message().serialize(),
     { signatures: [DEFAULT_SIGNATURE] },
 );
 
-describe('readRawInstructions', () => {
-    it('should keep the instructions of a v0 transaction', () => {
-        const transaction = createWeb3TransactionMessage();
-        const message = transaction.compileToV0Message();
-        const messageBytes = message.serialize();
-        const raw: RawTransaction = {
-            message,
-            messageBytes,
-            parsedTransaction: fromMessageBytes(messageBytes),
-            serializedSize: 0,
-            slot: 0,
-            transaction,
-            version: 0,
-        };
-
-        expect(readRawInstructions(raw)).toEqual(transaction.instructions);
-    });
-
-    it('should convert the instructions of a v1 transaction', () => {
-        const raw = v1Raw(
-            new Uint8Array(
-                getCompiledTransactionMessageEncoder().encode(
-                    compileTransactionMessage(
-                        pipe(
-                            createTransactionMessage({ version: 1 }),
-                            m => setTransactionMessageFeePayer(FEE_PAYER, m),
-                            m =>
-                                setTransactionMessageLifetimeUsingBlockhash(
-                                    { blockhash: blockhash(gen.blockhash()), lastValidBlockHeight: 1n },
-                                    m,
-                                ),
-                            m =>
-                                appendTransactionMessageInstruction(
-                                    {
-                                        accounts: [{ address: RECIPIENT, role: AccountRole.WRITABLE }],
-                                        data: new Uint8Array([1]),
-                                        programAddress: PROGRAM,
-                                    },
-                                    m,
-                                ),
-                        ),
-                    ),
-                ),
-            ),
-        );
-
-        expect(readRawInstructions(raw)).toEqual([
-            new TransactionInstruction({
-                data: Buffer.from([1]),
-                keys: [{ isSigner: false, isWritable: true, pubkey: new PublicKey(RECIPIENT) }],
-                programId: new PublicKey(PROGRAM),
-            }),
-        ]);
-    });
-
-    it('should report to Sentry from the browser and hold no instructions when one cannot be converted', () => {
-        const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
-        const parsedTransaction = {
-            ...PLACEHOLDER_PARSED_TRANSACTION,
-            instructions: [{ accounts: [], data: new Uint8Array(), programAddress: 'not-an-address' as Address }],
-        };
-
-        expect(readRawInstructions(v1Raw(new Uint8Array([0x81]), parsedTransaction))).toBeUndefined();
-        expect(logError).toHaveBeenCalledWith(expect.any(Error), BROWSER_REPORT);
-        logError.mockRestore();
-    });
-});
-
 describe('readRawInnerInstructions', () => {
+    it('should return an empty map when the transaction has no inner instructions', () => {
+        const raw = legacyRaw([]);
+
+        expect(readRawInnerInstructions({ ...raw, meta: undefined })?.size).toBe(0);
+    });
+
     it('should resolve the inner instructions in web3.js form, keyed by the index of their parent', () => {
-        const raw = legacyRaw([{ accounts: [0, 1], data: getBase58Decoder().decode(DATA), programIdIndex: 2 }]);
+        const raw = legacyRaw([{ accounts: [0, 1], data: DATA_BASE58, programIdIndex: 2 }]);
 
         expect(readRawInnerInstructions(raw)).toEqual(
             new Map([
@@ -124,17 +74,53 @@ describe('readRawInnerInstructions', () => {
         );
     });
 
-    it('should keep an inner instruction with an out-of-range account index undefined', () => {
-        const raw = legacyRaw([{ accounts: [9], data: '', programIdIndex: 2 }]);
+    it('should resolve an account index into the loaded addresses when the message is v0 with lookup tables', () => {
+        const raw = v0RawWithLookup([{ accounts: [0, 2], data: DATA_BASE58, programIdIndex: 1 }], {
+            readonly: [],
+            writable: [RECIPIENT],
+        });
 
-        expect(readRawInnerInstructions(raw)).toEqual(new Map([[0, [undefined]]]));
+        expect(firstInner(raw)?.accounts.map(account => account.address)).toEqual([FEE_PAYER, RECIPIENT]);
     });
 
-    it('should report to Sentry from the browser and hold no inner instructions when they do not resolve', () => {
-        const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
-        const raw = withInner(v1Raw(new Uint8Array([0x81]), PLACEHOLDER_PARSED_TRANSACTION), [
-            { accounts: [0], data: '', programIdIndex: 0 },
+    it('should resolve the loaded writable addresses before the loaded readonly addresses when the message is v0', () => {
+        const raw = v0RawWithWritableAndReadonlyLookups({ readonly: [READONLY], writable: [RECIPIENT] });
+
+        expect(firstInner(raw)?.accounts).toEqual([
+            { address: FEE_PAYER, role: AccountRole.WRITABLE_SIGNER },
+            { address: RECIPIENT, role: AccountRole.WRITABLE },
+            { address: READONLY, role: AccountRole.READONLY },
         ]);
+    });
+
+    it('should resolve the static accounts when the message is v1', () => {
+        const raw = withInner(
+            v1Raw({ accounts: [{ address: RECIPIENT, role: AccountRole.WRITABLE }], programAddress: PROGRAM }),
+            [{ accounts: [1], data: DATA_BASE58, programIdIndex: 2 }],
+        );
+
+        expect(firstInner(raw)).toEqual({
+            accounts: [{ address: RECIPIENT, role: AccountRole.WRITABLE }],
+            data: Array.from(DATA),
+            programAddress: PROGRAM,
+        });
+    });
+
+    it('should keep an undefined entry when an inner instruction has an out-of-range account index', () => {
+        const raw = legacyRaw([
+            { accounts: [9], data: DATA_BASE58, programIdIndex: 2 },
+            { accounts: [0, 1], data: DATA_BASE58, programIdIndex: 2 },
+        ]);
+
+        const [unresolved, resolved] = readRawInnerInstructions(raw)?.get(0) ?? [];
+
+        expect(unresolved).toBeUndefined();
+        expect(resolved?.programId.toBase58()).toBe(SystemProgram.programId.toBase58());
+    });
+
+    it('should report to Sentry from the browser and hold no inner instructions when a v0 message has lookup tables and the meta has no loaded addresses', () => {
+        const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
+        const raw = v0RawWithLookup([{ accounts: [0, 2], data: DATA_BASE58, programIdIndex: 1 }]);
 
         expect(readRawInnerInstructions(raw)).toBeUndefined();
         expect(logError).toHaveBeenCalledWith(expect.any(Error), BROWSER_REPORT);
@@ -142,31 +128,106 @@ describe('readRawInnerInstructions', () => {
     });
 });
 
+function firstInner(raw: RawTransaction) {
+    const [instruction] = readRawInnerInstructions(raw)?.get(0) ?? [];
+    return instruction && { ...toKitInstruction(instruction), data: Array.from(instruction.data) };
+}
+
+function withInner(raw: RawTransaction, instructions: CompiledInner[], loadedAddresses?: LoadedAddresses) {
+    const meta = {
+        innerInstructions: [{ index: 0, instructions }],
+        loadedAddresses,
+        postBalances: [],
+        preBalances: [],
+    };
+    return { ...raw, meta };
+}
+
 function legacyRaw(instructions: CompiledInner[]): RawTransaction {
     const transaction = createWeb3TransactionMessage();
     const message = transaction.compileToLegacyMessage();
     const messageBytes = message.serialize();
-    return withInner(
-        {
-            message,
-            messageBytes,
-            parsedTransaction: fromMessageBytes(messageBytes),
-            serializedSize: 0,
-            slot: 0,
-            transaction,
-            version: 'legacy',
-        },
-        instructions,
+    const raw: RawTransaction = {
+        message,
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes),
+        serializedSize: 0,
+        slot: 0,
+        transaction,
+    };
+    return withInner(raw, instructions);
+}
+
+function v0RawWithLookup(instructions: CompiledInner[], loadedAddresses?: LoadedAddresses) {
+    const table = new AddressLookupTableAccount({
+        key: TABLE,
+        state: { addresses: [new PublicKey(RECIPIENT)] } as never,
+    });
+    const transaction = createWeb3TransactionMessage();
+    const message = transaction.compileToV0Message([table]);
+    const messageBytes = message.serialize();
+    const raw: RawTransaction = {
+        message,
+        messageBytes,
+        parsedTransaction: loadedAddresses
+            ? fromMessageBytes(messageBytes, { loadedAddresses })
+            : PLACEHOLDER_PARSED_TRANSACTION,
+        serializedSize: 0,
+        slot: 0,
+        transaction,
+    };
+    return withInner(raw, instructions, loadedAddresses);
+}
+
+function v0RawWithWritableAndReadonlyLookups(loadedAddresses: LoadedAddresses) {
+    const table = new AddressLookupTableAccount({
+        key: TABLE,
+        state: { addresses: [new PublicKey(RECIPIENT), new PublicKey(READONLY)] } as never,
+    });
+    const transaction = createWeb3TransactionMessage();
+    transaction.instructions.push(
+        new TransactionInstruction({
+            keys: [{ isSigner: false, isWritable: false, pubkey: new PublicKey(READONLY) }],
+            programId: new PublicKey(PROGRAM),
+        }),
     );
+    const message = transaction.compileToV0Message([table]);
+    const staticCount = message.staticAccountKeys.length;
+    const messageBytes = message.serialize();
+    const raw: RawTransaction = {
+        message,
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes, { loadedAddresses }),
+        serializedSize: 0,
+        slot: 0,
+        transaction,
+    };
+    const inner = { accounts: [0, staticCount, staticCount + 1], data: DATA_BASE58, programIdIndex: 1 };
+    return withInner(raw, [inner], loadedAddresses);
 }
 
-function withInner(raw: RawTransaction, instructions: CompiledInner[]): RawTransaction {
-    return { ...raw, meta: { innerInstructions: [{ index: 0, instructions }], postBalances: [], preBalances: [] } };
-}
+function v1Raw(instruction: Instruction): RawTransaction {
+    const kitMessage = pipe(
+        createTransactionMessage({ version: 1 }),
+        m => setTransactionMessageFeePayer(FEE_PAYER, m),
+        m =>
+            setTransactionMessageLifetimeUsingBlockhash(
+                { blockhash: blockhash(gen.blockhash()), lastValidBlockHeight: 1n },
+                m,
+            ),
+        m => appendTransactionMessageInstruction(instruction, m),
+    );
+    const messageBytes = new Uint8Array(
+        getCompiledTransactionMessageEncoder().encode(compileTransactionMessage(kitMessage)),
+    );
+    const message = VersionedMessage.deserialize(messageBytes);
 
-function v1Raw(
-    messageBytes: Uint8Array,
-    parsedTransaction = fromMessageBytes(messageBytes, { signatures: [DEFAULT_SIGNATURE] }),
-): RawTransaction {
-    return { messageBytes, parsedTransaction, serializedSize: 0, slot: 0, version: 1 };
+    return {
+        message,
+        messageBytes,
+        parsedTransaction: fromMessageBytes(messageBytes),
+        serializedSize: 0,
+        slot: 0,
+        transaction: TransactionMessage.decompile(message),
+    };
 }
