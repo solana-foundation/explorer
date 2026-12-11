@@ -31,15 +31,15 @@ describe('parseMessageWithLookupTables', () => {
 
     it('should add the addresses a v0 message loads from its lookup tables to its accounts', async () => {
         const rpc = mockLookupTableRpc([lookupTableAccountInfo(encodeLookupTableData([OTHER, LOADED]))]);
-        const messageBytes = createV0MessageBytes(
-            FEE_PAYER,
-            {
+        const messageBytes = createV0MessageBytes({
+            feePayer: FEE_PAYER,
+            instructions: {
                 accounts: [{ address: LOADED, role: AccountRole.WRITABLE }],
                 data: new Uint8Array([1]),
                 programAddress: PROGRAM,
             },
-            { [TABLE]: [OTHER, LOADED] },
-        );
+            lookupTables: { [TABLE]: [OTHER, LOADED] },
+        });
 
         const { transaction } = await parseMessageWithLookupTables(rpc, messageBytes);
 

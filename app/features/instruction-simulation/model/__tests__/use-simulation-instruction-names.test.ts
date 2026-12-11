@@ -106,7 +106,7 @@ describe('useSimulationInstructionNames', () => {
 });
 
 function renderNames(instructions: Instruction[]) {
-    const transaction = fromMessageBytes(createV0MessageBytes(FEE_PAYER, instructions));
+    const transaction = fromMessageBytes(createV0MessageBytes({ feePayer: FEE_PAYER, instructions }));
 
     return renderHook(() => useSimulationInstructionNames(transaction));
 }

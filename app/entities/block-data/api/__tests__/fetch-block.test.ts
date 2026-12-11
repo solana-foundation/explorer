@@ -37,17 +37,21 @@ const V0_EXTRA_LOADED_ADDRESS = address(gen.address(15));
 const V1_CONFIG_MASK_BYTE_OFFSET = 4;
 const UNKNOWN_CONFIG_MASK_BIT = 0x20;
 
-const V0_TRANSACTION_BYTES = createUnsignedTransactionBytes(0, V0_FEE_PAYER, {
-    accounts: [
-        {
-            address: V0_LOADED_ADDRESS,
-            addressIndex: 0,
-            lookupTableAddress: V0_LOOKUP_TABLE,
-            role: AccountRole.WRITABLE,
-        },
-    ],
-    data: new Uint8Array([1]),
-    programAddress: V0_PROGRAM,
+const V0_TRANSACTION_BYTES = createUnsignedTransactionBytes({
+    feePayer: V0_FEE_PAYER,
+    instruction: {
+        accounts: [
+            {
+                address: V0_LOADED_ADDRESS,
+                addressIndex: 0,
+                lookupTableAddress: V0_LOOKUP_TABLE,
+                role: AccountRole.WRITABLE,
+            },
+        ],
+        data: new Uint8Array([1]),
+        programAddress: V0_PROGRAM,
+    },
+    version: 0,
 });
 
 function v0BlockResponse(loadedAddresses: { readonly: Address[]; writable: Address[] }) {

@@ -225,14 +225,14 @@ describe('simulateTransaction', () => {
 
         const result = await simulate(
             rpc,
-            createV0MessageBytes(
-                toKitAddress(ACCOUNT_KEY_1),
-                {
+            createV0MessageBytes({
+                feePayer: toKitAddress(ACCOUNT_KEY_1),
+                instructions: {
                     accounts: [{ address: toKitAddress(lookupAddress), role: AccountRole.WRITABLE }],
                     programAddress: toKitAddress(ACCOUNT_KEY_2),
                 },
-                { [toKitAddress(lookupTableKey)]: [toKitAddress(lookupAddress)] },
-            ),
+                lookupTables: { [toKitAddress(lookupTableKey)]: [toKitAddress(lookupAddress)] },
+            }),
         );
 
         const addresses = [ACCOUNT_KEY_1, ACCOUNT_KEY_2, lookupAddress].map(toKitAddress);
@@ -277,9 +277,13 @@ describe('simulateTransaction', () => {
         { label: 'v0', version: 0 },
         { label: 'v1', version: 1 },
     ] as const)('should send a $label message with two signers with a signature slot for each', async ({ version }) => {
-        const bytes = createUnsignedTransactionBytes(version, toKitAddress(ACCOUNT_KEY_1), {
-            accounts: [{ address: toKitAddress(ACCOUNT_KEY_2), role: AccountRole.READONLY_SIGNER }],
-            programAddress: SYSTEM_PROGRAM_ADDRESS,
+        const bytes = createUnsignedTransactionBytes({
+            feePayer: toKitAddress(ACCOUNT_KEY_1),
+            instruction: {
+                accounts: [{ address: toKitAddress(ACCOUNT_KEY_2), role: AccountRole.READONLY_SIGNER }],
+                programAddress: SYSTEM_PROGRAM_ADDRESS,
+            },
+            version,
         });
         const rpc = createMockRpc();
 
@@ -374,7 +378,10 @@ describe('simulateTransaction', () => {
         }
 
         function createTokenMessage(): Uint8Array {
-            return createV0MessageBytes(toKitAddress(TOKEN_ACCOUNT_KEY), { programAddress: toKitAddress(MINT_KEY) });
+            return createV0MessageBytes({
+                feePayer: toKitAddress(TOKEN_ACCOUNT_KEY),
+                instructions: { programAddress: toKitAddress(MINT_KEY) },
+            });
         }
 
         it('should decode post-simulation token account data and return token balance data', async () => {
@@ -730,8 +737,9 @@ function createSimulationResponse(overrides?: Record<string, unknown>) {
 
 function simulate(
     rpc: SolanaRpc,
-    messageBytes: Uint8Array = createV0MessageBytes(toKitAddress(ACCOUNT_KEY_1), {
-        programAddress: toKitAddress(ACCOUNT_KEY_2),
+    messageBytes: Uint8Array = createV0MessageBytes({
+        feePayer: toKitAddress(ACCOUNT_KEY_1),
+        instructions: { programAddress: toKitAddress(ACCOUNT_KEY_2) },
     }),
     accountBalances?: { preBalances: number[]; postBalances: number[] },
 ) {

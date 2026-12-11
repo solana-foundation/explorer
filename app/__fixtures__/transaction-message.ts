@@ -34,11 +34,15 @@ export function compileV0TransactionMessage(feePayer: Address, instruction: Inst
 }
 
 /** Wire bytes of an unsigned transaction, with a zero-filled signature slot for every signer of the message. */
-export function createUnsignedTransactionBytes(
-    version: TransactionVersion,
-    feePayer: Address,
-    instruction: Instruction,
-): Uint8Array {
+export function createUnsignedTransactionBytes({
+    version,
+    feePayer,
+    instruction,
+}: {
+    version: TransactionVersion;
+    feePayer: Address;
+    instruction: Instruction;
+}): Uint8Array {
     const message = pipe(
         createTransactionMessage({ version }),
         m => setTransactionMessageFeePayer(feePayer, m),
@@ -48,11 +52,15 @@ export function createUnsignedTransactionBytes(
     return new Uint8Array(getTransactionEncoder().encode(compileTransaction(message)));
 }
 
-export function createV0MessageBytes(
-    feePayer: Address,
-    instructions: Instruction | readonly Instruction[],
-    lookupTables: AddressesByLookupTableAddress = {},
-): Uint8Array {
+export function createV0MessageBytes({
+    feePayer,
+    instructions,
+    lookupTables = {},
+}: {
+    feePayer: Address;
+    instructions: Instruction | readonly Instruction[];
+    lookupTables?: AddressesByLookupTableAddress;
+}): Uint8Array {
     const message = compressTransactionMessageUsingAddressLookupTables(
         createV0TransactionMessage(feePayer, instructions),
         lookupTables,
