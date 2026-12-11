@@ -8,6 +8,7 @@ import { getTransactionMemos, memoLabel, parseRpcMemo, toMemoDisplayText } from 
 describe('parseRpcMemo', () => {
     it('should return no memos for a row without one', () => {
         expect(parseRpcMemo(null)).toEqual([]);
+        expect(parseRpcMemo(undefined)).toEqual([]);
         expect(parseRpcMemo('')).toEqual([]);
     });
 

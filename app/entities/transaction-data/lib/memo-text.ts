@@ -9,8 +9,8 @@ const UNPARSEABLE_ENTRY = '(unparseable)';
 // eslint-disable-next-line no-restricted-syntax -- no string method matches the Unicode control and bidi control classes
 const HIDDEN_CHARACTERS = /(?![\t\n\r])[\p{Cc}\p{Bidi_Control}]/gu;
 
-export function parseRpcMemo(memo: string | null): string[] {
-    if (memo === null) return [];
+export function parseRpcMemo(memo: string | null | undefined): string[] {
+    if (!memo) return [];
     return splitRpcMemo(memo).filter(entry => entry !== UNPARSEABLE_ENTRY && hasVisibleText(entry));
 }
 
