@@ -2,12 +2,17 @@ import type { SolanaRpc } from '@entities/cluster';
 import type { TransactionOutcome } from '@entities/compute-unit';
 import { type ParsedProgramLogs, parseProgramLogs } from '@entities/program-logs';
 import { type CompiledMessage, parseMessageWithLookupTables } from '@entities/transaction-data';
-import type { ParsedTransaction, RawInstruction, TransactionVersion } from '@explorer/parsers/transaction';
+import {
+    getTransactionConfig,
+    type ParsedTransaction,
+    type RawInstruction,
+    type TransactionVersion,
+} from '@explorer/parsers/transaction';
 import {
     type Address,
     type Base64EncodedWireTransaction,
+    getBase64EncodedWireTransaction,
     getCompiledTransactionMessageEncoder,
-    getTransactionEncoder,
     type SignaturesMap,
     type TransactionMessageBytes,
 } from '@solana/kit';
@@ -21,7 +26,6 @@ import { PublicKey } from '@solana/web3.js';
 import { getTransactionInstructionError, type ProgramError } from '@utils/program-err';
 
 import { withNumbersInsteadOfBigInts } from '@/app/shared/lib/bigint-to-number';
-import { toBase64 } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 import { toKitAddress, toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 
@@ -76,10 +80,11 @@ export async function simulateTransaction({
         }
     }
 
-    if (raw.simResult.err === MAX_LOADED_ACCOUNTS_DATA_SIZE_EXCEEDED && transaction.version === 1) {
+    const config = getTransactionConfig(transaction);
+    if (raw.simResult.err === MAX_LOADED_ACCOUNTS_DATA_SIZE_EXCEEDED && config) {
         const explained = await explainLoadedAccountsDataSize(
             rpc,
-            transaction.config.loadedAccountsDataSizeLimit,
+            config.loadedAccountsDataSizeLimit,
             raw.accountKeys,
             raw.parsedAccountsPre,
         );
@@ -156,9 +161,8 @@ async function runSimulation(
 
     // The decoder ignores bytes past the end of the message, and a node rejects them. Re-encoding drops them.
     const messageBytes = getCompiledTransactionMessageEncoder().encode(compiled) as TransactionMessageBytes;
-    const wireTransaction = encodeUnsignedTransaction(messageBytes, transaction);
     const { value: simResult } = await rpc
-        .simulateTransaction(toBase64(wireTransaction) as Base64EncodedWireTransaction, {
+        .simulateTransaction(encodeUnsignedTransaction(messageBytes, transaction), {
             accounts: {
                 addresses,
                 encoding: 'base64',
@@ -197,14 +201,17 @@ async function runSimulation(
 }
 
 /** kit's encoder picks the envelope from the message's version byte, so legacy, v0 and v1 need no branch here. */
-function encodeUnsignedTransaction(messageBytes: TransactionMessageBytes, transaction: ParsedTransaction): Uint8Array {
+function encodeUnsignedTransaction(
+    messageBytes: TransactionMessageBytes,
+    transaction: ParsedTransaction,
+): Base64EncodedWireTransaction {
     const signers = transaction.accounts.slice(0, transaction.numSignerAccounts);
     const signatures: SignaturesMap = Object.fromEntries(
         // eslint-disable-next-line unicorn/no-null -- kit encodes a null signature as a zero-filled slot
         signers.map(signer => [signer.address, null]),
     );
 
-    return new Uint8Array(getTransactionEncoder().encode({ messageBytes, signatures }));
+    return getBase64EncodedWireTransaction({ messageBytes, signatures });
 }
 
 type KitParsedAccount = {
