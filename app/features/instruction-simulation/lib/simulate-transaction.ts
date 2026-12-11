@@ -1,7 +1,7 @@
 import type { SolanaRpc } from '@entities/cluster';
 import type { TransactionOutcome } from '@entities/compute-unit';
 import { type ParsedProgramLogs, parseProgramLogs } from '@entities/program-logs';
-import { type CompiledMessage, parseMessageWithLookupTables } from '@entities/transaction-data';
+import { type ParsedMessage, parseMessageWithLookupTables } from '@entities/transaction-data';
 import {
     getTransactionConfig,
     type ParsedTransaction,
@@ -66,7 +66,7 @@ export async function simulateTransaction({
 
     let raw;
     try {
-        raw = await runSimulation(rpc, compiled, transaction);
+        raw = await runSimulation(rpc, { compiled, transaction });
     } catch (cause) {
         throw (await inactiveV1GateError(rpc, transaction.version, cause)) ?? cause;
     }
@@ -149,17 +149,13 @@ type RawSimulation = {
  * Execute the RPC calls: fetch pre-simulation account state and run the simulation.
  * Returns raw data for interpretation.
  */
-async function runSimulation(
-    rpc: SolanaRpc,
-    compiled: CompiledMessage,
-    transaction: ParsedTransaction,
-): Promise<RawSimulation> {
+async function runSimulation(rpc: SolanaRpc, { compiled, transaction }: ParsedMessage): Promise<RawSimulation> {
     const addresses = transaction.accounts.map(account => account.address);
     const accountKeys = addresses.map(address => toLegacyPublicKey(address));
 
     const parsedAccountsPre = await getMultipleParsedAccounts(rpc, addresses);
 
-    // The decoder ignores bytes past the end of the message, and a node rejects them. Re-encoding drops them.
+    // Re-encode, as `decodeCompiledMessage` asks before sending, so trailing bytes never reach the node.
     const messageBytes = getCompiledTransactionMessageEncoder().encode(compiled) as TransactionMessageBytes;
     const { value: simResult } = await rpc
         .simulateTransaction(encodeUnsignedTransaction(messageBytes, transaction), {
@@ -200,7 +196,10 @@ async function runSimulation(
     };
 }
 
-/** kit's encoder picks the envelope from the message's version byte, so legacy, v0 and v1 need no branch here. */
+/**
+ * Needs no branch per version: the wire envelope must follow the version byte of `messageBytes`.
+ * `simulate-transaction.test.ts` sends legacy, v0 and v1 messages through it.
+ */
 function encodeUnsignedTransaction(
     messageBytes: TransactionMessageBytes,
     transaction: ParsedTransaction,
