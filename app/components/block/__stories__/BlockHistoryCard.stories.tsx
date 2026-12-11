@@ -1,19 +1,9 @@
-import type { BlockData, BlockTransaction } from '@entities/block-data';
-import { fromCompiledMessage } from '@explorer/parsers/transaction';
-import { address, blockhash, getBase58Decoder, lamports, signature } from '@solana/kit';
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { makeBlock, makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
+import { address, lamports } from '@solana/kit';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { BlockHistoryCard } from '../BlockHistoryCard';
-
-const emptyBlock: BlockData = {
-    blockTime: null,
-    blockhash: blockhash('11111111111111111111111111111111'),
-    parentSlot: 0n,
-    previousBlockhash: blockhash('11111111111111111111111111111111'),
-    rewards: [],
-    transactions: [],
-};
 
 // Programs the synthetic transactions invoke.
 // Vote is last so it can be added only as a secondary program, never alone.
@@ -25,14 +15,6 @@ const PROGRAM_IDS = [
     'Vote111111111111111111111111111111111111111',
 ];
 const VOTE_INDEX = 3;
-
-// Distinct placeholder signature per row — the Signature cell only truncates for display, it doesn't
-// base58-decode, so these render as `Sig0…0000` style links.
-const signatureFor = (i: number) => {
-    const bytes = new Uint8Array(64);
-    bytes[63] = i + 1;
-    return signature(getBase58Decoder().decode(bytes));
-};
 
 // Standard-shaped program logs so `parseProgramLogs` can extract compute units. Each invocation emits the
 // runtime's invoke / consumed / success triplet; the consumed amount varies per program and position so
@@ -51,47 +33,39 @@ function logsForTx(programIdxs: number[], failed: boolean): string[] {
     return logs;
 }
 
-function makeBlock(txCount: number): BlockData {
+function blockWithTransactions(txCount: number) {
     const keys = PROGRAM_IDS.map(address);
-    const transactions: BlockTransaction[] = Array.from({ length: txCount }, (_, k) => {
-        const failed = k % 4 === 0;
-        // Primary rotates over the non-vote programs and is invoked a varying number of times (1..12) so
-        // the "N ×" counter exercises single- and double-digit widths; every other tx also invokes Vote
-        // once as a secondary.
-        const primary = k % VOTE_INDEX;
-        const primaryCount = 1 + (k % 12);
-        const programIdxs = [
-            ...Array.from({ length: primaryCount }, () => primary),
-            ...(k % 2 === 0 ? [VOTE_INDEX] : []),
-        ];
-        return {
-            index: k,
-            meta: {
-                costUnits: BigInt(1_000 + (k % 7) * 350),
-                err: failed ? { InstructionError: [0, { Custom: 1 }] } : null,
-                fee: lamports(5_000n),
-                innerInstructions: [],
-                logMessages: logsForTx(programIdxs, failed),
-            },
-            parsedTransaction: fromCompiledMessage(
-                {
-                    header: { numReadonlyNonSignerAccounts: 0, numReadonlySignerAccounts: 0, numSignerAccounts: 1 },
+    return makeBlock(
+        Array.from({ length: txCount }, (_, k) => {
+            const failed = k % 4 === 0;
+            const primary = k % VOTE_INDEX;
+            const primaryCount = 1 + (k % 12);
+            const programIdxs = [
+                ...Array.from({ length: primaryCount }, () => primary),
+                ...(k % 2 === 0 ? [VOTE_INDEX] : []),
+            ];
+            return makeBlockTransaction({
+                index: k,
+                message: {
                     instructions: programIdxs.map(idx => ({ data: new Uint8Array(), programAddressIndex: idx })),
-                    lifetimeToken: blockhash('11111111111111111111111111111111'),
                     staticAccounts: keys,
                     version: 'legacy',
                 },
-                { signatures: [signatureFor(k)] },
-            ),
-        };
-    });
-    return { ...emptyBlock, transactions };
+                meta: {
+                    costUnits: BigInt(1_000 + (k % 7) * 350),
+                    err: failed ? { InstructionError: [0, { Custom: 1 }] } : null,
+                    fee: lamports(5_000n),
+                    innerInstructions: [],
+                    logMessages: logsForTx(programIdxs, failed),
+                },
+            });
+        }),
+    );
 }
 
 const meta = {
     component: BlockHistoryCard,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Block/BlockHistoryCard',
 } satisfies Meta<typeof BlockHistoryCard>;
@@ -101,15 +75,15 @@ type Story = StoryObj<typeof meta>;
 
 // A handful of transactions — a mix of Success / Failed rows and invoked programs.
 export const WithTransactions: Story = {
-    args: { block: makeBlock(8), epoch: 500n },
+    args: { block: blockWithTransactions(8), epoch: 500n },
 };
 
 // More than one page (PAGE_SIZE = 25) so the "Load More" footer shows.
 export const ManyTransactions: Story = {
-    args: { block: makeBlock(30), epoch: 500n },
+    args: { block: blockWithTransactions(30), epoch: 500n },
 };
 
 // No transactions → the "This block has no transactions" ErrorCard fallback.
 export const EmptyBlock: Story = {
-    args: { block: emptyBlock, epoch: 500n },
+    args: { block: makeBlock([]), epoch: 500n },
 };

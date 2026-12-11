@@ -17,7 +17,7 @@ const ITEMS = [
     { active: false, href: '/about', label: 'About' },
 ];
 
-export const Default: Story = {
+export const Default = {
     play: async ({ canvasElement }) => {
         const current = await within(canvasElement).findByRole('link', { name: 'Inspector' });
         await expect(current).toHaveAttribute('aria-current', 'page');
@@ -33,7 +33,7 @@ export const Default: Story = {
             ))}
         </NavbarList>
     ),
-};
+} satisfies Story;
 
 export const AllInactive: Story = {
     render: () => (

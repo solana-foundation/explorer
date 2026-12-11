@@ -1,7 +1,3 @@
-import type { Meta, StoryObj } from '@storybook-config/types';
-import { expect, fn, userEvent, within } from 'storybook/test';
-
-import { ReceiptView } from '../ReceiptView';
 import {
     defaultReceipt,
     forBaseReceipt,
@@ -11,9 +7,13 @@ import {
     receiptTokenTransfer,
     receiptWithDomains,
     receiptWithMemo,
-} from './receipt-fixtures';
+} from '@features/receipt/__fixtures__/receipts';
+import type { Meta, StoryObj } from '@storybook-config/types';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
-const meta: Meta<typeof ReceiptView> = {
+import { ReceiptView } from '../ReceiptView';
+
+const meta = {
     args: {
         downloadCsv: fn().mockResolvedValue(undefined),
         downloadPdf: fn().mockResolvedValue(undefined),
@@ -23,12 +23,12 @@ const meta: Meta<typeof ReceiptView> = {
     component: ReceiptView,
     tags: ['autodocs', 'test'],
     title: 'Features/Receipt/ReceiptView',
-};
+} satisfies Meta<typeof ReceiptView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const Default = {
     args: {
         data: forBaseReceipt(defaultReceipt),
     },
@@ -39,7 +39,7 @@ export const Default: Story = {
         // eslint-disable-next-line no-restricted-syntax -- case-insensitive accessible name match for testing-library query
         expect(canvas.getByRole('button', { name: /share/i })).toBeInTheDocument();
     },
-};
+} satisfies Story;
 
 export const DownloadOptions: Story = {
     args: {

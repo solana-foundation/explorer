@@ -93,13 +93,13 @@ const upcomingArgs = {
     },
 };
 
-export const ActivatedRows: Story = {
+export const ActivatedRows = {
     args: activatedArgs,
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByText(baseFields.description, { exact: false })).toBeInTheDocument();
     },
-};
+} satisfies Story;
 
 // The Activated section's header: a sort toggle with the direction shown by the chevrons.
 export const SortableActivation: Story = {

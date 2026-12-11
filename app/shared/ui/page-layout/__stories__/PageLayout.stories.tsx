@@ -66,7 +66,7 @@ const SPACING_REFERENCE: { name: string; label: string; values: Record<'mobile' 
 
 // The detail-page shape, shared by every page: the header sits above <PageSections> as a direct child
 // of <PageLayout> and owns its own gap down to the first block.
-export const Default: Story = {
+export const Default = {
     render: () => (
         <div className="min-h-screen bg-heavy-metal-900 py-8">
             <PageLayout>
@@ -79,7 +79,7 @@ export const Default: Story = {
             </PageLayout>
         </div>
     ),
-};
+} satisfies Story;
 
 // `width="full"` spans the parent instead of capping at max-w-5xl.
 export const FullWidth: Story = {

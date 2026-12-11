@@ -1,15 +1,14 @@
-import type { BlockData, BlockTransaction } from '@entities/block-data';
-import { fromCompiledMessage } from '@explorer/parsers/transaction';
-import { address, blockhash, lamports } from '@solana/kit';
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { makeBlock, makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
+import { address, lamports } from '@solana/kit';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { BlockAccountsCard } from '../BlockAccountsCard';
+import { ACCOUNT_IDS } from './fixtures';
 
 const meta: Meta<typeof BlockAccountsCard> = {
     component: BlockAccountsCard,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Block/BlockAccountsCard',
 };
@@ -17,63 +16,30 @@ const meta: Meta<typeof BlockAccountsCard> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Account addresses used by the synthetic block below (valid base58 — no 0, O, I, l). 13 entries so
-// the list exceeds the initial 10 rows and the "Load More" control shows.
-const ACCOUNT_IDS = [
-    '11111111111111111111111111111111',
-    'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
-    'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
-    'So11111111111111111111111111111111111111112',
-    'SysvarRent111111111111111111111111111111111',
-    'SysvarC1ock11111111111111111111111111111111',
-    'Stake11111111111111111111111111111111111111',
-    'Vote111111111111111111111111111111111111111',
-    'BPFLoaderUpgradeab1e11111111111111111111111',
-    'ComputeBudget111111111111111111111111111111',
-    'AddressLookupTab1e1111111111111111111111111',
-    'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
-    'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s',
-];
-
 // Build the `BlockData` consumed by BlockAccountsCard.
 // Account j is referenced in every (j+1)-th transaction, so usage descends across rows.
-function makeBlock(txCount: number): BlockData {
+function blockWithTransactions(txCount: number) {
     const keys = ACCOUNT_IDS.map(address);
-    const transactions: BlockTransaction[] = Array.from({ length: txCount }, (_, k) => {
-        const accountKeyIndexes = ACCOUNT_IDS.map((_, j) => j).filter(j => k % (j + 1) === 0);
-        return {
-            index: k,
-            meta: {
-                err: null,
-                fee: lamports(5_000n),
-                logMessages: [],
-            },
-            parsedTransaction: fromCompiledMessage({
-                header: {
-                    numReadonlyNonSignerAccounts: 8,
-                    numReadonlySignerAccounts: 0,
-                    numSignerAccounts: 1,
+    return makeBlock(
+        Array.from({ length: txCount }, (_, k) => {
+            const accountKeyIndexes = ACCOUNT_IDS.map((_, j) => j).filter(j => k % (j + 1) === 0);
+            return makeBlockTransaction({
+                index: k,
+                message: {
+                    header: { numReadonlyNonSignerAccounts: 8, numReadonlySignerAccounts: 0, numSignerAccounts: 1 },
+                    instructions: [{ accountIndices: accountKeyIndexes, programAddressIndex: 0 }],
+                    staticAccounts: keys,
+                    version: 'legacy',
                 },
-                instructions: [{ accountIndices: accountKeyIndexes, programAddressIndex: 0 }],
-                lifetimeToken: blockhash('11111111111111111111111111111111'),
-                staticAccounts: keys,
-                version: 'legacy',
-            }),
-        };
-    });
-    return {
-        blockTime: null,
-        blockhash: blockhash('11111111111111111111111111111111'),
-        parentSlot: 0n,
-        previousBlockhash: blockhash('11111111111111111111111111111111'),
-        rewards: [],
-        transactions,
-    };
+                meta: { fee: lamports(5_000n) },
+            });
+        }),
+    );
 }
 
 export const WithData: Story = {
     args: {
-        block: makeBlock(20),
+        block: blockWithTransactions(20),
         blockSlot: 312_456_789,
     },
 };
@@ -81,7 +47,7 @@ export const WithData: Story = {
 // Empty block — wrapper-only story for visual-regression coverage of the outer card.
 export const EmptyBlock: Story = {
     args: {
-        block: makeBlock(0),
+        block: blockWithTransactions(0),
         blockSlot: 312_456_789,
     },
 };

@@ -10,7 +10,7 @@ const meta: Meta = {
 
 export default meta;
 
-export const Header: StoryObj<typeof HistoryCardHeader> = {
+export const Header = {
     render: () => (
         <HistoryCardHeader
             title="Transaction History"
@@ -19,7 +19,7 @@ export const Header: StoryObj<typeof HistoryCardHeader> = {
             fetching={false}
         />
     ),
-};
+} satisfies StoryObj<typeof HistoryCardHeader>;
 
 export const HeaderFetching: StoryObj<typeof HistoryCardHeader> = {
     render: () => (
@@ -40,6 +40,6 @@ export const FooterFetching: StoryObj<typeof HistoryCardFooter> = {
     render: () => <HistoryCardFooter fetching={true} foundOldest={false} loadMore={() => {}} />,
 };
 
-export const FooterFoundOldest: StoryObj<typeof HistoryCardFooter> = {
+export const FooterFoundOldest = {
     render: () => <HistoryCardFooter fetching={false} foundOldest={true} loadMore={() => {}} />,
-};
+} satisfies StoryObj<typeof HistoryCardFooter>;

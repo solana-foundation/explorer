@@ -1,3 +1,4 @@
+import { gen } from '@__fixtures__/gen';
 import type { AccountHistory } from '@features/transaction-history/lib/types';
 import { type CacheEntry, FetchStatus } from '@providers/cache';
 import { mockAccountHistory, mockConfirmedSignatureInfo } from '@storybook-config/__fixtures__/account-history';
@@ -31,10 +32,10 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('TokenTransfersCard', () => {
     it('should count the rows whose fetch failed, and retry their transactions without a refresh on Retry', async () => {
-        const failed = [mockConfirmedSignatureInfo(), mockConfirmedSignatureInfo()];
+        const failed = [1, 2].map(seed => mockConfirmedSignatureInfo({ signature: gen.signature(seed) }));
         renderCard({
             failedTransactionSignatures: new Set(failed.map(row => row.signature)),
-            fetched: [...failed, mockConfirmedSignatureInfo()],
+            fetched: [...failed, mockConfirmedSignatureInfo({ signature: gen.signature(3) })],
         });
 
         expect(screen.getByText('Failed to load 2 of 3 transactions')).toBeInTheDocument();

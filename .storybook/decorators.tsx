@@ -2,10 +2,10 @@ import { DEFAULT_SIGNATURE } from '@__fixtures__/gen';
 import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard';
 import { toConnectableUrl } from '@entities/cluster';
 import { TxInstructionSurface } from '@entities/instruction-card';
-import { DispatchContext, FetchersContext, type State, StateContext } from '@providers/accounts';
+import type { State } from '@providers/accounts';
 import type { ClusterState } from '@providers/cluster';
 import { ScrollAnchorProvider } from '@providers/scroll-anchor';
-import { TransactionsProvider } from '@providers/transactions';
+import { IMAGE_SIZE } from '@shared/lib/og/image-size';
 import { type Cluster, clusterSelection, clusterUrl } from '@utils/cluster';
 import React, { useLayoutEffect, useRef } from 'react';
 import { fn } from 'storybook/test';
@@ -19,15 +19,6 @@ import { MockHistoryProvider } from './__mocks__/MockHistoryProvider';
 import { MockStatsProvider } from './__mocks__/MockStatsProvider';
 import { MockTransactionsProvider } from './__mocks__/MockTransactionsProvider';
 import type { Decorator, Parameters } from './types';
-
-const noopFetcher = async () => undefined;
-// MultipleAccountFetcher has private constructor params (nominal-typed) — no structural object matches.
-// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- decorator-only stub
-const noopAccountsFetchers = {
-    parsed: { fetch: noopFetcher },
-    raw: { fetch: noopFetcher },
-    skip: { fetch: noopFetcher },
-} as unknown as React.ContextType<typeof FetchersContext>;
 
 /** Wraps stories with ClusterProvider. Usage: `decorators: [withCluster]` */
 export const withCluster: Decorator = Story => (
@@ -118,13 +109,9 @@ export function withAccountsState(state: State): Decorator {
     return function WithAccountsState(Story) {
         return (
             <ClusterProvider>
-                <StateContext.Provider value={state}>
-                    <DispatchContext.Provider value={() => undefined}>
-                        <FetchersContext.Provider value={noopAccountsFetchers}>
-                            <Story />
-                        </FetchersContext.Provider>
-                    </DispatchContext.Provider>
-                </StateContext.Provider>
+                <MockAccountsProvider state={state}>
+                    <Story />
+                </MockAccountsProvider>
             </ClusterProvider>
         );
     };
@@ -142,17 +129,6 @@ export const withCardTableField: Decorator = Story => (
                 </BaseTable>
             </Card>
         </MockAccountsProvider>
-    </ClusterProvider>
-);
-
-/** Wraps stories with ClusterProvider, TransactionsProvider, and MockAccountsProvider. Usage: `decorators: [withTransactions]` */
-export const withTransactions: Decorator = Story => (
-    <ClusterProvider>
-        <TransactionsProvider>
-            <MockAccountsProvider>
-                <Story />
-            </MockAccountsProvider>
-        </TransactionsProvider>
     </ClusterProvider>
 );
 
@@ -181,6 +157,12 @@ export const withMockTransactions: Decorator = (Story, context) => (
     </ClusterProvider>
 );
 
+export const instructionCardDecorators: Decorator[] = [
+    withScrollAnchor,
+    withTxInstructionSurface,
+    withMockTransactions,
+];
+
 /**
  * Wraps stories with ClusterProvider, MockAccountsProvider, and MockHistoryProvider.
  * Seeds the history cache from `parameters.history` (empty cache when omitted).
@@ -194,6 +176,12 @@ export const withHistory: Decorator = (Story, context) => (
             </MockHistoryProvider>
         </MockAccountsProvider>
     </ClusterProvider>
+);
+
+export const withOgImageFrame: Decorator = Story => (
+    <div style={{ height: IMAGE_SIZE.height, width: IMAGE_SIZE.width }}>
+        <Story />
+    </div>
 );
 
 type NextjsNavigationOptions = {
@@ -212,8 +200,6 @@ export const createNextjsParameters = (options?: NextjsNavigationOptions): Param
     },
 });
 
-export const nextjsParameters: Parameters = createNextjsParameters();
-
 /** Mocks navigator.clipboard.writeText for stories that copy text. Usage: `decorators: [withClipboardMock]` */
 export const withClipboardMock: Decorator = Story => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -223,36 +209,6 @@ export const withClipboardMock: Decorator = Story => {
 
     return <Story />;
 };
-
-const MCP_PONG = { id: 1, jsonrpc: '2.0', result: { content: [{ text: 'pong', type: 'text' }] } };
-
-// Patched during render so the swap lands before any child effect fires, and restored on unmount so the
-// stub cannot leak into another story sharing this browser context.
-function McpHealthyBoundary({ children }: { children: React.ReactNode }) {
-    const original = useRef(globalThis.fetch);
-
-    if (globalThis.fetch === original.current) {
-        globalThis.fetch = fn(() => Promise.resolve(Response.json(MCP_PONG)));
-    }
-    useLayoutEffect(() => {
-        const restore = original.current;
-        return () => {
-            globalThis.fetch = restore;
-        };
-    }, []);
-
-    return <>{children}</>;
-}
-
-/**
- * Answers the /mcp health probe with a pong so the status badge settles on "Ready".
- * Without it the badge races from "Checking" to "Unreachable" mid-screenshot.
- */
-export const withMcpHealthy: Decorator = Story => (
-    <McpHealthyBoundary>
-        <Story />
-    </McpHealthyBoundary>
-);
 
 /** Errored variant — writeText rejects so consumers flip to 'errored' state. */
 export const withClipboardMockErrored: Decorator = Story => {

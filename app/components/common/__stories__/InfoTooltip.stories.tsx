@@ -11,12 +11,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const Default = {
     args: {
         children: <span>Hover for more info</span>,
         text: 'This is the tooltip text shown on hover.',
     },
-};
+} satisfies Story;
 
 export const Bottom: Story = {
     args: {

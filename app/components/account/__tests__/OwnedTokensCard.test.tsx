@@ -1,9 +1,16 @@
 import { gen } from '@__fixtures__/gen';
+import {
+    ownedToken,
+    ownedTokensEntry,
+    OWNER,
+    TOKEN_ACCOUNT,
+    USDC_HOLDING,
+    USDC_MINT,
+    USDC_TOKEN_INFO,
+} from '@components/account/__fixtures__/owned-tokens';
 import { GENESIS_HASHES } from '@entities/chain-id';
 import type { TokenInfo } from '@entities/token-info';
 import { tokenInfo } from '@entities/token-info/__fixtures__/token-info';
-import { FetchStatus } from '@providers/cache';
-import { PublicKey } from '@solana/web3.js';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Cluster } from '@utils/cluster';
@@ -73,24 +80,12 @@ vi.mock('@components/account/token-extensions/ScaledUiAmountMultiplierTooltip', 
     ),
 }));
 
-const OWNER = '11111111111111111111111111111111';
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const LOGO = 'https://example.test/usdc.png';
-const TOKEN_ACCOUNT_A = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const TOKEN_ACCOUNT_B = 'SysvarC1ock11111111111111111111111111111111';
-const USDC: TokenInfo = {
-    address: MINT,
-    decimals: 6,
-    logoURI: LOGO,
-    name: 'USD Coin',
-    symbol: 'USDC',
-    verified: true,
-};
-
-type TokenAmount = { amount: bigint; decimals: number; uiAmountString: string };
+const USDC: TokenInfo = { ...USDC_TOKEN_INFO, logoURI: LOGO };
 
 /** One base unit at zero decimals, for specs that assert on order rather than on balances. */
-const UNIT_AMOUNT: TokenAmount = { amount: 1n, decimals: 0, uiAmountString: '1' };
+const UNIT_AMOUNT = { amount: 1n, decimals: 0, uiAmountString: '1' };
 
 beforeEach(() => {
     useClusterMock.mockReturnValue({
@@ -108,7 +103,7 @@ afterEach(() => {
 
 describe('should render OwnedTokensCard', () => {
     beforeEach(() => {
-        useAccountOwnedTokensMock.mockReturnValue(makeEntry());
+        useAccountOwnedTokensMock.mockReturnValue(ownedTokensEntry([USDC_HOLDING]));
         useSearchParamsMock.mockReturnValue(searchParams(null));
     });
 
@@ -133,7 +128,7 @@ describe('should render OwnedTokensCard', () => {
         expect(useTokenInfoMock).toHaveBeenCalledWith({
             cluster: Cluster.Mainnet,
             genesisHash: GENESIS_HASHES.MAINNET,
-            mint: MINT,
+            mint: USDC_MINT,
         });
         expect(grid().getByTestId('address').getAttribute('data-has-token-label-info')).toBe('true');
     });
@@ -160,8 +155,8 @@ describe('should render OwnedTokensCard', () => {
     it('should render the pre-scaling raw amount without u64 precision loss', () => {
         // 2^53 + 1 base units: Number() rounds this to ...992, dropping the trailing 3 from the displayed amount.
         useAccountOwnedTokensMock.mockReturnValue(
-            makeEntryWith([
-                makeTokenAccount({ amount: 9007199254740993n, decimals: 6, uiAmountString: '18014398509.481986' }),
+            ownedTokensEntry([
+                ownedToken({ amount: 9007199254740993n, decimals: 6, uiAmountString: '18014398509.481986' }),
             ]),
         );
 
@@ -201,9 +196,7 @@ describe('should order holdings by verification', () => {
         const [first, second, third, fourth] = [gen.address(1), gen.address(2), gen.address(3), gen.address(4)];
         useSearchParamsMock.mockReturnValue(searchParams(null));
         useAccountOwnedTokensMock.mockReturnValue(
-            makeEntryWith(
-                [first, second, third, fourth].map(mint => makeTokenAccount(UNIT_AMOUNT, TOKEN_ACCOUNT_A, mint)),
-            ),
+            ownedTokensEntry([first, second, third, fourth].map(mint => ownedToken(UNIT_AMOUNT, TOKEN_ACCOUNT, mint))),
         );
         listVerified(tokenInfo(fourth, true), tokenInfo(second, true));
 
@@ -226,7 +219,7 @@ describe('should page the ordered holdings', () => {
     beforeEach(() => {
         useSearchParamsMock.mockReturnValue(searchParams(null));
         useAccountOwnedTokensMock.mockReturnValue(
-            makeEntryWith(allMints.map(mint => makeTokenAccount(UNIT_AMOUNT, TOKEN_ACCOUNT_A, mint))),
+            ownedTokensEntry(allMints.map(mint => ownedToken(UNIT_AMOUNT, TOKEN_ACCOUNT, mint))),
         );
         listVerified(...verifiedMints.map(mint => tokenInfo(mint, true)));
     });
@@ -270,7 +263,7 @@ describe('should page the ordered holdings', () => {
 
 describe('should render the account address column only in detail display', () => {
     beforeEach(() => {
-        useAccountOwnedTokensMock.mockReturnValue(makeEntry());
+        useAccountOwnedTokensMock.mockReturnValue(ownedTokensEntry([USDC_HOLDING]));
     });
 
     it('should render the account address ahead of the mint in detail display', () => {
@@ -283,7 +276,7 @@ describe('should render the account address column only in detail display', () =
             grid()
                 .getAllByTestId('address')
                 .map(node => node.textContent),
-        ).toEqual([TOKEN_ACCOUNT_A, MINT]);
+        ).toEqual([TOKEN_ACCOUNT, USDC_MINT]);
     });
 
     it('should omit the account address in summary display', () => {
@@ -292,7 +285,7 @@ describe('should render the account address column only in detail display', () =
         render(<OwnedTokensCard address={OWNER} />);
 
         expect(screen.queryByText('Account Address')).not.toBeInTheDocument();
-        expect(visibleMints()).toEqual([MINT]);
+        expect(visibleMints()).toEqual([USDC_MINT]);
     });
 
     // One row per mint, so a mint held twice shows a summed balance against a single account.
@@ -306,14 +299,14 @@ describe('should render the account address column only in detail display', () =
             grid()
                 .getAllByTestId('address')
                 .map(node => node.textContent),
-        ).toEqual([TOKEN_ACCOUNT_B, MINT]);
+        ).toEqual([TOKEN_ACCOUNT_B, USDC_MINT]);
     });
 });
 
 describe('should project holdings into the mobile stack', () => {
     beforeEach(() => {
         useSearchParamsMock.mockReturnValue(searchParams(null));
-        useAccountOwnedTokensMock.mockReturnValue(makeEntry());
+        useAccountOwnedTokensMock.mockReturnValue(ownedTokensEntry([USDC_HOLDING]));
         listTokens(USDC);
     });
 
@@ -335,24 +328,12 @@ function searchParams(display: string | null) {
     return { get: vi.fn(() => display), has: vi.fn(), toString: () => '' };
 }
 
-function makeTokenAccount(tokenAmount: TokenAmount, pubkey: string = TOKEN_ACCOUNT_A, mint: string = MINT) {
-    return { info: { mint: new PublicKey(mint), tokenAmount }, pubkey: new PublicKey(pubkey) };
-}
-
 // One mint held in two accounts, each scaled by 2: the row totals 8, so the tooltip must show 4 pre-scaling.
 function twoAccountsOfOneMint() {
-    return makeEntryWith([
-        makeTokenAccount({ amount: 1000000n, decimals: 6, uiAmountString: '2' }, TOKEN_ACCOUNT_A),
-        makeTokenAccount({ amount: 3000000n, decimals: 6, uiAmountString: '6' }, TOKEN_ACCOUNT_B),
+    return ownedTokensEntry([
+        ownedToken({ amount: 1000000n, decimals: 6, uiAmountString: '2' }, TOKEN_ACCOUNT),
+        ownedToken({ amount: 3000000n, decimals: 6, uiAmountString: '6' }, TOKEN_ACCOUNT_B),
     ]);
-}
-
-function makeEntryWith(tokens: ReturnType<typeof makeTokenAccount>[]) {
-    return { data: { tokens }, status: FetchStatus.Fetched };
-}
-
-function makeEntry() {
-    return makeEntryWith([makeTokenAccount({ amount: 1234560000n, decimals: 6, uiAmountString: '1234.56' })]);
 }
 
 function listVerified(...tokens: TokenInfo[]) {
