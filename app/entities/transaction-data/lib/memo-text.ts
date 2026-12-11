@@ -39,7 +39,9 @@ function splitRpcMemo(memo: string): string[] {
 }
 
 function readEntry(body: string, byteLength: number): string {
-    const candidates = [UNPARSEABLE_ENTRY, takeUtf8Bytes(body, byteLength)];
+    const byteLengthCut = takeUtf8Bytes(body, byteLength);
+    if (byteLengthCut === body) return body;
+    const candidates = [UNPARSEABLE_ENTRY, byteLengthCut];
     return candidates.find(text => text !== undefined && isWholeEntry(body, text)) ?? body;
 }
 
