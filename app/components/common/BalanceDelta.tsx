@@ -10,23 +10,17 @@ type DeltaValue = BigNumber | BN;
 
 export function BalanceDelta({ delta, isSol = false }: { delta: DeltaValue; isSol?: boolean }) {
     const deltaValue = toBigNumber(delta);
-    let sols;
-
-    if (isSol) {
-        const absValue = deltaValue.abs();
-        sols = <SolBalance lamports={BigInt(absValue.toString())} />;
-    }
 
     if (deltaValue.gt(0)) {
         return (
             <Badge ui="dashkit" variant="success" className="font-mono">
-                +{isSol ? sols : formatUiAmount(deltaValue)}
+                <BalanceDeltaText delta={deltaValue} isSol={isSol} />
             </Badge>
         );
     } else if (deltaValue.lt(0)) {
         return (
             <Badge ui="dashkit" variant="warning" className="font-mono">
-                -{isSol ? sols : formatUiAmount(deltaValue.abs())}
+                <BalanceDeltaText delta={deltaValue} isSol={isSol} />
             </Badge>
         );
     }
@@ -35,5 +29,16 @@ export function BalanceDelta({ delta, isSol = false }: { delta: DeltaValue; isSo
         <Badge ui="dashkit" variant="default" className="bg-outer-space-800 font-mono text-outer-space-300">
             +0
         </Badge>
+    );
+}
+
+export function BalanceDeltaText({ delta, isSol = false }: { delta: BigNumber; isSol?: boolean }) {
+    const absValue = delta.abs();
+
+    return (
+        <>
+            {delta.lt(0) ? '-' : '+'}
+            {isSol ? <SolBalance lamports={BigInt(absValue.toString())} /> : formatUiAmount(absValue)}
+        </>
     );
 }

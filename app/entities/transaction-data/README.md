@@ -22,7 +22,7 @@ STAGE 1 — sync, no I/O                                        per instruction
 STAGE 2 — async, the ONLY I/O in the pipeline                    per transaction, one batch
 ─────────────────────────────────────────────────────────────────────────────
   rows still carrying a nameLookup ──→ their programIds
-        ├──→ useProgramIdlNames (client, one SWR entry) ──→ Map<programId, ProgramIdlNames>
+        ├──→ useProgramIdlNames (client, one SWR entry) ──→ { idlNames: Map<programId, ProgramIdlNames>, settled }
         └──→ getIdlNames        (server, the OG image)  ──→ Map<programId, ProgramIdlNames>
 
 STAGE 3 — sync, no I/O                                        per instruction
@@ -77,7 +77,7 @@ Break one of these and something downstream misreads a transaction. They are wha
 
 1. **Naming never fetches.** Stages 1 and 3 are pure functions. All I/O is in stage 2, hoisted to one
    hook per surface, so one SWR entry serves a whole transaction. Everything in `lib/` is hook-free; the
-   IDL map arrives as an argument. `model/` is the only segment that calls `useProgramIdlNames`.
+   IDL map arrives as an argument. In this entity, `model/` is the only segment that calls `useProgramIdlNames`.
 2. **Naming never throws.** `identifyInstruction` turns every generated-client throw into `undefined`.
    Callers render with no error boundary, so failing to name an instruction must never take down a page.
 3. **`nameLookup` present ⇒ the row is still unnamed.** Set when nothing named the row, dropped the
@@ -164,7 +164,7 @@ Neither program's naming ever consults an IDL.
 **3. Cluster coverage.** A PMP IDL is an on-chain account, so it exists per cluster. As of 2026-08-19 the
 Compute Budget IDL account is present on mainnet and devnet, **absent on testnet**, and unreachable on
 custom/localhost —
-`useProgramIdlNames` returns an empty map there, having no client-side fallback (unlike `useProgramIdls`).
+`useProgramIdlNames` returns an empty `idlNames` map there, having no client-side fallback (unlike `useProgramIdls`).
 A discriminator lookup works on every cluster.
 
 ### Not reasons

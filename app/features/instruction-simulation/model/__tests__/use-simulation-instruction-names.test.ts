@@ -28,7 +28,7 @@ const JUPITER_IDL_NAMES = new Map([
     [JUPITER_PROGRAM, { programName: 'Jupiter', resolveInstructionName: () => 'Route V2' }],
 ]);
 
-beforeEach(() => useProgramIdlNames.mockReturnValue(new Map()));
+beforeEach(() => useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true }));
 afterEach(() => vi.clearAllMocks());
 
 describe('useSimulationInstructionNames', () => {
@@ -54,7 +54,7 @@ describe('useSimulationInstructionNames', () => {
     });
 
     it('should apply an IDL name once the fetch lands', () => {
-        useProgramIdlNames.mockReturnValue(JUPITER_IDL_NAMES);
+        useProgramIdlNames.mockReturnValue({ idlNames: JUPITER_IDL_NAMES, settled: true });
 
         const { result } = renderNames([{ data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM }]);
 
@@ -89,7 +89,7 @@ describe('useSimulationInstructionNames', () => {
 
         expect(result.current.map(row => row.name)).toEqual(['Transfer Checked', undefined]);
 
-        useProgramIdlNames.mockReturnValue(JUPITER_IDL_NAMES);
+        useProgramIdlNames.mockReturnValue({ idlNames: JUPITER_IDL_NAMES, settled: true });
         rerender();
 
         expect(result.current.map(row => row.name)).toEqual(['Transfer Checked', 'Route V2']);
@@ -97,7 +97,7 @@ describe('useSimulationInstructionNames', () => {
     });
 
     it('should not carry the lookup through to a resolved row', () => {
-        useProgramIdlNames.mockReturnValue(JUPITER_IDL_NAMES);
+        useProgramIdlNames.mockReturnValue({ idlNames: JUPITER_IDL_NAMES, settled: true });
 
         const { result } = renderNames([{ data: JUPITER_ROUTE, programAddress: JUPITER_PROGRAM }]);
 

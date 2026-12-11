@@ -26,7 +26,7 @@ export function CUProfilingSection({ signature }: SignatureProps) {
 
     // Undefined names leave the card on its "Instruction #N" fallback, which is also what shows while the
     // IDL fetch is still in flight.
-    const instructions = useTransactionInstructionNames(transactionWithMeta);
+    const { instructions } = useTransactionInstructionNames(transactionWithMeta);
 
     const instructionsForCU = useMemo(
         () => toInstructionCUData({ instructions, logs, outcome }),
