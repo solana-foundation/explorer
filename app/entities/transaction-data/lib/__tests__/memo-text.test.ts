@@ -50,6 +50,14 @@ describe('parseRpcMemo', () => {
         expect(parseRpcMemo('[64] (unparseable); [2] \u0000\u0000; [3]    ; [2] ok')).toEqual(['ok']);
     });
 
+    it('should read (unparseable) before a byte length cut that ends at a later separator', () => {
+        expect(parseRpcMemo('[32] (unparseable); [12] abcdefghijkl; [2] ok')).toEqual(['abcdefghijkl', 'ok']);
+    });
+
+    it('should keep memo text that starts with (unparseable) when no byte length prefix follows', () => {
+        expect(parseRpcMemo('[17] (unparseable); hi')).toEqual(['(unparseable); hi']);
+    });
+
     it('should show a field that does not match its byte lengths as one memo', () => {
         expect(parseRpcMemo('order 42')).toEqual(['order 42']);
         expect(parseRpcMemo('[5] a; [1] b')).toEqual(['a; [1] b']);

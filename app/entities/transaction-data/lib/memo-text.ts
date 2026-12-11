@@ -39,7 +39,7 @@ function splitRpcMemo(memo: string): string[] {
 }
 
 function readEntry(body: string, byteLength: number): string {
-    const candidates = [takeUtf8Bytes(body, byteLength), UNPARSEABLE_ENTRY];
+    const candidates = [UNPARSEABLE_ENTRY, takeUtf8Bytes(body, byteLength)];
     return candidates.find(text => text !== undefined && isWholeEntry(body, text)) ?? body;
 }
 
@@ -51,7 +51,9 @@ function takeUtf8Bytes(text: string, byteLength: number): string | undefined {
 }
 
 function isWholeEntry(body: string, text: string): boolean {
-    return body.startsWith(text) && (body.length === text.length || body.startsWith(ENTRY_SEPARATOR, text.length));
+    if (!body.startsWith(text)) return false;
+    const rest = body.slice(text.length);
+    return rest === '' || (rest.startsWith(ENTRY_SEPARATOR) && ENTRY_PREFIX.test(rest.slice(ENTRY_SEPARATOR.length)));
 }
 
 function hasVisibleText(memo: string): boolean {
