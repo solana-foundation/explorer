@@ -16,11 +16,12 @@ import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { generateTokenBalanceRows } from '@/app/features/transaction/lib/token-balance-rows';
 import { AccountsCard } from '@/app/features/transaction/ui/AccountsCard';
 import { InstructionsSection } from '@/app/features/transaction/ui/InstructionsSection';
 import { ProgramLogSection } from '@/app/features/transaction/ui/ProgramLogSection';
 import { SummaryCard } from '@/app/features/transaction/ui/SummaryCard';
-import { generateTokenBalanceRows, TokenBalancesCard } from '@/app/features/transaction/ui/TokenBalancesCard';
+import { TokenBalancesCard } from '@/app/features/transaction/ui/TokenBalancesCard';
 import { AutoRefresh, useAutoRefreshState } from '@/app/shared/lib/use-auto-refresh';
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';

@@ -30,9 +30,10 @@ afterEach(() => vi.clearAllMocks());
 describe('useResolvedRowTransaction', () => {
     it('should replace the placeholder with the IDL-resolved name', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 1)]));
-        useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: undefined, resolveInstructionName: () => 'Vote' }]]),
-        );
+        useProgramIdlNames.mockReturnValue({
+            idlNames: new Map([['Prog1', { programName: undefined, resolveInstructionName: () => 'Vote' }]]),
+            settled: true,
+        });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -41,9 +42,10 @@ describe('useResolvedRowTransaction', () => {
 
     it('should replace the placeholder program with the IDL program name', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 1)]));
-        useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => 'Vote' }]]),
-        );
+        useProgramIdlNames.mockReturnValue({
+            idlNames: new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => 'Vote' }]]),
+            settled: true,
+        });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -52,9 +54,10 @@ describe('useResolvedRowTransaction', () => {
 
     it('should name the program even when the instruction data is unresolved', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 9)]));
-        useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => undefined }]]),
-        );
+        useProgramIdlNames.mockReturnValue({
+            idlNames: new Map([['Prog1', { programName: 'Voting', resolveInstructionName: () => undefined }]]),
+            settled: true,
+        });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -63,7 +66,7 @@ describe('useResolvedRowTransaction', () => {
 
     it('should resolve ZK ElGamal names synchronously from the data, without an IDL resolver', () => {
         useRowTransaction.mockReturnValue(loaded([unknown(ZK_PROGRAM, 3)]));
-        useProgramIdlNames.mockReturnValue(new Map());
+        useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -73,7 +76,7 @@ describe('useResolvedRowTransaction', () => {
 
     it('should resolve Lighthouse names synchronously from the data, without an IDL resolver', () => {
         useRowTransaction.mockReturnValue(loaded([unknown(LIGHTHOUSE_PROGRAM_ADDRESS, 15)]));
-        useProgramIdlNames.mockReturnValue(new Map());
+        useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -83,9 +86,10 @@ describe('useResolvedRowTransaction', () => {
 
     it('should keep the placeholder when no resolver names it', () => {
         useRowTransaction.mockReturnValue(loaded([unknown('Prog1', 9)]));
-        useProgramIdlNames.mockReturnValue(
-            new Map([['Prog1', { programName: undefined, resolveInstructionName: () => undefined }]]),
-        );
+        useProgramIdlNames.mockReturnValue({
+            idlNames: new Map([['Prog1', { programName: undefined, resolveInstructionName: () => undefined }]]),
+            settled: true,
+        });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -94,7 +98,7 @@ describe('useResolvedRowTransaction', () => {
 
     it('should leave instructions without a nameLookup untouched', () => {
         useRowTransaction.mockReturnValue(loaded([{ name: 'Transfer', programName: 'System Program' }]));
-        useProgramIdlNames.mockReturnValue(new Map());
+        useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -105,7 +109,7 @@ describe('useResolvedRowTransaction', () => {
         useRowTransaction.mockReturnValue(
             loaded([unknown('Prog1', 1), unknown('Prog2', 1), { name: 'Transfer', programName: 'System Program' }]),
         );
-        useProgramIdlNames.mockReturnValue(new Map());
+        useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
         renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -114,7 +118,7 @@ describe('useResolvedRowTransaction', () => {
 
     it('should pass the loading state through', () => {
         useRowTransaction.mockReturnValue({ status: 'loading' });
-        useProgramIdlNames.mockReturnValue(new Map());
+        useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 
@@ -124,7 +128,7 @@ describe('useResolvedRowTransaction', () => {
     it('should pass the failed state through with its retry', () => {
         const retry = vi.fn();
         useRowTransaction.mockReturnValue({ retry, status: 'failed' });
-        useProgramIdlNames.mockReturnValue(new Map());
+        useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
 
         const { result } = renderHook(() => useResolvedRowTransaction('sig'));
 

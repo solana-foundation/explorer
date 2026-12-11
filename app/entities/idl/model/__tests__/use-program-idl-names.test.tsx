@@ -51,23 +51,25 @@ describe('useProgramIdlNames', () => {
     it('should build a resolver that names an instruction by discriminator', async () => {
         const { result } = render([VOTING]);
 
-        await waitForHook(() => expect(result.current.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote'));
+        await waitForHook(() =>
+            expect(result.current.idlNames.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote'),
+        );
     });
 
     it('should expose the program display name from the IDL metadata', async () => {
         const { result } = render([VOTING]);
 
-        await waitForHook(() => expect(result.current.get(VOTING)?.programName).toBe('Voting'));
+        await waitForHook(() => expect(result.current.idlNames.get(VOTING)?.programName).toBe('Voting'));
     });
 
     it('should resolve every program in the set from one render', async () => {
         const { result } = render([VOTING, SECOND]);
 
-        await waitForHook(() => expect(result.current.size).toBe(2));
-        expect(result.current.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote');
-        expect(result.current.get(VOTING)?.programName).toBe('Voting');
-        expect(result.current.get(SECOND)?.resolveInstructionName?.(FOO)).toBe('Foo');
-        expect(result.current.get(SECOND)?.programName).toBe('Second');
+        await waitForHook(() => expect(result.current.idlNames.size).toBe(2));
+        expect(result.current.idlNames.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote');
+        expect(result.current.idlNames.get(VOTING)?.programName).toBe('Voting');
+        expect(result.current.idlNames.get(SECOND)?.resolveInstructionName?.(FOO)).toBe('Foo');
+        expect(result.current.idlNames.get(SECOND)?.programName).toBe('Second');
     });
 
     it('should still resolve the healthy programs when one program’s IDL fetch fails', async () => {
@@ -82,9 +84,11 @@ describe('useProgramIdlNames', () => {
 
         const { result } = render([VOTING, SECOND]);
 
-        await waitForHook(() => expect(result.current.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote'));
-        expect(result.current.size).toBe(1);
-        expect(result.current.get(SECOND)).toBeUndefined();
+        await waitForHook(() =>
+            expect(result.current.idlNames.get(VOTING)?.resolveInstructionName?.(VOTE)).toBe('Vote'),
+        );
+        expect(result.current.idlNames.size).toBe(1);
+        expect(result.current.idlNames.get(SECOND)).toBeUndefined();
     });
 
     /**
@@ -104,7 +108,7 @@ describe('useProgramIdlNames', () => {
 
         const { result } = render([VOTING, SECOND]);
 
-        await waitForHook(() => expect(result.current.size).toBe(1));
+        await waitForHook(() => expect(result.current.idlNames.size).toBe(1));
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.stringContaining('IDL fetch failed'),
             expect.objectContaining({
@@ -114,18 +118,41 @@ describe('useProgramIdlNames', () => {
         );
     });
 
+    it('should report settled only after the fetch returns', async () => {
+        const { result } = render([VOTING]);
+
+        expect(result.current.settled).toBe(false);
+        await waitForHook(() => expect(result.current.settled).toBe(true));
+        expect(result.current.idlNames.get(VOTING)?.programName).toBe('Voting');
+    });
+
+    it('should report settled at once when no program can have an IDL', () => {
+        const { result } = render([SYSTEM]);
+
+        expect(result.current.settled).toBe(true);
+    });
+
+    it('should report settled when every fetch fails', async () => {
+        mocks.fetch.mockResolvedValue({ ok: false, status: 502 });
+
+        const { result } = render([VOTING]);
+
+        await waitForHook(() => expect(result.current.settled).toBe(true));
+        expect(result.current.idlNames.size).toBe(0);
+    });
+
     // Compute Budget reaches this hook on nearly every transaction, so its exclusion is load-bearing.
     it('should exclude builtin programs and not fetch them', async () => {
         const { result } = render([SYSTEM, COMPUTE_BUDGET]);
 
-        await waitForHook(() => expect(result.current.size).toBe(0));
+        await waitForHook(() => expect(result.current.idlNames.size).toBe(0));
         expect(mocks.fetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/idl-latest'));
     });
 
     it('should not fetch on a custom/localhost cluster the server route cannot reach', async () => {
         const { result } = render([VOTING], Cluster.Custom, 'http://localhost:8899');
 
-        await waitForHook(() => expect(result.current.size).toBe(0));
+        await waitForHook(() => expect(result.current.idlNames.size).toBe(0));
         expect(mocks.fetch).not.toHaveBeenCalledWith(expect.stringContaining('/api/idl-latest'));
     });
 });

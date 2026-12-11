@@ -22,18 +22,12 @@ import { getV1ResourceLimits, transactionSizeLimit } from '@explorer/parsers/tra
 import { ViewReceiptButton } from '@features/receipt';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
-import {
-    type TransactionStatusInfo,
-    useFetchTransactionStatus,
-    useTransactionDetails,
-    useTransactionStatus,
-} from '@providers/transactions';
-import { type ParsedTransaction, SystemInstruction, SystemProgram } from '@solana/web3.js';
+import { useFetchTransactionStatus, useTransactionDetails, useTransactionStatus } from '@providers/transactions';
+import { SystemInstruction, SystemProgram } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
 import type { SignatureProps } from '@utils/index';
-import { getTransactionInstructionError } from '@utils/program-err';
 import { intoTransactionInstruction } from '@utils/tx';
-import { useBuildClusterPath, useClusterPath } from '@utils/url';
+import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef } from 'react';
 import { ZoomIn } from 'react-feather';
@@ -45,32 +39,9 @@ import { type KeyValueRowInput, KeyValueRows, TextValue } from '@/app/shared/ui/
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 import { getEpochForSlot } from '@/app/utils/epoch-schedule';
 
+import { useOutcomeSummary } from '../model/use-outcome-summary';
+import { OutcomeValue } from './OutcomeValue';
 import { TransactionNotFoundCard } from './TransactionNotFoundCard';
-
-function getTransactionErrorReason(
-    info: TransactionStatusInfo,
-    tx: ParsedTransaction | undefined,
-): { errorReason: string; errorLink?: string } {
-    if (typeof info.result.err === 'string') {
-        return { errorReason: `Runtime Error: "${info.result.err}"` };
-    }
-
-    const programError = getTransactionInstructionError(info.result.err);
-    if (programError !== undefined) {
-        return { errorReason: `Program Error: "Instruction #${programError.index + 1} Failed"` };
-    }
-
-    const { InsufficientFundsForRent } = info.result.err as { InsufficientFundsForRent?: { account_index: number } };
-    if (InsufficientFundsForRent !== undefined) {
-        const address = tx?.message.accountKeys[InsufficientFundsForRent.account_index]?.pubkey;
-        if (address) {
-            return { errorLink: `/address/${address}`, errorReason: `Insufficient Funds For Rent: ${address}` };
-        }
-        return { errorReason: `Insufficient Funds For Rent: Account #${InsufficientFundsForRent.account_index + 1}` };
-    }
-
-    return { errorReason: `Unknown Error: "${JSON.stringify(info.result.err)}"` };
-}
 
 export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAutoRefreshProp) {
     const fetchStatus = useFetchTransactionStatus();
@@ -81,8 +52,6 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const { cluster, status: clusterStatus } = useCluster();
     const epochSchedule = useEpochSchedule();
     const inspectPath = useClusterPath({ pathname: `/tx/${signature}/inspect` });
-    // The error link's target is only known inside the render below, so this needs the callback form.
-    const buildClusterPath = useBuildClusterPath();
     const receiptPath = useClusterPath({
         additionalParams: new URLSearchParams({ view: 'receipt' }),
         pathname: `/tx/${signature}`,
@@ -91,6 +60,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const rawTransaction = rawDetails?.data?.raw;
     const blockTime = rawTransaction?.blockTime ?? details?.data?.transactionWithMeta?.blockTime ?? undefined;
     const transactionFetchesSucceeded = isFetched(rawDetails) && isFetched(details);
+    const outcome = useOutcomeSummary({ details, info: status?.data?.info ?? undefined, signature });
 
     useEffect(() => {
         if (!rawDetails && clusterStatus === ClusterStatus.Connected) {
@@ -189,20 +159,10 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     let statusClass: 'success' | 'warning' = 'success';
     let statusText = 'Success';
     let statusFinality = 'Finalized (MAX Confirmations)';
-    let errorReason = undefined;
-    let errorLink = undefined;
 
     if (info.result.err) {
         statusClass = 'warning';
         statusText = 'Error';
-
-        const err = getTransactionErrorReason(info, transaction);
-        errorReason = err.errorReason;
-        if (err.errorLink !== undefined) {
-            // Hand-assembling the query here gets the cluster slug, the endpoint encoding and the
-            // pending-consent case wrong.
-            errorLink = buildClusterPath(err.errorLink);
-        }
     } else if (info.confirmations !== 'max') {
         statusFinality = `${info.confirmations ?? 0} confirmation${info.confirmations === 1 ? '' : 's'}`;
     }
@@ -211,22 +171,15 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         {
             label: 'Status',
             value: (
-                <>
-                    <Badge ui="dashkit" variant={statusClass}>
-                        {statusText}
-                    </Badge>
-                    {errorReason && (
-                        <Badge
-                            ui="dashkit"
-                            variant={statusClass}
-                            className="min-w-0 max-w-full !whitespace-normal break-words !text-left"
-                        >
-                            {errorLink ? <Link href={errorLink}>{errorReason}</Link> : errorReason}
-                        </Badge>
-                    )}
-                </>
+                <Badge ui="dashkit" variant={statusClass}>
+                    {statusText}
+                </Badge>
             ),
-            valueClassName: 'flex-wrap items-center gap-x-3 gap-y-2',
+            valueClassName: 'items-center',
+        },
+        outcome.kind !== 'unknown' && {
+            label: 'Outcome',
+            value: <OutcomeValue outcome={outcome} feePayer={feePayer} />,
         },
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
         { label: 'Signature', value: <Signature signature={signature} alignItems="start" noTruncate /> },
