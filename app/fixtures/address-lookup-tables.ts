@@ -44,12 +44,12 @@ export function encodeLookupTableData(addresses: Address[]): string {
 }
 
 /** A lookup table account in the base64 shape `getMultipleAccounts` returns it. */
-export function lookupTableAccountInfo(base64Data: string) {
+export function lookupTableAccountInfo(base64Data: string, owner: Address = ADDRESS_LOOKUP_TABLE_PROGRAM_ADDRESS) {
     return {
         data: [base64Data, 'base64'] as const,
         executable: false,
         lamports: 1_000_000n,
-        owner: ADDRESS_LOOKUP_TABLE_PROGRAM_ADDRESS,
+        owner,
         rentEpoch: 0n,
         space: 0n,
     };

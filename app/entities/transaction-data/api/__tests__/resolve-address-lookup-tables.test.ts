@@ -1,5 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { type Address, address } from '@solana/kit';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { describe, expect, it } from 'vitest';
 
 import { mockLookupTableRpc } from '@/app/__tests__/mock-rpc';
@@ -58,6 +59,16 @@ describe('resolveAddressLookupTables', () => {
         await expect(
             resolveAddressLookupTables(rpc, [lookup(TABLE_1, [], [0]), lookup(TABLE_2, [], [0])]),
         ).rejects.toThrow(`Address lookup table ${TABLE_1} could not be loaded`);
+    });
+
+    it('should throw naming the table when the lookup table program does not own the account', async () => {
+        const rpc = mockLookupTableRpc([
+            lookupTableAccountInfo(encodeLookupTableData(TABLE_1_ADDRESSES), SYSTEM_PROGRAM_ADDRESS),
+        ]);
+
+        await expect(resolveAddressLookupTables(rpc, [lookup(TABLE_1, [], [0])])).rejects.toThrow(
+            `Address lookup table ${TABLE_1} is not a lookup table`,
+        );
     });
 
     it('should batch all keys into a single RPC call', async () => {

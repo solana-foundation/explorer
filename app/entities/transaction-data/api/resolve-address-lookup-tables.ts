@@ -1,16 +1,14 @@
 import type { SolanaRpc } from '@entities/cluster/@x/transaction-data';
 import type { AddressTableLookup } from '@explorer/parsers/transaction';
 import { invariant } from '@shared/lib/invariant';
-import type { Address } from '@solana/kit';
-import { fetchAllMaybeAddressLookupTable } from '@solana-program/address-lookup-table';
+import { type Address, fetchEncodedAccounts } from '@solana/kit';
+import { ADDRESS_LOOKUP_TABLE_PROGRAM_ADDRESS, decodeAddressLookupTable } from '@solana-program/address-lookup-table';
 
 export type LoadedAddresses = { readonly: Address[]; writable: Address[] };
 
 /**
- * Fetch the lookup tables a v0 message references and return the addresses it loads from them.
- * Each list joins the tables in message order, which is the order Solana appends them after the static keys.
- *
- * Throws when a table cannot be loaded or has no address at an index the message reads.
+ * Returns the addresses a v0 message loads from its lookup tables, in message order, the order Solana appends them.
+ * Throws when a table is missing, is not a lookup table, or lacks an index the message reads.
  * A partial result would shift every later account.
  */
 export async function resolveAddressLookupTables(
@@ -20,7 +18,7 @@ export async function resolveAddressLookupTables(
     const loaded: LoadedAddresses = { readonly: [], writable: [] };
     if (lookups.length === 0) return loaded;
 
-    const accounts = await fetchAllMaybeAddressLookupTable(
+    const accounts = await fetchEncodedAccounts(
         rpc,
         lookups.map(lookup => lookup.accountKey),
         { commitment: 'confirmed' },
@@ -36,8 +34,14 @@ export async function resolveAddressLookupTables(
                     `for it. The table may have been closed, or this RPC may not carry it.`,
             );
         }
+        if (account.programAddress !== ADDRESS_LOOKUP_TABLE_PROGRAM_ADDRESS) {
+            throw new Error(
+                `Address lookup table ${accountKey} is not a lookup table: ` +
+                    `the Address Lookup Table program does not own it.`,
+            );
+        }
 
-        const { addresses } = account.data;
+        const { addresses } = decodeAddressLookupTable(account).data;
         const addressAt = (index: number): Address => {
             const loadedAddress = addresses.at(index);
             if (loadedAddress === undefined) {
