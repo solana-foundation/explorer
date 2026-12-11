@@ -224,6 +224,14 @@ export function getAddressTableLookups(transaction: ParsedTransaction): readonly
 }
 
 /**
+ * Reads the lookup tables of a compiled message, to load their addresses before the message is parsed.
+ * Empty for legacy and v1.
+ */
+export function readAddressTableLookups(message: CompiledTransactionMessage): readonly AddressTableLookup[] {
+    return message.version === 0 ? toCompiledAddressTableLookups(message.addressTableLookups) : [];
+}
+
+/**
  * True when the loaded addresses and the lookup table slots disagree, so the account list may not match the message.
  * Always false for legacy and v1, which cannot load addresses.
  */

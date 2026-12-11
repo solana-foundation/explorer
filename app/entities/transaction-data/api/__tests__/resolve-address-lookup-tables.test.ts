@@ -85,6 +85,6 @@ function table(addresses: Address[]) {
     return lookupTableAccountInfo(encodeLookupTableData(addresses));
 }
 
-function lookup(lookupTableAddress: Address, writableIndexes: number[], readonlyIndexes: number[]) {
-    return { lookupTableAddress, readonlyIndexes, writableIndexes };
+function lookup(accountKey: Address, writableIndexes: number[], readonlyIndexes: number[]) {
+    return { accountKey, readonlyIndexes, writableIndexes };
 }

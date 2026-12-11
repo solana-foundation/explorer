@@ -4,6 +4,7 @@ import {
     fromCompiledMessage,
     type ParsedTransaction,
     type RawInstruction,
+    readAddressTableLookups,
 } from '@explorer/parsers/transaction';
 import type { CompiledTransactionMessage, CompiledTransactionMessageWithLifetime } from '@solana/kit';
 
@@ -20,8 +21,7 @@ export type ParsedMessage = { compiled: CompiledMessage; transaction: ParsedTran
  */
 export async function parseMessageWithLookupTables(rpc: SolanaRpc, messageBytes: Uint8Array): Promise<ParsedMessage> {
     const compiled = decodeCompiledMessage(messageBytes);
-    const lookups = compiled.version === 0 ? (compiled.addressTableLookups ?? []) : [];
-    const loadedAddresses = await resolveAddressLookupTables(rpc, lookups);
+    const loadedAddresses = await resolveAddressLookupTables(rpc, readAddressTableLookups(compiled));
 
     return { compiled, transaction: fromCompiledMessage(compiled, { loadedAddresses }) };
 }

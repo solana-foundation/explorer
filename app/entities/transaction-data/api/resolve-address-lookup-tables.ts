@@ -1,13 +1,8 @@
 import type { SolanaRpc } from '@entities/cluster/@x/transaction-data';
+import type { AddressTableLookup } from '@explorer/parsers/transaction';
 import { invariant } from '@shared/lib/invariant';
 import type { Address } from '@solana/kit';
 import { fetchAllMaybeAddressLookupTable } from '@solana-program/address-lookup-table';
-
-type CompiledAddressTableLookup = {
-    lookupTableAddress: Address;
-    readonlyIndexes: readonly number[];
-    writableIndexes: readonly number[];
-};
 
 export type LoadedAddresses = { readonly: Address[]; writable: Address[] };
 
@@ -20,24 +15,24 @@ export type LoadedAddresses = { readonly: Address[]; writable: Address[] };
  */
 export async function resolveAddressLookupTables(
     rpc: SolanaRpc,
-    lookups: readonly CompiledAddressTableLookup[],
+    lookups: readonly AddressTableLookup[],
 ): Promise<LoadedAddresses> {
     const loaded: LoadedAddresses = { readonly: [], writable: [] };
     if (lookups.length === 0) return loaded;
 
     const accounts = await fetchAllMaybeAddressLookupTable(
         rpc,
-        lookups.map(lookup => lookup.lookupTableAddress),
+        lookups.map(lookup => lookup.accountKey),
         { commitment: 'confirmed' },
     );
 
     accounts.forEach((account, i) => {
         const lookup = lookups.at(i);
         invariant(lookup, 'Lookup table fetch returned more accounts than requested');
-        const { lookupTableAddress, readonlyIndexes, writableIndexes } = lookup;
+        const { accountKey, readonlyIndexes, writableIndexes } = lookup;
         if (!account.exists) {
             throw new Error(
-                `Address lookup table ${lookupTableAddress} could not be loaded: the RPC returned no account ` +
+                `Address lookup table ${accountKey} could not be loaded: the RPC returned no account ` +
                     `for it. The table may have been closed, or this RPC may not carry it.`,
             );
         }
@@ -47,7 +42,7 @@ export async function resolveAddressLookupTables(
             const loadedAddress = addresses.at(index);
             if (loadedAddress === undefined) {
                 throw new Error(
-                    `Address lookup table ${lookupTableAddress} has no address at index ${index}: ` +
+                    `Address lookup table ${accountKey} has no address at index ${index}: ` +
                         `it holds ${addresses.length}.`,
                 );
             }
