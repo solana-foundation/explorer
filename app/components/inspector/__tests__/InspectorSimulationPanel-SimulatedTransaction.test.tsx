@@ -2,6 +2,7 @@ import { DEFAULT_RPC_URL } from '@__fixtures__/gen';
 import { parseProgramLogs } from '@entities/program-logs';
 import type { NamedInstruction } from '@entities/transaction-data';
 import { fromMessageBytes, type ParsedTransaction, type RawInstruction } from '@explorer/parsers/transaction';
+import { ComputeBudgetProgram, SystemProgram } from '@solana/web3.js';
 import { render } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -58,6 +59,37 @@ describe('InspectorSimulationPanel with a simulated transaction', () => {
         expect(ProgramLogs.mock.lastCall?.[0].rows).toHaveLength(1);
         expect(CUProfilingCard.mock.lastCall?.[0].instructions.map(row => row.programId.toBase58())).toEqual(
             transaction.instructions.map(instruction => instruction.programAddress),
+        );
+    });
+
+    it('should pair each logged invocation with its instruction in message order', () => {
+        const { messageBytes } = parseTransactionBytes(
+            createWeb3TransactionBytes('legacy', { computeUnitLimit: 1_000 }),
+        );
+        const transaction = fromMessageBytes(messageBytes);
+        const programAddresses = transaction.instructions.map(instruction => instruction.programAddress);
+
+        render(
+            <InspectorSimulationPanel
+                simulation={simulationOf(transaction, {
+                    error: undefined,
+                    logs: parseProgramLogs(
+                        programAddresses.flatMap(programAddress => [
+                            `Program ${programAddress} invoke [1]`,
+                            `Program ${programAddress} success`,
+                        ]),
+                    ),
+                })}
+            />,
+        );
+
+        expect(programAddresses).toEqual([
+            SystemProgram.programId.toBase58(),
+            ComputeBudgetProgram.programId.toBase58(),
+        ]);
+        expect(ProgramLogs.mock.lastCall?.[0].rows.map(row => row.status)).toEqual(['success', 'success']);
+        expect(CUProfilingCard.mock.lastCall?.[0].instructions.map(row => row.programId.toBase58())).toEqual(
+            programAddresses,
         );
     });
 

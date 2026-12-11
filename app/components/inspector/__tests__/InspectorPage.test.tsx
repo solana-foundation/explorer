@@ -22,6 +22,8 @@ import { ADDRESS_TABLE_LOOKUPS_CARD_TITLE } from '../AddressTableLookupsCard';
 import { TransactionInspectorPage, vaultMessageToVersionedMessage } from '../InspectorPage';
 import { WEB3JS_ONLY_MESSAGE } from './__fixtures__/web3js-only-message';
 
+const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
+
 vi.mock('swr', () => ({
     __esModule: true,
     default: vi.fn(() => ({ data: undefined })),
@@ -40,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('TransactionInspectorPage with Squads Transaction', () => {
@@ -200,7 +203,7 @@ describe('TransactionInspectorPage with a ?message= param', () => {
     test('should render the overview and an instructions error when the v1 header is invalid', async () => {
         vi.spyOn(Logger, 'warn').mockImplementation(() => {});
         const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({}));
-        messageBytes[2] = 1;
+        messageBytes[V1_READONLY_SIGNER_COUNT_OFFSET] = 1;
         setParam('message', encodeURIComponent(toBase64(messageBytes)));
 
         renderPage({ transactions: false });

@@ -90,7 +90,7 @@ export function lastDispatch<T>(dispatch: Mock<Dispatch<T>>): Update<T> {
     return action;
 }
 
-/** A kit RPC `getMultipleAccounts`. */
+/** A kit RPC whose `getMultipleAccounts` returns the given lookup table accounts. */
 export const mockLookupTableRpc = (accounts: (ReturnType<typeof lookupTableAccountInfo> | null)[]): SolanaRpc =>
     ({
         getMultipleAccounts: vi.fn().mockReturnValue({

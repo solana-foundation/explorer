@@ -15,16 +15,20 @@ const TABLE = address(gen.address(21));
 const PROGRAM = address(gen.address(22));
 const OTHER = address(gen.address(23));
 const LOADED = address(gen.address(24));
+const UNSUPPORTED_VERSION_PREFIX = 0x82;
 
 describe('parseMessageWithLookupTables', () => {
-    it('should parse a legacy message without calling the RPC', async () => {
+    it.each([
+        { transactionBytes: createWeb3TransactionBytes('legacy'), version: 'legacy' as const },
+        { transactionBytes: createV1TransactionBytes({}), version: 1 as const },
+    ])('should parse a $version message without calling the RPC', async ({ transactionBytes, version }) => {
         const rpc = mockLookupTableRpc([]);
-        const { messageBytes } = parseTransactionBytes(createWeb3TransactionBytes('legacy'));
+        const { messageBytes } = parseTransactionBytes(transactionBytes);
 
         const { compiled, transaction } = await parseMessageWithLookupTables(rpc, messageBytes);
 
-        expect(compiled.version).toBe('legacy');
-        expect(transaction.version).toBe('legacy');
+        expect(compiled.version).toBe(version);
+        expect(transaction.version).toBe(version);
         expect(transaction.accounts[0]?.address).toBe(FEE_PAYER);
         expect(rpc.getMultipleAccounts).not.toHaveBeenCalled();
     });
@@ -55,7 +59,7 @@ describe('parseMessageWithLookupTables', () => {
     it('should reject message bytes of an unknown version with a typed error', async () => {
         const rpc = mockLookupTableRpc([]);
         const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({}));
-        messageBytes[0] = 0x82;
+        messageBytes[0] = UNSUPPORTED_VERSION_PREFIX;
 
         await expect(parseMessageWithLookupTables(rpc, messageBytes)).rejects.toThrow(
             UnsupportedTransactionVersionError,

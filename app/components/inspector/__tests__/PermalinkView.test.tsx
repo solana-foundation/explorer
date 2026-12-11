@@ -14,6 +14,7 @@ import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes'
 
 import { PermalinkView } from '../InspectorPage';
 
+const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
 const fetchTransaction = vi.fn();
 let cacheEntry: ReturnType<typeof makeEntry> | undefined;
 let clusterStatus: ClusterStatus = ClusterStatus.Connected;
@@ -127,7 +128,7 @@ describe('PermalinkView', () => {
     it('should keep the version row and hide the resource-limit rows when the v1 message fails to parse', () => {
         const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => {});
         const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({ computeUnitLimit: 300_000 }));
-        messageBytes[2] = 1;
+        messageBytes[V1_READONLY_SIGNER_COUNT_OFFSET] = 1;
         cacheEntry = makeEntry({
             message: VersionedMessage.deserialize(messageBytes),
             messageBytes,

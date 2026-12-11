@@ -9,7 +9,7 @@ import {
 } from '@solana/kit';
 import { VersionedMessage } from '@solana/web3.js';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
 import { toBase64 } from '@/app/shared/lib/bytes';
@@ -37,6 +37,8 @@ const { fetchMock, respondWith, requestBody } = stubRpcFetch();
 function transactionResult(bytes: Uint8Array, meta: unknown = null, version: unknown = 1) {
     return { blockTime: 1_778_761_079, meta, slot: 372_654_321, transaction: [toBase64(bytes), 'base64'], version };
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('fetchRawTransaction', () => {
     it('should ask for base64 bytes at the newest version Explorer renders', async () => {
@@ -216,7 +218,7 @@ describe('fetchRawTransaction', () => {
 
     it('should report to Sentry from the browser and reject when web3.js cannot decode a message the parser accepts', async () => {
         const decodeError = new Error('web3.js rejected the message');
-        const deserialize = vi.spyOn(VersionedMessage, 'deserialize').mockImplementation(() => {
+        vi.spyOn(VersionedMessage, 'deserialize').mockImplementation(() => {
             throw decodeError;
         });
         const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
@@ -227,8 +229,6 @@ describe('fetchRawTransaction', () => {
             sentry: 'always',
             sentryExtras: { signature: SIGNATURE },
         });
-        deserialize.mockRestore();
-        logError.mockRestore();
     });
 
     it('should leave an unsigned signer slot undefined so it is not reported as an invalid signature', async () => {

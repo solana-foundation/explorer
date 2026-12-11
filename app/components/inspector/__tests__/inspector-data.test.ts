@@ -10,6 +10,8 @@ import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes'
 
 import { decodeInspectorMessage, readV1ResourceLimits } from '../inspector-data';
 
+const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
+
 describe('decodeInspectorMessage', () => {
     test.each([
         { label: 'legacy', wireBytes: () => createWeb3TransactionBytes('legacy') },
@@ -61,7 +63,7 @@ describe('readV1ResourceLimits', () => {
 
     test('should return the cause when the v1 header is invalid', () => {
         const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({ computeUnitLimit: 300_000 }));
-        messageBytes[2] = 1;
+        messageBytes[V1_READONLY_SIGNER_COUNT_OFFSET] = 1;
 
         expect(readV1ResourceLimits(messageBytes)).toEqual({ cause: expect.any(Error) });
     });
