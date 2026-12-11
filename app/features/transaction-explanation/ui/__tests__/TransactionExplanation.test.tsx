@@ -1,0 +1,119 @@
+import { useCluster } from '@providers/cluster';
+import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Cluster } from '@utils/cluster';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TransactionExplanation } from '../TransactionExplanation';
+
+vi.mock('@providers/cluster', () => ({ useCluster: vi.fn() }));
+vi.mock('@providers/transactions', () => ({ useTransactionDetails: vi.fn(), useTransactionStatus: vi.fn() }));
+
+const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
+const MARKUP = '<a href="https://example.com">x</a> [label](https://example.com)';
+const mocks = { fetch: vi.fn(), gtag: vi.fn() };
+
+function arrange({
+    cluster = Cluster.Mainnet,
+    confirmations = 'max' as number | 'max',
+    version = 0 as number | 'legacy',
+} = {}) {
+    vi.mocked(useCluster).mockReturnValue({ cluster } as ReturnType<typeof useCluster>);
+    vi.mocked(useTransactionStatus).mockReturnValue({ data: { info: { confirmations } } } as ReturnType<
+        typeof useTransactionStatus
+    >);
+    vi.mocked(useTransactionDetails).mockReturnValue({
+        data: { transactionWithMeta: { transaction: { message: { instructions: [{}, {}] } }, version } },
+    } as ReturnType<typeof useTransactionDetails>);
+    return render(<TransactionExplanation signature={SIGNATURE} />);
+}
+
+function respondWith(body: unknown) {
+    mocks.fetch.mockResolvedValue(Response.json(body));
+}
+
+describe('TransactionExplanation', () => {
+    beforeEach(() => {
+        vi.stubGlobal('fetch', mocks.fetch);
+        vi.stubGlobal('gtag', mocks.gtag);
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', 'deepseek-chat');
+        vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
+        vi.stubEnv('NEXT_PUBLIC_GOOGLE_ANALYTICS_ID', 'G-TEST');
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+        vi.clearAllMocks();
+    });
+
+    it('should send no request until the reader presses Explain, and hold the route in no link', () => {
+        arrange();
+
+        expect(screen.getByRole('button', { name: 'Explain' })).toBeEnabled();
+        expect(mocks.fetch).not.toHaveBeenCalled();
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('should show the explanation after a press, with markup as characters, and send the events', async () => {
+        respondWith({
+            explanation: {
+                failure: null,
+                headline: [{ text: MARKUP, type: 'text' }],
+                kind: 'swap',
+                note: null,
+                steps: [{ instructions: [2], segments: [{ text: 'Sold the token', type: 'text' }] }],
+            },
+            status: 'ok',
+        });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText(MARKUP)).toBeInTheDocument();
+        expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['#ix-2']);
+        expect(mocks.gtag.mock.calls).toEqual([
+            ['event', 'txexp_requested', { signature: SIGNATURE }],
+            ['event', 'txexp_shown', { kind: 'swap', signature: SIGNATURE }],
+        ]);
+    });
+
+    it('should show the reason of a rejected answer and send it with the signature', async () => {
+        respondWith({ status: 'rejected' });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText('The Explorer could not explain this transaction.')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(mocks.gtag).toHaveBeenLastCalledWith('event', 'txexp_failed', {
+            reason: 'rejected',
+            signature: SIGNATURE,
+        });
+    });
+
+    it('should offer a retry only for a failure that a second request can pass', async () => {
+        mocks.fetch.mockResolvedValue(new Response('', { status: 503 }));
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    });
+
+    it('should disable the button for a transaction that is not finalized', () => {
+        arrange({ confirmations: 12 });
+
+        expect(screen.getByRole('button', { name: 'Explain' })).toBeDisabled();
+    });
+
+    it.each([
+        ['a version 1 transaction', () => arrange({ version: 1 })],
+        ['a devnet cluster', () => arrange({ cluster: Cluster.Devnet })],
+        ['no configured model', () => (vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', ''), arrange())],
+        ['BotID turned off', () => (vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'false'), arrange())],
+    ])('should render nothing for %s', (_name, renderCard) => {
+        expect(renderCard().container).toBeEmptyDOMElement();
+    });
+});

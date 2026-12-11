@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-const BOT_RESPONSE = { body: { error: 'Access denied: request identified as automated bot' }, status: 401 };
+import { BOT_RESPONSE } from './bot-response.mjs';
 
 /**
  * BotIdClient protected routes — only API routes need protection.

@@ -259,6 +259,20 @@ Rule:
     Then `Challenge`
 ```
 
+## Transaction explanation route
+
+`/api/transaction-explanation/*` calls a language model on a cache miss, so each uncached request costs money. The
+route refuses a request that BotID does not verify. These dashboard rules bound the requests that reach it:
+
+| Rule | Condition | Action | Why |
+| ---------------- | ------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------- |
+| Same-origin only | Path starts with `/api/transaction-explanation/` and `Sec-Fetch-Site` is not `same-origin` | Deny | The rule runs before the CDN cache, so another site or a pasted URL cannot read a cached answer |
+| Rate limit | Path starts with `/api/transaction-explanation/`, keyed by IP | Rate limit | One IP address cannot start an unbounded count of model calls |
+
+Add no Bypass rule for this path: Bot Filter must keep its challenge on it. The card shows a rate limit and a
+challenge as two different messages. It reads the `x-vercel-mitigated: challenge` header to tell the two `429`
+responses apart.
+
 ## Under attack
 
 Stop at the first step that holds. Rollback at any point: dashboard → ⋯ → **View Audit Log → Restore**, instant, no
