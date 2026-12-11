@@ -632,7 +632,9 @@ describe('v1 transactions', () => {
             const result = await simulate(rpcRejectingForSize(), v1Input());
 
             expect(result.error).toContain('this transaction loads 74,928 bytes');
-            expect(result.error).toContain('sets no loaded accounts data size limit');
+            expect(result.error).toContain(
+                'sets no loaded accounts data size limit, so the default limit of 0 bytes applies',
+            );
         });
 
         it('should surface the raw error when the program data lookup fails', async () => {

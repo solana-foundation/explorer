@@ -3,10 +3,12 @@ import type { TransactionOutcome } from '@entities/compute-unit';
 import { type ParsedProgramLogs, parseProgramLogs } from '@entities/program-logs';
 import { type ParsedMessage, parseMessageWithLookupTables } from '@entities/transaction-data';
 import {
+    type CompiledMessage,
     getTransactionConfig,
     type ParsedTransaction,
     type RawInstruction,
     type TransactionVersion,
+    V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES,
 } from '@explorer/parsers/transaction';
 import {
     type Address,
@@ -42,7 +44,7 @@ export type SimulationResult = {
     outcome: TransactionOutcome;
     solBalanceChanges: SolBalanceChange[] | undefined;
     tokenBalanceData: TokenBalanceData | undefined;
-    /** Parsed from the simulated bytes with lookup tables resolved, so every view of the result describes them. */
+    /** Parsed from the simulated bytes with lookup tables resolved. Every view of the result reads it. */
     transaction: ParsedTransaction<RawInstruction>;
     unitsConsumed: number | undefined;
 };
@@ -155,10 +157,8 @@ async function runSimulation(rpc: SolanaRpc, { compiled, transaction }: ParsedMe
 
     const parsedAccountsPre = await getMultipleParsedAccounts(rpc, addresses);
 
-    // Re-encode, as `decodeCompiledMessage` asks before sending, so trailing bytes never reach the node.
-    const messageBytes = getCompiledTransactionMessageEncoder().encode(compiled) as TransactionMessageBytes;
     const { value: simResult } = await rpc
-        .simulateTransaction(encodeUnsignedTransaction(messageBytes, transaction), {
+        .simulateTransaction(encodeUnsignedTransaction(compiled), {
             accounts: {
                 addresses,
                 encoding: 'base64',
@@ -197,17 +197,16 @@ async function runSimulation(rpc: SolanaRpc, { compiled, transaction }: ParsedMe
 }
 
 /**
- * Needs no branch per version: the wire envelope must follow the version byte of `messageBytes`.
+ * Needs no branch per version: the wire envelope must follow the version byte of the encoded message.
  * `simulate-transaction.test.ts` sends legacy, v0 and v1 messages through it.
  */
-function encodeUnsignedTransaction(
-    messageBytes: TransactionMessageBytes,
-    transaction: ParsedTransaction,
-): Base64EncodedWireTransaction {
-    const signers = transaction.accounts.slice(0, transaction.numSignerAccounts);
+function encodeUnsignedTransaction(compiled: CompiledMessage): Base64EncodedWireTransaction {
+    // Re-encode, as `decodeCompiledMessage` asks before sending, so trailing bytes never reach the node.
+    const messageBytes = getCompiledTransactionMessageEncoder().encode(compiled) as TransactionMessageBytes;
+    const signers = compiled.staticAccounts.slice(0, compiled.header.numSignerAccounts);
     const signatures: SignaturesMap = Object.fromEntries(
         // eslint-disable-next-line unicorn/no-null -- kit encodes a null signature as a zero-filled slot
-        signers.map(signer => [signer.address, null]),
+        signers.map(signer => [signer, null]),
     );
 
     return getBase64EncodedWireTransaction({ messageBytes, signatures });
@@ -324,9 +323,9 @@ const UPGRADEABLE_LOADER_ID = new PublicKey('BPFLoaderUpgradeab1e111111111111111
  *
  * The runtime reports `MaxLoadedAccountsDataSizeExceeded` with the size it loaded clamped to the
  * transaction's own limit — never the size it needed — so the response cannot say how far over the
- * transaction was. v1 makes that worse: the limits live in the message and one left unset is zero,
- * where legacy and v0 fell back to a generous default, so the limit is as likely to be missing or
- * too small as the transaction is to be too large.
+ * transaction was. v1 makes that worse: the limits live in the message, and an unset one takes
+ * {@link V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES}, where legacy and v0 fell back to a generous
+ * default, so the limit is as likely to be missing or too small as the transaction is to be too large.
  *
  * The runtime charges each account it loads 64 bytes of metadata plus its data, and charges nothing
  * for an account that does not exist. Calling an upgradeable program loads its program data account
@@ -366,7 +365,7 @@ async function explainLoadedAccountsDataSize(
 
     let cap;
     if (limit === undefined) {
-        cap = 'this v1 message sets no loaded accounts data size limit, which v1 reads as a limit of zero bytes';
+        cap = `this v1 message sets no loaded accounts data size limit, so the default limit of ${format(V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES)} bytes applies`;
     } else if (fitsUnderLimit) {
         cap = `within the ${format(limit)} byte limit set in the v1 message config, so the rest of the limit went to accounts the message does not name — a program reached by cross-program invocation, and the program data behind it, are loaded and charged the same way`;
     } else {
