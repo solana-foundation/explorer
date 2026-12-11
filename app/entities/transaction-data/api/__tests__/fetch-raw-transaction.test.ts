@@ -7,11 +7,13 @@ import {
     getTransactionEncoder,
     type Transaction,
 } from '@solana/kit';
+import { VersionedMessage } from '@solana/web3.js';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
 import { toBase64 } from '@/app/shared/lib/bytes';
+import { Logger } from '@/app/shared/lib/logger';
 
 import {
     createV0LookupTableTransactionBytes,
@@ -210,6 +212,23 @@ describe('fetchRawTransaction', () => {
         respondWith(transactionResult(withUnknownConfigMaskBit(createV1TransactionBytes({}))));
 
         await expect(fetchRawTransaction(URL, SIGNATURE)).rejects.toThrow('Invalid transaction config mask: 32.');
+    });
+
+    it('should report to Sentry from the browser and reject when web3.js cannot decode a message the parser accepts', async () => {
+        const decodeError = new Error('web3.js rejected the message');
+        const deserialize = vi.spyOn(VersionedMessage, 'deserialize').mockImplementation(() => {
+            throw decodeError;
+        });
+        const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
+        respondWith(transactionResult(createV1TransactionBytes({})));
+
+        await expect(fetchRawTransaction(URL, SIGNATURE)).rejects.toBe(decodeError);
+        expect(logError).toHaveBeenCalledWith(expect.objectContaining({ cause: decodeError }), {
+            sentry: 'always',
+            sentryExtras: { signature: SIGNATURE },
+        });
+        deserialize.mockRestore();
+        logError.mockRestore();
     });
 
     it('should leave an unsigned signer slot undefined so it is not reported as an invalid signature', async () => {

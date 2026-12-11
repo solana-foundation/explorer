@@ -8,6 +8,8 @@ import {
 } from '@solana/kit';
 import { type DecompileArgs, type Finality, PublicKey, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 
+import { Logger } from '@/app/shared/lib/logger';
+
 import type { RawTransaction } from '../model/types';
 
 /**
@@ -68,7 +70,16 @@ export async function fetchRawTransaction(
         slot: Number(response.slot),
     };
 
-    return { ...base, ...decodeWithWeb3(messageBytes, meta?.loadedAddresses) };
+    try {
+        return { ...base, ...decodeWithWeb3(messageBytes, meta?.loadedAddresses) };
+    } catch (error) {
+        // kit and the transaction parser accepted these bytes, so a throw here means web3.js disagrees with them
+        Logger.error(new Error('web3.js could not decode the transaction message', { cause: error }), {
+            sentry: 'always',
+            sentryExtras: { signature },
+        });
+        throw error;
+    }
 }
 
 type RpcLoadedAddresses = Readonly<{ readonly: readonly string[]; writable: readonly string[] }>;
