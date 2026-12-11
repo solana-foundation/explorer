@@ -95,6 +95,7 @@ describe('toMemoDisplayText', () => {
     it('should remove control and bidi characters and keep line breaks and emoji', () => {
         expect(toMemoDisplayText('\u0015\u0000\u0000\u0000MyFarm withdrawal 958 ')).toBe('MyFarm withdrawal 958');
         expect(toMemoDisplayText('pay\u202Egnp.exe\nline two')).toBe('paygnp.exe\nline two');
+        expect(toMemoDisplayText('a\u200Eb\u200Fc\u061Cd')).toBe('abcd');
         expect(toMemoDisplayText('gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67')).toBe(
             'gm \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67',
         );
