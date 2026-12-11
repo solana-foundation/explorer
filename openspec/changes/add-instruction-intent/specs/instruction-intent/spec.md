@@ -40,12 +40,13 @@ metadata error.
 
 ### Requirement: Account reads start on the first open and are shared
 
-Account reads and the intent computation SHALL start only after the first open of a card. Account reads MUST be
-cached by the sorted address set, and computations by instruction content, per cluster and RPC URL.
+Account reads and the intent computation SHALL start only after the first open of a card or of the transaction
+intents list. Account reads MUST be cached by the sorted address set, and computations by instruction content, per
+cluster and RPC URL.
 
 #### Scenario: A closed card
 
-- **WHEN** a card with an intent is not opened
+- **WHEN** a card with an intent is not opened and the transaction intents list is not opened
 - **THEN** no account is fetched and no intent is computed
 
 #### Scenario: Two instructions read one mint
@@ -80,10 +81,10 @@ loaded SHALL show the failed state without Retry.
 - **THEN** every top-level and inner card of an RPC-parsed instruction whose Program Metadata IDL carries intent
   templates MUST show the failed state without Retry
 
-#### Scenario: The transaction does not decode
+#### Scenario: The inner instructions do not resolve
 
-- **WHEN** the raw transaction loads but its instructions cannot be decoded
-- **THEN** the card of an RPC-parsed instruction MUST show the failed state without Retry
+- **WHEN** the raw transaction loads but its inner instructions cannot be resolved
+- **THEN** the inner card of an RPC-parsed instruction MUST show the failed state without Retry
 
 ### Requirement: A withheld sentence falls back to the intent label
 
@@ -114,4 +115,63 @@ inside its parent card, and it MUST NOT show the parent's intent.
 #### Scenario: The raw inner instruction belongs to another program
 
 - **WHEN** the raw inner instruction at the card's position has a program other than the card's program
-- **THEN** the card MUST show "Intent failed to load", not an intent built from the other instruction
+- **THEN** the card MUST show "Intent failed to load", not the `no-instruction-intent` reason
+
+### Requirement: The transaction intents list summarizes the top-level instructions
+
+The Summary card of the transaction page and the Overview card of the Inspector SHALL list the intent of every
+top-level instruction in message order. The list MUST start collapsed. A row and a card for the same instruction
+MUST share the account read and the intent computation.
+
+#### Scenario: The list stays collapsed
+
+- **WHEN** the page loads and the list is not opened
+- **THEN** the list shows the instruction count, no account is fetched, and no intent is computed
+
+#### Scenario: The list is open
+
+- **WHEN** the reader opens the list
+- **THEN** the list MUST show "Intents may use current account data, which can differ from the time of this
+  transaction." below the rows
+
+#### Scenario: A card and a row for one instruction
+
+- **WHEN** the list and the card of the same instruction both open
+- **THEN** the intent MUST be computed once
+
+#### Scenario: The intent is unavailable
+
+- **WHEN** an instruction has no intent, for any reason
+- **THEN** its row MUST show the program name, the instruction name when the program's IDL names it, and "intent unavailable", and the reason stays on the card
+
+#### Scenario: The intent of a row fails
+
+- **WHEN** the intent of a row takes the failed state, for any cause
+- **THEN** the row MUST show the program name, the instruction name when the program's IDL names it, "intent
+  unavailable", and Retry when the failure has one, and the failure text stays on the card
+
+#### Scenario: A row of an instruction the RPC did not parse
+
+- **WHEN** the RPC did not parse a top-level instruction
+- **THEN** its row MUST build the intent from that instruction, without a wait for the raw transaction
+
+#### Scenario: The raw instruction of a row belongs to another program
+
+- **WHEN** the raw instruction at the row's position has a program other than the row's program
+- **THEN** the row MUST NOT build an intent from that instruction, and it MUST show "intent unavailable"
+
+#### Scenario: Inner instructions
+
+- **WHEN** the transaction has inner instructions
+- **THEN** the list MUST NOT show rows for them
+
+#### Scenario: A row links to its card
+
+- **WHEN** the reader clicks the number of a row and the section with the instruction cards is expanded
+- **THEN** the page MUST scroll to the card of that instruction
+
+#### Scenario: An Inspector lookup table is not found
+
+- **WHEN** an address lookup table of the inspected message is not found or is not a lookup table
+- **THEN** the Inspector MUST show the error card "Could not load address lookup table: <table address>", not a
+  loading card

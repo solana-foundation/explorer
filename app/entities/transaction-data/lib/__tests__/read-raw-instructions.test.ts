@@ -2,6 +2,7 @@ import { DEFAULT_SIGNATURE, gen } from '@__fixtures__/gen';
 import { fromMessageBytes } from '@explorer/parsers/transaction';
 import {
     AccountRole,
+    type Address,
     address,
     appendTransactionMessageInstruction,
     blockhash,
@@ -50,7 +51,7 @@ describe('readRawInstructions', () => {
         expect(readRawInstructions(raw)).toEqual(transaction.instructions);
     });
 
-    it('should decompile the instructions of a v1 transaction from its message bytes', () => {
+    it('should convert the instructions of a v1 transaction', () => {
         const raw = v1Raw(
             new Uint8Array(
                 getCompiledTransactionMessageEncoder().encode(
@@ -87,10 +88,14 @@ describe('readRawInstructions', () => {
         ]);
     });
 
-    it('should report to Sentry from the browser and hold no instructions when a v1 message cannot be decompiled', () => {
+    it('should report to Sentry from the browser and hold no instructions when one cannot be converted', () => {
         const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
+        const parsedTransaction = {
+            ...PLACEHOLDER_PARSED_TRANSACTION,
+            instructions: [{ accounts: [], data: new Uint8Array(), programAddress: 'not-an-address' as Address }],
+        };
 
-        expect(readRawInstructions(v1Raw(new Uint8Array([0x81]), PLACEHOLDER_PARSED_TRANSACTION))).toBeUndefined();
+        expect(readRawInstructions(v1Raw(new Uint8Array([0x81]), parsedTransaction))).toBeUndefined();
         expect(logError).toHaveBeenCalledWith(expect.any(Error), BROWSER_REPORT);
         logError.mockRestore();
     });

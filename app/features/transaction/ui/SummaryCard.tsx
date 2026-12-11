@@ -10,6 +10,8 @@ import { Button } from '@components/shared/ui/button';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
 import { Timestamp } from '@components/shared/ui/timestamp';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
+import { rawInstructionsOf } from '@entities/instruction-card';
+import { InstructionIntentList } from '@entities/instruction-intent';
 import { formatTransactionVersion } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
@@ -35,7 +37,7 @@ import { getTransactionInstructionError } from '@utils/program-err';
 import { intoTransactionInstruction } from '@utils/tx';
 import { useBuildClusterPath, useClusterPath } from '@utils/url';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ZoomIn } from 'react-feather';
 
 import { useFetchRawTransaction, useRawTransactionDetails } from '@/app/providers/transactions/raw';
@@ -45,6 +47,7 @@ import { type KeyValueRowInput, KeyValueRows, TextValue } from '@/app/shared/ui/
 import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 import { getEpochForSlot } from '@/app/utils/epoch-schedule';
 
+import { toIntentListEntries } from '../lib/intent-list-entries';
 import { TransactionNotFoundCard } from './TransactionNotFoundCard';
 
 function getTransactionErrorReason(
@@ -363,8 +366,22 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             }
         >
             <KeyValueRows rows={rows} />
+            {transaction && <InstructionsIntentSummary signature={signature} transaction={transaction} />}
         </OverviewCard>
     );
+}
+
+function InstructionsIntentSummary({ signature, transaction }: SignatureProps & { transaction: ParsedTransaction }) {
+    const rawDetails = useRawTransactionDetails(signature);
+    const fetchRaw = useFetchRawTransaction();
+    const entries = useMemo(() => {
+        // fetchRaw here is only used to satisfy the type requirement of `RawInstructions`.
+        // The intent list never actually calls it.
+        const rawInstructions = rawInstructionsOf(rawDetails, () => fetchRaw(signature));
+        return toIntentListEntries({ parsed: transaction, rawInstructions });
+    }, [fetchRaw, rawDetails, signature, transaction]);
+
+    return <InstructionIntentList entries={entries} />;
 }
 
 function isFetched(entry?: { status: FetchStatus }): boolean {
