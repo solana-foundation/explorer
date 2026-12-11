@@ -38,6 +38,10 @@ export type TransactionProbeEnvelope = {
         computeUnitsConsumed?: number | bigint | null;
         logMessages?: readonly string[] | null;
         innerInstructions?: readonly CompiledInnerInstruction[] | null;
+        preBalances?: readonly (number | bigint)[] | null;
+        postBalances?: readonly (number | bigint)[] | null;
+        preTokenBalances?: readonly RpcTokenBalance[] | null;
+        postTokenBalances?: readonly RpcTokenBalance[] | null;
         loadedAddresses?: {
             readonly writable: readonly string[];
             readonly readonly: readonly string[];
@@ -58,6 +62,13 @@ export type TransactionProbeEnvelope = {
         };
     };
 } | null;
+
+export type RpcTokenBalance = {
+    accountIndex: number;
+    mint: string;
+    owner?: string | undefined;
+    uiTokenAmount: { uiAmountString?: string | undefined };
+};
 
 export type ConfirmationStatus = Commitment;
 

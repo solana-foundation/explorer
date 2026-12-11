@@ -1,0 +1,208 @@
+import type { InspectedTransaction } from '@explorer/entity-inspector';
+import { getBase58Decoder } from '@solana/kit';
+import { describe, expect, it } from 'vitest';
+
+import { buildModelInput, findCustomError } from '../model-input';
+
+const PAYER = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+const TOKEN_ACCOUNT = 'Gr4NFMe5drXmMPpQ8v8Lq5pLs1TtUTJAQ7bZ8fE9e7wT';
+const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
+const DESTINATION = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin';
+const MEMO_TEXT = 'claim at evil.example';
+
+// eslint-disable-next-line no-restricted-syntax -- an address is a base58 run of this length
+const ADDRESS_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
+const OPTIONS = {
+    errorName: undefined,
+    getLabel: (address: string) => (address === TOKEN_PROGRAM ? 'Token Program' : undefined),
+    maxBytes: 24_000,
+};
+
+function inspected(logMessages: string[] = []): InspectedTransaction {
+    const keys = [PAYER, TOKEN_ACCOUNT, MINT, TOKEN_PROGRAM, MEMO_PROGRAM];
+    return {
+        balanceChanges: [
+            { account: PAYER, asset: 'sol', delta: '-0.000005' },
+            { account: TOKEN_ACCOUNT, asset: 'token', delta: '-270.363287', mint: MINT, owner: PAYER },
+        ],
+        hasSignatureStatus: true,
+        payload: {
+            entity: {
+                accounts: keys.map(address => ({
+                    address,
+                    signer: address === PAYER,
+                    source: 'static',
+                    writable: true,
+                })),
+                block_time: 1,
+                compute_units_consumed: 14_677,
+                confirmation_status: 'finalized',
+                confirmations: 'max',
+                error: null,
+                fee_lamports: 5000,
+                instructions: [
+                    {
+                        accounts: [TOKEN_ACCOUNT, MINT, PAYER],
+                        data: '3Bxs',
+                        decoded: {
+                            info: { amount: '270363287', decimals: 6, destination: DESTINATION, mint: MINT },
+                            type: 'transferChecked',
+                            ui_amount: '270.363287',
+                        },
+                        inner_instructions: [],
+                        program_id: TOKEN_PROGRAM,
+                        source: 'bundled',
+                    },
+                    {
+                        accounts: [PAYER],
+                        data: getBase58Decoder().decode(new TextEncoder().encode(MEMO_TEXT)),
+                        decoded: { info: { memo: MEMO_TEXT }, type: 'memo' },
+                        inner_instructions: [],
+                        program_id: MEMO_PROGRAM,
+                        source: 'bundled',
+                    },
+                ],
+                kind: 'transaction',
+                log_messages: logMessages,
+                recent_blockhash: 'GHtXQBbU',
+                signature: 'signature',
+                signers: [PAYER],
+                slot: 1,
+                status: 'success',
+                transaction_version: 'legacy',
+            },
+        },
+    };
+}
+
+describe('buildModelInput', () => {
+    it('should hold a reference in place of each address, and point each reference at its address', () => {
+        const { context, input } = buildModelInput(inspected([`Program ${TOKEN_PROGRAM} invoke [1]`]), OPTIONS);
+
+        expect(input).not.toMatch(ADDRESS_RUN);
+        expect(JSON.parse(input ?? '')).toMatchObject({
+            balance_changes: [
+                { account: '@a0', amount: '@m0', asset: 'SOL', change: 'decrease' },
+                { account: '@a1', amount: '@m1', change: 'decrease', mint: '@a2', owner: '@a0' },
+            ],
+            instructions: [{ amount: '@m2', info: { destination: '@a5' }, number: 1, program: '@a3' }, { number: 2 }],
+            labels: { '@a3': 'Token Program' },
+            logs: ['Program @a3 invoke [1]'],
+        });
+        expect(context.accounts[5]).toBe(DESTINATION);
+        expect(context.amounts).toEqual([
+            { amount: '0.000005', asset: 'sol' },
+            { amount: '270.363287', asset: 'token', mint: MINT },
+            { amount: '270.363287', asset: 'token', mint: MINT },
+        ]);
+        expect(context).toMatchObject({ failed: false, instructionCount: 2, labels: ['Token Program'] });
+    });
+
+    it('should serialize an instruction field that the RPC client decodes as a bigint', () => {
+        const transaction = inspected();
+        const [transfer] = transaction.payload.entity.instructions;
+        if (transfer?.decoded) transfer.decoded.info = { lamports: 5_000_000_000n };
+
+        const { input } = buildModelInput(transaction, OPTIONS);
+
+        expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{ info: { lamports: '5000000000' } }, {}] });
+    });
+
+    it('should hold the byte length of a memo and not its text, in the instruction and in the logs', () => {
+        const { input } = buildModelInput(
+            inspected([
+                `Program ${MEMO_PROGRAM} invoke [1]`,
+                `Program log: Memo (len 21): "${MEMO_TEXT}"`,
+                `Program ${MEMO_PROGRAM} success`,
+                'Program log: Instruction: Transfer',
+            ]),
+            OPTIONS,
+        );
+
+        expect(input).not.toContain('evil.example');
+        expect(JSON.parse(input ?? '')).toMatchObject({
+            instructions: [{}, { memo_bytes: 21 }],
+            logs: ['Program @a4 invoke [1]', 'Program @a4 success', 'Program log: Instruction: Transfer'],
+        });
+    });
+
+    it('should hold no log line that states the compute units a program consumed, and no event bytes', () => {
+        const { input } = buildModelInput(
+            inspected([`Program ${TOKEN_PROGRAM} consumed 14677 of 84133 compute units`, 'Program data: AQIDBA==']),
+            OPTIONS,
+        );
+
+        expect(JSON.parse(input ?? '').logs).toEqual([]);
+    });
+
+    it('should give no reference to an address that only a log line holds', () => {
+        const logOnly = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+        const { context, input } = buildModelInput(
+            inspected([`Program log: refund via ${logOnly} to ${PAYER}`]),
+            OPTIONS,
+        );
+
+        expect(JSON.parse(input ?? '').logs).toEqual(['Program log: refund via @unknown to @a0']);
+        expect(context.accounts).not.toContain(logOnly);
+    });
+
+    it('should drop the logs of a transaction that is over the cap only with them', () => {
+        const { input } = buildModelInput(inspected([`Program log: ${'x'.repeat(2000)}`]), {
+            ...OPTIONS,
+            maxBytes: 1500,
+        });
+
+        expect(JSON.parse(input ?? '')).not.toHaveProperty('logs');
+    });
+
+    it('should give no input for a transaction that is over the cap without its logs', () => {
+        expect(buildModelInput(inspected(), { ...OPTIONS, maxBytes: 100 }).input).toBeUndefined();
+    });
+
+    it('should hold the number of the failed instruction and the error name, and allow both in the answer', () => {
+        const { context, input = '' } = buildModelInput(failed(), { ...OPTIONS, errorName: 'Error6001' });
+
+        expect(JSON.parse(input)).toMatchObject({ error_name: 'Error6001', failed_instruction: 1 });
+        expect(context).toMatchObject({ customErrorCode: 6001, failed: true });
+        expect(context.labels).toContain('Error6001');
+    });
+
+    it('should hold no error name when no IDL names the error code', () => {
+        expect(JSON.parse(buildModelInput(failed(), OPTIONS).input ?? '')).not.toHaveProperty('error_name');
+    });
+});
+
+describe('findCustomError', () => {
+    it('should give the custom code and the program that the logs report as failed', () => {
+        const logs = [
+            `Program ${TOKEN_PROGRAM} invoke [1]`,
+            `Program ${TOKEN_PROGRAM} failed: custom program error: 0x1771`,
+        ];
+
+        expect(findCustomError(failed(logs))).toEqual({ code: 6001, programAddress: TOKEN_PROGRAM });
+    });
+
+    it('should give nothing when the logs do not name the failed program', () => {
+        expect(findCustomError(failed())).toBeUndefined();
+    });
+
+    it('should give nothing for an error that is not a custom code', () => {
+        const transaction = failed([`Program ${TOKEN_PROGRAM} invoke [1]`, `Program ${TOKEN_PROGRAM} failed: x`]);
+        transaction.payload.entity.error = { InstructionError: [0n, 'InvalidAccountData'] };
+
+        expect(findCustomError(transaction)).toBeUndefined();
+    });
+});
+
+// The RPC client decodes the instruction index and the custom code as a bigint.
+function failed(logMessages: string[] = []): InspectedTransaction {
+    const transaction = inspected(logMessages);
+    transaction.payload.entity = {
+        ...transaction.payload.entity,
+        error: { InstructionError: [0n, { Custom: 6001n }] },
+        status: 'failed',
+    };
+    return transaction;
+}
