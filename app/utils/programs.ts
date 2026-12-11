@@ -380,11 +380,18 @@ function legacyTokenSwapPrograms(): { [address: string]: ProgramInfo } {
         [Cluster.Mainnet, mainnet],
         [Cluster.Testnet, testnet],
     ] as const;
+    const addresses = new Set([...devnet, ...mainnet, ...testnet]);
 
     return Object.fromEntries(
-        addressesByCluster.flatMap(([cluster, addresses]) =>
-            addresses.map(address => [address, { deployments: [cluster], name: PROGRAM_NAMES.SWAP }]),
-        ),
+        [...addresses].map(address => [
+            address,
+            {
+                deployments: addressesByCluster
+                    .filter(([, listed]) => listed.includes(address))
+                    .map(([cluster]) => cluster),
+                name: PROGRAM_NAMES.SWAP,
+            },
+        ]),
     );
 }
 

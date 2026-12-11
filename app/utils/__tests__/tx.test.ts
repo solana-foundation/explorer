@@ -16,24 +16,36 @@ describe('programLabel', () => {
         expect(unnamed).toEqual([]);
     });
 
-    it('should name the current Memo program PROGRAM_NAMES.MEMO', () => {
+    it('should name MEMO_PROGRAM_ADDRESS PROGRAM_NAMES.MEMO', () => {
         expect(programLabel(MEMO_PROGRAM_ADDRESS, Cluster.Devnet)).toBe(PROGRAM_NAMES.MEMO);
     });
 
-    it('should name every legacy Token Swap deployment PROGRAM_NAMES.SWAP on its own cluster only', () => {
+    it('should name each legacy Token Swap id PROGRAM_NAMES.SWAP only on the clusters that list it', () => {
         const { devnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
-        const deployments = [
+        const listed = new Map<Cluster, readonly string[]>([
             [Cluster.Devnet, devnet],
             [Cluster.Mainnet, mainnet],
             [Cluster.Testnet, testnet],
-        ] as const;
+        ]);
+        const addresses = [...new Set([...devnet, ...mainnet, ...testnet])];
 
-        const unnamed = deployments.flatMap(([cluster, addresses]) =>
-            addresses.filter(address => programLabel(address, cluster) !== PROGRAM_NAMES.SWAP),
+        const wrong = addresses.flatMap(address =>
+            CLUSTERS.filter(cluster => {
+                const expected = listed.get(cluster)?.includes(address) ? PROGRAM_NAMES.SWAP : undefined;
+                return programLabel(address, cluster) !== expected;
+            }).map(cluster => `${address} on ${cluster}`),
         );
 
-        expect(unnamed).toEqual([]);
-        expect(mainnet.filter(address => programLabel(address, Cluster.Devnet) !== undefined)).toEqual([]);
+        expect(wrong).toEqual([]);
+    });
+
+    it('should name the legacy Token Swap id deployed on mainnet and testnet on both clusters', () => {
+        const address = '2n2dsFSgmPcZ8jkmBZLGUM2nzuFqcBGQ3JEEj6RJJcEg';
+
+        expect([Cluster.Mainnet, Cluster.Testnet].map(cluster => programLabel(address, cluster))).toEqual([
+            PROGRAM_NAMES.SWAP,
+            PROGRAM_NAMES.SWAP,
+        ]);
     });
 });
 

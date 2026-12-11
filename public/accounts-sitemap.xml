@@ -178,6 +178,11 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://explorer.solana.com/address/2n2dsFSgmPcZ8jkmBZLGUM2nzuFqcBGQ3JEEj6RJJcEg</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://explorer.solana.com/address/SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8</loc>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
