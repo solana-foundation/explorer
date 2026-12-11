@@ -1,7 +1,7 @@
 import type { Cluster } from '@utils/cluster';
 import { capitalizeFirstLetter } from '@utils/index';
 import type { ProgramError } from '@utils/program-err';
-import { getProgramName } from '@utils/tx';
+import { getProgramName, programLabelOrIdlName } from '@utils/tx';
 
 import { pairLogsWithInstructions } from './pair-logs-with-instructions';
 import type { Invocation, InvocationEntry, ParsedProgramLogs } from './parse-program-logs';
@@ -20,11 +20,13 @@ type LogLine = {
 export function toInstructionLogRows({
     cluster,
     error,
+    idlProgramNames,
     instructions,
     logs,
 }: {
     cluster: Cluster;
     error: ProgramError | undefined;
+    idlProgramNames: ReadonlyMap<string, string>;
     instructions: readonly { programId: { toBase58(): string } }[] | undefined;
     logs: ParsedProgramLogs;
 }): LogRow[] {
@@ -36,24 +38,31 @@ export function toInstructionLogRows({
         : logs.invocations;
 
     if (invocations.length === 0 && error) {
-        return [toLogRow({ cluster, invocation: undefined, runtimeError: error.message })];
+        return [toLogRow({ cluster, idlProgramNames, invocation: undefined, runtimeError: error.message })];
     }
 
     return invocations.map((invocation, index) =>
-        toLogRow({ cluster, invocation, runtimeError: error?.index === index ? error.message : undefined }),
+        toLogRow({
+            cluster,
+            idlProgramNames,
+            invocation,
+            runtimeError: error?.index === index ? error.message : undefined,
+        }),
     );
 }
 
 function toLogRow({
     cluster,
+    idlProgramNames,
     invocation,
     runtimeError,
 }: {
     cluster: Cluster;
+    idlProgramNames: ReadonlyMap<string, string>;
     invocation: Invocation | undefined;
     runtimeError: string | undefined;
 }): LogRow {
-    const lines = invocation ? toLogLines(invocation, cluster) : [];
+    const lines = invocation ? toLogLines({ cluster, idlProgramNames, invocation }) : [];
     if (invocation && hasFailed(invocation)) return { lines, status: 'failed' };
     if (runtimeError === undefined) return { lines, status: invocation ? 'success' : 'none' };
 
@@ -66,14 +75,28 @@ function toLogRow({
 const PREFIX = '> ';
 const INDENT = '\u00A0\u00A0';
 
-function toLogLines(invocation: Invocation, cluster: Cluster): LogLine[] {
+function toLogLines({
+    cluster,
+    idlProgramNames,
+    invocation,
+}: {
+    cluster: Cluster;
+    idlProgramNames: ReadonlyMap<string, string>;
+    invocation: Invocation;
+}): LogLine[] {
     return invocation.entries.flatMap((entry): LogLine[] => {
         if (entry.kind !== 'invocation') return [{ prefix: PREFIX, ...toStyledText(entry) }];
 
-        const programName = getProgramName(entry.invocation.programAddress, cluster);
+        const { programAddress } = entry.invocation;
+        const programName =
+            programLabelOrIdlName({ address: programAddress, cluster, idlName: idlProgramNames.get(programAddress) }) ??
+            getProgramName(programAddress, cluster);
         return [
             { prefix: PREFIX, style: 'info', text: `Program invoked: ${programName}` },
-            ...toLogLines(entry.invocation, cluster).map(line => ({ ...line, prefix: INDENT + line.prefix })),
+            ...toLogLines({ cluster, idlProgramNames, invocation: entry.invocation }).map(line => ({
+                ...line,
+                prefix: INDENT + line.prefix,
+            })),
         ];
     });
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useProgramIdlNames } from '@entities/idl/@x/transaction-data';
+import { type ProgramIdlNames, useProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { useCluster } from '@providers/cluster';
+import type { Cluster } from '@utils/cluster';
 import { useMemo } from 'react';
 
 import { toNamedInstruction } from '../lib/instruction-summary';
@@ -12,25 +13,26 @@ import type { TransactionWithMeta } from './types';
 export function useTransactionInstructionNames(
     transactionWithMeta: TransactionWithMeta | null | undefined,
 ): NamedInstruction[] {
+    const { cluster } = useCluster();
     const rows = useMemo(
-        () => transactionWithMeta?.transaction.message.instructions.map(toNamedInstruction) ?? [],
-        [transactionWithMeta],
+        () => transactionWithMeta?.transaction.message.instructions.map(ix => toNamedInstruction(cluster, ix)) ?? [],
+        [cluster, transactionWithMeta],
     );
 
     return useResolvedInstructionNames(rows);
 }
 
 export function useResolvedInstructionNames(instructions: readonly NamedInstruction[]): NamedInstruction[] {
-    const idlNames = useIdlNames(instructions);
+    const { cluster, idlNames } = useIdlNames(instructions);
 
     return useMemo(
         () =>
             instructions.map(row => ({
-                ...applyNameSources(row, idlNames),
+                ...applyNameSources({ cluster, idlNames, names: row }),
                 data: row.data,
                 programId: row.programId,
             })),
-        [instructions, idlNames],
+        [cluster, instructions, idlNames],
     );
 }
 
@@ -42,11 +44,11 @@ export function useResolvedInstructionNames(instructions: readonly NamedInstruct
 export function useResolvedSummaryNames(
     summaries: readonly InstructionSummary[] | undefined,
 ): readonly InstructionSummary[] | undefined {
-    const idlNames = useIdlNames(summaries ?? NO_ROWS);
+    const { cluster, idlNames } = useIdlNames(summaries ?? NO_ROWS);
 
     return useMemo(
-        () => (summaries === undefined ? undefined : applyNameSourcesToSummaries(summaries, idlNames)),
-        [summaries, idlNames],
+        () => (summaries === undefined ? undefined : applyNameSourcesToSummaries({ cluster, idlNames, summaries })),
+        [cluster, summaries, idlNames],
     );
 }
 
@@ -54,11 +56,14 @@ export function useResolvedSummaryNames(
 const NO_ROWS: readonly { nameLookup?: InstructionNameLookup }[] = [];
 
 /**
- * IDL names for the programs in `rows`, fetched once for the whole set. A row still carrying a
- * `nameLookup` is a row still unnamed, so those are the only programs worth fetching — and reading only
- * that field is why summary rows and named instructions both fit.
+ * IDL names for the programs in `rows`, fetched once for the whole set, and the cluster they come from.
+ * A row still carrying a `nameLookup` is a row still unnamed, so those are the only programs worth
+ * fetching — and reading only that field is why summary rows and named instructions both fit.
  */
-function useIdlNames(rows: readonly { nameLookup?: InstructionNameLookup }[]) {
+function useIdlNames(rows: readonly { nameLookup?: InstructionNameLookup }[]): {
+    cluster: Cluster;
+    idlNames: Map<string, ProgramIdlNames>;
+} {
     const { cluster, url } = useCluster();
 
     const programIds = useMemo(
@@ -66,5 +71,5 @@ function useIdlNames(rows: readonly { nameLookup?: InstructionNameLookup }[]) {
         [rows],
     );
 
-    return useProgramIdlNames(programIds, cluster, url);
+    return { cluster, idlNames: useProgramIdlNames(programIds, cluster, url) };
 }

@@ -17,7 +17,7 @@ STAGE 1 — sync, no I/O                                        per instruction
                                                         ├──→ InstructionNames
   compiled bytes ────────────→ resolveNamesFromData ────┘    { name         }
        (simulation, history rows)                            { programName  }
-                    both call findProgramName → programName   { nameLookup? }
+  Cluster ─→ both call programLabel → programName            { nameLookup? }
 
 STAGE 2 — async, the ONLY I/O in the pipeline                    per transaction, one batch
 ─────────────────────────────────────────────────────────────────────────────
@@ -27,9 +27,12 @@ STAGE 2 — async, the ONLY I/O in the pipeline                    per transacti
 
 STAGE 3 — sync, no I/O                                        per instruction
 ─────────────────────────────────────────────────────────────────────────────
-  (InstructionNames, Map) ──→ applyNameSources · applyNameSourcesToSummaries
+  (InstructionNames, Map, Cluster) ──→ applyNameSources · applyNameSourcesToSummaries
                                     └─→ NAME_SOURCES, first hit wins
 ```
+
+In stage 3, `programLabelOrIdlName` keeps the label that `programLabel` gives a program on the cluster, and
+takes the IDL name only for a program with no label there.
 
 `name` and `programName` are required keys holding `string | undefined`, not optional keys — see the
 comment on `ResolvedNames` in `lib/types.ts` for why that distinction is load-bearing. Only `nameLookup`
@@ -185,9 +188,7 @@ around it, while its tooltip shows one row alone, where `Instruction #4` identif
 needs one.
 
 Within the pipeline, `toSummary` is the only place those sentinels are introduced. Everything
-upstream of it returns `undefined`. `getProgramName` in `lib/get-program-name.ts` also defaults to
-`UNKNOWN_PROGRAM_NAME`, but it serves callers outside naming; the pipeline uses its `findProgramName`
-sibling, which returns `undefined`.
+upstream of it returns `undefined`.
 
 ## Everything else
 

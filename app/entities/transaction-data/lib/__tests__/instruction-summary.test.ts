@@ -20,6 +20,8 @@ import {
     PublicKey,
     SystemProgram,
 } from '@solana/web3.js';
+import { Cluster } from '@utils/cluster';
+import { PROGRAM_NAMES } from '@utils/programs';
 
 import type { TransactionWithMeta } from '../../model/types';
 import { getInstructionSummaries, resolveInstructionNames, resolveNamesFromData } from '../instruction-summary';
@@ -36,7 +38,7 @@ describe('getInstructionSummaries', () => {
                 programId: SystemProgram.programId,
             } as unknown as ParsedInstruction;
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result).toEqual({ name: 'Transfer', programName: 'System Program' });
         });
@@ -48,7 +50,7 @@ describe('getInstructionSummaries', () => {
                 programId: new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),
             } as unknown as ParsedInstruction;
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result?.name).toBe('Initialize Account');
         });
@@ -60,7 +62,7 @@ describe('getInstructionSummaries', () => {
                 programId: new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'),
             } as unknown as ParsedInstruction;
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result).toEqual({ name: 'Memo', programName: 'Memo Program' });
         });
@@ -72,7 +74,7 @@ describe('getInstructionSummaries', () => {
                 programId: SystemProgram.programId,
             } as unknown as ParsedInstruction;
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result).toEqual({ name: 'Unknown Instruction', programName: 'System Program' });
         });
@@ -86,7 +88,7 @@ describe('getInstructionSummaries', () => {
                 programId: SystemProgram.programId,
             };
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result).toEqual({
                 name: 'Unknown Instruction',
@@ -107,7 +109,7 @@ describe('getInstructionSummaries', () => {
                 programId: SystemProgram.programId,
             };
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result?.nameLookup?.data).toEqual(
                 new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
@@ -127,7 +129,7 @@ describe('getInstructionSummaries', () => {
                 programId: ZK_ELGAMAL_PROOF_PROGRAM_ID,
             };
 
-            const [result] = getInstructionSummaries(makeTx([ix]));
+            const [result] = getInstructionSummaries(Cluster.Mainnet, makeTx([ix]));
 
             expect(result).toEqual({
                 name: 'Unknown Instruction',
@@ -155,13 +157,13 @@ describe('getInstructionSummaries', () => {
                 programId: ComputeBudgetProgram.programId,
             };
 
-            const results = getInstructionSummaries(makeTx([transfer, setLimit]));
+            const results = getInstructionSummaries(Cluster.Mainnet, makeTx([transfer, setLimit]));
 
             expect(results).toEqual([{ name: 'Transfer', programName: 'System Program' }]);
         });
 
         it('should return an empty array for a transaction with no instructions', () => {
-            expect(getInstructionSummaries(makeTx([]))).toEqual([]);
+            expect(getInstructionSummaries(Cluster.Mainnet, makeTx([]))).toEqual([]);
         });
     });
 
@@ -173,7 +175,7 @@ describe('getInstructionSummaries', () => {
                 programId: SystemProgram.programId,
             } as unknown as ParsedInstruction;
             const version = 1;
-            const results = getInstructionSummaries(makeTxWithMeta([ix], version));
+            const results = getInstructionSummaries(Cluster.Mainnet, makeTxWithMeta([ix], version));
 
             expect(results).toEqual([{ name: 'Transfer', programName: 'System Program' }]);
         });
@@ -189,7 +191,7 @@ describe('resolveInstructionNames', () => {
                 programId: new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),
             } as unknown as ParsedInstruction;
 
-            expect(resolveInstructionNames(ix)).toEqual({
+            expect(resolveInstructionNames(Cluster.Mainnet, ix)).toEqual({
                 name: 'Transfer Checked',
                 programName: 'Token Program',
             });
@@ -204,7 +206,7 @@ describe('resolveInstructionNames', () => {
                 programId: SystemProgram.programId,
             };
 
-            expect(resolveInstructionNames(ix)).toEqual({
+            expect(resolveInstructionNames(Cluster.Mainnet, ix)).toEqual({
                 nameLookup: {
                     data: new Uint8Array([1, 2, 3]),
                     programId: SystemProgram.programId.toBase58(),
@@ -220,7 +222,7 @@ describe('resolveInstructionNames', () => {
                 programId: new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'),
             };
 
-            const { name, programName } = resolveInstructionNames(ix);
+            const { name, programName } = resolveInstructionNames(Cluster.Mainnet, ix);
 
             expect(name).toBeUndefined();
             expect(programName).toBeUndefined();
@@ -233,6 +235,7 @@ describe('resolveNamesFromData', () => {
         // Every byte-level resolver is a NAME_SOURCES entry, so this stage only names the program.
         it('should name the program and emit a lookup for a Compute Budget instruction', () => {
             const names = resolveNamesFromData({
+                cluster: Cluster.Mainnet,
                 data: new Uint8Array([2, 0x40, 0x0d, 0x03, 0x00]),
                 programId: ComputeBudgetProgram.programId,
             });
@@ -249,6 +252,7 @@ describe('resolveNamesFromData', () => {
 
         it('should cap the discriminator lookup at the leading 16 bytes', () => {
             const names = resolveNamesFromData({
+                cluster: Cluster.Mainnet,
                 data: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]),
                 programId: SystemProgram.programId,
             });
@@ -257,6 +261,18 @@ describe('resolveNamesFromData', () => {
                 new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
             );
         });
+
+        it('should name the program only on a cluster where the registry names it', () => {
+            const programName = (cluster: Cluster) =>
+                resolveNamesFromData({
+                    cluster,
+                    data: new Uint8Array([1]),
+                    programId: new PublicKey('MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD'),
+                }).programName;
+
+            expect(programName(Cluster.Mainnet)).toBe(PROGRAM_NAMES.MARINADE);
+            expect(programName(Cluster.Devnet)).toBeUndefined();
+        });
     });
 
     describe('negative cases: nothing names the instruction', () => {
@@ -264,6 +280,7 @@ describe('resolveNamesFromData', () => {
         // System ships no IDL, so only the program is named. The CU chart falls back to the position.
         it('should name only the program for a built-in with no name source', () => {
             const names = resolveNamesFromData({
+                cluster: Cluster.Mainnet,
                 data: new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0]),
                 programId: SystemProgram.programId,
             });
@@ -274,6 +291,7 @@ describe('resolveNamesFromData', () => {
 
         it('should leave both names unset for empty data on an unnamed program', () => {
             const names = resolveNamesFromData({
+                cluster: Cluster.Mainnet,
                 data: new Uint8Array(),
                 programId: new PublicKey('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'),
             });
@@ -334,7 +352,10 @@ describe('getInstructionSummaries with package instructions', () => {
 
     // Legacy and v0 decode to `instructions`; v1 splits each instruction into a header and a payload.
     it.each(['legacy', 0, 1] as const)('should summarize a %s message in instruction order', version => {
-        const summaries = getInstructionSummaries(packageInstructions(version, [SYSTEM_TRANSFER, UNKNOWN_PROGRAM_IX]));
+        const summaries = getInstructionSummaries(
+            Cluster.Mainnet,
+            packageInstructions(version, [SYSTEM_TRANSFER, UNKNOWN_PROGRAM_IX]),
+        );
 
         expect(summaries).toEqual([
             {
@@ -351,16 +372,24 @@ describe('getInstructionSummaries with package instructions', () => {
     });
 
     it('should drop Compute Budget instructions', () => {
-        const summaries = getInstructionSummaries(packageInstructions(0, [SET_COMPUTE_UNIT_LIMIT, SYSTEM_TRANSFER]));
+        const summaries = getInstructionSummaries(
+            Cluster.Mainnet,
+            packageInstructions(0, [SET_COMPUTE_UNIT_LIMIT, SYSTEM_TRANSFER]),
+        );
 
         expect(summaries.map(s => s.programName)).toEqual(['System Program']);
     });
 
     // A compiled message carries no `parsed.type`, so the names come only from the name sources.
     it('should read the same names the RPC parse gives once the name sources run', () => {
-        const summaries = getInstructionSummaries(packageInstructions(1, [SYSTEM_TRANSFER, VOTE_TOWER_SYNC]));
+        const summaries = getInstructionSummaries(
+            Cluster.Mainnet,
+            packageInstructions(1, [SYSTEM_TRANSFER, VOTE_TOWER_SYNC]),
+        );
 
-        expect(applyNameSourcesToSummaries(summaries, new Map())).toEqual([
+        expect(
+            applyNameSourcesToSummaries({ cluster: Cluster.Mainnet, idlNames: new Map(), summaries: summaries }),
+        ).toEqual([
             { name: 'Transfer', programName: 'System Program' },
             { name: 'Towersync', programName: 'Vote Program' },
         ]);

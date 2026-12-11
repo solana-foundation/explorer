@@ -5,7 +5,7 @@ export {
     type ParsedProgramLogs,
     parseProgramLogs,
 } from './model/parse-program-logs';
-export { type LogRow, toInstructionLogRows } from './model/to-log-rows';
+export type { LogRow } from './model/to-log-rows';
 export { ProgramLogs } from './ui/ProgramLogs';
 export { TxErrorStatus } from './ui/TxErrorStatus';
 export { TxExecutionStatus } from './ui/TxExecutionStatus';

@@ -1,7 +1,7 @@
 import { isValidBase64 } from '@shared/lib/bytes';
 
 import { pairLogsWithInstructions } from './pair-logs-with-instructions';
-import { type Invocation, type InvocationEntry, parseProgramLogs } from './parse-program-logs';
+import { type InvocationEntry, parseProgramLogs, toInnerInvocations } from './parse-program-logs';
 
 export type ProgramEventPayload = { data: string; kind: 'data' | 'log' };
 
@@ -21,12 +21,6 @@ export function extractEventsFromLogs({
 
     const invocation = childIndex === undefined ? topLevel : toInnerInvocations(topLevel).at(childIndex);
     return invocation?.entries.flatMap(toPayloads) ?? [];
-}
-
-function toInnerInvocations(invocation: Invocation): Invocation[] {
-    return invocation.entries.flatMap(entry =>
-        entry.kind === 'invocation' ? [entry.invocation, ...toInnerInvocations(entry.invocation)] : [],
-    );
 }
 
 function toPayloads(entry: InvocationEntry): ProgramEventPayload[] {

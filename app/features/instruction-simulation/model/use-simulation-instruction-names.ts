@@ -1,6 +1,8 @@
 import { type NamedInstruction, resolveNamesFromData } from '@entities/transaction-data';
 import { useResolvedInstructionNames } from '@entities/transaction-data/client';
+import { useCluster } from '@providers/cluster';
 import type { PublicKey, VersionedMessage } from '@solana/web3.js';
+import type { Cluster } from '@utils/cluster';
 import { useEffect, useMemo } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
@@ -24,7 +26,11 @@ export function useSimulationInstructionNames({
     message: VersionedMessage;
     accountKeys: readonly PublicKey[] | undefined;
 }): SimulationInstructionNames {
-    const { rows, mismatch } = useMemo(() => resolveRows(message, accountKeys), [message, accountKeys]);
+    const { cluster } = useCluster();
+    const { rows, mismatch } = useMemo(
+        () => resolveRows({ accountKeys, cluster, message }),
+        [accountKeys, cluster, message],
+    );
 
     // Reported from an effect rather than from the memo above: a memo runs twice per render under
     // StrictMode and again on every recompute, which would duplicate the Sentry event.
@@ -41,10 +47,15 @@ export function useSimulationInstructionNames({
     return useMemo(() => ({ instructions, unresolvable: Boolean(mismatch) }), [instructions, mismatch]);
 }
 
-function resolveRows(
-    message: VersionedMessage,
-    accountKeys: readonly PublicKey[] | undefined,
-): { rows: NamedInstruction[]; mismatch?: KeyIndexMismatch } {
+function resolveRows({
+    accountKeys,
+    cluster,
+    message,
+}: {
+    accountKeys: readonly PublicKey[] | undefined;
+    cluster: Cluster;
+    message: VersionedMessage;
+}): { rows: NamedInstruction[]; mismatch?: KeyIndexMismatch } {
     if (!accountKeys) return { rows: [] };
 
     const rows: NamedInstruction[] = [];
@@ -53,7 +64,7 @@ function resolveRows(
         if (!programId) {
             return { mismatch: { accountKeyCount: accountKeys.length, programIdIndex: ix.programIdIndex }, rows: [] };
         }
-        rows.push({ ...resolveNamesFromData({ data: ix.data, programId }), data: ix.data, programId });
+        rows.push({ ...resolveNamesFromData({ cluster, data: ix.data, programId }), data: ix.data, programId });
     }
 
     return { rows };

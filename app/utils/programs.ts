@@ -13,8 +13,10 @@ import {
     SERUM_DEX_V3_PROGRAM_IDS,
     SERUM_DEX_V3_PROGRAM_LABEL,
 } from '@explorer/decoder-serum/detection';
+import { LEGACY_TOKEN_SWAP_PROGRAM_IDS } from '@explorer/decoder-token-swap/detection';
 import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@explorer/parsers/programs/zk-elgamal-proof';
 import { getOwn } from '@shared/lib/object';
+import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 
@@ -245,6 +247,10 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: LIVE_CLUSTERS,
         name: PROGRAM_NAMES.LENDING,
     },
+    [MEMO_PROGRAM_ADDRESS]: {
+        deployments: ALL_CLUSTERS,
+        name: PROGRAM_NAMES.MEMO,
+    },
     MarBmsSgKXdrN1egZf5sqe1TMai9K1rChYNDJgjq7aD: {
         deployments: [Cluster.Mainnet],
         name: PROGRAM_NAMES.MARINADE,
@@ -273,6 +279,7 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: ALL_CLUSTERS,
         name: PROGRAM_NAMES.STAKE,
     },
+    ...legacyTokenSwapPrograms(),
     SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8: {
         deployments: LIVE_CLUSTERS,
         name: PROGRAM_NAMES.SWAP,
@@ -366,6 +373,28 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         name: PROGRAM_NAMES.WORMHOLE_TOKEN,
     },
 };
+
+function legacyTokenSwapPrograms(): { [address: string]: ProgramInfo } {
+    const { devnet, mainnet, testnet } = LEGACY_TOKEN_SWAP_PROGRAM_IDS;
+    const addressesByCluster = [
+        [Cluster.Devnet, devnet],
+        [Cluster.Mainnet, mainnet],
+        [Cluster.Testnet, testnet],
+    ] as const;
+    const addresses = new Set([...devnet, ...mainnet, ...testnet]);
+
+    return Object.fromEntries(
+        [...addresses].map(address => [
+            address,
+            {
+                deployments: addressesByCluster
+                    .filter(([, listed]) => listed.includes(address))
+                    .map(([cluster]) => cluster),
+                name: PROGRAM_NAMES.SWAP,
+            },
+        ]),
+    );
+}
 
 export const SPECIAL_IDS: { [key: string]: string } = {
     '1nc1nerator11111111111111111111111111111111': 'Incinerator',

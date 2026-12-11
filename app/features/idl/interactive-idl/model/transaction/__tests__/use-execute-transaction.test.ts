@@ -13,9 +13,6 @@ import { useExecuteTransaction } from '../use-execute-transaction';
 import { makeTx } from './utils';
 
 vi.mock('@/app/providers/wallet/use-wallet');
-vi.mock('@/app/providers/cluster', () => ({
-    useCluster: () => ({ cluster: 'devnet' }),
-}));
 
 const PK = Keypair.generate().publicKey;
 

@@ -60,6 +60,12 @@ export function getLoggedComputeUnits({ invocations }: ParsedProgramLogs): numbe
     return invocations.reduce((sum, invocation) => sum + (invocation.computeUnits ?? 0), 0);
 }
 
+export function toInnerInvocations(invocation: Invocation): InnerInvocation[] {
+    return invocation.entries.flatMap(entry =>
+        entry.kind === 'invocation' ? [entry.invocation, ...toInnerInvocations(entry.invocation)] : [],
+    );
+}
+
 /* eslint-disable no-restricted-syntax -- the runtime writes these lines in a fixed format */
 const INVOKE = /^Program (\w+) invoke \[(\d+)\]/;
 const CONSUMED = /^Program \w+ consumed (\d+ .*)/;

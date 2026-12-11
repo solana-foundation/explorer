@@ -49,6 +49,18 @@ export function programLabel(address: string, cluster: Cluster): string | undefi
     return getOwn(LOADER_IDS, address);
 }
 
+export function programLabelOrIdlName({
+    address,
+    cluster,
+    idlName,
+}: {
+    address: string;
+    cluster: Cluster;
+    idlName: string | undefined;
+}): string | undefined {
+    return programLabel(address, cluster) ?? idlName;
+}
+
 function tokenLabel_(tokenInfo?: TokenLabelInfo): string | undefined {
     if (!tokenInfo || !tokenInfo.name || !tokenInfo.symbol) return;
     if (tokenInfo.name === tokenInfo.symbol) {

@@ -132,6 +132,7 @@ function toRows({
     return toInstructionLogRows({
         cluster: Cluster.Mainnet,
         error,
+        idlProgramNames: new Map(),
         instructions: programAddresses?.map(address => ({ programId: { toBase58: () => address } })),
         logs: parseProgramLogs(lines),
     });

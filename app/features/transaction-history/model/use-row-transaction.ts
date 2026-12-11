@@ -26,8 +26,8 @@ export type RowTransactionState =
  * callers can gate on row visibility).
  */
 export function useRowTransaction(signature: string, enabled = true): RowTransactionState {
-    const { url } = useCluster();
-    const key = `history-row-transaction:${url}:${signature}`;
+    const { cluster, url } = useCluster();
+    const key = `history-row-transaction:${cluster}:${url}:${signature}`;
     const [failedKey, setFailedKey] = useState<string>();
     useEnabledQueueKey(key, enabled);
     // A landed transaction never changes, so treat it as immutable: fetch once,
@@ -46,7 +46,7 @@ export function useRowTransaction(signature: string, enabled = true): RowTransac
             if (!raw) throw new Error(`history-row-transaction: transaction not found for ${signature}`);
             return {
                 messageBytes: raw.messageBytes,
-                summaries: getInstructionSummaries(raw.parsedTransaction.instructions),
+                summaries: getInstructionSummaries(cluster, raw.parsedTransaction.instructions),
             };
         },
         {
