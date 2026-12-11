@@ -4,12 +4,13 @@ import {
     type InstructionNode,
     preformatted,
 } from '@entities/instruction-card';
+import { toMemoDisplayText } from '@entities/transaction-data';
 import { wrap } from '@utils/index';
 
 import { isMemoParsed } from '../lib/memo-parser';
 
 const MemoCard = defineInstructionCard<string>({
-    fields: memo => [preformatted('Data (UTF-8)', wrap(memo, 50))],
+    fields: memo => [preformatted('Data (UTF-8)', wrap(toMemoDisplayText(memo), 50))],
     title: 'Memo Program: Memo',
 });
 
