@@ -11,7 +11,7 @@ export type LoadedAddresses = { readonly: Address[]; writable: Address[] };
  * Throws when a table is missing, is not a lookup table, or lacks an index the message reads.
  * A partial result would shift every later account.
  */
-export async function resolveAddressLookupTables(
+export async function fetchLoadedAddresses(
     rpc: SolanaRpc,
     lookups: readonly AddressTableLookup[],
 ): Promise<LoadedAddresses> {

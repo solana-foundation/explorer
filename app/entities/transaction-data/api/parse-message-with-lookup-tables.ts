@@ -8,7 +8,7 @@ import {
 } from '@explorer/parsers/transaction';
 import type { CompiledTransactionMessage, CompiledTransactionMessageWithLifetime } from '@solana/kit';
 
-import { resolveAddressLookupTables } from './resolve-address-lookup-tables';
+import { fetchLoadedAddresses } from './fetch-loaded-addresses';
 
 export type CompiledMessage = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
 
@@ -21,7 +21,7 @@ export type ParsedMessage = { compiled: CompiledMessage; transaction: ParsedTran
  */
 export async function parseMessageWithLookupTables(rpc: SolanaRpc, messageBytes: Uint8Array): Promise<ParsedMessage> {
     const compiled = decodeCompiledMessage(messageBytes);
-    const loadedAddresses = await resolveAddressLookupTables(rpc, readAddressTableLookups(compiled));
+    const loadedAddresses = await fetchLoadedAddresses(rpc, readAddressTableLookups(compiled));
 
     return { compiled, transaction: fromCompiledMessage(compiled, { loadedAddresses }) };
 }
