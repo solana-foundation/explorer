@@ -65,7 +65,7 @@ export function buildModelInput(
         }
         if (!instruction.decoded) return base;
         const { accounts: roles, ui_amount: uiAmount, info, program, type } = instruction.decoded;
-        const mint = readMint(info);
+        const mint = roles?.['mint'];
         return {
             ...base,
             ...(program === undefined ? {} : { decoded_by: program }),
@@ -136,11 +136,6 @@ function toAmount(change: BalanceChange): Amount {
 // The model reads the size of each amount here. It writes the index, never the number.
 function toAmountText({ amount }: Amount, index: number): string {
     return `@m${index} = ${amount}`;
-}
-
-function readMint(info: unknown): string | undefined {
-    if (typeof info !== 'object' || info === null || !('mint' in info)) return undefined;
-    return typeof info.mint === 'string' && isAddress(info.mint) ? info.mint : undefined;
 }
 
 // The memo program repeats the sender's memo text in a log line, and an answer that states a compute unit
