@@ -8,7 +8,7 @@ import {
 } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
 import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 
-import { decodeInspectorMessage } from '../inspector-data';
+import { decodeInspectorMessage, readV1ResourceLimits } from '../inspector-data';
 
 describe('decodeInspectorMessage', () => {
     test.each([
@@ -41,5 +41,28 @@ describe('decodeInspectorMessage', () => {
         ]);
 
         expect(decodeInspectorMessage(paddedBytes).rawMessage).toEqual(messageBytes);
+    });
+});
+
+describe('readV1ResourceLimits', () => {
+    test('should return no limits for a legacy message', () => {
+        const { messageBytes } = parseTransactionBytes(createWeb3TransactionBytes('legacy'));
+
+        expect(readV1ResourceLimits(messageBytes)).toEqual({ limits: undefined });
+    });
+
+    test('should return the limits of a v1 message', () => {
+        const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({ computeUnitLimit: 300_000 }));
+
+        expect(readV1ResourceLimits(messageBytes)).toEqual({
+            limits: expect.objectContaining({ computeUnitLimit: 300_000 }),
+        });
+    });
+
+    test('should return the cause when the v1 header is invalid', () => {
+        const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({ computeUnitLimit: 300_000 }));
+        messageBytes[2] = 1;
+
+        expect(readV1ResourceLimits(messageBytes)).toEqual({ cause: expect.any(Error) });
     });
 });

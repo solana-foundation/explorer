@@ -1,5 +1,11 @@
 // TODO(fsd): relocate this module to the inspector's feature slice.
-import { decodeCompiledMessage } from '@explorer/parsers/transaction';
+import {
+    decodeCompiledMessage,
+    fromMessageBytes,
+    getV1ResourceLimits,
+    isV1MessageBytes,
+    type V1ResourceLimits,
+} from '@explorer/parsers/transaction';
 import { getCompiledTransactionMessageEncoder } from '@solana/kit';
 import { type CompiledInnerInstruction, VersionedMessage } from '@solana/web3.js';
 
@@ -49,4 +55,16 @@ export function decodeInspectorMessage(
 export function decodeInspectorInput(bytes: Uint8Array): TransactionData {
     const { messageBytes, signatures } = parseTransactionBytes(bytes);
     return decodeInspectorMessage(messageBytes, signatures);
+}
+
+/** `limits` is `undefined` for legacy and v0. `cause` holds the error of an invalid v1 header or config. */
+export function readV1ResourceLimits(
+    messageBytes: Uint8Array,
+): { limits: V1ResourceLimits | undefined } | { cause: unknown } {
+    if (!isV1MessageBytes(messageBytes)) return { limits: undefined };
+    try {
+        return { limits: getV1ResourceLimits(fromMessageBytes(messageBytes)) };
+    } catch (cause) {
+        return { cause };
+    }
 }

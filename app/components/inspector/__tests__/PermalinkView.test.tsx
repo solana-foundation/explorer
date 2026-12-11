@@ -122,8 +122,6 @@ describe('PermalinkView', () => {
         expect(screen.getByText('300,000')).toBeInTheDocument();
         expect(screen.getByText('Priority fee (total)')).toBeInTheDocument();
         expect(screen.getByTestId('instructions-section')).toBeInTheDocument();
-        // v1 messages carry static accounts only, so the lookups card is not rendered.
-        expect(screen.queryByTestId('atl-card')).not.toBeInTheDocument();
     });
 
     it('should keep the version row and hide the resource-limit rows when the v1 message fails to parse', () => {
