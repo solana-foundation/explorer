@@ -1,6 +1,7 @@
 'use client';
 
 import { RefreshButton } from '@components/shared/ui/refresh-button';
+import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/app/components/shared/utils';
@@ -20,6 +21,7 @@ export type TransactionHistoryRowView = {
     slot: number;
     blockTime: number | null | undefined;
     status: TransactionStatus;
+    memo: string | null;
 };
 
 export type BaseTransactionHistoryCardProps = {
@@ -34,15 +36,15 @@ export type BaseTransactionHistoryCardProps = {
     renderRow: (row: TransactionHistoryRowView, hasTimestamps: boolean) => ReactNode;
 };
 
-// Desktop (lg+) column track shared by the header and every row so they stay aligned: the signature
-// column takes the slack; Time (only when a row has a timestamp), Block and Size are fixed-share tracks
-// mirroring the previous table's column widths. Below lg the rows render as stacked cards, so this is
-// scoped to `lg:`.
-export function historyGridCols(hasTimestamps: boolean): string {
-    return hasTimestamps
-        ? 'lg:grid-cols-[minmax(0,1fr)_minmax(190px,26%)_minmax(150px,19%)_minmax(120px,16%)]'
-        : 'lg:grid-cols-[minmax(0,1fr)_minmax(150px,19%)_minmax(120px,16%)]';
-}
+// Keep the header and rows on the same tracks when no transaction has a timestamp.
+export const historyGridCols = cva('', {
+    variants: {
+        hasTimestamps: {
+            false: 'lg:grid-cols-[minmax(0,1fr)_minmax(100px,13%)_minmax(120px,21%)_minmax(100px,13%)]',
+            true: 'lg:grid-cols-[minmax(0,1fr)_minmax(190px,24%)_minmax(100px,13%)_minmax(120px,21%)_minmax(100px,13%)]',
+        },
+    },
+});
 
 export function BaseTransactionHistoryCard({
     rows,
@@ -63,12 +65,13 @@ export function BaseTransactionHistoryCard({
             className={cn(
                 'hidden items-baseline gap-4 border-0 border-b border-solid border-white/10 text-xs uppercase text-outer-space-300 lg:grid',
                 ROW_PADDING,
-                historyGridCols(hasTimestamps),
+                historyGridCols({ hasTimestamps }),
             )}
         >
             <div>Transaction Signature</div>
             {hasTimestamps && <div>Time</div>}
             <div>Block</div>
+            <div>Memo</div>
             <div>Size (bytes)</div>
         </div>
     ) : undefined;
