@@ -82,8 +82,7 @@ The design puts the button in the card header and the intent row at the top of t
   `isProgramMetadataSource` picks the Program Metadata IDL.
 - `Button` gains a `dashed` variant. `abbreviateAddress` is exported from `AddressLink`.
 - `entities/transaction-data` gains `readRawInnerInstructions`. `RawTransaction.meta` keeps `loadedAddresses`.
-- `@explorer/parsers/compat` gains `toLegacyInstruction`. `RawInstructions` gains the `failed` state and
-  `innerInstructions`.
+- `RawInstructions` gains the `failed` state and `innerInstructions`.
 - `InstructionNodeCard` mounts a provider per top-level and per inner card. `BaseInstructionCard` places the button
   and the row.
 - `entities/instruction-intent` gains the transaction intents list: `InstructionIntentList`,
