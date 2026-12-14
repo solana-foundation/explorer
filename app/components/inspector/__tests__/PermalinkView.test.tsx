@@ -31,7 +31,7 @@ vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 // The v1 tests render LoadedView; stub its data-fetching children so the overview card —
 // the part under test — renders without providers.
 vi.mock('@providers/accounts', () => ({
-    useAddressLookupTables: () => [],
+    useAddressLookupTables: (addresses: string[]) => addresses.map(() => undefined),
     useFetchAccountInfo: () => vi.fn(),
 }));
 // LoadedView owns the simulation and builds a Connection eagerly; stub the hook so these overview-only
