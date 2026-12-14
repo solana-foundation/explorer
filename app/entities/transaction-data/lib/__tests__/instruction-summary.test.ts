@@ -310,7 +310,7 @@ describe('resolveNamesFromData', () => {
 
 function makeTx(
     instructions: (ParsedInstruction | PartiallyDecodedInstruction)[],
-    version?: TransactionWithMeta['version'],
+    version: NonNullable<TransactionWithMeta['version']> = 'legacy',
 ): TransactionWithMeta {
     return { ...buildParsedTransaction({ instructions, meta: null }), version };
 }
