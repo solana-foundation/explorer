@@ -2,7 +2,6 @@ import type { ProgramIdlNames } from '@entities/idl/@x/transaction-data';
 import { resolveLighthouseInstructionName } from '@entities/lighthouse/@x/transaction-data';
 import { resolveZkElGamalProofName } from '@entities/zk-elgamal-proof/@x/transaction-data';
 import { resolveEd25519InstructionName } from '@explorer/decoder-ed25519/detection';
-import { resolveGenesisInstructionName } from '@explorer/decoder-genesis/detection';
 import { resolveMangoInstructionName } from '@explorer/decoder-mango/detection';
 import { resolvePythInstructionName } from '@explorer/decoder-pyth/detection';
 import { resolveSerumInstructionName } from '@explorer/decoder-serum/detection';
@@ -40,8 +39,6 @@ const NAME_SOURCES: readonly NameSource[] = [
     ({ programId, data }) => resolveTokenSwapInstructionName(programId, data),
     // Wormhole v1 is frozen and ships no IDL; its names come from a leading u8 tag.
     ({ programId, data }) => resolveWormholeInstructionName(programId, data),
-    // Genesis publishes no on-chain IDL; its names come from a leading u8 discriminator.
-    ({ programId, data }) => resolveGenesisInstructionName(programId, data),
     // Ahead of the IDL so a simulated System/Token instruction is worded as the RPC words it — see the
     // override map in program-client-name.
     lookup => resolveProgramClientInstructionName(lookup),
