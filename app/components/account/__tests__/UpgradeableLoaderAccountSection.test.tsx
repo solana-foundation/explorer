@@ -13,6 +13,7 @@ vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Mai
 vi.mock('@entities/account', () => ({ useRefreshAccount: () => vi.fn() }));
 vi.mock('@features/account', () => ({
     AccountCard: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    useLastTransactionVersion: () => 'v0',
 }));
 vi.mock('@components/common/Address', () => ({ Address: () => null }));
 vi.mock('@components/common/Slot', () => ({ Slot: () => null }));

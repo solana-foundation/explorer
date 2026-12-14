@@ -6,7 +6,7 @@ import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
 import { useRefreshAccount } from '@entities/account';
 import { useSquadsMultisigLookup } from '@entities/squads-multisig';
-import { AccountCard } from '@features/account';
+import { AccountCard, useLastTransactionVersion } from '@features/account';
 import type { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { toKitAddress } from '@shared/lib/web3js-compat';
@@ -77,6 +77,7 @@ export function UpgradeableProgramSection({
     const { cluster } = useCluster();
 
     const label = addressLabel(account.pubkey.toBase58(), cluster);
+    const lastTransactionVersion = useLastTransactionVersion(toKitAddress(account.pubkey));
 
     return (
         <AccountCard
@@ -122,6 +123,10 @@ export function UpgradeableProgramSection({
                     programData !== undefined && {
                         label: 'Last Deployed Slot',
                         value: <Slot slot={programData.slot} link />,
+                    },
+                    {
+                        label: 'Last Transaction Version',
+                        value: lastTransactionVersion.toUpperCase(),
                     },
                     programData !== undefined &&
                         programData.authority !== null && {
