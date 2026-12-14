@@ -7,6 +7,7 @@ import { TransactionHistoryCard } from '../TransactionHistoryCard';
 const address = '4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T';
 const states = new Map<string, RowTransactionState>();
 let params: URLSearchParams;
+let supported: boolean;
 
 vi.mock('next/navigation', () => ({
     usePathname: () => `/address/${address}`,
@@ -24,7 +25,7 @@ vi.mock('../../model/use-account-history', () => ({
             foundOldest: true,
         },
     }),
-    useHistoryFiltersSupported: () => true,
+    useHistoryFiltersSupported: () => supported,
     useResetAccountHistory: () => vi.fn(),
 }));
 vi.mock('../../model/use-fetch-account-history', () => ({ useFetchAccountHistory: () => vi.fn() }));
@@ -46,7 +47,20 @@ const emptyMessage = 'No v0 transactions found in the loaded history';
 describe('TransactionHistoryCard version filter', () => {
     beforeEach(() => {
         params = new URLSearchParams('version=0');
+        supported = true;
         states.clear();
+    });
+
+    it('should restore all rows and clear version when the endpoint falls back to signature history', () => {
+        states.set('legacy-signature', loaded('legacy'));
+        const { rerender } = render(<TransactionHistoryCard address={address} />);
+        expect(screen.queryByText('legacy-signature')).not.toBeInTheDocument();
+
+        supported = false;
+        rerender(<TransactionHistoryCard address={address} />);
+
+        expect(screen.getAllByText('legacy-signature').length).toBeGreaterThan(0);
+        expect(params.has('version')).toBe(false);
     });
 
     it('should ignore the version in the URL when gTFA is disabled for the address', () => {

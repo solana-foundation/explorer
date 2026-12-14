@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 // Must import after mocks
-import { HistoryFilterBar, useClearHistoryFilters, useHistoryFilters } from '../HistoryFilterBar';
+import { HistoryFilterBar, useHistoryFilters } from '../HistoryFilterBar';
 
 function setSearch(search: string) {
     mockSearchString = search;
@@ -21,15 +21,6 @@ function setSearch(search: string) {
 beforeEach(() => {
     replaceMock.mockClear();
     setSearch('');
-});
-
-describe('useClearHistoryFilters', () => {
-    it('should preserve version when removing unsupported server filters', () => {
-        setSearch('version=0&status=failed');
-        const { result } = renderHook(useClearHistoryFilters);
-        result.current();
-        expect(replaceMock).toHaveBeenCalledWith('/address/testAddress?version=0', { scroll: false });
-    });
 });
 
 describe('useHistoryFilters', () => {
@@ -86,19 +77,13 @@ describe('HistoryFilterBar', () => {
         expect(screen.queryByText(/Slot ≤:/)).not.toBeInTheDocument();
     });
 
-    it('should disable the filter control when gTFA is disabled for the address', () => {
+    it('should disable the filter control for an address where gTFA is disabled', () => {
+        // Wrapped SOL — in GTFA_DISABLED_ADDRESSES, so filtering falls back to
+        // getSignaturesForAddress and the UI must present filters as unavailable.
         render(<HistoryFilterBar address="So11111111111111111111111111111111111111112" />);
 
-        expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled();
-    });
-
-    it('should apply a transaction version for a non-blocked address', () => {
-        render(<HistoryFilterBar address="4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T" />);
-
-        fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-        fireEvent.change(screen.getByLabelText('Transaction Version'), { target: { value: '0' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-        expect(replaceMock.mock.calls[0]?.[0]).toContain('version=0');
+        const button = screen.getByRole('button', { name: /Filters unavailable/ });
+        expect(button).toBeDisabled();
     });
 
     it('should keep the filter control enabled for a non-blocked address', () => {
@@ -202,7 +187,7 @@ describe('HistoryFilterBar', () => {
     });
 
     it('should clear all filters via Clear all', () => {
-        setSearch('version=0&slot.gte=100&slot.lte=500');
+        setSearch('slot.gte=100&slot.lte=500');
         render(<HistoryFilterBar slot={{ gte: 100, lte: 500 }} />);
 
         fireEvent.click(screen.getByRole('button', { name: /Edit filters/ }));

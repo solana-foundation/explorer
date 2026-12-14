@@ -99,18 +99,21 @@ function useUpdateHistoryFilters() {
     );
 }
 
-const CLEAR_SERVER_FILTERS = {
-    [BLOCK_TIME_GTE_PARAM]: undefined,
-    [BLOCK_TIME_LTE_PARAM]: undefined,
-    [SLOT_GTE_PARAM]: undefined,
-    [SLOT_LTE_PARAM]: undefined,
-    [STATUS_PARAM]: undefined,
-};
-
-// Signature history still supports client-side version filtering.
+// Clears every filter param from the URL in one update.
 export function useClearHistoryFilters() {
     const updateFilters = useUpdateHistoryFilters();
-    return React.useCallback(() => updateFilters(CLEAR_SERVER_FILTERS), [updateFilters]);
+    return React.useCallback(
+        () =>
+            updateFilters({
+                [BLOCK_TIME_GTE_PARAM]: undefined,
+                [BLOCK_TIME_LTE_PARAM]: undefined,
+                [SLOT_GTE_PARAM]: undefined,
+                [SLOT_LTE_PARAM]: undefined,
+                [STATUS_PARAM]: undefined,
+                version: undefined,
+            }),
+        [updateFilters],
+    );
 }
 
 function slotDraftToValue(raw: string): number | undefined | 'invalid' {
@@ -210,8 +213,11 @@ const SELECT_CLASS =
 export function HistoryFilterTrigger({ address, version, ...filters }: FilterProps & { address?: string | undefined }) {
     const { slot, blockTime, status } = filters;
     const updateFilters = useUpdateHistoryFilters();
-    const disabled = address !== undefined && isGtfaDisabled(address);
-    const supported = useHistoryFiltersSupported();
+    const clearFilters = useClearHistoryFilters();
+    // Filtering needs gTFA. It's unavailable when the endpoint doesn't implement gTFA at all
+    // (global `supported` flag) or when gTFA is temporarily disabled for this specific address
+    // (the address falls back to getSignaturesForAddress, which can't honour filters).
+    const supported = useHistoryFiltersSupported() && !(address !== undefined && isGtfaDisabled(address));
     const [open, setOpen] = React.useState(false);
 
     const [slotGteDraft, setSlotGteDraft] = React.useState('');
@@ -262,7 +268,7 @@ export function HistoryFilterTrigger({ address, version, ...filters }: FilterPro
     };
 
     const clearAll = () => {
-        updateFilters({ ...CLEAR_SERVER_FILTERS, version: undefined });
+        clearFilters();
         setOpen(false);
     };
 
@@ -275,10 +281,31 @@ export function HistoryFilterTrigger({ address, version, ...filters }: FilterPro
         (blockTime?.lte !== undefined ? 1 : 0);
     const triggerLabel = activeCount === 0 ? 'Filters' : 'Edit filters';
 
+    // gTFA is unavailable (endpoint-wide or for this address), so filtering can't be applied
+    // server-side; show a disabled control rather than a misleading filter UI.
+    if (!supported) {
+        return (
+            <Button
+                size="sm"
+                variant="outline"
+                disabled
+                // Re-enable pointer events on the disabled control so the cursor shows it's
+                // unavailable and the explanatory title tooltip appears; the native `disabled`
+                // attribute still blocks clicks.
+                className="disabled:!pointer-events-auto disabled:cursor-not-allowed"
+                aria-label="Filters unavailable"
+                title="Transaction filtering is unavailable for this account or RPC endpoint"
+            >
+                <Filter />
+                <span className="hidden md:inline">Filters</span>
+            </Button>
+        );
+    }
+
     return (
-        <Popover open={open && !disabled} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button size="sm" variant="outline" aria-label={triggerLabel} disabled={disabled}>
+                <Button size="sm" variant="outline" aria-label={triggerLabel}>
                     <Filter />
                     <span className="hidden md:inline">{triggerLabel}</span>
                 </Button>
@@ -315,83 +342,76 @@ export function HistoryFilterTrigger({ address, version, ...filters }: FilterPro
                             />
                         </div>
                     </div>
-                    {supported && (
-                        <>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-neutral-400">Slot ≥</label>
-                                <Input
-                                    autoFocus
-                                    variant="dark"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    placeholder="Lower bound (optional)"
-                                    value={slotGteDraft}
-                                    aria-invalid={slotGteInvalid || slotRangeInvalid}
-                                    onChange={e => setSlotGteDraft(e.target.value)}
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-neutral-400">Slot ≤</label>
-                                <Input
-                                    variant="dark"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    placeholder="Upper bound (optional)"
-                                    value={slotLteDraft}
-                                    aria-invalid={slotLteInvalid || slotRangeInvalid}
-                                    onChange={e => setSlotLteDraft(e.target.value)}
-                                />
-                            </div>
-                            {slotRangeInvalid && (
-                                <div className="text-xs text-destructive">Slot ≥ must be ≤ slot ≤.</div>
-                            )}
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium text-neutral-400">Slot ≥</label>
+                        <Input
+                            autoFocus
+                            variant="dark"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="Lower bound (optional)"
+                            value={slotGteDraft}
+                            aria-invalid={slotGteInvalid || slotRangeInvalid}
+                            onChange={e => setSlotGteDraft(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium text-neutral-400">Slot ≤</label>
+                        <Input
+                            variant="dark"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="Upper bound (optional)"
+                            value={slotLteDraft}
+                            aria-invalid={slotLteInvalid || slotRangeInvalid}
+                            onChange={e => setSlotLteDraft(e.target.value)}
+                        />
+                    </div>
+                    {slotRangeInvalid && <div className="text-xs text-destructive">Slot ≥ must be ≤ slot ≤.</div>}
 
-                            <div className="flex flex-col gap-1">
-                                <Label className="text-xs font-medium text-neutral-400" htmlFor="history-status-filter">
-                                    Status
-                                </Label>
-                                <div className="relative">
-                                    <select
-                                        id="history-status-filter"
-                                        aria-label="Status"
-                                        className={SELECT_CLASS}
-                                        value={statusDraft}
-                                        onChange={e => setStatusDraft(e.target.value)}
-                                    >
-                                        <option value="">Any</option>
-                                        <option value="succeeded">Succeeded</option>
-                                        <option value="failed">Failed</option>
-                                    </select>
-                                    <ChevronDown
-                                        size={14}
-                                        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
-                                    />
-                                </div>
-                            </div>
+                    <div className="flex flex-col gap-1">
+                        <Label className="text-xs font-medium text-neutral-400" htmlFor="history-status-filter">
+                            Status
+                        </Label>
+                        <div className="relative">
+                            <select
+                                id="history-status-filter"
+                                aria-label="Status"
+                                className={SELECT_CLASS}
+                                value={statusDraft}
+                                onChange={e => setStatusDraft(e.target.value)}
+                            >
+                                <option value="">Any</option>
+                                <option value="succeeded">Succeeded</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                            <ChevronDown
+                                size={14}
+                                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
+                            />
+                        </div>
+                    </div>
 
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-neutral-400">Block time ≥</label>
-                                <DateTimePicker
-                                    value={blockTimeGteDraft}
-                                    aria-invalid={timeRangeInvalid}
-                                    onChange={setBlockTimeGteDraft}
-                                />
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-neutral-400">Block time ≤</label>
-                                <DateTimePicker
-                                    value={blockTimeLteDraft}
-                                    aria-invalid={timeRangeInvalid}
-                                    onChange={setBlockTimeLteDraft}
-                                />
-                            </div>
-                            {timeRangeInvalid && (
-                                <div className="text-xs text-destructive">
-                                    Block time ≥ must be on or before block time ≤.
-                                </div>
-                            )}
-                        </>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium text-neutral-400">Block time ≥</label>
+                        <DateTimePicker
+                            value={blockTimeGteDraft}
+                            aria-invalid={timeRangeInvalid}
+                            onChange={setBlockTimeGteDraft}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium text-neutral-400">Block time ≤</label>
+                        <DateTimePicker
+                            value={blockTimeLteDraft}
+                            aria-invalid={timeRangeInvalid}
+                            onChange={setBlockTimeLteDraft}
+                        />
+                    </div>
+                    {timeRangeInvalid && (
+                        <div className="text-xs text-destructive">Block time ≥ must be on or before block time ≤.</div>
                     )}
+
                     <div className="flex justify-end gap-2 pt-1">
                         {activeCount > 0 && (
                             <Button type="button" size="sm" variant="ghost" onClick={clearAll}>
