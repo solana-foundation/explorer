@@ -6,6 +6,8 @@ import {
 } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
+import { httpError } from '@/app/__tests__/rpc-errors';
+
 import { asJsonRpcError, isMethodNotFound } from '../rpc-errors';
 
 describe('isMethodNotFound', () => {
@@ -62,11 +64,7 @@ describe('asJsonRpcError', () => {
     });
 
     it('should return the kit error code and no message for a SolanaError that is not a JSON-RPC error', () => {
-        const error = new SolanaError(SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, {
-            headers: new Headers(),
-            message: 'Not Found',
-            statusCode: 404,
-        });
+        const error = httpError(404);
 
         expect(asJsonRpcError(error)).toEqual({ code: SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, message: undefined });
     });

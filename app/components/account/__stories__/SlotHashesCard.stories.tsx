@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import type { SysvarSlotHashesAccount } from '@/app/validators/accounts/sysvar';
@@ -9,7 +9,6 @@ const meta: Meta<typeof SlotHashesCard> = {
     component: SlotHashesCard,
     decorators: [withCluster],
     parameters: {
-        ...nextjsParameters,
         docs: {
             description: {
                 component: [
@@ -35,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 
 const hash = (i: number) => `4xY${'k'.repeat(40)}${i}`;
 
-export const WithEntries: Story = {
+export const WithEntries = {
     args: {
         sysvarAccount: {
             info: [
@@ -47,7 +46,7 @@ export const WithEntries: Story = {
             type: 'slotHashes',
         } satisfies SysvarSlotHashesAccount,
     },
-};
+} satisfies Story;
 
 export const Empty: Story = {
     args: {

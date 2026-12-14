@@ -1,11 +1,12 @@
+import { makeInstruction } from '@__fixtures__/instruction';
 import { toRawInstructionNode } from '@entities/instruction-card';
 import { TOKEN_2022_PROGRAM_ID } from '@providers/accounts/tokens';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
-import { nextjsParameters, withTransactions, withTxInstructionSurface } from '@storybook-config/decorators';
+import { instructionCardDecorators } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
-import { concatBytes, toBuffer, writeU64LE } from '@/app/shared/lib/bytes';
+import { concatBytes, writeU64LE } from '@/app/shared/lib/bytes';
 
 import { makeAccount, makeBatchIx, makeBatchIxWithKeys, makeSetAuthorityData } from '../../lib/__tests__/test-utils';
 import { BATCH_DISCRIMINATOR } from '../../lib/const';
@@ -13,10 +14,7 @@ import { TokenBatchCard } from '../TokenBatchCard';
 
 const meta = {
     component: TokenBatchCard,
-    decorators: [withTxInstructionSurface, withTransactions],
-    parameters: {
-        ...nextjsParameters,
-    },
+    decorators: instructionCardDecorators,
     tags: ['autodocs', 'test'],
     title: 'Features/TokenBatch/TokenBatchCard',
 } satisfies Meta<typeof TokenBatchCard>;
@@ -87,11 +85,7 @@ export const UnknownDiscriminator: Story = {
 // Truncated data triggers parse error
 export const ParseError: Story = {
     args: batchArgs(
-        new TransactionInstruction({
-            data: toBuffer(new Uint8Array([BATCH_DISCRIMINATOR, 5])),
-            keys: [],
-            programId: TOKEN_2022_PROGRAM_ID,
-        }),
+        makeInstruction({ data: new Uint8Array([BATCH_DISCRIMINATOR, 5]), programId: TOKEN_2022_PROGRAM_ID }),
         3,
     ),
     play: async ({ canvasElement }) => {
@@ -103,11 +97,7 @@ export const ParseError: Story = {
 // Empty batch (just the discriminator, no sub-instructions)
 export const EmptyBatch: Story = {
     args: batchArgs(
-        new TransactionInstruction({
-            data: toBuffer(new Uint8Array([BATCH_DISCRIMINATOR])),
-            keys: [],
-            programId: TOKEN_2022_PROGRAM_ID,
-        }),
+        makeInstruction({ data: new Uint8Array([BATCH_DISCRIMINATOR]), programId: TOKEN_2022_PROGRAM_ID }),
         4,
     ),
     play: async ({ canvasElement }) => {

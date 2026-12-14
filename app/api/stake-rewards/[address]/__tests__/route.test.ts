@@ -2,6 +2,7 @@ import { gen } from '@__fixtures__/gen';
 import { address } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { GET } from '../route';
@@ -15,8 +16,7 @@ vi.mock('@entities/stake-rewards/server', async importOriginal => ({
 
 const VALID_ADDRESS = address(gen.address(0));
 
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
+const { fetchMock } = stubFetch();
 
 describe('GET /api/stake-rewards/[address]', () => {
     beforeEach(() => {

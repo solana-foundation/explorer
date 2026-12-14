@@ -1,36 +1,12 @@
-import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters, withMockTransactions } from '@storybook-config/decorators';
-import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
+import { withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
-import { TokenBalancesCardInner, type TokenBalancesCardInnerProps } from '../TokenBalancesCard';
-
-const sampleRows: TokenBalancesCardInnerProps['rows'] = [
-    {
-        account: new PublicKey('11111111111111111111111111111111'),
-        accountIndex: 0,
-        decimals: 6,
-        mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-        postAmount: 1234000n,
-        preAmount: 0n,
-    },
-    {
-        account: new PublicKey('SysvarRent111111111111111111111111111111111'),
-        accountIndex: 1,
-        decimals: 9,
-        mint: 'So11111111111111111111111111111111111111112',
-        postAmount: 42000000000n,
-        preAmount: 42500000000n,
-    },
-];
+import { TokenBalancesCardInner } from '../TokenBalancesCard';
+import * as Base from './TokenBalancesCard.stories';
 
 const meta: Meta<typeof TokenBalancesCardInner> = {
     component: TokenBalancesCardInner,
-    decorators: [withMockTransactions, withViewportFromGlobal],
-    parameters: {
-        ...nextjsParameters,
-        viewport: { options: INITIAL_VIEWPORTS },
-    },
+    decorators: [withViewportFromGlobal],
     tags: ['autodocs', 'test'],
     title: 'Components/Transaction/TokenBalancesCard@Media',
 };
@@ -38,8 +14,8 @@ const meta: Meta<typeof TokenBalancesCardInner> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const args = { rows: sampleRows };
+const { args, decorators } = Base.Inner_MultipleRows;
 
-export const Mobile: Story = { args, globals: { viewport: { value: 'iphonex' } } };
-export const TabletPortrait: Story = { args, globals: { viewport: { value: 'ipad' } } };
-export const TabletLandscape: Story = { args, globals: { viewport: { isRotated: true, value: 'ipad' } } };
+export const Mobile: Story = { args, decorators, globals: { viewport: { value: 'iphonex' } } };
+export const TabletPortrait: Story = { args, decorators, globals: { viewport: { value: 'ipad' } } };
+export const TabletLandscape: Story = { args, decorators, globals: { viewport: { isRotated: true, value: 'ipad' } } };

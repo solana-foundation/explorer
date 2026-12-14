@@ -1,15 +1,12 @@
-import { DEFAULT_SLOT, gen } from '@__fixtures__/gen';
+import { gen } from '@__fixtures__/gen';
 import { address } from '@solana/kit';
-import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
-import { INITIAL_VIEWPORTS, withViewportFromGlobal } from '@storybook-config/responsive-decorators';
+import { withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
-import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
-
 import { ProgramMultisigCard } from '../ProgramMultisigCard';
 import { withVaultLookup } from './program-multisig-decorators';
+import * as Base from './ProgramMultisigCard.stories';
 
 // Known: switching between Mobile/Tablet variants has a brief lag from viewport addon iframe resize + remount.
 const meta = {
@@ -17,12 +14,8 @@ const meta = {
     decorators: [
         withVaultLookup({ isSquad: true, multisig: address(gen.address(1)), version: 'v4' }),
         withViewportFromGlobal,
-        withClusterAndAccounts,
+        ...Base.default.decorators,
     ],
-    parameters: {
-        ...nextjsParameters,
-        viewport: { options: INITIAL_VIEWPORTS },
-    },
     play: async ({ canvasElement }) => {
         expect(within(canvasElement).getByText('Multisig Account')).toBeInTheDocument();
     },
@@ -33,20 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const args = {
-    data: {
-        parsed: {
-            info: { programData: PublicKey.default },
-            type: 'program',
-        },
-        program: 'bpf-upgradeable-loader',
-        programData: {
-            authority: PublicKey.default,
-            data: ['', 'base64'],
-            slot: DEFAULT_SLOT,
-        },
-    } satisfies UpgradeableLoaderAccountData,
-};
+const args = Base.Default.args;
 
 export const Mobile: Story = {
     args,

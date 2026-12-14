@@ -1,4 +1,4 @@
-import type { Account } from '@providers/accounts';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { address } from '@solana/kit';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
@@ -7,7 +7,7 @@ import { expect, within } from 'storybook/test';
 
 import { toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 
-import { nextjsParameters, withClusterAndAccounts } from '../../../../../.storybook/decorators';
+import { withClusterAndAccounts } from '../../../../../.storybook/decorators';
 import { withMockRpc } from '../../../../../.storybook/responsive-decorators';
 import { EPOCH_NEVER_SET } from '../../lib/constants';
 import type { StakeAccountInfo, StakeAccountType } from '../../lib/validators';
@@ -25,14 +25,12 @@ const VOTER = address('3MRBUAxwx7gWoGvAtzxLtzmhzwPDGAEqStKWb8cJnYQX');
 const RENT_RESERVE = 2_282_880n;
 const DELEGATED_STAKE = 1_000_000_000n; // 1 SOL
 
-const account: Account = {
-    data: {},
-    executable: false,
+const account = makeAccount({
     lamports: Number(DELEGATED_STAKE + RENT_RESERVE),
     owner: STAKE_PROGRAM,
     pubkey: STAKE_ACCOUNT_ADDRESS,
     space: 200,
-};
+});
 
 function delegatedStakeInfo(overrides?: {
     activationEpoch?: bigint;
@@ -76,7 +74,6 @@ function initializedStakeInfo(): StakeAccountInfo {
 const meta = {
     component: StakeAccountSection,
     decorators: [withMockRpc, withClusterAndAccounts],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Features/Stake/StakeAccountSection',
 } satisfies Meta<typeof StakeAccountSection>;

@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { GENESIS_HASHES } from '@entities/chain-id';
 import { useTokenInfo } from '@entities/token-info';
 import { tokenInfo } from '@entities/token-info/__fixtures__/token-info';
@@ -80,14 +81,7 @@ describe('TokenExtensionsCard', () => {
 
 const MINT = gen.address(0);
 
-const ACCOUNT: Account = {
-    data: {},
-    executable: false,
-    lamports: 1,
-    owner: PublicKey.default,
-    pubkey: new PublicKey(MINT),
-    space: 0,
-};
+const ACCOUNT = makeAccount({ pubkey: new PublicKey(MINT), space: 0 });
 
 function renderCard() {
     render(<TokenExtensionsCard address={MINT} decimals={6} extensions={[]} />);

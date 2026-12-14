@@ -11,7 +11,7 @@ const meta: Meta<typeof TokenMintHeaderCard> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithLogo: Story = {
+export const WithLogo = {
     args: {
         token: {
             logoURI:
@@ -20,7 +20,7 @@ export const WithLogo: Story = {
             symbol: 'USDC',
         },
     },
-};
+} satisfies Story;
 
 export const WithoutLogo: Story = {
     args: {

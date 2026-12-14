@@ -1,5 +1,7 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { gen } from '@__fixtures__/gen';
+import { makeInstruction } from '@__fixtures__/instruction';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { type InstructionSurface, InstructionSurfaceProvider, toRawInstructionNode } from '@entities/instruction-card';
 import {
     decodePmpPayload,
@@ -8,10 +10,9 @@ import {
     type PmpPayloadDecodeResult,
 } from '@entities/pmp-account';
 import { bufferAccountData, DOC, pack } from '@entities/pmp-account/__fixtures__/pmp-account';
-import type { Account } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { address } from '@solana/kit';
-import { PublicKey, TransactionInstruction } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { Compression, DataSource, Encoding, Format } from '@solana-program/program-metadata';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -50,9 +51,7 @@ vi.mock('@providers/accounts', () => ({
     useFetchAccountInfo: () => mockFetchAccountInfo,
 }));
 
-vi.mock('@/app/components/common/Address', () => ({
-    Address: ({ pubkey }: { pubkey: { toBase58(): string } }) => <div>{pubkey.toBase58()}</div>,
-}));
+vi.mock('@/app/components/common/Address', () => import('@/app/__tests__/address-stub'));
 
 const STUB_SURFACE: InstructionSurface = {
     Card: () => undefined,
@@ -66,7 +65,7 @@ const STUB_SURFACE: InstructionSurface = {
 
 const NODE = toRawInstructionNode({
     index: 0,
-    ix: new TransactionInstruction({ data: Buffer.alloc(0), keys: [], programId: new PublicKey(PMP_ADDRESS) }),
+    ix: makeInstruction({ programId: PMP_ADDRESS }),
 });
 
 function inline(bytes: Uint8Array, dataSource: DataSource): PmpPayload {
@@ -95,13 +94,12 @@ const DEFERRED_SET_DATA: PmpPayloadInstruction = {
 };
 
 function fetchedEntry(raw: Uint8Array | undefined, overrides: { lamports?: number; owner?: string } = {}) {
-    const data: Account = {
+    const data = makeAccount({
         data: raw === undefined ? {} : { raw },
-        executable: false,
         lamports: overrides.lamports ?? 1_000_000,
         owner: new PublicKey(overrides.owner ?? PMP_ADDRESS),
         pubkey: new PublicKey(BUFFER_ADDRESS),
-    };
+    });
     return { data, status: FetchStatus.Fetched };
 }
 

@@ -51,12 +51,12 @@ export const FlushAuto: Story = {
 
 // Composition: child is the actual element; FormControl applies form-control classes via Radix Slot.
 // Useful for verifying that user-supplied className on the child is preserved alongside the variant classes.
-export const WithChildClassName: Story = {
+export const WithChildClassName = {
     args: {
         children: <textarea rows={3} className="font-mono" placeholder="Child has its own className" />,
         variant: 'flush-auto',
     },
-};
+} satisfies Story;
 
 // Disabled state: caller passes disabled on the native element; FormControl wrapper doesn't intercept.
 export const Disabled: Story = {

@@ -1,8 +1,11 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { gen } from '@__fixtures__/gen';
+import { makeInstruction } from '@__fixtures__/instruction';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 // From the literal's own library-free module: the feature no longer re-exports it, and this spec only needs the
 // program id to build a fixture instruction - not the decoders that `@entities/pmp-account` would pull in.
 import { PMP_ADDRESS } from '@entities/pmp-account/lib/program-address';
+import { compileV0Message } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { LIGHTHOUSE_ADDRESS, LighthouseDetailsCard } from '@features/decode-instruction-lighthouse';
 import { SystemDetailsCard } from '@features/decode-instruction-system';
 import { useIdlInstructionDecode } from '@features/decode-instruction-with-idl';
@@ -37,17 +40,7 @@ import { instructionParserDispatcher } from '@/app/tx/instruction-parser-dispatc
 import { InstructionsSection } from '../InstructionsSection';
 import { buildMessage, CREATE_ACCOUNT, INNER_INSTRUCTIONS } from './__fixtures__/create-idempotent-tx';
 
-// The IDL tiers read through SWR. The mock returns no data, so instructions render through the dispatcher.
-vi.mock('swr', () => ({
-    __esModule: true,
-    default: vi.fn(() => ({
-        data: undefined,
-        error: undefined,
-        isLoading: false,
-        isValidating: false,
-        mutate: vi.fn(),
-    })),
-}));
+vi.mock('swr', async () => (await import('@/app/__tests__/swr-idle')).idleSwrModule);
 
 vi.mock('@features/decode-instruction-with-idl', async importOriginal => ({
     ...(await importOriginal<typeof import('@features/decode-instruction-with-idl')>()),
@@ -163,7 +156,7 @@ describe('Inspector InstructionsSection with a Token Metadata instruction', () =
 
     test('should check the program of the instruction in the Raw view', async () => {
         vi.mocked(useAccountInfo).mockReturnValue({
-            data: { data: {}, executable: false, lamports: 1, owner: PublicKey.default, pubkey: PublicKey.default },
+            data: makeAccount({ lamports: 1 }),
             status: FetchStatus.Fetched,
         });
         renderSection(buildTokenMetadataMessage([7]));
@@ -364,16 +357,8 @@ async function findProgramValueCell() {
 // (same fixture as the parser/card tests). No address-table lookups, so the
 // inspector decompiles it without hydrating any tables.
 function buildLighthouseMessage(): MessageV0 {
-    const ix = new TransactionInstruction({
-        data: Buffer.from([15, 0, 0, 166, 238, 134, 18, 0, 0, 0, 0, 3]),
-        keys: [],
-        programId: new PublicKey(LIGHTHOUSE_ADDRESS),
-    });
-    return new TransactionMessage({
-        instructions: [ix],
-        payerKey: Keypair.generate().publicKey,
-        recentBlockhash: PublicKey.default.toBase58(),
-    }).compileToV0Message();
+    const ix = makeInstruction({ data: [15, 0, 0, 166, 238, 134, 18, 0, 0, 0, 0, 3], programId: LIGHTHOUSE_ADDRESS });
+    return compileV0Message(Keypair.generate().publicKey, ix);
 }
 
 function buildPmpMessage(data: Uint8Array): MessageV0 {
@@ -385,11 +370,7 @@ function buildPmpMessage(data: Uint8Array): MessageV0 {
         ],
         programId: new PublicKey(PMP_ADDRESS),
     });
-    return new TransactionMessage({
-        instructions: [ix],
-        payerKey: gen.publicKey(0),
-        recentBlockhash: PublicKey.default.toBase58(),
-    }).compileToV0Message();
+    return compileV0Message(gen.publicKey(0), ix);
 }
 
 function buildTokenMetadataMessage(data: number[]): MessageV0 {
@@ -401,20 +382,15 @@ function buildTokenMetadataMessage(data: number[]): MessageV0 {
         ],
         programId: new PublicKey(MPL_TOKEN_METADATA_PROGRAM_ID),
     });
-    return new TransactionMessage({
-        instructions: [ix],
-        payerKey: gen.publicKey(0),
-        recentBlockhash: PublicKey.default.toBase58(),
-    }).compileToV0Message();
+    return compileV0Message(gen.publicKey(0), ix);
 }
 
 function buildEd25519Message(): MessageV0 {
-    const pointingAtInstruction1 = new TransactionInstruction({
-        data: Buffer.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]),
-        keys: [],
-        programId: new PublicKey('Ed25519SigVerify111111111111111111111111111'),
+    const pointingAtInstruction1 = makeInstruction({
+        data: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+        programId: 'Ed25519SigVerify111111111111111111111111111',
     });
-    const referenced = new TransactionInstruction({ data: Buffer.alloc(96, 7), keys: [], programId: gen.publicKey(3) });
+    const referenced = makeInstruction({ data: Buffer.alloc(96, 7), programId: gen.publicKey(3) });
     return new TransactionMessage({
         instructions: [pointingAtInstruction1, referenced],
         payerKey: gen.publicKey(0),

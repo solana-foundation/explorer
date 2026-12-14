@@ -12,14 +12,14 @@ const meta: Meta<typeof BlockhashesCard> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithEntries: Story = {
+export const WithEntries = {
     args: {
         blockhashes: Array.from({ length: 4 }, (_, i) => ({
             blockhash: gen.blockhash(i),
             feeCalculator: { lamportsPerSignature: '5000' },
         })),
     },
-};
+} satisfies Story;
 
 export const Empty: Story = {
     args: { blockhashes: [] },

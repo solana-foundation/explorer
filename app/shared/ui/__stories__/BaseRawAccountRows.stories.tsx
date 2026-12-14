@@ -1,19 +1,17 @@
 import { gen } from '@__fixtures__/gen';
-import type { Account } from '@providers/accounts';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
+import { makeAccount } from '@entities/account/__fixtures__/account';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
 import { BaseRawAccountRows } from '@/app/shared/ui/BaseRawAccountRows';
 
-const mockAccount: Account = {
-    data: {},
-    executable: false,
+const mockAccount = makeAccount({
     lamports: 1_500_000_000,
     owner: gen.publicKey(0),
     pubkey: gen.publicKey(1),
     space: 165,
-};
+});
 
 const mockRawData = new Uint8Array([
     0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13,
@@ -23,7 +21,6 @@ const mockRawData = new Uint8Array([
 const meta: Meta<typeof BaseRawAccountRows> = {
     component: BaseRawAccountRows,
     decorators: [withClusterAndAccounts],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Shared/BaseRawAccountRows',
 };
@@ -50,5 +47,29 @@ export const Loading: Story = {
         account: mockAccount,
         isLoading: true,
         rawData: undefined,
+    },
+};
+
+export const NotFound: Story = {
+    args: {
+        account: mockAccount,
+        isLoading: false,
+        rawData: undefined,
+    },
+};
+
+export const EmptyData: Story = {
+    args: {
+        account: { ...mockAccount, space: 0 },
+        isLoading: false,
+        rawData: new Uint8Array(0),
+    },
+};
+
+export const Executable: Story = {
+    args: {
+        account: { ...mockAccount, executable: true, space: 36 },
+        isLoading: false,
+        rawData: mockRawData,
     },
 };

@@ -1,11 +1,11 @@
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { GET, POST } from '../route';
 
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
+const { fetchMock } = stubFetch();
 
 const SECRET = 'drain-secret';
 const VERIFY = 'verify-key';

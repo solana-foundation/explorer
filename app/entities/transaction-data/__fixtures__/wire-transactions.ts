@@ -17,8 +17,10 @@ import {
 import {
     AddressLookupTableAccount,
     ComputeBudgetProgram,
+    type MessageV0,
     PublicKey,
     SystemProgram,
+    type TransactionInstruction,
     TransactionMessage,
 } from '@solana/web3.js';
 
@@ -76,6 +78,14 @@ export function createWeb3TransactionMessage({ computeUnitLimit }: Web3MessageOp
         payerKey: new PublicKey(FEE_PAYER),
         recentBlockhash: PublicKey.default.toBase58(),
     });
+}
+
+export function compileV0Message(payer: PublicKey, instruction: TransactionInstruction): MessageV0 {
+    return new TransactionMessage({
+        instructions: [instruction],
+        payerKey: payer,
+        recentBlockhash: PublicKey.default.toBase58(),
+    }).compileToV0Message();
 }
 
 /** Wire bytes of an unsigned legacy or v0 transaction. */

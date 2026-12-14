@@ -33,7 +33,7 @@ const meta: Meta<typeof FeatureGateCard> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const Default = {
     args: {
         children: <FeatureGateMarkdown baseUrl={SIMD_0266_URL}>{SIMD_0266_MARKDOWN}</FeatureGateMarkdown>,
     },
@@ -43,7 +43,7 @@ export const Default: Story = {
         expect(canvas.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
         expect(canvas.getAllByRole('table')).toHaveLength(3);
     },
-};
+} satisfies Story;
 
 // What the tab shows when the feature has no SIMD or GitHub does not answer: the page renders this in place
 // of the proposal markdown.

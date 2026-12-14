@@ -1,3 +1,5 @@
+import { makeInstruction } from '@__fixtures__/instruction';
+import { compileV0Message } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import {
     generateKeyPairSigner,
     getTransactionCodec,
@@ -9,13 +11,7 @@ import {
     verifySignature,
 } from '@solana/kit';
 import type { WalletSigner } from '@solana/kit-plugin-wallet';
-import {
-    PublicKey,
-    Transaction,
-    TransactionInstruction,
-    TransactionMessage,
-    VersionedTransaction,
-} from '@solana/web3.js';
+import { PublicKey, Transaction, VersionedTransaction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 
 import { signWeb3jsTransaction, signWeb3jsTransactions } from '../sign-web3js-transaction';
@@ -28,25 +24,18 @@ const transactionCodec = getTransactionCodec();
 /** Payload of the instruction a modifying wallet fake prepends, used to spot it after the round trip. */
 const WALLET_ADDED_DATA = Uint8Array.from([9, 8, 7]);
 
-function makeInstruction(data: Uint8Array = Uint8Array.from([1])): TransactionInstruction {
-    return new TransactionInstruction({ data: Buffer.from(data), keys: [], programId: PublicKey.default });
-}
-
 function makeLegacyTransaction(): Transaction {
     const transaction = new Transaction();
     transaction.feePayer = signerPublicKey;
     transaction.recentBlockhash = blockhash;
-    transaction.add(makeInstruction());
+    transaction.add(makeInstruction({ data: [1], programId: PublicKey.default }));
     return transaction;
 }
 
 function makeVersionedTransaction(): VersionedTransaction {
-    const message = new TransactionMessage({
-        instructions: [makeInstruction()],
-        payerKey: signerPublicKey,
-        recentBlockhash: blockhash,
-    }).compileToV0Message();
-    return new VersionedTransaction(message);
+    return new VersionedTransaction(
+        compileV0Message(signerPublicKey, makeInstruction({ data: [1], programId: PublicKey.default })),
+    );
 }
 
 function sign(messageBytes: ReadonlyUint8Array): Promise<SignatureBytes> {
@@ -70,7 +59,7 @@ function prependWalletInstruction(transaction: KitTransaction): KitTransaction {
     const modified = new Transaction();
     if (decoded.feePayer) modified.feePayer = decoded.feePayer;
     if (decoded.recentBlockhash) modified.recentBlockhash = decoded.recentBlockhash;
-    modified.add(makeInstruction(WALLET_ADDED_DATA), ...decoded.instructions);
+    modified.add(makeInstruction({ data: WALLET_ADDED_DATA, programId: PublicKey.default }), ...decoded.instructions);
     return transactionCodec.decode(
         new Uint8Array(modified.serialize({ requireAllSignatures: false, verifySignatures: false })),
     );

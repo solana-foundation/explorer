@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { PMP_ADDRESS, PMP_EMPTY_DISCRIMINATOR, type PmpPayloadDecodeResult } from '@entities/pmp-account';
 import type { Account } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
@@ -31,9 +32,7 @@ vi.mock('@/app/shared/lib/analytics', async importOriginal => ({
     trackEvent: vi.fn(),
 }));
 
-vi.mock('@components/common/Address', () => ({
-    Address: ({ pubkey }: { pubkey: { toBase58(): string } }) => <div data-testid="address">{pubkey.toBase58()}</div>,
-}));
+vi.mock('@components/common/Address', () => import('@/app/__tests__/address-stub'));
 
 vi.mock('@providers/cluster', () => ({ useCluster: () => ({ url: 'https://api.devnet.solana.com' }) }));
 
@@ -45,14 +44,13 @@ vi.mock('../../api/find-config-in-transactions', async importOriginal => ({
 const OTHER_DOC = '{"name":"other","version":"2.0.0"}';
 
 function toAccount(raw: Uint8Array): Account {
-    return {
+    return makeAccount({
         data: { raw },
-        executable: false,
         lamports: 2_000_000,
         owner: new PublicKey(PMP_ADDRESS),
         pubkey: gen.publicKey(3),
         space: raw.length,
-    };
+    });
 }
 
 const DECODED: PmpPayloadDecodeResult = {

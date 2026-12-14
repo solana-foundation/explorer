@@ -14,7 +14,7 @@ import { type ConfirmedSignatureInfo, PublicKey } from '@solana/web3.js';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
 import { MockClusterProvider as ClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
 import { MockHistoryProvider } from '@storybook-config/__mocks__/MockHistoryProvider';
-import { createNextjsParameters, nextjsParameters } from '@storybook-config/decorators';
+import { createNextjsParameters } from '@storybook-config/decorators';
 import type { Decorator, Meta, StoryObj } from '@storybook-config/types';
 import React from 'react';
 import { expect, userEvent, within } from 'storybook/test';
@@ -117,7 +117,6 @@ async function loadHistory(canvasElement: HTMLElement) {
 const meta = {
     component: TokenHistoryCard,
     decorators: [withCard],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Account/TokenHistoryCard',
 } satisfies Meta<typeof TokenHistoryCard>;

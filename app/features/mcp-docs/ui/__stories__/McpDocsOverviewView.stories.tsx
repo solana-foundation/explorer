@@ -3,12 +3,12 @@ import { expect, userEvent, within } from 'storybook/test';
 
 import { McpDocsOverviewView } from '../McpDocsOverviewView';
 
-const meta: Meta<typeof McpDocsOverviewView> = {
+const meta = {
     component: McpDocsOverviewView,
     parameters: { layout: 'fullscreen' },
     tags: ['autodocs', 'test'],
     title: 'Features/McpDocs/Overview',
-};
+} satisfies Meta<typeof McpDocsOverviewView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

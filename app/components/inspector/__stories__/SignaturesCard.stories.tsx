@@ -1,6 +1,6 @@
 import { PublicKey } from '@solana/web3.js';
 import { mockVersionedMessage } from '@storybook-config/__fixtures__/messages';
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
 import { TransactionSignatures } from '../SignaturesCard';
@@ -22,7 +22,6 @@ const rawMessage = new Uint8Array(64);
 const meta = {
     component: TransactionSignatures,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Inspector/SignaturesCard',
 } satisfies Meta<typeof TransactionSignatures>;

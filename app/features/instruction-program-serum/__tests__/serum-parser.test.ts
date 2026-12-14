@@ -1,15 +1,14 @@
+import { makeInstruction } from '@__fixtures__/instruction';
 import { createInstructionParserDispatcher } from '@entities/instruction-parser';
 import { OPEN_BOOK_PROGRAM_IDS, SERUM_DEX_V3_PROGRAM_IDS, SERUM_PROGRAM_IDS } from '@explorer/decoder-serum';
 import { AccountRole, address, getBase16Encoder } from '@solana/kit';
-import { PublicKey, TransactionInstruction } from '@solana/web3.js';
+import { PublicKey } from '@solana/web3.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
 import { serumInstructionParsers } from '../lib/serum-client';
 import { parseSerumInstruction, SERUM_PROGRAM_LABEL } from '../lib/serum-parser';
-
-vi.mock('@/app/shared/lib/logger', () => ({ Logger: { error: vi.fn() } }));
 
 const MARKET = address('FagABcRBhZH27JDtu6A1Jo9woXyoznP28QujLkxkN9Hj');
 const EVENT_QUEUE = address('7txXZZD6Um59YoLMF7XUNimbMjsqsWhc7g2EniiTrmp1');
@@ -127,14 +126,11 @@ describe('serumInstructionParsers', () => {
 
     it('should decode through the dispatcher', () => {
         const dispatcher = createInstructionParserDispatcher(serumInstructionParsers);
-        const raw = new TransactionInstruction({
-            data: Buffer.from(CONSUME_EVENTS),
-            keys: ACCOUNTS.map(account => ({
-                isSigner: false,
-                isWritable: true,
-                pubkey: new PublicKey(account.address),
-            })),
-            programId: new PublicKey(OPEN_BOOK_PROGRAM_IDS.mainnet),
+        const raw = makeInstruction({
+            data: CONSUME_EVENTS,
+            keys: ACCOUNTS.map(account => new PublicKey(account.address)),
+            programId: OPEN_BOOK_PROGRAM_IDS.mainnet,
+            writable: true,
         });
 
         const dispatched = dispatcher.fromTransactionInstruction(raw);

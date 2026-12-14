@@ -1,7 +1,7 @@
-import { SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, SolanaError } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { httpError } from '@/app/__tests__/rpc-errors';
 import { UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 
 import { getTransactionQueue } from '../../lib/get-transaction-queue';
@@ -111,9 +111,5 @@ function options(url: string, signatures: string[]) {
 }
 
 function rateLimited(): Error {
-    return new SolanaError(SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, {
-        headers: new Headers(),
-        message: 'Too Many Requests',
-        statusCode: 429,
-    });
+    return httpError(429);
 }

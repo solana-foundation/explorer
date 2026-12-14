@@ -1,4 +1,4 @@
-import type { Account, State } from '@providers/accounts';
+import type { State } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey } from '@solana/web3.js';
 import { render, renderHook, type RenderHookResult, screen, waitFor } from '@testing-library/react';
@@ -18,11 +18,9 @@ vi.mock('@providers/cluster', async importOriginal => {
     return { ...actual, useCluster: useClusterMock };
 });
 
-vi.mock('@entities/cluster', async importOriginal => {
-    const actual = await importOriginal<typeof import('@entities/cluster')>();
-    return { ...actual, getRpc: () => rpcStub({ getTokenAccountsByOwner }) };
-});
+vi.mock('@/app/entities/cluster/api/get-rpc', () => ({ getRpc: () => rpcStub({ getTokenAccountsByOwner }) }));
 
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
 import { MockClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
 
@@ -250,12 +248,11 @@ function renderScaledUiAmountMultiplier(
 }
 
 function toFetchedMint(mintInfo: Record<string, unknown>): State['entries'] {
-    const account: Account = {
+    const account = makeAccount({
         data: { parsed: { parsed: { info: mintInfo, type: 'mint' }, program: 'spl-token-2022' } },
-        executable: false,
         lamports: 1,
         owner: TOKEN_2022_PROGRAM_ID,
         pubkey: new PublicKey(MINT),
-    };
+    });
     return { [MINT]: { data: account, status: FetchStatus.Fetched } };
 }

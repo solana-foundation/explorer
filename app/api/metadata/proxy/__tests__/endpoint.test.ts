@@ -1,17 +1,14 @@
 import { assert, vi } from 'vitest';
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
 import { Logger } from '@/app/shared/lib/logger';
 import { getProxiedUri } from '@/app/shared/lib/metadata-proxy';
 
 import { STATUS_MESSAGES } from '../feature';
 import { GET } from '../route';
 
-const { dnsLookupMock, fetchMock } = vi.hoisted(() => ({
-    dnsLookupMock: vi.fn(),
-    fetchMock: vi.fn(),
-}));
-
-vi.stubGlobal('fetch', fetchMock);
+const { dnsLookupMock } = vi.hoisted(() => ({ dnsLookupMock: vi.fn() }));
+const { fetchMock } = stubFetch();
 
 vi.mock('dns', async () => {
     const originalDns = await vi.importActual('dns');

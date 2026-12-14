@@ -1,7 +1,7 @@
 import { DispatchContext as RewardsDispatch, StateContext as RewardsStateCtx } from '@providers/accounts/rewards';
 import { FetchStatus } from '@providers/cache';
 import { MockClusterProvider as ClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
-import { nextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Decorator, Meta, StoryObj } from '@storybook-config/types';
 
 import { RewardsCard } from '../RewardsCard';
@@ -54,7 +54,6 @@ const withRewards: Decorator = Story => (
 const meta = {
     component: RewardsCard,
     decorators: [withClusterAndAccounts],
-    parameters: nextjsParameters,
     tags: ['autodocs', 'test'],
     title: 'Components/Account/RewardsCard',
 } satisfies Meta<typeof RewardsCard>;
@@ -62,7 +61,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithRewardsList: Story = {
+export const WithRewardsList = {
     args: { address: ADDRESS },
     decorators: [withRewards],
-};
+} satisfies Story;

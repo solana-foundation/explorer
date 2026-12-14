@@ -3,13 +3,14 @@ import { NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { Logger } from '@shared/lib/logger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
+
 import { GET } from '../route';
 
 const VAULT = gen.address(1);
 const MULTISIG = gen.address(2);
 
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
+const { fetchMock } = stubFetch();
 
 describe('GET /api/squads-vault-check/[address]', () => {
     afterEach(() => {

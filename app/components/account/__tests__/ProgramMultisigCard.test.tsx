@@ -1,16 +1,14 @@
 import { gen } from '@__fixtures__/gen';
+import { makeProgramAccountData } from '@entities/account/__fixtures__/account';
 import { type AnchorIdl, IdlVariant, type ProgramIdls } from '@entities/idl';
 import anchorModernIdl from '@entities/idl/mocks/anchor/anchor-0.30.1-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import { useSquadsMultisig, useSquadsMultisigLookup } from '@entities/squads-multisig';
 import { SQUADS_V3_ADDRESS, SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import type { SquadsVault } from '@explorer/decoder-squads/vault-check';
 import { address } from '@solana/kit';
-import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { UpgradeableLoaderAccountData } from '@/app/providers/accounts';
 
 import { ProgramMultisigCard } from '../ProgramMultisigCard';
 
@@ -30,11 +28,7 @@ vi.mock('@entities/squads-multisig', async importOriginal => ({
 const UPGRADE_AUTHORITY = gen.publicKey(1);
 const MULTISIG = address(gen.address(2));
 
-const PROGRAM_DATA: UpgradeableLoaderAccountData = {
-    parsed: { info: { programData: PublicKey.default }, type: 'program' },
-    program: 'bpf-upgradeable-loader',
-    programData: { authority: UPGRADE_AUTHORITY, data: ['', 'base64'], slot: 0 },
-};
+const PROGRAM_DATA = makeProgramAccountData({ authority: UPGRADE_AUTHORITY, data: ['', 'base64'], slot: 0 });
 
 describe('ProgramMultisigCard', () => {
     beforeEach(() => {

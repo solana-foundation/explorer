@@ -17,13 +17,13 @@ const Filler = () => (
     </div>
 );
 
-export const Default: Story = {
+export const Default = {
     render: args => (
         <PageContainer {...args}>
             <Filler />
         </PageContainer>
     ),
-};
+} satisfies Story;
 
 export const WithExtraClasses: Story = {
     args: { className: 'mt-6 mb-8' },

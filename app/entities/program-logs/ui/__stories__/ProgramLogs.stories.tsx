@@ -1,5 +1,4 @@
 import { PublicKey } from '@solana/web3.js';
-import { nextjsParameters } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { Cluster } from '@utils/cluster';
 
@@ -17,7 +16,6 @@ const ED25519 = {
 const meta = {
     component: ProgramLogs,
     globals: { viewport: { value: 'responsive' } },
-    parameters: { ...nextjsParameters },
     tags: ['autodocs', 'test'],
     title: 'Entities/Program Logs/ProgramLogs',
 } satisfies Meta<typeof ProgramLogs>;
