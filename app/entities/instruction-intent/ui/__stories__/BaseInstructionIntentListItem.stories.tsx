@@ -1,4 +1,4 @@
-import { nextjsParameters, withCluster } from '@storybook-config/decorators';
+import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import type { ComponentProps } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -31,7 +31,6 @@ const meta = {
     },
     component: BaseInstructionIntentListItem,
     decorators: [withCluster],
-    parameters: nextjsParameters,
     render: args => renderList([args]),
     tags: ['autodocs', 'test'],
     title: 'Entities/InstructionIntent/BaseInstructionIntentListItem',
