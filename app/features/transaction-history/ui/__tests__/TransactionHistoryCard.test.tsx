@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RowTransactionState } from '../../model/use-row-transaction';
 import { TransactionHistoryCard } from '../TransactionHistoryCard';
 
-const address = 'So11111111111111111111111111111111111111112';
+const address = '4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T';
 const states = new Map<string, RowTransactionState>();
 let params: URLSearchParams;
 
@@ -24,7 +24,7 @@ vi.mock('../../model/use-account-history', () => ({
             foundOldest: true,
         },
     }),
-    useHistoryFiltersSupported: () => false,
+    useHistoryFiltersSupported: () => true,
     useResetAccountHistory: () => vi.fn(),
 }));
 vi.mock('../../model/use-fetch-account-history', () => ({ useFetchAccountHistory: () => vi.fn() }));
@@ -47,6 +47,32 @@ describe('TransactionHistoryCard version filter', () => {
     beforeEach(() => {
         params = new URLSearchParams('version=0');
         states.clear();
+    });
+
+    it('should ignore the version in the URL when gTFA is disabled for the address', () => {
+        states.set('legacy-signature', loaded('legacy'));
+        render(<TransactionHistoryCard address="So11111111111111111111111111111111111111112" />);
+
+        expect(screen.getAllByText('legacy-signature').length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: 'Clear version filter' })).not.toBeInTheDocument();
+    });
+
+    it('should keep only v0 rows after applying the version filter', () => {
+        params = new URLSearchParams();
+        states.set('v0-signature', loaded(0));
+        states.set('legacy-signature', loaded('legacy'));
+        const { rerender } = render(<TransactionHistoryCard address={address} />);
+
+        expect(screen.getAllByText('v0-signature').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('legacy-signature').length).toBeGreaterThan(0);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+        fireEvent.change(screen.getByLabelText('Transaction Version'), { target: { value: '0' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        rerender(<TransactionHistoryCard address={address} />);
+
+        expect(screen.getAllByText('v0-signature').length).toBeGreaterThan(0);
+        expect(screen.queryByText('legacy-signature')).not.toBeInTheDocument();
     });
 
     it('should show only matching signatures and restore hidden rows when the version chip is cleared', () => {

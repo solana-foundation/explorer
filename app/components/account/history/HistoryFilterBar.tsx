@@ -210,7 +210,8 @@ const SELECT_CLASS =
 export function HistoryFilterTrigger({ address, version, ...filters }: FilterProps & { address?: string | undefined }) {
     const { slot, blockTime, status } = filters;
     const updateFilters = useUpdateHistoryFilters();
-    const supported = useHistoryFiltersSupported() && !(address !== undefined && isGtfaDisabled(address));
+    const disabled = address !== undefined && isGtfaDisabled(address);
+    const supported = useHistoryFiltersSupported();
     const [open, setOpen] = React.useState(false);
 
     const [slotGteDraft, setSlotGteDraft] = React.useState('');
@@ -275,9 +276,9 @@ export function HistoryFilterTrigger({ address, version, ...filters }: FilterPro
     const triggerLabel = activeCount === 0 ? 'Filters' : 'Edit filters';
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open && !disabled} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button size="sm" variant="outline" aria-label={triggerLabel}>
+                <Button size="sm" variant="outline" aria-label={triggerLabel} disabled={disabled}>
                     <Filter />
                     <span className="hidden md:inline">{triggerLabel}</span>
                 </Button>

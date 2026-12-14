@@ -47,13 +47,15 @@ export function TransactionHistoryCard({ address }: { address: string }) {
     // registering its own matchMedia listeners (several media queries per row otherwise).
     const { isLg } = useBreakpoint();
     const filters = useHistoryFilters();
-    const version = useHistoryVersion();
+    const gtfaDisabled = isGtfaDisabled(address);
+    const requestedVersion = useHistoryVersion();
+    const version = gtfaDisabled ? undefined : requestedVersion;
     const hasActiveFilters = Object.values(filters).some(value => value !== undefined);
     const filtersKey = JSON.stringify(filters);
     const history = useAccountHistory(address);
     const fetchAccountHistory = useFetchAccountHistory(5, filters);
     const resetHistory = useResetAccountHistory();
-    const filtersSupported = useHistoryFiltersSupported() && !isGtfaDisabled(address);
+    const filtersSupported = useHistoryFiltersSupported() && !gtfaDisabled;
     const clearFilters = useClearHistoryFilters();
 
     // Signatures only. Each row fetches its own transaction once it is visible, one at a time, so the page
