@@ -592,7 +592,12 @@ function LoadedView({
 
     return (
         <>
-            <InspectorOverviewCard message={message} decodedMessage={decodedMessage} raw={rawMessage} onClear={onClear} />
+            <InspectorOverviewCard
+                message={message}
+                decodedMessage={decodedMessage}
+                raw={rawMessage}
+                onClear={onClear}
+            />
             <BaseNavigationTabs
                 scrollSpy
                 tabs={tabs}
