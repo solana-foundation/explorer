@@ -1,7 +1,7 @@
 import { fetchAnsDomains } from '@entities/domain/server';
-import { SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, SolanaError } from '@solana/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { httpError } from '@/app/__tests__/rpc-errors';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { GET } from '../route';
@@ -81,14 +81,7 @@ describe('GET /api/ans-domains/[address]', () => {
                     cause: Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' }),
                 }),
             ],
-            [
-                'the RPC answers 503',
-                new SolanaError(SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, {
-                    headers: new Headers(),
-                    message: 'Service Unavailable',
-                    statusCode: 503,
-                }),
-            ],
+            ['the RPC answers 503', httpError(503)],
         ])('should warn and return empty domains with short negative cache when %s', async (_case, error) => {
             vi.mocked(fetchAnsDomains).mockRejectedValueOnce(error);
 

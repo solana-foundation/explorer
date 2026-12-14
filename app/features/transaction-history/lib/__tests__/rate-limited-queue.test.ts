@@ -1,5 +1,7 @@
-import { SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, SolanaError } from '@solana/kit';
+import { SolanaError } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { httpError } from '@/app/__tests__/rpc-errors';
 
 import { createRateLimitedQueue, TaskSkippedError } from '../rate-limited-queue';
 
@@ -128,7 +130,7 @@ describe('createRateLimitedQueue', () => {
     });
 
     it.each([
-        ['an HTTP 500', () => httpError(500, 'Internal Server Error')],
+        ['an HTTP 500', () => httpError(500)],
         ['a network failure', () => new TypeError('Failed to fetch')],
     ])('should reject %s at once and leave the queue unpaused', async (_label, makeError) => {
         const queue = createRateLimitedQueue({ budget: 10, rateLimitRetries: 1, windowMs: WINDOW_MS });
@@ -167,11 +169,7 @@ describe('createRateLimitedQueue', () => {
 });
 
 function rateLimited(): SolanaError {
-    return httpError(429, 'Too Many Requests');
-}
-
-function httpError(statusCode: number, message: string): SolanaError {
-    return new SolanaError(SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR, { headers: new Headers(), message, statusCode });
+    return httpError(429);
 }
 
 function startTimes(): { record: () => Promise<void>; relative: () => number[] } {
