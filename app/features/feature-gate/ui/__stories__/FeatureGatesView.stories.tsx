@@ -5,6 +5,7 @@ import { Cluster, clusterSelection, clusterUrl } from '@utils/cluster';
 import { expect, within } from 'storybook/test';
 import { SWRConfig, unstable_serialize } from 'swr';
 
+import { partitionFeatures } from '../../lib/partition-features';
 import { FeatureGatesView } from '../FeatureGatesView';
 
 // These stories set the current epoch themselves: the mock cluster's default predates every mainnet activation,
@@ -53,11 +54,14 @@ type Story = StoryObj<typeof meta>;
 
 const startsWith = (title: string) => (name: string) => name.startsWith(title);
 
-// The features on this cluster sit under Activated, those still to come here under Upcoming; there is no other section.
+// This story renders the real feature list, so it reads the expected Upcoming section from that list.
 export const Default: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        expect(canvas.getByRole('heading', { level: 2, name: startsWith('Upcoming') })).toBeInTheDocument();
+        const { upcoming } = partitionFeatures(Cluster.Mainnet);
+        const upcomingHeading = canvas.queryByRole('heading', { level: 2, name: startsWith('Upcoming') });
+        if (upcoming.length > 0) expect(upcomingHeading).toHaveAccessibleName(`Upcoming ${upcoming.length} records`);
+        else expect(upcomingHeading).not.toBeInTheDocument();
         expect(canvas.queryByRole('heading', { level: 2, name: startsWith('Planned') })).not.toBeInTheDocument();
         expect(canvas.getByRole('heading', { level: 2, name: startsWith('Activated') })).toBeInTheDocument();
         expect(canvas.queryByRole('tab')).not.toBeInTheDocument();
