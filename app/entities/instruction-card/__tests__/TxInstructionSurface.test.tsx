@@ -1,5 +1,7 @@
 import { gen } from '@__fixtures__/gen';
+import type { RawInstruction } from '@explorer/parsers/transaction';
 import { FetchStatus } from '@providers/cache';
+import { type Address, address } from '@solana/kit';
 import { type ParsedInstruction, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -63,7 +65,7 @@ describe('TxInstructionSurface', () => {
     });
 
     it('should hold the fetched instructions', () => {
-        rawDetails = { data: { raw: { transaction: { instructions: [WIRE_IX] } } }, status: FetchStatus.Fetched };
+        rawDetails = fetchedRawDetails([toRawInstruction(WIRE_IX)]);
 
         expect(readRawInstructions()).toEqual({
             innerInstructions: new Map(),
@@ -72,12 +74,11 @@ describe('TxInstructionSurface', () => {
         });
     });
 
-    it('should hold no instructions for a fetched transaction that cannot be decompiled', () => {
+    it('should hold no instructions when a fetched instruction cannot be converted to web3.js form', () => {
         const logError = vi.spyOn(Logger, 'error').mockImplementation(() => {});
-        rawDetails = {
-            data: { raw: { messageBytes: new Uint8Array([0x81]), parsedTransaction: { signatures: [] }, version: 1 } },
-            status: FetchStatus.Fetched,
-        };
+        rawDetails = fetchedRawDetails([
+            { accounts: [], data: new Uint8Array(), programAddress: 'not-an-address' as Address },
+        ]);
 
         expect(readRawInstructions()).toEqual({
             innerInstructions: new Map(),
@@ -137,7 +138,7 @@ describe('TxInstructionSurface', () => {
             keys: [{ isSigner: true, isWritable: true, pubkey: gen.publicKey(1) }],
             programId: SystemProgram.programId,
         });
-        rawDetails = { data: { raw: { transaction: { instructions: [wireIx] } } }, status: FetchStatus.Fetched };
+        rawDetails = fetchedRawDetails([toRawInstruction(wireIx)]);
         renderParsedCard();
 
         await userEvent.click(screen.getByRole('button', { name: 'Raw' }));
@@ -163,6 +164,26 @@ function renderParsedCard() {
         </TxInstructionSurface>,
         { transactions: false },
     );
+}
+
+function fetchedRawDetails(instructions: RawInstruction[]) {
+    return {
+        data: { raw: { parsedTransaction: { instructions, signatures: [] }, version: 1 } },
+        status: FetchStatus.Fetched,
+    };
+}
+
+function toRawInstruction({ data, keys, programId }: TransactionInstruction): RawInstruction {
+    return {
+        accounts: keys.map(({ isSigner, isWritable, pubkey }) => ({
+            address: address(pubkey.toBase58()),
+            signer: isSigner,
+            source: 'static',
+            writable: isWritable,
+        })),
+        data: new Uint8Array(data),
+        programAddress: address(programId.toBase58()),
+    };
 }
 
 function readRawInstructions(): RawInstructions | undefined {

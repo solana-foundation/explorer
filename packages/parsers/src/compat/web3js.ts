@@ -33,7 +33,7 @@ export function toLegacyInstruction({ accounts, data, programAddress }: KitInstr
     });
 }
 
-function toAccountRole(isSigner: boolean, isWritable: boolean): AccountRole {
+export function toAccountRole(isSigner: boolean, isWritable: boolean): AccountRole {
     if (isSigner) return isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER;
     return isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 }
