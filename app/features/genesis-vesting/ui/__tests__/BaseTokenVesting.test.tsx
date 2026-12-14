@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { fromBase64 } from '@/app/shared/lib/bytes';
-
+import { decodeLock } from '../../__tests__/__fixtures__/genesis-idl';
 import { ADVISORS_LOCK, TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { readVestingLock } from '../../lib/read-vesting-lock';
 import { BaseTokenVesting } from '../BaseTokenVesting';
@@ -23,7 +22,5 @@ describe('BaseTokenVesting', () => {
 });
 
 function lock(fixture: { address: string; base64: string }) {
-    const decoded = readVestingLock(fromBase64(fixture.base64), NOW);
-    if (!decoded) throw new Error('fixture did not decode');
-    return { address: fixture.address as never, lock: decoded };
+    return { address: fixture.address as never, lock: readVestingLock(decodeLock(fixture), NOW) };
 }

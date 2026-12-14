@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fromBase64, writeU64LE } from '@/app/shared/lib/bytes';
 
+import { decodeLock } from '../../__tests__/__fixtures__/genesis-idl';
 import {
     ADVISORS_LOCK,
     ALWAYS_CLAIM_START_LOCK,
@@ -131,34 +132,25 @@ describe('readVestingLock', () => {
         // No lock on chain has failed; the program sets bucket.failed (byte 144) via the TransmitFailure behavior.
         const data = bytes(ADVISORS_LOCK);
         data[144] = 1;
-        const lock = readVestingLock(data, CREATED + 30 * 86_400);
+        const lock = readVestingLock(decodeLock(data), CREATED + 30 * 86_400);
 
         expect(lock).toMatchObject({ locked: 0n, nextUnlock: undefined, status: 'failed' });
-        expect(lock?.vested).toBe(lock?.claimed);
-        expect(lock?.claimableNow).toBe(0n);
+        expect(lock.vested).toBe(lock.claimed);
+        expect(lock.claimableNow).toBe(0n);
     });
 
     it('should never show a negative claimable amount when more was claimed than this reader counts as vested', () => {
         // No lock on chain does this; amount_claimed (byte 240) is raised past what has vested at the cliff.
         const data = bytes(TEAM_LOCK);
         data.set(writeU64LE(300_000_000n * TOKEN), 240);
-        const lock = readVestingLock(data, CLIFF);
+        const lock = readVestingLock(decodeLock(data), CLIFF);
 
         expect(lock).toMatchObject({ claimableNow: 0n, claimed: 300_000_000n * TOKEN, vested: 100_000_000n * TOKEN });
-    });
-
-    it('should reject data that is not a ClaimScheduleBucketV2', () => {
-        const data = bytes(TEAM_LOCK);
-        data[0] = 18;
-
-        expect(readVestingLock(data, CREATED)).toBeUndefined();
     });
 });
 
 function read(fixture: { base64: string }, now: number) {
-    const lock = readVestingLock(bytes(fixture), now);
-    if (!lock) throw new Error('fixture did not decode');
-    return lock;
+    return readVestingLock(decodeLock(fixture), now);
 }
 
 function bytes({ base64 }: { base64: string }): Uint8Array {

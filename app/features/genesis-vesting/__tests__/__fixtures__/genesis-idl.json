@@ -1,0 +1,1384 @@
+{
+    "kind": "rootNode",
+    "standard": "codama",
+    "version": "1.9.2",
+    "program": {
+        "kind": "programNode",
+        "name": "genesisProgram",
+        "publicKey": "GNS1S5J5AspKXgpjz6SvKL66kPaKWAhaGRhCqPRxii2B",
+        "version": "0.1.0",
+        "origin": "shank",
+        "accounts": [
+            {
+                "kind": "accountNode",
+                "name": "claimScheduleBucketV2",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "key",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "key"
+                            },
+                            "defaultValue": {
+                                "kind": "enumValueNode",
+                                "enum": {
+                                    "kind": "definedTypeLinkNode",
+                                    "name": "key"
+                                },
+                                "variant": "claimScheduleBucketV2"
+                            },
+                            "defaultValueStrategy": "omitted"
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "padding",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 7,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "bucket",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "bucketBase"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "recipient",
+                            "type": {
+                                "kind": "publicKeyTypeNode"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "amountClaimed",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "claimSchedule",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "claimSchedule"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "claimStartCondition",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "condition"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "claimEndCondition",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "condition"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "paused",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "pausePadding",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 7,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "pausedAt",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "i64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "totalSecondsPaused",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "i64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "reserved",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 96,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "extensions",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "claimScheduleV2Extensions"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "behaviorPadding",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 4,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "endBehaviors",
+                            "type": {
+                                "kind": "arrayTypeNode",
+                                "item": {
+                                    "kind": "definedTypeLinkNode",
+                                    "name": "behavior"
+                                },
+                                "count": {
+                                    "kind": "prefixedCountNode",
+                                    "prefix": {
+                                        "kind": "numberTypeNode",
+                                        "format": "u32",
+                                        "endian": "le"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "discriminators": [
+                    {
+                        "kind": "fieldDiscriminatorNode",
+                        "name": "key",
+                        "offset": 0
+                    }
+                ]
+            }
+        ],
+        "instructions": [],
+        "definedTypes": [
+            {
+                "kind": "definedTypeNode",
+                "name": "bucketBase",
+                "type": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "bump",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u8",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "bucketIndex",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u8",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "feeType",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "feeDiscriminants"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "padding",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 5,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "genesis",
+                            "type": {
+                                "kind": "publicKeyTypeNode"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "baseTokenAllocation",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "baseTokenBalance",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "quoteTokenBalance",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "fee",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "baseMint",
+                            "type": {
+                                "kind": "zeroableOptionTypeNode",
+                                "item": {
+                                    "kind": "publicKeyTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "quoteMint",
+                            "type": {
+                                "kind": "zeroableOptionTypeNode",
+                                "item": {
+                                    "kind": "publicKeyTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "failed",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "failedPadding",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 7,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "reserved",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 56,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "claimScheduleV2Extensions",
+                "type": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "pausable",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "cancelable",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "cancelableByRecipient",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "transferable",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "transferableByRecipient",
+                            "type": {
+                                "kind": "booleanTypeNode",
+                                "size": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u8",
+                                    "endian": "le"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "reserved",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 3,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "backendSigner",
+                            "type": {
+                                "kind": "publicKeyTypeNode"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "padding",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 128,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "claimSchedule",
+                "type": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "startCondition",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "condition"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "duration",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "period",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "cliffCondition",
+                            "type": {
+                                "kind": "definedTypeLinkNode",
+                                "name": "condition"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "cliffAmountBps",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u16",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "reserved",
+                            "type": {
+                                "kind": "fixedSizeTypeNode",
+                                "size": 126,
+                                "type": {
+                                    "kind": "bytesTypeNode"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "behavior",
+                "type": {
+                    "kind": "enumTypeNode",
+                    "variants": [
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "none",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 38,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "sendQuoteTokenPercentage",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "percentageBps",
+                                        "type": {
+                                            "kind": "numberTypeNode",
+                                            "format": "u16",
+                                            "endian": "le"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 4,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "destinationBucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "baseTokenRollover",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "percentageBps",
+                                        "type": {
+                                            "kind": "numberTypeNode",
+                                            "format": "u16",
+                                            "endian": "le"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 4,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "destinationBucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "sendStartPrice",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 6,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "destinationBucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "reallocateBaseTokensOnFailure",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "percentageBps",
+                                        "type": {
+                                            "kind": "numberTypeNode",
+                                            "format": "u16",
+                                            "endian": "le"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 4,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "destinationBucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "reallocateBaseTokensOnCancel",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 6,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "destinationBucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "transmitFailure",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "processed",
+                                        "type": {
+                                            "kind": "booleanTypeNode",
+                                            "size": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u8",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 6,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "destinationBucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ],
+                    "size": {
+                        "kind": "numberTypeNode",
+                        "format": "u8",
+                        "endian": "le"
+                    }
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "condition",
+                "type": {
+                    "kind": "enumTypeNode",
+                    "variants": [
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "uninitialized",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 55,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "timeAbsolute",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 47,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "time",
+                                        "type": {
+                                            "kind": "numberTypeNode",
+                                            "format": "i64",
+                                            "endian": "le"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "timeRelative",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "bucketTime",
+                                        "type": {
+                                            "kind": "definedTypeLinkNode",
+                                            "name": "bucketTimes"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 14,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "timeOffset",
+                                        "type": {
+                                            "kind": "numberTypeNode",
+                                            "format": "i64",
+                                            "endian": "le"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "bucket",
+                                        "type": {
+                                            "kind": "publicKeyTypeNode"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "triggered",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 55,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "never",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 55,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "always",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 55,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "kind": "enumStructVariantTypeNode",
+                            "name": "triggeredWithExpiry",
+                            "struct": {
+                                "kind": "structTypeNode",
+                                "fields": [
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "padding",
+                                        "type": {
+                                            "kind": "fixedSizeTypeNode",
+                                            "size": 47,
+                                            "type": {
+                                                "kind": "bytesTypeNode"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "expiryTime",
+                                        "type": {
+                                            "kind": "numberTypeNode",
+                                            "format": "i64",
+                                            "endian": "le"
+                                        }
+                                    },
+                                    {
+                                        "kind": "structFieldTypeNode",
+                                        "name": "triggeredTimestamp",
+                                        "type": {
+                                            "kind": "zeroableOptionTypeNode",
+                                            "item": {
+                                                "kind": "numberTypeNode",
+                                                "format": "i64",
+                                                "endian": "le"
+                                            },
+                                            "zeroValue": {
+                                                "kind": "constantValueNode",
+                                                "type": {
+                                                    "kind": "bytesTypeNode"
+                                                },
+                                                "value": {
+                                                    "kind": "bytesValueNode",
+                                                    "data": "ffffffffffffff7f",
+                                                    "encoding": "base16"
+                                                }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ],
+                    "size": {
+                        "kind": "numberTypeNode",
+                        "format": "u8",
+                        "endian": "le"
+                    }
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "bucketTimes",
+                "type": {
+                    "kind": "enumTypeNode",
+                    "variants": [
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "depositStart"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "depositEnd"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "claimStart"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "claimEnd"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "swapStart"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "swapEnd"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "lockStart"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "lockEnd"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "graduateStart"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "graduate"
+                        }
+                    ],
+                    "size": {
+                        "kind": "numberTypeNode",
+                        "format": "u8",
+                        "endian": "le"
+                    }
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "feeDiscriminants",
+                "type": {
+                    "kind": "enumTypeNode",
+                    "variants": [
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "basisPoints"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "flat"
+                        }
+                    ],
+                    "size": {
+                        "kind": "numberTypeNode",
+                        "format": "u8",
+                        "endian": "le"
+                    }
+                }
+            },
+            {
+                "kind": "definedTypeNode",
+                "name": "key",
+                "type": {
+                    "kind": "enumTypeNode",
+                    "variants": [
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "uninitialized"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "genesisAccount"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "launchPoolBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "launchPoolDeposit"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "streamflowBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "unlockedBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "meteoraBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "pumpBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "distributionBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "presaleBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "presaleDeposit"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "vaultBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "vaultDeposit"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "bondingCurveBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "auctionBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "auctionBid"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "auctionTree"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "raydiumCpmmBucket"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "genesisAccountV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "presaleBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "presaleDepositV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "unlockedBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "raydiumCpmmBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "vaultBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "vaultDepositV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "bondingCurveBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "launchPoolBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "launchPoolDepositV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "streamflowBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "claimScheduleBucketV2"
+                        },
+                        {
+                            "kind": "enumEmptyVariantTypeNode",
+                            "name": "raydiumClmmBucketV2"
+                        }
+                    ],
+                    "size": {
+                        "kind": "numberTypeNode",
+                        "format": "u8",
+                        "endian": "le"
+                    }
+                }
+            }
+        ],
+        "errors": [],
+        "pdas": []
+    },
+    "additionalPrograms": []
+}

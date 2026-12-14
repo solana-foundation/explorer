@@ -10,26 +10,25 @@ import { RefreshCw } from 'react-feather';
 
 import { KeyValueRows } from '@/app/shared/ui/key-value';
 
+import { type VestingLockAccount } from '../lib/decode-vesting-lock';
 import { readVestingLock } from '../lib/read-vesting-lock';
 import { useUnixTime } from '../model/use-unix-time';
 import { BaseVestingLockRows } from './BaseVestingLockRows';
 
-/** Account page rows for a `ClaimScheduleBucketV2`; callers check `isVestingLockAccount` first. */
-export function VestingLockRows({ account }: { account: Account }) {
+/** Account page rows for a vesting lock, which the caller decoded with `useVestingLockAccount`. */
+export function VestingLockRows({ account, decoded }: { account: Account; decoded: VestingLockAccount }) {
     const now = useUnixTime();
-    const lock = account.data.raw && readVestingLock(account.data.raw, now);
-    const mint = lock ? lock.mint : undefined;
+    const lock = readVestingLock(decoded, now);
+    const mint = lock.mint;
     const mintInfo = useMintAccountInfo(mint);
     const mintFailed = useAccountInfo(mint)?.status === FetchStatus.FetchFailed;
     const fetchAccountInfo = useFetchAccountInfo();
-    const fetchMint = () => mint && fetchAccountInfo(new PublicKey(mint), 'parsed');
+    const fetchMint = () => fetchAccountInfo(new PublicKey(mint), 'parsed');
 
     // `account` is a dependency so the card's Refresh, which reloads the lock, also retries a mint that failed.
     useEffect(() => {
-        if (mint && !mintInfo) fetchAccountInfo(new PublicKey(mint), 'parsed');
+        if (!mintInfo) fetchAccountInfo(new PublicKey(mint), 'parsed');
     }, [fetchAccountInfo, mint, account]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    if (!lock) return <></>;
 
     return (
         <>

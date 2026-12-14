@@ -3,8 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fromBase64 } from '@/app/shared/lib/bytes';
-
+import { decodeLock } from '../../__tests__/__fixtures__/genesis-idl';
 import { TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { TokenVestingCard } from '../TokenVestingCard';
 
@@ -17,7 +16,7 @@ const mock = vi.hoisted(() => ({
 }));
 
 vi.mock('../../model/use-vesting-locks', () => ({
-    useVestingLocks: () => ({ isValidating: false, mutate: mock.mutate, ...mock.locks }),
+    useVestingLocks: () => ({ idl: 'loaded', isValidating: false, mutate: mock.mutate, ...mock.locks }),
 }));
 vi.mock('@providers/accounts', () => ({
     useAccountInfo: () => ({ status: mock.accountStatus }),
@@ -52,6 +51,13 @@ describe('TokenVestingCard', () => {
         expect(screen.getByText('Genesis vesting is not available on this cluster.')).toBeInTheDocument();
     });
 
+    it('should say the locks cannot be read on a cluster where Genesis has no IDL', () => {
+        mock.locks = { data: undefined, error: undefined, idl: 'missing' };
+        render(<TokenVestingCard mint={MINT} />);
+
+        expect(screen.getByText('Genesis has not published its IDL on this cluster.')).toBeInTheDocument();
+    });
+
     it('should offer a retry that refetches the locks after a failed load', () => {
         mock.locks = { data: undefined, error: new Error('getProgramAccounts rejected') };
         render(<TokenVestingCard mint={MINT} />);
@@ -62,7 +68,7 @@ describe('TokenVestingCard', () => {
     });
 
     it('should refetch the locks from the refresh button once loaded', () => {
-        mock.locks = { data: [{ address: TEAM_LOCK.address, data: fromBase64(TEAM_LOCK.base64) }], error: undefined };
+        mock.locks = { data: [{ account: decodeLock(TEAM_LOCK), address: TEAM_LOCK.address }], error: undefined };
         render(<TokenVestingCard mint={MINT} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));

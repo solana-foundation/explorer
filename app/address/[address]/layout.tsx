@@ -33,7 +33,7 @@ import {
     VOTE_PROGRAM_LABEL,
 } from '@explorer/parsers';
 import { AccountCard } from '@features/account';
-import { isVestingLockAccount, useVestingLocks, VestingLockRows } from '@features/genesis-vesting';
+import { isGenesisAccount, useVestingLockAccount, useVestingLocks, VestingLockRows } from '@features/genesis-vesting';
 import { isNftokenCollection, NftokenAccountSection } from '@features/nftoken';
 import { SecurityNotification } from '@features/security-txt';
 import { StakeAccountSection } from '@features/stake';
@@ -349,8 +349,8 @@ function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: Tok
                 onNotFound={() => redirect(addressPath, RedirectType.replace)}
             />
         );
-    } else if (isVestingLockAccount(account)) {
-        return <VestingLockSection account={account} />;
+    } else if (isGenesisAccount(account)) {
+        return <GenesisAccountSection account={account} />;
     } else if (squadsAccountType) {
         return <SquadsAccountSection account={account} accountType={squadsAccountType} />;
     } else {
@@ -365,8 +365,12 @@ function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: Tok
     }
 }
 
-function VestingLockSection({ account }: { account: Account }) {
+function GenesisAccountSection({ account }: { account: Account }) {
     const refresh = useRefreshAccount();
+    // Only the Genesis IDL tells a vesting lock from Genesis's other accounts, which keep the generic card.
+    const lock = useVestingLockAccount(account);
+    if (lock === 'loading') return <LoadingCard />;
+    if (!lock) return <UnknownAccountCard account={account} />;
     return (
         <AccountCard
             title="Genesis Vesting Lock"
@@ -374,7 +378,7 @@ function VestingLockSection({ account }: { account: Account }) {
             analyticsSection="genesis_vesting_lock_card"
             refresh={() => refresh(account.pubkey, 'parsed')}
         >
-            <VestingLockRows account={account} />
+            <VestingLockRows account={account} decoded={lock} />
         </AccountCard>
     );
 }

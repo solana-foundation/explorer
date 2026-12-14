@@ -1,10 +1,6 @@
-import {
-    type ClaimScheduleBucketV2,
-    ConditionType,
-    decodeClaimScheduleBucketV2,
-    type GenesisCondition,
-} from '@explorer/decoder-genesis';
-import { type Address, type ReadonlyUint8Array } from '@solana/kit';
+import { type Address } from '@solana/kit';
+
+import { type GenesisCondition, type VestingLockAccount } from './decode-vesting-lock';
 
 export type VestingLockStatus =
     'not-started' | 'vesting' | 'paused' | 'fully-vested' | 'cancelled' | 'ended' | 'failed';
@@ -34,19 +30,16 @@ export type VestingLock = {
         secondsPaused: number;
     };
     nextUnlock: { time: number; amount: bigint } | undefined;
-    policy: ClaimScheduleBucketV2['extensions'];
+    policy: VestingLockAccount['extensions'];
 };
 
 /**
  * Evaluates the vesting state of a `ClaimScheduleBucketV2` at unix time `now`, the same way the Genesis program does
  * (`ClaimSchedule::mutate_claim_amount_at` and `ClaimScheduleBucketV2::effective_now`). The math is ported from
- * `readLock` in genesis-vesting-kit `examples/read_vesting_locks/kit.ts`; `@explorer/decoder-genesis` decodes the
- * account. Returns `undefined` for data that is not a lock.
+ * `readLock` in genesis-vesting-kit `examples/read_vesting_locks/kit.ts`; `decodeVestingLock` decodes the account
+ * with the Genesis IDL.
  */
-export function readVestingLock(data: ReadonlyUint8Array, now: number): VestingLock | undefined {
-    const account = decodeClaimScheduleBucketV2(data);
-    if (!account) return undefined;
-
+export function readVestingLock(account: VestingLockAccount, now: number): VestingLock {
     const { claimSchedule } = account;
     const allocation = account.allocation;
     const claimed = account.amountClaimed;
@@ -84,9 +77,7 @@ export function readVestingLock(data: ReadonlyUint8Array, now: number): VestingL
     const ended = account.failed || endedShort;
     const locked = ended ? 0n : allocation - vested;
     const claimOpens =
-        account.claimStartCondition.conditionType === ConditionType.Always
-            ? 'always'
-            : conditionTime(account.claimStartCondition);
+        account.claimStartCondition.kind === 'Always' ? 'always' : conditionTime(account.claimStartCondition);
     const claimWindowOpen = claimOpens === 'always' || (claimOpens !== undefined && now >= claimOpens);
 
     return {

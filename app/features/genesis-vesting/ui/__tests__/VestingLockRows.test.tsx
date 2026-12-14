@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fromBase64, toBuffer } from '@/app/shared/lib/bytes';
 
+import { decodeLock } from '../../__tests__/__fixtures__/genesis-idl';
 import { TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
 import { VestingLockRows } from '../VestingLockRows';
 
@@ -25,7 +26,7 @@ describe('VestingLockRows', () => {
     });
 
     it('should offer a retry that fetches the mint again when the mint failed to load', () => {
-        render(<VestingLockRows account={lockAccount()} />);
+        render(<VestingLockRows account={lockAccount()} decoded={decodeLock(TEAM_LOCK)} />);
         mock.fetch.mockClear();
 
         expect(screen.getByText('Failed to load the token mint.')).toBeInTheDocument();
@@ -34,11 +35,11 @@ describe('VestingLockRows', () => {
     });
 
     it('should fetch the mint again when the lock account is refreshed', () => {
-        const { rerender } = render(<VestingLockRows account={lockAccount()} />);
+        const { rerender } = render(<VestingLockRows account={lockAccount()} decoded={decodeLock(TEAM_LOCK)} />);
         mock.fetch.mockClear();
 
         // The card's Refresh reloads the lock, which hands the rows a new account object.
-        rerender(<VestingLockRows account={lockAccount()} />);
+        rerender(<VestingLockRows account={lockAccount()} decoded={decodeLock(TEAM_LOCK)} />);
         expect(mock.fetch).toHaveBeenCalledOnce();
     });
 });

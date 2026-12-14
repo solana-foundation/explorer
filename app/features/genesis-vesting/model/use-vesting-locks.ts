@@ -6,6 +6,7 @@ import useSWR from 'swr';
 
 import { fetchVestingLocks } from '../api/fetch-vesting-locks';
 import { isGenesisCluster } from '../lib/clusters';
+import { useGenesisIdl } from './use-genesis-idl';
 
 type HookOptions = {
     /**
@@ -16,12 +17,22 @@ type HookOptions = {
     revalidateIfStale?: boolean;
 };
 
+/**
+ * The decoded vesting locks of a mint. The lookup waits for the Genesis IDL and is not sent when the cluster has
+ * none; `idl` says which of those holds.
+ */
 export function useVestingLocks(mint: string | undefined, options?: HookOptions) {
     const { cluster, url } = useCluster();
+    const genesisIdl = useGenesisIdl();
+    const idl = genesisIdl.status === 'loaded' ? genesisIdl.idl : undefined;
 
-    return useSWR(
-        mint !== undefined && isGenesisCluster(cluster) ? (['genesis-vesting-locks', mint, url] as const) : undefined,
-        ([_prefix, mintAddress, rpcUrl]) => fetchVestingLocks(rpcUrl, address(mintAddress)),
+    const locks = useSWR(
+        // The key names the cluster URL and the IDL is that cluster's, so the IDL need not be part of it.
+        mint !== undefined && isGenesisCluster(cluster) && idl
+            ? (['genesis-vesting-locks', mint, url] as const)
+            : undefined,
+        ([_prefix, mintAddress, rpcUrl]) =>
+            idl ? fetchVestingLocks(rpcUrl, address(mintAddress), idl) : Promise.resolve([]),
         // Locks change only through transactions, so focus and reconnect do not refetch them.
         {
             revalidateIfStale: options?.revalidateIfStale ?? false,
@@ -29,4 +40,5 @@ export function useVestingLocks(mint: string | undefined, options?: HookOptions)
             revalidateOnReconnect: false,
         },
     );
+    return { ...locks, idl: genesisIdl.status };
 }
