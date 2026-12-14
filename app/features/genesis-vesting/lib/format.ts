@@ -17,7 +17,7 @@ export const STATUS_LABELS: Record<VestingLockStatus, string> = {
 
 /** Exact to the base unit: the Intl path of `formatTokenAmount` goes through `number` and rounds large supplies. */
 export function formatAmount(amount: bigint, decimals: number): string {
-    const [whole, fraction] = formatTokenAmount({ amount, decimals }).split('.');
+    const [whole = '0', fraction] = formatTokenAmount({ amount, decimals }).split('.');
     return fraction ? `${numberWithSeparator(whole)}.${fraction}` : numberWithSeparator(whole);
 }
 

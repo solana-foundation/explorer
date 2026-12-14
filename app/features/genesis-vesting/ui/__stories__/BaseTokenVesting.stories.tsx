@@ -1,4 +1,4 @@
-import { nextjsParameters, withClusterAccountsAndTokenInfo } from '@storybook-config/decorators';
+import { createNextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
@@ -12,8 +12,8 @@ const TEST_TOKEN_NOW = 1_791_401_512 + 3_600 + 86_400;
 
 const meta = {
     component: BaseTokenVesting,
-    decorators: [withClusterAccountsAndTokenInfo],
-    parameters: nextjsParameters,
+    decorators: [withClusterAndAccounts],
+    parameters: createNextjsParameters(),
     tags: ['autodocs', 'test'],
     title: 'Features/GenesisVesting/BaseTokenVesting',
 } satisfies Meta<typeof BaseTokenVesting>;

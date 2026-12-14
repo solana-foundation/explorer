@@ -1,4 +1,4 @@
-import { type Account } from '@providers/accounts';
+import type { Account } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey } from '@solana/web3.js';
 import { fireEvent, render, screen } from '@testing-library/react';

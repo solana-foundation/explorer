@@ -1,6 +1,6 @@
-import { type Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 
-import { type GenesisCondition, type VestingLockAccount } from './decode-vesting-lock';
+import type { GenesisCondition, VestingLockAccount } from './decode-vesting-lock';
 
 export type VestingLockStatus =
     'not-started' | 'vesting' | 'paused' | 'fully-vested' | 'cancelled' | 'ended' | 'failed';

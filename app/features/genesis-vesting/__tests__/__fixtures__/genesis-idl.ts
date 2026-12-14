@@ -1,4 +1,4 @@
-import { type RootNode } from 'codama';
+import type { RootNode } from 'codama';
 
 import { fromBase64 } from '@/app/shared/lib/bytes';
 

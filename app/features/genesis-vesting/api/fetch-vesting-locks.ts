@@ -1,8 +1,8 @@
 import { getRpc } from '@entities/cluster';
 import { type Address, type Base58EncodedBytes, getBase58Decoder, getBase64Encoder } from '@solana/kit';
-import { type RootNode } from 'codama';
+import type { RootNode } from 'codama';
 
-import { type VestingLockAccount } from '../lib/decode-vesting-lock';
+import type { VestingLockAccount } from '../lib/decode-vesting-lock';
 import { GENESIS_PROGRAM_ADDRESS } from '../lib/program-id';
 
 export type FetchedVestingLock = { address: Address; account: VestingLockAccount };

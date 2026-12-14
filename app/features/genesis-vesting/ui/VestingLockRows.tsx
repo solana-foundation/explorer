@@ -10,7 +10,7 @@ import { RefreshCw } from 'react-feather';
 
 import { KeyValueRows } from '@/app/shared/ui/key-value';
 
-import { type VestingLockAccount } from '../lib/decode-vesting-lock';
+import type { VestingLockAccount } from '../lib/decode-vesting-lock';
 import { readVestingLock } from '../lib/read-vesting-lock';
 import { useUnixTime } from '../model/use-unix-time';
 import { BaseVestingLockRows } from './BaseVestingLockRows';

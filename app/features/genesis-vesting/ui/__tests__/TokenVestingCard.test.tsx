@@ -1,7 +1,7 @@
 import { FetchStatus } from '@providers/cache';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { decodeLock } from '../../__tests__/__fixtures__/genesis-idl';
 import { TEAM_LOCK } from '../../__tests__/__fixtures__/lock-accounts';
@@ -63,7 +63,9 @@ describe('TokenVestingCard', () => {
         render(<TokenVestingCard mint={MINT} />);
 
         expect(screen.getByText('Failed to load vesting locks.')).toBeInTheDocument();
-        fireEvent.click(screen.getAllByText('Try Again')[0]);
+        const retry = screen.getAllByText('Try Again')[0];
+        assert.isDefined(retry);
+        fireEvent.click(retry);
         expect(mock.mutate).toHaveBeenCalledOnce();
     });
 

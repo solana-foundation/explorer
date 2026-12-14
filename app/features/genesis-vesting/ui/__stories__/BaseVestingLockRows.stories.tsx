@@ -1,4 +1,4 @@
-import { nextjsParameters, withClusterAccountsAndTokenInfo } from '@storybook-config/decorators';
+import { createNextjsParameters, withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
@@ -9,8 +9,8 @@ import { BaseVestingLockRows } from '../BaseVestingLockRows';
 
 const meta = {
     component: BaseVestingLockRows,
-    decorators: [withClusterAccountsAndTokenInfo],
-    parameters: nextjsParameters,
+    decorators: [withClusterAndAccounts],
+    parameters: createNextjsParameters(),
     tags: ['autodocs', 'test'],
     title: 'Features/GenesisVesting/BaseVestingLockRows',
 } satisfies Meta<typeof BaseVestingLockRows>;

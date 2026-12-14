@@ -1,6 +1,6 @@
 import { useProgramIdls } from '@entities/idl';
 import { useCluster } from '@providers/cluster';
-import { type RootNode } from 'codama';
+import type { RootNode } from 'codama';
 
 import { GENESIS_PROGRAM_ADDRESS } from '../lib/program-id';
 

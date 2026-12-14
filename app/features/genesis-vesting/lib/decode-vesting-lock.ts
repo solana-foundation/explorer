@@ -1,5 +1,5 @@
 import { parseAccountData } from '@codama/dynamic-parsers';
-import { type Address, type ReadonlyUint8Array } from '@solana/kit';
+import type { Address, ReadonlyUint8Array } from '@solana/kit';
 import { isNode, type RootNode } from 'codama';
 
 /** The Genesis IDL's name for a vesting lock account. */
