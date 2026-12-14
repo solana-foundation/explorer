@@ -72,7 +72,7 @@ const useQueryAccountFilter = (query: ReadonlyURLSearchParams): KitAddress | nul
 };
 
 const useQueryVersionFilter = (query: ReadonlyURLSearchParams): TransactionVersion | null => {
-    const filter = query.get(VERSION_PARAM);
+    const filter = query.get('version');
     if (filter === null) return null;
     const match = BLOCK_TRANSACTION_VERSIONS.find(({ version }) => versionParam(version) === filter);
     return match ? match.version : null;
@@ -296,7 +296,7 @@ export function BlockHistoryCard({ block, epoch }: { block: BlockData; epoch: bi
                                     <FilterChip
                                         field="Version"
                                         label={versionLabel}
-                                        applyReset={params => params.delete(VERSION_PARAM)}
+                                        applyReset={params => params.delete('version')}
                                     />
                                 )}
                                 {statusFilter !== null && (
@@ -558,7 +558,6 @@ function BlockHistoryGridRow({
 
 const ALL_TRANSACTIONS = 'all';
 const HIDE_VOTES = '';
-const VERSION_PARAM = 'version';
 
 function versionParam(version: TransactionVersion): string {
     return String(version);
@@ -700,13 +699,13 @@ const FilterDropdown = ({
                 </div>
                 <div className="border-b border-solid border-white/10 pb-1.5 pt-2">
                     <div className="px-6 pb-1 text-xs uppercase text-outer-space-300">Transaction Version</div>
-                    <ParamFilterLink active={currentVersion === null} label="Any version" param={VERSION_PARAM} />
+                    <ParamFilterLink active={currentVersion === null} label="Any version" param="version" />
                     {versionOptions.map(({ label, transactionCount, version }) => (
                         <ParamFilterLink
                             active={currentVersion === version}
                             key={versionParam(version)}
                             label={`${label} (${transactionCount})`}
-                            param={VERSION_PARAM}
+                            param="version"
                             value={versionParam(version)}
                         />
                     ))}

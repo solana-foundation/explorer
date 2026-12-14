@@ -6,6 +6,7 @@ import { DateTimePicker } from '@components/shared/ui/date-time-picker';
 import { Input } from '@components/shared/ui/input';
 import { Label } from '@components/shared/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@components/shared/ui/popover';
+import { BLOCK_TRANSACTION_VERSIONS } from '@entities/block-data';
 // deep imports on purpose: the feature's own card renders this bar, so importing the
 // barrel here would close a cycle through ui/TransactionHistoryCard
 import { isGtfaDisabled } from '@features/transaction-history/lib/gtfa-disabled-addresses';
@@ -21,6 +22,19 @@ import { format } from 'date-fns/format';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import React from 'react';
 import { ChevronDown, Filter, X } from 'react-feather';
+import { enums, is } from 'superstruct';
+
+const VersionParam = enums(BLOCK_TRANSACTION_VERSIONS.map(({ version }) => String(version)));
+type VersionOption = (typeof BLOCK_TRANSACTION_VERSIONS)[number];
+type FilterProps = HistoryFilters & { version?: VersionOption | undefined };
+
+// Version comes from the transaction message, not the signature history RPC.
+export function useHistoryVersion() {
+    const param = useSearchParams()?.get('version');
+    return is(param, VersionParam)
+        ? BLOCK_TRANSACTION_VERSIONS.find(({ version }) => String(version) === param)
+        : undefined;
+}
 
 // URL params map one-to-one onto the Triton `getTransactionsForAddress` filter paths.
 export const SLOT_GTE_PARAM = 'slot.gte';
@@ -96,6 +110,7 @@ export function useClearHistoryFilters() {
                 [SLOT_GTE_PARAM]: undefined,
                 [SLOT_LTE_PARAM]: undefined,
                 [STATUS_PARAM]: undefined,
+                version: undefined,
             }),
         [updateFilters],
     );
@@ -141,13 +156,18 @@ function FilterChip({ label, value, onClear }: { label: string; value: string; o
     );
 }
 
-export function HistoryFilterChips(filters: HistoryFilters) {
-    const { slot, blockTime, status } = filters;
+export function HistoryFilterChips(filters: FilterProps) {
+    const { slot, blockTime, status, version } = filters;
     const updateFilters = useUpdateHistoryFilters();
-    const hasAny = slot !== undefined || blockTime !== undefined || status !== undefined;
-    if (!hasAny) return undefined;
     return (
         <>
+            {version && (
+                <FilterChip
+                    label="Version"
+                    value={version.label}
+                    onClear={() => updateFilters({ version: undefined })}
+                />
+            )}
             {slot?.gte !== undefined && (
                 <FilterChip
                     label="Slot ≥"
@@ -190,19 +210,17 @@ export function HistoryFilterChips(filters: HistoryFilters) {
 const SELECT_CLASS =
     'h-9 w-full appearance-none rounded border border-outer-space-950 bg-heavy-metal-900 px-3 pr-8 font-mono text-xs text-neutral-200 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900';
 
-export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & { address?: string | undefined }) {
+export function HistoryFilterTrigger({ address, version, ...filters }: FilterProps & { address?: string | undefined }) {
     const { slot, blockTime, status } = filters;
     const updateFilters = useUpdateHistoryFilters();
     const clearFilters = useClearHistoryFilters();
-    // Filtering needs gTFA. It's unavailable when the endpoint doesn't implement gTFA at all
-    // (global `supported` flag) or when gTFA is temporarily disabled for this specific address
-    // (the address falls back to getSignaturesForAddress, which can't honour filters).
     const supported = useHistoryFiltersSupported() && !(address !== undefined && isGtfaDisabled(address));
     const [open, setOpen] = React.useState(false);
 
     const [slotGteDraft, setSlotGteDraft] = React.useState('');
     const [slotLteDraft, setSlotLteDraft] = React.useState('');
     const [statusDraft, setStatusDraft] = React.useState('');
+    const [versionDraft, setVersionDraft] = React.useState('');
     const [blockTimeGteDraft, setBlockTimeGteDraft] = React.useState('');
     const [blockTimeLteDraft, setBlockTimeLteDraft] = React.useState('');
 
@@ -214,9 +232,10 @@ export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & {
         setSlotGteDraft(slot?.gte !== undefined ? String(slot.gte) : '');
         setSlotLteDraft(slot?.lte !== undefined ? String(slot.lte) : '');
         setStatusDraft(status ?? '');
+        setVersionDraft(String(version?.version ?? ''));
         setBlockTimeGteDraft(unixToLocalInput(blockTime?.gte));
         setBlockTimeLteDraft(unixToLocalInput(blockTime?.lte));
-    }, [slot?.gte, slot?.lte, blockTime?.gte, blockTime?.lte, status, open]);
+    }, [slot?.gte, slot?.lte, blockTime?.gte, blockTime?.lte, status, version, open]);
 
     const slotGteValue = slotDraftToValue(slotGteDraft);
     const slotLteValue = slotDraftToValue(slotLteDraft);
@@ -240,6 +259,7 @@ export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & {
             [SLOT_GTE_PARAM]: slotGteValue as number | undefined,
             [SLOT_LTE_PARAM]: slotLteValue as number | undefined,
             [STATUS_PARAM]: parseEnumParam(statusDraft, STATUS_VALUES),
+            version: is(versionDraft, VersionParam) ? versionDraft : undefined,
         });
         setOpen(false);
     };
@@ -250,33 +270,13 @@ export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & {
     };
 
     const activeCount =
+        (version !== undefined ? 1 : 0) +
         (slot?.gte !== undefined ? 1 : 0) +
         (slot?.lte !== undefined ? 1 : 0) +
         (status !== undefined ? 1 : 0) +
         (blockTime?.gte !== undefined ? 1 : 0) +
         (blockTime?.lte !== undefined ? 1 : 0);
     const triggerLabel = activeCount === 0 ? 'Filters' : 'Edit filters';
-
-    // gTFA is unavailable (endpoint-wide or for this address), so filtering can't be applied
-    // server-side; show a disabled control rather than a misleading filter UI.
-    if (!supported) {
-        return (
-            <Button
-                size="sm"
-                variant="outline"
-                disabled
-                // Re-enable pointer events on the disabled control so the cursor shows it's
-                // unavailable and the explanatory title tooltip appears; the native `disabled`
-                // attribute still blocks clicks.
-                className="disabled:!pointer-events-auto disabled:cursor-not-allowed"
-                aria-label="Filters unavailable"
-                title="Transaction filtering is unavailable for this account or RPC endpoint"
-            >
-                <Filter />
-                <span className="hidden md:inline">Filters</span>
-            </Button>
-        );
-    }
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -295,47 +295,22 @@ export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & {
                     className="flex flex-col gap-3"
                 >
                     <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-neutral-400">Slot ≥</label>
-                        <Input
-                            autoFocus
-                            variant="dark"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            placeholder="Lower bound (optional)"
-                            value={slotGteDraft}
-                            aria-invalid={slotGteInvalid || slotRangeInvalid}
-                            onChange={e => setSlotGteDraft(e.target.value)}
-                        />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-neutral-400">Slot ≤</label>
-                        <Input
-                            variant="dark"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            placeholder="Upper bound (optional)"
-                            value={slotLteDraft}
-                            aria-invalid={slotLteInvalid || slotRangeInvalid}
-                            onChange={e => setSlotLteDraft(e.target.value)}
-                        />
-                    </div>
-                    {slotRangeInvalid && <div className="text-xs text-destructive">Slot ≥ must be ≤ slot ≤.</div>}
-
-                    <div className="flex flex-col gap-1">
-                        <Label className="text-xs font-medium text-neutral-400" htmlFor="history-status-filter">
-                            Status
+                        <Label className="text-xs font-medium text-neutral-400" htmlFor="history-version-filter">
+                            Transaction Version
                         </Label>
                         <div className="relative">
                             <select
-                                id="history-status-filter"
-                                aria-label="Status"
+                                id="history-version-filter"
                                 className={SELECT_CLASS}
-                                value={statusDraft}
-                                onChange={e => setStatusDraft(e.target.value)}
+                                value={versionDraft}
+                                onChange={e => setVersionDraft(e.target.value)}
                             >
-                                <option value="">Any</option>
-                                <option value="succeeded">Succeeded</option>
-                                <option value="failed">Failed</option>
+                                <option value="">Any version</option>
+                                {BLOCK_TRANSACTION_VERSIONS.map(option => (
+                                    <option key={option.version} value={option.version}>
+                                        {option.label}
+                                    </option>
+                                ))}
                             </select>
                             <ChevronDown
                                 size={14}
@@ -343,27 +318,83 @@ export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & {
                             />
                         </div>
                     </div>
+                    {supported && (
+                        <>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs font-medium text-neutral-400">Slot ≥</label>
+                                <Input
+                                    autoFocus
+                                    variant="dark"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    placeholder="Lower bound (optional)"
+                                    value={slotGteDraft}
+                                    aria-invalid={slotGteInvalid || slotRangeInvalid}
+                                    onChange={e => setSlotGteDraft(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs font-medium text-neutral-400">Slot ≤</label>
+                                <Input
+                                    variant="dark"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    placeholder="Upper bound (optional)"
+                                    value={slotLteDraft}
+                                    aria-invalid={slotLteInvalid || slotRangeInvalid}
+                                    onChange={e => setSlotLteDraft(e.target.value)}
+                                />
+                            </div>
+                            {slotRangeInvalid && (
+                                <div className="text-xs text-destructive">Slot ≥ must be ≤ slot ≤.</div>
+                            )}
 
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-neutral-400">Block time ≥</label>
-                        <DateTimePicker
-                            value={blockTimeGteDraft}
-                            aria-invalid={timeRangeInvalid}
-                            onChange={setBlockTimeGteDraft}
-                        />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-neutral-400">Block time ≤</label>
-                        <DateTimePicker
-                            value={blockTimeLteDraft}
-                            aria-invalid={timeRangeInvalid}
-                            onChange={setBlockTimeLteDraft}
-                        />
-                    </div>
-                    {timeRangeInvalid && (
-                        <div className="text-xs text-destructive">Block time ≥ must be on or before block time ≤.</div>
+                            <div className="flex flex-col gap-1">
+                                <Label className="text-xs font-medium text-neutral-400" htmlFor="history-status-filter">
+                                    Status
+                                </Label>
+                                <div className="relative">
+                                    <select
+                                        id="history-status-filter"
+                                        aria-label="Status"
+                                        className={SELECT_CLASS}
+                                        value={statusDraft}
+                                        onChange={e => setStatusDraft(e.target.value)}
+                                    >
+                                        <option value="">Any</option>
+                                        <option value="succeeded">Succeeded</option>
+                                        <option value="failed">Failed</option>
+                                    </select>
+                                    <ChevronDown
+                                        size={14}
+                                        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs font-medium text-neutral-400">Block time ≥</label>
+                                <DateTimePicker
+                                    value={blockTimeGteDraft}
+                                    aria-invalid={timeRangeInvalid}
+                                    onChange={setBlockTimeGteDraft}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-xs font-medium text-neutral-400">Block time ≤</label>
+                                <DateTimePicker
+                                    value={blockTimeLteDraft}
+                                    aria-invalid={timeRangeInvalid}
+                                    onChange={setBlockTimeLteDraft}
+                                />
+                            </div>
+                            {timeRangeInvalid && (
+                                <div className="text-xs text-destructive">
+                                    Block time ≥ must be on or before block time ≤.
+                                </div>
+                            )}
+                        </>
                     )}
-
                     <div className="flex justify-end gap-2 pt-1">
                         {activeCount > 0 && (
                             <Button type="button" size="sm" variant="ghost" onClick={clearAll}>
@@ -381,7 +412,7 @@ export function HistoryFilterTrigger({ address, ...filters }: HistoryFilters & {
 }
 
 // Combined bar kept for tests / any consumer that wants chips + trigger inline.
-export function HistoryFilterBar({ address, ...props }: HistoryFilters & { address?: string }) {
+export function HistoryFilterBar({ address, ...props }: FilterProps & { address?: string }) {
     return (
         <div className="flex flex-wrap items-center gap-2">
             <HistoryFilterChips {...props} />

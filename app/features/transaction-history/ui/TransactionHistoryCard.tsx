@@ -5,6 +5,7 @@ import {
     HistoryFilterTrigger,
     useClearHistoryFilters,
     useHistoryFilters,
+    useHistoryVersion,
 } from '@components/account/history/HistoryFilterBar';
 import { getTransactionRows } from '@components/account/HistoryCardComponents';
 import { ErrorCard } from '@components/common/ErrorCard';
@@ -15,7 +16,7 @@ import { Badge } from '@components/shared/ui/badge';
 import { cn } from '@components/shared/utils';
 import { FetchStatus } from '@providers/cache';
 import { getOwn } from '@shared/lib/object';
-import { address as toAddress } from '@solana/kit';
+import { address as toAddress, type TransactionVersion } from '@solana/kit';
 import { displayTimestampUtc } from '@utils/date';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -46,6 +47,7 @@ export function TransactionHistoryCard({ address }: { address: string }) {
     // registering its own matchMedia listeners (several media queries per row otherwise).
     const { isLg } = useBreakpoint();
     const filters = useHistoryFilters();
+    const version = useHistoryVersion();
     const hasActiveFilters = Object.values(filters).some(value => value !== undefined);
     const filtersKey = JSON.stringify(filters);
     const history = useAccountHistory(address);
@@ -105,10 +107,19 @@ export function TransactionHistoryCard({ address }: { address: string }) {
             foundOldest={history.data.foundOldest}
             onRefresh={refresh}
             onLoadMore={loadMore}
-            headerActions={<HistoryFilterTrigger address={address} {...filters} />}
-            headerSubRow={hasActiveFilters ? <HistoryFilterChips {...filters} /> : undefined}
+            headerActions={<HistoryFilterTrigger address={address} version={version} {...filters} />}
+            headerSubRow={
+                hasActiveFilters || version ? <HistoryFilterChips version={version} {...filters} /> : undefined
+            }
+            filteredEmptyMessage={version && `No ${version.label} transactions found in the loaded history`}
             renderRow={(row, hasTimestamps) => (
-                <TransactionRow key={row.signature} row={row} hasTimestamps={hasTimestamps} isLg={isLg} />
+                <TransactionRow
+                    key={row.signature}
+                    row={row}
+                    hasTimestamps={hasTimestamps}
+                    isLg={isLg}
+                    version={version?.version}
+                />
             )}
         />
     );
@@ -118,14 +129,17 @@ function TransactionRow({
     row,
     hasTimestamps,
     isLg,
+    version,
 }: {
     row: TransactionHistoryRowView;
     hasTimestamps: boolean;
     isLg: boolean;
+    version: TransactionVersion | undefined;
 }) {
     const { signature, slot, blockTime, status } = row;
-    const { isVisible, ref } = useVisibility<HTMLDivElement>(true);
-    const rowTransaction = useResolvedRowTransaction(signature, isVisible);
+    const { isVisible, ref } = useVisibility<HTMLDivElement>(version === undefined);
+    // Filtered rows have no visibility target until their version matches.
+    const rowTransaction = useResolvedRowTransaction(signature, isVisible || version !== undefined);
     const [drawerOpen, setDrawerOpen] = useState(false);
     // Mount the mobile drawer only once the row is first tapped, so the page does not mount a closed
     // drawer for every row up front.
@@ -136,6 +150,25 @@ function TransactionRow({
     useEffect(() => {
         if (isLg) setDrawerOpen(false);
     }, [isLg]);
+
+    if (version !== undefined) {
+        if (rowTransaction.status === 'loading')
+            return (
+                <div
+                    className="py-2 text-center text-sm text-neutral-400 [&:has(~_div[data-checking])]:hidden"
+                    data-checking
+                >
+                    Checking transaction versions…
+                </div>
+            );
+        if (rowTransaction.status === 'failed')
+            return (
+                <button type="button" onClick={rowTransaction.retry}>
+                    Retry version check for {signature.slice(0, 8)}…
+                </button>
+            );
+        if (rowTransaction.version !== version) return null;
+    }
 
     const openDrawer = () => {
         setDrawerMounted(true);

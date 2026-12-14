@@ -31,6 +31,7 @@ export type BaseTransactionHistoryCardProps = {
     onLoadMore: () => void;
     headerActions?: ReactNode;
     headerSubRow?: ReactNode;
+    filteredEmptyMessage?: string | undefined;
     renderRow: (row: TransactionHistoryRowView, hasTimestamps: boolean) => ReactNode;
 };
 
@@ -53,6 +54,7 @@ export function BaseTransactionHistoryCard({
     onLoadMore,
     headerActions,
     headerSubRow,
+    filteredEmptyMessage,
     renderRow,
 }: BaseTransactionHistoryCardProps) {
     const hasTimestamps = rows.some(row => row.blockTime);
@@ -112,7 +114,14 @@ export function BaseTransactionHistoryCard({
             header={header}
             footer={footer}
         >
-            {rows.map(row => renderRow(row, hasTimestamps))}
+            <div className="contents">
+                {rows.map(row => renderRow(row, hasTimestamps))}
+                {filteredEmptyMessage && !isEmpty && (
+                    <div className="hidden py-6 text-center text-outer-space-300 only:block">
+                        {filteredEmptyMessage}
+                    </div>
+                )}
+            </div>
         </DataListCard>
     );
 }

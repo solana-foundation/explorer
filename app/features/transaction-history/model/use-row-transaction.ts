@@ -1,6 +1,6 @@
 import { fetchRawTransaction, getInstructionSummaries, type InstructionSummary } from '@entities/transaction-data';
 import { useCluster } from '@providers/cluster';
-import type { ReadonlyUint8Array } from '@solana/kit';
+import type { ReadonlyUint8Array, TransactionVersion } from '@solana/kit';
 import { useState } from 'react';
 import useSWRImmutable from 'swr/immutable';
 
@@ -18,7 +18,12 @@ const RETRY_COUNT = 3;
 export type RowTransactionState =
     | { status: 'loading' }
     | { status: 'failed'; retry: () => void }
-    | { status: 'loaded'; messageBytes: ReadonlyUint8Array; summaries: readonly InstructionSummary[] };
+    | {
+          status: 'loaded';
+          messageBytes: ReadonlyUint8Array;
+          summaries: readonly InstructionSummary[];
+          version?: TransactionVersion;
+      };
 
 /**
  * The message bytes and per-instruction summaries for one history row, from a single base64
@@ -47,6 +52,7 @@ export function useRowTransaction(signature: string, enabled = true): RowTransac
             return {
                 messageBytes: raw.messageBytes,
                 summaries: getInstructionSummaries(cluster, raw.parsedTransaction.instructions),
+                version: raw.version,
             };
         },
         {

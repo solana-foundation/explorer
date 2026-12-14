@@ -77,13 +77,14 @@ describe('HistoryFilterBar', () => {
         expect(screen.queryByText(/Slot ≤:/)).not.toBeInTheDocument();
     });
 
-    it('should disable the filter control for an address where gTFA is disabled', () => {
-        // Wrapped SOL — in GTFA_DISABLED_ADDRESSES, so filtering falls back to
-        // getSignaturesForAddress and the UI must present filters as unavailable.
+    it('should apply a transaction version when gTFA is disabled for the address', () => {
         render(<HistoryFilterBar address="So11111111111111111111111111111111111111112" />);
 
-        const button = screen.getByRole('button', { name: /Filters unavailable/ });
-        expect(button).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+        expect(screen.queryByPlaceholderText(/lower bound/i)).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Transaction Version'), { target: { value: '0' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+        expect(replaceMock.mock.calls[0]?.[0]).toContain('version=0');
     });
 
     it('should keep the filter control enabled for a non-blocked address', () => {
