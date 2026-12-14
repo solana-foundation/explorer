@@ -3,13 +3,13 @@ import { Readable } from 'node:stream';
 import type { LookupAddress } from 'dns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
 import { unwrap } from '@/app/shared/lib/result';
 
 import { type FetchRequest, fetchResource } from '../feature';
 import { lookupHostnameSafely } from '../feature/ip';
 
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
+const { fetchMock } = stubFetch();
 
 vi.mock('../feature/ip', async () => {
     const actual = await vi.importActual('../feature/ip');

@@ -10,10 +10,11 @@ vi.hoisted(() => {
     process.env.JUPITER_API_KEY = 'test-api-key';
 });
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
+
 import { GET } from '../route';
 
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
+const { fetchMock } = stubFetch();
 
 const VALID_MINT = gen.address(1);
 const OTHER_MINT = gen.address(2);

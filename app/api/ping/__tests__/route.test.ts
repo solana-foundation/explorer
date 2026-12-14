@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubFetch } from '@/app/__tests__/rpc-fetch';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { GET, type ValidatorsAppPingStats } from '../[network]/route';
 
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
+const { fetchMock } = stubFetch();
 
 const PING_INTERVALS = [1, 3, 12];
 
