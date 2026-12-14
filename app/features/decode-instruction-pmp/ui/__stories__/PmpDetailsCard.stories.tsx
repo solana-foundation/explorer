@@ -234,7 +234,7 @@ function setDataFromBufferIx({ compression, format }: { compression: Compression
 }
 
 function bufferAccountEntry(content: string, compression: Compression): State['entries'] {
-    const raw = bufferAccountData(pack(content, compression));
+    const raw = bufferAccountData(pack(content, compression), { seed: 'idl' });
 
     const data: Account = {
         data: { raw },
