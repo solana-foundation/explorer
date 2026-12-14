@@ -1,7 +1,11 @@
-import { createUnsignedTransactionBytes, createV0MessageBytes } from '@__fixtures__/transaction-message';
+import {
+    compileV0TransactionMessage,
+    createUnsignedTransactionBytes,
+    createV0MessageBytes,
+} from '@__fixtures__/transaction-message';
 import type { SolanaRpc } from '@entities/cluster';
 import { fromMessageBytes } from '@explorer/parsers/transaction';
-import { AccountRole } from '@solana/kit';
+import { AccountRole, getCompiledTransactionMessageEncoder } from '@solana/kit';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
@@ -249,6 +253,43 @@ describe('simulateTransaction', () => {
             expect.objectContaining({ accounts: { addresses, encoding: 'base64' } }),
         );
         expect(result.transaction.accounts.map(account => account.address)).toEqual(addresses);
+    });
+
+    it('should reject a message whose program index is past its accounts without simulating it', async () => {
+        const compiled = compileV0TransactionMessage(toKitAddress(ACCOUNT_KEY_1), {
+            programAddress: toKitAddress(ACCOUNT_KEY_2),
+        });
+        const messageBytes = new Uint8Array(
+            getCompiledTransactionMessageEncoder().encode({ ...compiled, instructions: [{ programAddressIndex: 9 }] }),
+        );
+        const rpc = createMockRpc();
+
+        await expect(simulate(rpc, messageBytes)).rejects.toThrow('Could not find program address at index 9');
+        expect(rpc.simulateTransaction).not.toHaveBeenCalled();
+    });
+
+    it('should reject a message whose lookup index is past the end of its table without simulating it', async () => {
+        const lookupTableAddress = toKitAddress(Keypair.generate().publicKey);
+        const firstTableAddress = toKitAddress(Keypair.generate().publicKey);
+        const secondTableAddress = toKitAddress(Keypair.generate().publicKey);
+        const rpc = createMockRpc({
+            getMultipleAccounts: rpcCall({
+                value: [lookupTableAccountInfo(encodeLookupTableData([firstTableAddress]))],
+            }),
+        });
+        const messageBytes = createV0MessageBytes({
+            feePayer: toKitAddress(ACCOUNT_KEY_1),
+            instructions: {
+                accounts: [{ address: secondTableAddress, role: AccountRole.WRITABLE }],
+                programAddress: toKitAddress(ACCOUNT_KEY_2),
+            },
+            lookupTables: { [lookupTableAddress]: [firstTableAddress, secondTableAddress] },
+        });
+
+        await expect(simulate(rpc, messageBytes)).rejects.toThrow(
+            `Address lookup table ${lookupTableAddress} has no address at index 1: it holds 1.`,
+        );
+        expect(rpc.simulateTransaction).not.toHaveBeenCalled();
     });
 
     it('should return the transaction it simulated, parsed from the message bytes', async () => {
