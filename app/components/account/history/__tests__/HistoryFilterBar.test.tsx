@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 // Must import after mocks
-import { HistoryFilterBar, useHistoryFilters } from '../HistoryFilterBar';
+import { HistoryFilterBar, useClearHistoryFilters, useHistoryFilters } from '../HistoryFilterBar';
 
 function setSearch(search: string) {
     mockSearchString = search;
@@ -21,6 +21,15 @@ function setSearch(search: string) {
 beforeEach(() => {
     replaceMock.mockClear();
     setSearch('');
+});
+
+describe('useClearHistoryFilters', () => {
+    it('should preserve version when removing unsupported server filters', () => {
+        setSearch('version=0&status=failed');
+        const { result } = renderHook(useClearHistoryFilters);
+        result.current();
+        expect(replaceMock).toHaveBeenCalledWith('/address/testAddress?version=0', { scroll: false });
+    });
 });
 
 describe('useHistoryFilters', () => {
@@ -188,7 +197,7 @@ describe('HistoryFilterBar', () => {
     });
 
     it('should clear all filters via Clear all', () => {
-        setSearch('slot.gte=100&slot.lte=500');
+        setSearch('version=0&slot.gte=100&slot.lte=500');
         render(<HistoryFilterBar slot={{ gte: 100, lte: 500 }} />);
 
         fireEvent.click(screen.getByRole('button', { name: /Edit filters/ }));

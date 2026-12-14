@@ -99,21 +99,18 @@ function useUpdateHistoryFilters() {
     );
 }
 
-// Clears every filter param from the URL in one update.
+const CLEAR_SERVER_FILTERS = {
+    [BLOCK_TIME_GTE_PARAM]: undefined,
+    [BLOCK_TIME_LTE_PARAM]: undefined,
+    [SLOT_GTE_PARAM]: undefined,
+    [SLOT_LTE_PARAM]: undefined,
+    [STATUS_PARAM]: undefined,
+};
+
+// Signature history still supports client-side version filtering.
 export function useClearHistoryFilters() {
     const updateFilters = useUpdateHistoryFilters();
-    return React.useCallback(
-        () =>
-            updateFilters({
-                [BLOCK_TIME_GTE_PARAM]: undefined,
-                [BLOCK_TIME_LTE_PARAM]: undefined,
-                [SLOT_GTE_PARAM]: undefined,
-                [SLOT_LTE_PARAM]: undefined,
-                [STATUS_PARAM]: undefined,
-                version: undefined,
-            }),
-        [updateFilters],
-    );
+    return React.useCallback(() => updateFilters(CLEAR_SERVER_FILTERS), [updateFilters]);
 }
 
 function slotDraftToValue(raw: string): number | undefined | 'invalid' {
@@ -213,7 +210,6 @@ const SELECT_CLASS =
 export function HistoryFilterTrigger({ address, version, ...filters }: FilterProps & { address?: string | undefined }) {
     const { slot, blockTime, status } = filters;
     const updateFilters = useUpdateHistoryFilters();
-    const clearFilters = useClearHistoryFilters();
     const supported = useHistoryFiltersSupported() && !(address !== undefined && isGtfaDisabled(address));
     const [open, setOpen] = React.useState(false);
 
@@ -265,7 +261,7 @@ export function HistoryFilterTrigger({ address, version, ...filters }: FilterPro
     };
 
     const clearAll = () => {
-        clearFilters();
+        updateFilters({ ...CLEAR_SERVER_FILTERS, version: undefined });
         setOpen(false);
     };
 
