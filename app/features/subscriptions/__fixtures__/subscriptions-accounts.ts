@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import type { Account } from '@providers/accounts';
 import { address } from '@solana/kit';
 import {
@@ -86,12 +87,10 @@ export const SUBSCRIPTION_AUTHORITY_BYTES = new Uint8Array(
 );
 
 export function subscriptionsAccount(raw: Uint8Array): Account {
-    return {
+    return makeAccount({
         data: { raw },
-        executable: false,
-        lamports: 1_000_000,
         owner: toLegacyPublicKey(address(SUBSCRIPTIONS_PROGRAM_ADDRESS)),
         pubkey: gen.publicKey(0),
         space: raw.length,
-    };
+    });
 }

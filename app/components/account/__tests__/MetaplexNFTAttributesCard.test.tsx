@@ -1,5 +1,5 @@
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
-import { PublicKey } from '@solana/web3.js';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,7 @@ vi.mock('@/app/providers/compressed-nft', () => ({
     useCompressedNft: vi.fn(() => null),
 }));
 
-function makeAccount(metadataUri: string): Account {
+function mintAccount(metadataUri: string): Account {
     const parsedData: TokenProgramData = {
         nftData: {
             editionInfo: {},
@@ -26,14 +26,7 @@ function makeAccount(metadataUri: string): Account {
         parsed: { info: {}, type: 'mint' } as any,
         program: 'spl-token' as const,
     };
-    return {
-        data: { parsed: parsedData, raw: Buffer.alloc(0) },
-        executable: false,
-        lamports: 1_000_000,
-        owner: TOKEN_PROGRAM_ID,
-        pubkey: PublicKey.default,
-        space: 0,
-    };
+    return makeAccount({ data: { parsed: parsedData, raw: Buffer.alloc(0) }, owner: TOKEN_PROGRAM_ID, space: 0 });
 }
 
 describe('MetaplexNFTAttributesCard', () => {
@@ -52,7 +45,7 @@ describe('MetaplexNFTAttributesCard', () => {
             json: () => Promise.resolve(mockAttributes),
         });
 
-        const account = makeAccount('https://example.com/metadata.json');
+        const account = mintAccount('https://example.com/metadata.json');
         const onNotFound = vi.fn() as any;
 
         render(<MetaplexNFTAttributesCard account={account} onNotFound={onNotFound} />);
@@ -70,7 +63,7 @@ describe('MetaplexNFTAttributesCard', () => {
 
         render(
             <MetaplexNFTAttributesCard
-                account={makeAccount('https://example.com/metadata.json')}
+                account={mintAccount('https://example.com/metadata.json')}
                 onNotFound={vi.fn<() => never>()}
             />,
         );
@@ -81,7 +74,7 @@ describe('MetaplexNFTAttributesCard', () => {
     it('should show error card when fetch fails', async () => {
         global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network error'));
 
-        const account = makeAccount('https://example.com/metadata.json');
+        const account = mintAccount('https://example.com/metadata.json');
         const onNotFound = vi.fn() as any;
 
         render(<MetaplexNFTAttributesCard account={account} onNotFound={onNotFound} />);
@@ -98,12 +91,12 @@ describe('MetaplexNFTAttributesCard', () => {
             .mockResolvedValueOnce(attributesResponse('Red'));
         const onNotFound = vi.fn<() => never>();
         const { rerender } = render(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
         );
         expect(await screen.findByText('Blue')).toBeInTheDocument();
 
         rerender(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
         );
 
         expect(await screen.findByText('Red')).toBeInTheDocument();
@@ -116,12 +109,12 @@ describe('MetaplexNFTAttributesCard', () => {
             .mockReturnValueOnce(new Promise(() => {}));
         const onNotFound = vi.fn<() => never>();
         const { rerender } = render(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
         );
         expect(await screen.findByText('Blue')).toBeInTheDocument();
 
         rerender(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
         );
 
         expect(await screen.findByText('Loading')).toBeInTheDocument();
@@ -136,10 +129,10 @@ describe('MetaplexNFTAttributesCard', () => {
             .mockResolvedValueOnce(attributesResponse('Red'));
         const onNotFound = vi.fn<() => never>();
         const { rerender } = render(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
         );
         rerender(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
         );
         expect(await screen.findByText('Red')).toBeInTheDocument();
 
@@ -160,10 +153,10 @@ describe('MetaplexNFTAttributesCard', () => {
             .mockResolvedValueOnce(attributesResponse('Red'));
         const onNotFound = vi.fn<() => never>();
         const { rerender } = render(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
         );
         rerender(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
         );
         expect(await screen.findByText('Red')).toBeInTheDocument();
 
@@ -185,14 +178,14 @@ describe('MetaplexNFTAttributesCard', () => {
             .mockResolvedValueOnce(attributesResponse('Red'));
         const onNotFound = vi.fn<() => never>();
         const { rerender } = render(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/1.json')} onNotFound={onNotFound} />,
         );
         await screen.findByText('Failed to fetch attributes');
         const [retryButton] = screen.getAllByText('Try Again');
         assert.isDefined(retryButton);
         await userEvent.click(retryButton);
         rerender(
-            <MetaplexNFTAttributesCard account={makeAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
+            <MetaplexNFTAttributesCard account={mintAccount('https://example.com/2.json')} onNotFound={onNotFound} />,
         );
         expect(await screen.findByText('Red')).toBeInTheDocument();
 
@@ -212,7 +205,7 @@ describe('MetaplexNFTAttributesCard', () => {
             .mockResolvedValueOnce(attributesResponse('Blue'));
         render(
             <MetaplexNFTAttributesCard
-                account={makeAccount('https://example.com/metadata.json')}
+                account={mintAccount('https://example.com/metadata.json')}
                 onNotFound={vi.fn<() => never>()}
             />,
         );
@@ -234,7 +227,7 @@ describe('MetaplexNFTAttributesCard', () => {
             );
         render(
             <MetaplexNFTAttributesCard
-                account={makeAccount('https://example.com/metadata.json')}
+                account={mintAccount('https://example.com/metadata.json')}
                 onNotFound={vi.fn<() => never>()}
             />,
         );
