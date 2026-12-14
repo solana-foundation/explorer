@@ -445,18 +445,27 @@ function coalesceCommandFromPda(programId: PublicKey, pdaData: OtterVerifyBuildP
 export function hashProgramBuffer(buffer: ProgramBufferAccountInfo): string | undefined {
     if (!buffer.data) return undefined;
     const bytes = fromBase64(buffer.data[0]);
-    // Same RPC quirk as hashProgramData: when authority is None the parsed `data` carries the
-    // 32-byte pubkey from the (Option) header, so skip it to match solana-verify's raw offset.
-    const offset = buffer.authority === null ? 32 : 0;
-    return hashProgramBytes(bytes.slice(offset));
+    return hashProgramBytes(bytes.slice(getStaleAuthorityOffset(bytes, buffer.authority)));
 }
 
 export function hashProgramData(programData: ProgramDataAccountInfo): string {
-    const buffer = fromBase64(programData.data[0]);
-    // The jsonParsed RPC response includes the 32-byte pubkey field from the raw
-    // account header when authority is None (may contain stale data from a previous
-    // authority). Skip them so the hash matches what solana-verify computes from
-    // raw account data at the fixed 45-byte offset.
-    const offset = programData.authority === null ? 32 : 0;
-    return hashProgramBytes(buffer.slice(offset));
+    const bytes = fromBase64(programData.data[0]);
+    return hashProgramBytes(bytes.slice(getStaleAuthorityOffset(bytes, programData.authority)));
+}
+
+const ELF_MAGIC = [0x7f, 0x45, 0x4c, 0x46];
+const PUBKEY_SIZE = 32;
+
+// Agave before 4.5.0 starts the jsonParsed `data` of an authority-less Buffer or ProgramData
+// account 32 bytes early, at the unused pubkey slot of the header; Agave 4.5.0 and later start
+// it at the program. The authority alone does not say which node answered, so skip the slot
+// only when the ELF header sits behind it, to hash the same bytes as solana-verify.
+function getStaleAuthorityOffset(bytes: Uint8Array, authority: PublicKey | null): number {
+    if (authority !== null) return 0;
+    if (hasElfMagicAt(bytes, 0)) return 0;
+    return hasElfMagicAt(bytes, PUBKEY_SIZE) ? PUBKEY_SIZE : 0;
+}
+
+function hasElfMagicAt(bytes: Uint8Array, offset: number): boolean {
+    return ELF_MAGIC.every((byte, i) => bytes[offset + i] === byte);
 }
