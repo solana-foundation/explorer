@@ -32,8 +32,12 @@ export function InstructionsSection({ decodedMessage }: { decodedMessage: Decode
         [nodes],
     );
 
-    if (decodedMessage.status === 'failed') {
+    if (decodedMessage.status === 'failed' && 'failedLookupKey' in decodedMessage) {
         return <ErrorCard text={`Could not load address lookup table: ${decodedMessage.failedLookupKey}`} />;
+    }
+
+    if (decodedMessage.status === 'failed') {
+        return <ErrorCard text={`Failed to decode the instructions: ${decodedMessage.decodeError}`} />;
     }
 
     if (!nodes) {

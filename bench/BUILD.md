@@ -51,7 +51,7 @@
 | Dynamic | `/api/token-price/[mintAddress]` | — | — |
 | Dynamic | `/api/verification/coingecko/[address]` | — | — |
 | Dynamic | `/api/verification/rugcheck/[mintAddress]` | — | — |
-| Dynamic | `/block/[slot]` | 260 kB | 570 kB |
+| Dynamic | `/block/[slot]` | 260 kB | 580 kB |
 | Dynamic | `/block/[slot]/accounts` | 250 kB | 560 kB |
 | Dynamic | `/block/[slot]/programs` | 250 kB | 560 kB |
 | Dynamic | `/block/[slot]/rewards` | 250 kB | 560 kB |

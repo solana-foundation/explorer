@@ -623,7 +623,6 @@ export default tseslint.config(
         files: [
             // app/features cross-feature imports
             'app/features/idl/interactive-idl/model/use-mainnet-confirmation.ts',
-            'app/features/instruction-simulation/ui/SimulationCard.tsx',
             'app/features/nftoken/ui/BaseNftokenTile.tsx',
             'app/features/nftoken/ui/NftokenAccountSection.tsx',
             'app/features/stake/ui/StakeAccountSection.tsx',

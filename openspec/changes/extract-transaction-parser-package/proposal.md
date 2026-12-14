@@ -47,7 +47,7 @@ In delivery order. Step 2 needs only step 1.
 3. **Switch block pages.** `BlockTransaction` carries a `ParsedTransaction`.
 4. **Switch compute units.** The app estimators and default table are deleted.
 5. **Switch SummaryCard and fees.** `transaction-fee` re-exports the package fee.
-6. **Switch the inspector.** The web3.js bridge loses its unused exports.
+6. **Switch the inspector.** The web3.js bridge is deleted.
 
 ## Impact
 

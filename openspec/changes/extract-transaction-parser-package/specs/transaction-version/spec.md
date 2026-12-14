@@ -19,6 +19,11 @@ argument.
 - **THEN** it calls `getTransactionConfig` or `getAddressTableLookups`, which return absent values for the
   versions that cannot carry them
 
+#### Scenario: The lookup tables of a compiled message are read before parsing
+
+- **WHEN** a consumer loads the lookup tables of a compiled message to get the addresses parsing needs
+- **THEN** it calls `readAddressTableLookups`, which returns no tables for legacy and v1
+
 #### Scenario: A transaction of unknown version arrives
 
 - **WHEN** an RPC reports a version the union does not cover

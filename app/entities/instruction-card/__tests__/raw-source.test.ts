@@ -59,7 +59,7 @@ describe('rawSourceOf', () => {
         });
     });
 
-    it('should say the raw form is unavailable when the fetched instructions cannot be converted', () => {
+    it('should say the raw form is unavailable when the RPC returned no transaction', () => {
         expect(rawSourceOf(node(), fetched(undefined))).toEqual({ kind: 'unavailable' });
     });
 

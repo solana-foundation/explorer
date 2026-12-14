@@ -1,5 +1,6 @@
 export type {
     AddressTableLookup,
+    CompiledMessage,
     FromMessageOptions,
     ParsedTransaction,
     PriorityFeeLamports,
@@ -37,6 +38,7 @@ export {
     getAddressTableLookups,
     hasUnmatchedLookupTables,
     isRpcParsedInstruction,
+    readAddressTableLookups,
 } from './parse.js';
 export { getRequestedComputeUnits, getV1RequestedComputeUnits, type RequestedComputeUnits } from './compute-units.js';
 export { getV1ResourceLimits, type V1ResourceLimits } from './resource-limits.js';

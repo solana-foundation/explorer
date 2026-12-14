@@ -8,15 +8,15 @@ import {
 } from '@solana/kit';
 import { type DecompileArgs, type Finality, PublicKey, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 
+import { Logger } from '@/app/shared/lib/logger';
+
 import type { RawTransaction } from '../model/types';
 
 /**
  * Fetches the raw bytes of a transaction and parses them.
  *
  * `base64` encoding rather than `json` so the bytes are the ones the network holds: they are what
- * the download button writes, and the only representation a v1 transaction has here — web3.js
- * `VersionedMessage` tops out at v0, so `message` and `transaction` are populated for legacy and
- * v0 only.
+ * the download button writes.
  */
 export async function fetchRawTransaction(
     url: string,
@@ -37,7 +37,7 @@ export async function fetchRawTransaction(
         return null;
     }
 
-    const { compiledMessage, transaction } = decodeTransactionFromRpcResponse(response);
+    const { transaction } = decodeTransactionFromRpcResponse(response);
     // The decoded message bytes are a view over the response buffer; copy so callers own theirs.
     const messageBytes = new Uint8Array(transaction.messageBytes);
     const meta = response.meta;
@@ -70,15 +70,16 @@ export async function fetchRawTransaction(
         slot: Number(response.slot),
     };
 
-    if (compiledMessage.version === 1) {
-        return { ...base, version: 1 };
+    try {
+        return { ...base, ...decodeWithWeb3(messageBytes, meta?.loadedAddresses) };
+    } catch (error) {
+        // kit and the transaction parser accepted these bytes, so a throw here means web3.js disagrees with them
+        Logger.error(new Error('web3.js could not decode the transaction message', { cause: error }), {
+            sentry: 'always',
+            sentryExtras: { signature },
+        });
+        throw error;
     }
-
-    return {
-        ...base,
-        ...decodeWithWeb3(messageBytes, meta?.loadedAddresses),
-        version: compiledMessage.version,
-    };
 }
 
 type RpcLoadedAddresses = Readonly<{ readonly: readonly string[]; writable: readonly string[] }>;

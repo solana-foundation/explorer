@@ -44,7 +44,7 @@ Stages 2 and 3 are wrapped together by the hooks the barrel exports, so a consum
 | --- | --- | --- |
 | account-page transaction history | `getInstructionSummaries` | `useResolvedSummaryNames` |
 | CU profiling chart and Logs card on the transaction page | `toNamedInstruction` | `useTransactionInstructionNames` |
-| instruction simulation | `resolveNamesFromData` | `useResolvedInstructionNames` |
+| instruction simulation | `toNamedInstruction` | `useResolvedInstructionNames` |
 | transaction-share OG image | `getInstructionSummaries` | `getIdlNames` + `applyNameSourcesToSummaries` |
 
 Those four are the only consumers. For a `TransactionWithMeta`, `getInstructionSummaries` calls

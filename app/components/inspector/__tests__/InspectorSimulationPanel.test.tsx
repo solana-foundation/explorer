@@ -1,12 +1,14 @@
 import { DEFAULT_RPC_URL, gen } from '@__fixtures__/gen';
 import { parseProgramLogs } from '@entities/program-logs';
-import type { VersionedMessage } from '@solana/web3.js';
+import { fromMessageBytes } from '@explorer/parsers/transaction';
 import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createWeb3TransactionBytes } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
 import type { SimulationResult } from '@/app/features/instruction-simulation/lib/simulate-transaction';
 import type { SimulationState } from '@/app/features/instruction-simulation/model/use-simulation';
+import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 
 vi.mock('@entities/program-logs', async importOriginal => ({
     ...(await importOriginal<typeof import('@entities/program-logs')>()),
@@ -16,7 +18,7 @@ vi.mock('@/app/features/instruction-simulation/ui/BaseSimulatorCUProfilingCard',
     BaseSimulatorCUProfilingCard: () => <div data-testid="cu-profiling" />,
 }));
 vi.mock('@/app/features/instruction-simulation/model/use-simulation-instruction-names', () => ({
-    useSimulationInstructionNames: () => ({ instructions: [], unresolvable: false }),
+    useSimulationInstructionNames: () => [],
 }));
 vi.mock('@providers/cluster', () => ({
     useCluster: () => ({ cluster: Cluster.Devnet, url: DEFAULT_RPC_URL }),
@@ -24,7 +26,6 @@ vi.mock('@providers/cluster', () => ({
 
 import { InspectorSimulationPanel } from '../InspectorSimulationPanel';
 
-const MESSAGE = { compiledInstructions: [] } as unknown as VersionedMessage;
 const NO_LOGS_HINT = 'The simulation produced no logs.';
 
 const PROGRAM_ADDRESS = gen.address();
@@ -100,7 +101,7 @@ describe('inspector::InspectorSimulationPanel', () => {
 });
 
 function renderPanel(simulation: SimulationState) {
-    return render(<InspectorSimulationPanel simulation={simulation} message={MESSAGE} />);
+    return render(<InspectorSimulationPanel simulation={simulation} />);
 }
 
 function createSimulationStateDone(
@@ -108,13 +109,13 @@ function createSimulationStateDone(
 ): SimulationState {
     return {
         result: {
-            accountKeys: [],
             instructionError: undefined,
             outcome: overrides.error
                 ? { failedInstructionIndex: overrides.instructionError?.index, status: 'failed' }
                 : { status: 'succeeded' },
             solBalanceChanges: undefined,
             tokenBalanceData: undefined,
+            transaction: fromMessageBytes(parseTransactionBytes(createWeb3TransactionBytes('legacy')).messageBytes),
             unitsConsumed: undefined,
             ...overrides,
         },

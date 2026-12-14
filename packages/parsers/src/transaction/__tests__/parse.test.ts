@@ -24,6 +24,7 @@ import {
     getAddressTableLookups,
     hasUnmatchedLookupTables,
     isRpcParsedInstruction,
+    readAddressTableLookups,
 } from '../parse.js';
 import type { RpcTransactionResponse } from '../types.js';
 import {
@@ -158,6 +159,25 @@ describe('fromCompiledMessage', () => {
 
     it('should return no address table lookups when a v0 message lists no tables', () => {
         expect(getAddressTableLookups(fromCompiledMessage(v0Transaction.compiled()))).toEqual([]);
+    });
+
+    it.each([
+        ['legacy', legacyTransaction],
+        ['v1', v1Transaction],
+    ] as const)('should read no address table lookups from a %s compiled message', (_label, fixture) => {
+        expect(readAddressTableLookups(fixture.compiled())).toEqual([]);
+    });
+
+    it('should read no address table lookups from a v0 compiled message that lists no tables', () => {
+        expect(readAddressTableLookups(v0Transaction.compiled())).toEqual([]);
+    });
+
+    it('should read the lookup tables of a v0 compiled message before its loaded addresses are known', () => {
+        const { compiled, lookupTableAddress } = v0CompiledWithLookupTable();
+
+        expect(readAddressTableLookups(compiled)).toEqual([
+            { accountKey: lookupTableAddress, readonlyIndexes: [], writableIndexes: [0] },
+        ]);
     });
 
     it('should resolve a loaded address when the caller passes it as a plain string', () => {

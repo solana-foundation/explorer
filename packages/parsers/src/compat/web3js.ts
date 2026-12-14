@@ -2,7 +2,7 @@
 // The explorer receives transaction data as web3.js v1 objects but
 // @solana-program/* parsers expect kit-shaped instructions.
 
-import { type AccountMeta, AccountRole, type Address, address, isSignerRole, isWritableRole } from '@solana/kit';
+import { type AccountMeta, AccountRole, type Address, address } from '@solana/kit';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 
 import type { KitInstruction } from '../kit-instruction.js';
@@ -20,20 +20,7 @@ export function toKitInstruction(ix: TransactionInstruction): KitInstruction {
     };
 }
 
-export function toLegacyInstruction({ accounts, data, programAddress }: KitInstruction): TransactionInstruction {
-    return new TransactionInstruction({
-        // web3.js reads the data as a Buffer
-        data: Buffer.from(data),
-        keys: accounts.map(account => ({
-            isSigner: isSignerRole(account.role),
-            isWritable: isWritableRole(account.role),
-            pubkey: toLegacyPublicKey(account.address),
-        })),
-        programId: toLegacyPublicKey(programAddress),
-    });
-}
-
-export function toAccountRole(isSigner: boolean, isWritable: boolean): AccountRole {
+function toAccountRole(isSigner: boolean, isWritable: boolean): AccountRole {
     if (isSigner) return isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER;
     return isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 }

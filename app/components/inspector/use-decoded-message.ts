@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 import { resolveInnerInstructions } from '@/app/entities/transaction-data';
 import { useAddressLookupTables } from '@/app/providers/accounts';
 import { FetchStatus } from '@/app/providers/cache';
+import { Logger } from '@/app/shared/lib/logger';
 
 type DecodedMessage = {
     instructions: TransactionInstruction[];
@@ -19,6 +20,7 @@ type DecodedMessage = {
 export type DecodedMessageResult =
     | { status: 'loading' }
     | { status: 'failed'; failedLookupKey: string }
+    | { status: 'failed'; decodeError: string }
     | { status: 'ready'; decoded: DecodedMessage };
 
 export function useDecodedMessage(
@@ -44,21 +46,28 @@ export function useDecodedMessage(
     const decoded = useMemo(() => {
         if (!allLookupsResolved) return undefined;
         const addressLookupTableAccounts = lookupTables;
-        const innerIxByIndex = compiledInnerInstructions
-            ? resolveInnerInstructions(
-                  compiledInnerInstructions,
-                  message.getAccountKeys({ addressLookupTableAccounts }),
-                  message,
-              )
-            : undefined;
-        const instructions = TransactionMessage.decompile(message, { addressLookupTableAccounts }).instructions;
-        return { innerIxByIndex, instructions };
+        // web3.js deserializes a message whose header `decompile` rejects, so pasted input can fail here.
+        try {
+            const innerIxByIndex = compiledInnerInstructions
+                ? resolveInnerInstructions(
+                      compiledInnerInstructions,
+                      message.getAccountKeys({ addressLookupTableAccounts }),
+                      message,
+                  )
+                : undefined;
+            const instructions = TransactionMessage.decompile(message, { addressLookupTableAccounts }).instructions;
+            return { innerIxByIndex, instructions };
+        } catch (cause) {
+            Logger.warn('[inspector] Failed to decode instructions', { cause });
+            return { error: cause instanceof Error ? cause.message : String(cause) };
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- `lookupTablesKey` replaces `lookupTables`, which is a new array every render
     }, [allLookupsResolved, compiledInnerInstructions, lookupTablesKey, message]);
 
     return useMemo((): DecodedMessageResult => {
         if (failedLookupKey !== undefined) return { failedLookupKey, status: 'failed' };
         if (!decoded) return { status: 'loading' };
+        if ('error' in decoded) return { decodeError: decoded.error, status: 'failed' };
         return { decoded, status: 'ready' };
     }, [decoded, failedLookupKey]);
 }

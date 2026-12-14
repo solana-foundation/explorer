@@ -1,5 +1,5 @@
 import type { InstructionFetchResult } from '@entities/instruction-intent/@x/instruction-card';
-import { readRawInnerInstructions, readRawInstructions } from '@entities/transaction-data/@x/instruction-card';
+import { readRawInnerInstructions } from '@entities/transaction-data/@x/instruction-card';
 import { toKitInstruction } from '@explorer/parsers/compat';
 import { type CacheEntry, FetchStatus } from '@providers/cache';
 import type { Details as RawTransactionDetails } from '@providers/transactions/raw';
@@ -13,7 +13,7 @@ export type RawInstructions =
     | { status: 'failed'; fetch: () => void }
     | {
           status: 'fetched';
-          /** `undefined` when an instruction cannot be converted to web3.js form. */
+          /** `undefined` when the RPC returned no transaction. */
           instructions: readonly TransactionInstruction[] | undefined;
           /** Keyed by the index of the top-level instruction that invoked them. */
           innerInstructions: ReadonlyMap<number, readonly (TransactionInstruction | undefined)[]> | undefined;
@@ -35,7 +35,7 @@ export function rawInstructionsOf(
         const raw = rawEntry.data?.raw;
         return {
             innerInstructions: raw ? readRawInnerInstructions(raw) : undefined,
-            instructions: raw ? readRawInstructions(raw) : undefined,
+            instructions: raw?.transaction.instructions,
             status: 'fetched',
         };
     }

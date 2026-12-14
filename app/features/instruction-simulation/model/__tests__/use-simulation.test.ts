@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 
-import type { VersionedMessage } from '@solana/web3.js';
+import { fromMessageBytes } from '@explorer/parsers/transaction';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { swrWrapper } from '@/app/__tests__/swr-hook';
+import { createWeb3TransactionBytes } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
+import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 
 import type { SimulationResult } from '../../lib/simulate-transaction';
 import { type SimulationState, useSimulation } from '../use-simulation';
 
 const MOCK_URL = 'https://devnet.rpc.address';
+const MESSAGE_BYTES = new Uint8Array([1, 2, 3]);
 
 vi.mock('@providers/cluster', () => ({
     useCluster: () => ({ cluster: 'devnet', url: MOCK_URL }),
@@ -27,7 +30,7 @@ describe('useSimulation', () => {
     });
 
     it('should return idle status before simulation', () => {
-        const { result } = renderHook(() => useSimulation(createMockMessage()), { wrapper: swrWrapper() });
+        const { result } = renderHook(() => useSimulation(MESSAGE_BYTES), { wrapper: swrWrapper() });
 
         expect(result.current.status).toBe('idle');
         expect(typeof getSimulate(result.current)).toBe('function');
@@ -37,7 +40,7 @@ describe('useSimulation', () => {
         const successResult = createSuccessResult({ unitsConsumed: 200 });
         mockSimulateTransaction.mockResolvedValue(successResult);
 
-        const { result } = renderHook(() => useSimulation(createMockMessage()), { wrapper: swrWrapper() });
+        const { result } = renderHook(() => useSimulation(MESSAGE_BYTES), { wrapper: swrWrapper() });
 
         await act(async () => {
             getSimulate(result.current)();
@@ -52,7 +55,7 @@ describe('useSimulation', () => {
     it('should transition to error when simulateTransaction rejects', async () => {
         mockSimulateTransaction.mockRejectedValue(new Error('Network timeout'));
 
-        const { result } = renderHook(() => useSimulation(createMockMessage()), { wrapper: swrWrapper() });
+        const { result } = renderHook(() => useSimulation(MESSAGE_BYTES), { wrapper: swrWrapper() });
 
         await act(async () => {
             getSimulate(result.current)();
@@ -70,7 +73,7 @@ describe('useSimulation', () => {
                 }),
         );
 
-        const { result } = renderHook(() => useSimulation(createMockMessage()), { wrapper: swrWrapper() });
+        const { result } = renderHook(() => useSimulation(MESSAGE_BYTES), { wrapper: swrWrapper() });
 
         await act(async () => {
             getSimulate(result.current)();
@@ -90,24 +93,15 @@ function getSimulate(state: SimulationState): () => void {
     return state.simulate;
 }
 
-function createMockMessage(): VersionedMessage {
-    // Minimal stub — serialize() returns an empty buffer, enough for fingerprinting.
-    return {
-        addressTableLookups: [],
-        serialize: () => new Uint8Array(0),
-        staticAccountKeys: [],
-    } as unknown as VersionedMessage;
-}
-
 function createSuccessResult(overrides?: Partial<SimulationResult>): SimulationResult {
     return {
-        accountKeys: [],
         error: undefined,
         instructionError: undefined,
         logs: { invocations: [], truncated: false },
         outcome: { status: 'succeeded' },
         solBalanceChanges: undefined,
         tokenBalanceData: undefined,
+        transaction: fromMessageBytes(parseTransactionBytes(createWeb3TransactionBytes('legacy')).messageBytes),
         unitsConsumed: 150,
         ...overrides,
     };

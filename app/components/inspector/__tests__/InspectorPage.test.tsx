@@ -14,11 +14,15 @@ import {
     createWeb3TransactionMessage,
 } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
 import { fromBase64, toBase64 } from '@/app/shared/lib/bytes';
+import { Logger } from '@/app/shared/lib/logger';
 import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 import { instructionParserDispatcher } from '@/app/tx/instruction-parser-dispatcher';
 
 import { ADDRESS_TABLE_LOOKUPS_CARD_TITLE } from '../AddressTableLookupsCard';
 import { TransactionInspectorPage, vaultMessageToVersionedMessage } from '../InspectorPage';
+import { WEB3JS_ONLY_MESSAGE } from './__fixtures__/web3js-only-message';
+
+const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
 
 vi.mock('swr', () => ({
     __esModule: true,
@@ -38,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
 });
 
 describe('TransactionInspectorPage with Squads Transaction', () => {
@@ -186,11 +191,39 @@ describe('TransactionInspectorPage with a ?message= param', () => {
         expect(screen.getByText('Compute unit limit')).toBeInTheDocument();
         expect(screen.getByText('300,000')).toBeInTheDocument();
         expect(screen.getByText('Priority fee (total)')).toBeInTheDocument();
+        expect(rowValue('Loaded accounts data size limit')).toBe('0');
+        expect(rowValue('Heap size')).toBe('32,768');
         expect(screen.getByText('Account List')).toBeInTheDocument();
         // v1 messages carry static accounts only, so neither the lookups card nor the
         // lookup-derived account badges appear.
         expect(screen.queryByText(ADDRESS_TABLE_LOOKUPS_CARD_TITLE)).toBeNull();
         expect(screen.queryByText('Address Table Lookup')).toBeNull();
+    });
+
+    test('should render the overview and an instructions error when the v1 header is invalid', async () => {
+        vi.spyOn(Logger, 'warn').mockImplementation(() => {});
+        const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({}));
+        messageBytes[V1_READONLY_SIGNER_COUNT_OFFSET] = 1;
+        setParam('message', encodeURIComponent(toBase64(messageBytes)));
+
+        renderPage({ transactions: false });
+
+        expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+        expect(screen.getByText('v1')).toBeInTheDocument();
+        expect(screen.queryByText('Compute unit limit')).toBeNull();
+        expect(
+            await screen.findByText('Failed to decode the instructions: Message header is invalid'),
+        ).toBeInTheDocument();
+    });
+
+    test('should return a message kit cannot decode to the input', async () => {
+        setParam('message', toBase64(WEB3JS_ONLY_MESSAGE));
+
+        renderPage({ transactions: false });
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Transaction could not be decoded.');
+        expect(screen.getByLabelText('Inspector input')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Overview' })).toBeNull();
     });
 
     test('should render a SystemProgram::CreateAccount instruction', async () => {
@@ -229,6 +262,10 @@ function setParam(name: string, value: string) {
     vi.mocked(useSearchParams).mockReturnValue(
         new URLSearchParams({ [name]: value }) as unknown as ReturnType<typeof useSearchParams>,
     );
+}
+
+function rowValue(label: string): string | null | undefined {
+    return screen.getByText(label).nextElementSibling?.textContent;
 }
 
 function renderPage(options: { transactions?: boolean } = {}) {

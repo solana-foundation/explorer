@@ -27,3 +27,29 @@ The priority fee SHALL be labelled as a total amount so it is not read as v0's p
 - **WHEN** decoding the config throws
 - **THEN** the resource limit rows SHALL be omitted
 - **AND** the rest of the detail page SHALL render
+
+### Requirement: Raw transaction bytes SHALL be retained verbatim, and a message web3.js cannot decode SHALL fail the fetch
+
+The raw transaction provider SHALL retain the message bytes exactly as served by the RPC, and the download action SHALL write those bytes rather than re-serializing a parsed message. This keeps the download byte-identical to the transaction on chain for every version.
+
+The raw fetch SHALL populate the web3.js `VersionedMessage` and decompiled `TransactionMessage` views for every version. When web3.js cannot decode bytes that kit accepted, the fetch SHALL report the error and fail, and the inspector SHALL show the fetch error rather than render a substitute message.
+
+#### Scenario: Downloading a v1 transaction
+
+- **WHEN** a user downloads a v1 transaction from the summary card
+- **THEN** the written bytes SHALL equal the message bytes the RPC served
+
+#### Scenario: Inspecting a v1 transaction
+
+- **WHEN** a user opens the inspector for a v1 transaction
+- **THEN** the inspector SHALL render it from the web3.js views of the message bytes the RPC served
+
+#### Scenario: Inspecting a transaction web3.js cannot decode
+
+- **WHEN** web3.js cannot decode the message bytes of a fetched transaction
+- **THEN** the fetch SHALL fail, and the inspector SHALL show that it failed to fetch the transaction
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Raw transaction bytes SHALL be retained verbatim, and the inspector SHALL refuse versions it cannot render`
+- TO: `### Requirement: Raw transaction bytes SHALL be retained verbatim, and a message web3.js cannot decode SHALL fail the fetch`

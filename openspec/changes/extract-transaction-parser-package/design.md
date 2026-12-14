@@ -107,14 +107,16 @@ limit the RPC dropped would show as the runtime default. The MCP maps the error 
 | MCP | `json` | `packages/entity-inspector/src/transactions/normalizer.ts` | `fromRpcTransaction` |
 | Transaction detail page | `base64` | `app/entities/transaction-data/api/fetch-raw-transaction.ts` | `fromRpcTransaction` |
 | Block page | `base64` | `app/entities/block-data/api/fetch-block.ts` | `fromRpcTransaction` |
-| Inspector | pasted message bytes | `app/components/inspector/` | `fromMessageBytes` |
+| Inspector | pasted message bytes | `app/components/inspector/` | `fromCompiledMessage`, `fromMessageBytes` |
 
 - **MCP.** `build-payload.ts` still maps the result into the wire shapes (`program_id`, base58 `data`,
   `inner_instructions`) that the byte-identical rule pins.
 - **Transaction detail page.** Parses the base64 response the download button and the inspector already fetch, the same encoding as the block page.
 - **Inspector.** The one caller that starts from bytes rather than a response. A v0 message that loads accounts
-  from lookup tables needs them resolved first. The inspector reads the table addresses from the decoded
-  message, fetches the tables, then passes `loadedAddresses`. Without `loadedAddresses`, parsing throws.
+  from lookup tables needs them resolved first. `parseMessageWithLookupTables` reads the table addresses from the
+  message `decodeCompiledMessage` returns, fetches the tables, then passes `loadedAddresses` to
+  `fromCompiledMessage`. Without `loadedAddresses`, parsing throws. The overview reads v1 limits through
+  `fromMessageBytes`, since v1 has no tables.
 
 ## Reading the TransactionConfig
 
@@ -154,10 +156,8 @@ The app's `Cluster` enum from `@utils/cluster` becomes `ScheduleCluster`, mapped
 
 ## Decisions
 
-- **`app/shared/lib/v1-message-bridge.ts` stays in the app.** Its version-neutral parts move out:
-  `isV1MessageBytes`, the size constants, the config reader. What remains is `V1MessageView`,
-  `UnsignedV1WireTransaction` and a `toWireTransactionBytes` helper. All three are web3.js-typed, have one
-  consumer (the app, never MCP), and have a deletion date once the inspector is kit-native. Moving code that
-  is about to be deleted buys a coverage gate and costs a migration. Revisit if the inspector rebuild slips.
-  `@explorer/parsers` already depends on web3.js for its `./compat` subpath, so the shim would land there,
-  never in `./transaction`.
+- **`app/shared/lib/v1-message-bridge.ts` is deleted.** Its version-neutral parts move to the package:
+  `isV1MessageBytes`, the size constants, the config reader. web3.js 1.99.0 reads v1 through `MessageV1`, so the
+  inspector cards keep their web3.js views without the shim, and the simulation encodes the unsigned wire
+  transaction with kit. Keeping the shim until the inspector is kit-native was rejected: it duplicates a decoder
+  that web3.js ships.
