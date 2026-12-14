@@ -265,9 +265,12 @@ function DetailsSections({
             <Suspense fallback={null}>
                 <AccountDataTab programId={account.owner} />
             </Suspense>
-            <Suspense fallback={null}>
-                <GenesisVestingTab mint={isMint ? address : undefined} />
-            </Suspense>
+            {/* Only mints have vesting locks, and the check asks for the Genesis IDL, so other pages skip it. */}
+            {isMint && (
+                <Suspense fallback={null}>
+                    <GenesisVestingTab mint={address} />
+                </Suspense>
+            )}
         </>
     );
 
@@ -566,7 +569,7 @@ function WalletSubscriptionsTab({ walletAddress }: { walletAddress: string | nul
     return <NavigationTabLink path="subscriptions" title="Subscriptions" />;
 }
 
-function GenesisVestingTab({ mint }: { mint: string | undefined }) {
+function GenesisVestingTab({ mint }: { mint: string }) {
     // Runs on every mint page: an RPC that rejects getProgramAccounts hides the tab instead of failing the page.
     const { data, error } = useVestingLocks(mint);
     if (error || !data?.length) return null;
