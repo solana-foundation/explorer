@@ -7,7 +7,7 @@
 | Dynamic | `/address/[address]` | 480 kB | 790 kB |
 | Dynamic | `/address/[address]/account-data` | 490 kB | 800 kB |
 | Dynamic | `/address/[address]/anchor-account` | 450 kB | 760 kB |
-| Dynamic | `/address/[address]/attestation` | 440 kB | 760 kB |
+| Dynamic | `/address/[address]/attestation` | 450 kB | 760 kB |
 | Dynamic | `/address/[address]/attributes` | 440 kB | 760 kB |
 | Dynamic | `/address/[address]/blockhashes` | 440 kB | 760 kB |
 | Dynamic | `/address/[address]/compression` | 450 kB | 760 kB |
