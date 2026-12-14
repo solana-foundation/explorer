@@ -1,3 +1,4 @@
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { type Account, DispatchContext, FetchersContext, type State, StateContext } from '@providers/accounts';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { PublicKey, SystemProgram } from '@solana/web3.js';
@@ -14,14 +15,14 @@ invariant(BPF_LOADER_2_KEY, 'BPF Loader 2 program ID not found in LOADER_IDS');
 const BPF_LOADER_2 = new PublicKey(BPF_LOADER_2_KEY);
 
 // Mock account data for programs
-const createMockProgramAccount = (pubkey: PublicKey): Account => ({
-    pubkey,
-    lamports: 5_542_247_638, // ~5.54 SOL
-    executable: true,
-    owner: BPF_LOADER_2,
-    space: 36,
-    data: {},
-});
+const createMockProgramAccount = (pubkey: PublicKey): Account =>
+    makeAccount({
+        executable: true,
+        lamports: 5_542_247_638, // ~5.54 SOL
+        owner: BPF_LOADER_2,
+        pubkey,
+        space: 36,
+    });
 
 // Pre-populated mock entries for known programs
 const mockState: State = {

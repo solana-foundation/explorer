@@ -1,5 +1,7 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
 import { gen } from '@__fixtures__/gen';
+import { makeInstruction } from '@__fixtures__/instruction';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 // From the literal's own library-free module: the feature no longer re-exports it, and this spec only needs the
 // program id to build a fixture instruction - not the decoders that `@entities/pmp-account` would pull in.
 import { PMP_ADDRESS } from '@entities/pmp-account/lib/program-address';
@@ -154,7 +156,7 @@ describe('Inspector InstructionsSection with a Token Metadata instruction', () =
 
     test('should check the program of the instruction in the Raw view', async () => {
         vi.mocked(useAccountInfo).mockReturnValue({
-            data: { data: {}, executable: false, lamports: 1, owner: PublicKey.default, pubkey: PublicKey.default },
+            data: makeAccount({ lamports: 1 }),
             status: FetchStatus.Fetched,
         });
         renderSection(buildTokenMetadataMessage([7]));
@@ -355,11 +357,7 @@ async function findProgramValueCell() {
 // (same fixture as the parser/card tests). No address-table lookups, so the
 // inspector decompiles it without hydrating any tables.
 function buildLighthouseMessage(): MessageV0 {
-    const ix = new TransactionInstruction({
-        data: Buffer.from([15, 0, 0, 166, 238, 134, 18, 0, 0, 0, 0, 3]),
-        keys: [],
-        programId: new PublicKey(LIGHTHOUSE_ADDRESS),
-    });
+    const ix = makeInstruction({ data: [15, 0, 0, 166, 238, 134, 18, 0, 0, 0, 0, 3], programId: LIGHTHOUSE_ADDRESS });
     return compileV0Message(Keypair.generate().publicKey, ix);
 }
 
@@ -388,12 +386,11 @@ function buildTokenMetadataMessage(data: number[]): MessageV0 {
 }
 
 function buildEd25519Message(): MessageV0 {
-    const pointingAtInstruction1 = new TransactionInstruction({
-        data: Buffer.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]),
-        keys: [],
-        programId: new PublicKey('Ed25519SigVerify111111111111111111111111111'),
+    const pointingAtInstruction1 = makeInstruction({
+        data: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+        programId: 'Ed25519SigVerify111111111111111111111111111',
     });
-    const referenced = new TransactionInstruction({ data: Buffer.alloc(96, 7), keys: [], programId: gen.publicKey(3) });
+    const referenced = makeInstruction({ data: Buffer.alloc(96, 7), programId: gen.publicKey(3) });
     return new TransactionMessage({
         instructions: [pointingAtInstruction1, referenced],
         payerKey: gen.publicKey(0),

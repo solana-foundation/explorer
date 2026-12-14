@@ -1,3 +1,4 @@
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
@@ -58,14 +59,13 @@ function makeMintAccount(nftData?: NFTData): Account {
         parsed: { info: {}, type: 'mint' } as TokenProgramData['parsed'],
         program: 'spl-token',
     };
-    return {
+    return makeAccount({
         data: { parsed, raw: Buffer.alloc(82) },
-        executable: false,
         lamports: 1_000_000,
         owner: TOKEN_PROGRAM_ID,
         pubkey: new PublicKey(ADDRESS),
         space: 82,
-    };
+    });
 }
 
 function mintInfo({ decimals, supply }: { decimals: number; supply: bigint }) {

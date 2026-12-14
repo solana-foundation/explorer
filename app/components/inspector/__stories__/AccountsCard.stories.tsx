@@ -39,14 +39,13 @@ const accountsState: State = {
             status: FetchStatus.Fetched,
         },
         [TOKEN_PROGRAM_ADDRESS]: {
-            data: {
-                data: {},
+            data: makeAccount({
                 executable: true,
                 lamports: 5_000_000_000,
                 owner: new PublicKey('BPFLoaderUpgradeab1e11111111111111111111111'),
                 pubkey: TOKEN_PROGRAM_PUBKEY,
                 space: 36,
-            },
+            }),
             status: FetchStatus.Fetched,
         },
     },

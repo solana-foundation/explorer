@@ -1,3 +1,4 @@
+import { makeInstruction } from '@__fixtures__/instruction';
 import { PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { MockClusterProvider as ClusterProvider } from '@storybook-config/__mocks__/MockClusterProvider';
 import type { Meta, StoryObj } from '@storybook-config/types';
@@ -47,11 +48,7 @@ const createInstructionWithKeys = (): TransactionInstruction => {
 // Instruction with no accounts and no data (legal in Solana — e.g. a no-op-style call).
 // Inspector hits this shape via URL params with hand-crafted messages.
 const createInstructionWithNoKeys = (): TransactionInstruction => {
-    return new TransactionInstruction({
-        data: Buffer.from([]),
-        keys: [],
-        programId: PublicKey.default,
-    });
+    return makeInstruction({ programId: PublicKey.default });
 };
 
 const meta = {

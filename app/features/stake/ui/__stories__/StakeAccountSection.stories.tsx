@@ -1,4 +1,4 @@
-import type { Account } from '@providers/accounts';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { address } from '@solana/kit';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
@@ -25,14 +25,12 @@ const VOTER = address('3MRBUAxwx7gWoGvAtzxLtzmhzwPDGAEqStKWb8cJnYQX');
 const RENT_RESERVE = 2_282_880n;
 const DELEGATED_STAKE = 1_000_000_000n; // 1 SOL
 
-const account: Account = {
-    data: {},
-    executable: false,
+const account = makeAccount({
     lamports: Number(DELEGATED_STAKE + RENT_RESERVE),
     owner: STAKE_PROGRAM,
     pubkey: STAKE_ACCOUNT_ADDRESS,
     space: 200,
-};
+});
 
 function delegatedStakeInfo(overrides?: {
     activationEpoch?: bigint;

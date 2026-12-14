@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import type { Account } from '@providers/accounts';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { address } from '@solana/kit';
 import { withClusterAndAccounts } from '@storybook-config/decorators';
 import { withMockRpc } from '@storybook-config/responsive-decorators';
@@ -12,14 +12,13 @@ import { SubscriptionsEventAuthorityCard } from '../EventAuthorityCard';
 
 // The event-authority PDA is System-owned / unallocated on-chain, so the story models
 // the synthesized "does not exist" account shape the explorer builds for it.
-const account: Account = {
+const account = makeAccount({
     data: { raw: new Uint8Array() },
-    executable: false,
     lamports: 0,
     owner: toLegacyPublicKey(address('11111111111111111111111111111111')),
     pubkey: gen.publicKey(0),
     space: 0,
-};
+});
 
 const meta = {
     component: SubscriptionsEventAuthorityCard,

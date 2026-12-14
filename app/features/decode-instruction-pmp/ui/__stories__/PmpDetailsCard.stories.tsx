@@ -1,9 +1,10 @@
 import { gen } from '@__fixtures__/gen';
 import { makeInstruction } from '@__fixtures__/instruction';
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import { toRawInstructionNode } from '@entities/instruction-card';
 import { bufferAccountData, IDL_DOC, pack } from '@entities/pmp-account/__fixtures__/pmp-account';
 import { PmpDetailsCard } from '@features/decode-instruction-pmp';
-import type { Account, State } from '@providers/accounts';
+import type { State } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey, type TransactionInstruction } from '@solana/web3.js';
 import {
@@ -236,14 +237,13 @@ function setDataFromBufferIx({ compression, format }: { compression: Compression
 function bufferAccountEntry(content: string, compression: Compression): State['entries'] {
     const raw = bufferAccountData(pack(content, compression), { seed: 'idl' });
 
-    const data: Account = {
+    const data = makeAccount({
         data: { raw },
-        executable: false,
         lamports: 2_000_000,
         owner: PROGRAM_ID,
         pubkey: new PublicKey(BUFFER_ADDRESS),
         space: raw.length,
-    };
+    });
     return { [BUFFER_ADDRESS]: { data, status: FetchStatus.Fetched } };
 }
 
@@ -265,14 +265,13 @@ export const SetDataFromBufferClosed: Story = {
     parameters: {
         accounts: {
             [BUFFER_ADDRESS]: {
-                data: {
+                data: makeAccount({
                     data: { raw: new Uint8Array(0) },
-                    executable: false,
                     lamports: 0,
                     owner: PROGRAM_ID,
                     pubkey: new PublicKey(BUFFER_ADDRESS),
                     space: 0,
-                },
+                }),
                 status: FetchStatus.Fetched,
             },
         } satisfies State['entries'],

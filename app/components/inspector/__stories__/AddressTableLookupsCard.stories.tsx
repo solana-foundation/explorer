@@ -1,3 +1,4 @@
+import { makeAccount } from '@entities/account/__fixtures__/account';
 import type { State } from '@providers/accounts';
 import { FetchStatus } from '@providers/cache';
 import { AddressLookupTableProgram, PublicKey } from '@solana/web3.js';
@@ -36,7 +37,7 @@ const messageWithLookups = mockVersionedMessage({
 
 const resolvedState = createAccountsState({
     [LOOKUP_TABLE_KEY.toBase58()]: {
-        data: {
+        data: makeAccount({
             data: {
                 parsed: {
                     parsed: {
@@ -53,12 +54,10 @@ const resolvedState = createAccountsState({
                     space: 568,
                 },
             } as any,
-            executable: false,
-            lamports: 1_000_000_000,
             owner: AddressLookupTableProgram.programId,
             pubkey: LOOKUP_TABLE_KEY,
             space: 568,
-        },
+        }),
         status: FetchStatus.Fetched,
     },
 });

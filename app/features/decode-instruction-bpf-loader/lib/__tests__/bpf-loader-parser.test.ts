@@ -1,3 +1,4 @@
+import { makeInstruction } from '@__fixtures__/instruction';
 import { createInstructionParserDispatcher, isParsedInstruction } from '@entities/instruction-parser';
 import { AccountRole, type Address, address } from '@solana/kit';
 import { type ParsedInstruction, PublicKey, TransactionInstruction } from '@solana/web3.js';
@@ -121,11 +122,7 @@ describe('bpfLoaderInstructionParser', () => {
     });
 
     it('should report an undecodable byte instruction as unknown to this program', () => {
-        const ix = new TransactionInstruction({
-            data: Buffer.from([9, 0, 0, 0]),
-            keys: [],
-            programId: new PublicKey(BPF_LOADER_PROGRAM_ADDRESS),
-        });
+        const ix = makeInstruction({ data: [9, 0, 0, 0], programId: BPF_LOADER_PROGRAM_ADDRESS });
 
         expect(dispatcher.fromTransactionInstruction(ix)).toMatchObject({
             programLabel: BPF_LOADER_PARSER_LABEL,
