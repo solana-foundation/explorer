@@ -4,7 +4,7 @@ import { RawDataField } from '@components/shared/RawDataField';
 import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
-import { memoLabel, toMemoDisplayText } from '@entities/transaction-data';
+import { memoLabel, type RpcMemo, toMemoDisplayText } from '@entities/transaction-data';
 import Link from 'next/link';
 import { ArrowRight, X } from 'react-feather';
 
@@ -18,6 +18,7 @@ import { useClusterPath } from '@/app/utils/url';
 import type { RowTransactionState } from '../model/use-row-transaction';
 import { CompactKeyValue } from './CompactKeyValue';
 import { ProgramsBlock } from './InstructionList';
+import { MemoNotUtf8 } from './MemoPreview';
 import { SizeRetryButton } from './RawDataSizeField';
 
 export function TransactionDetailsDrawer({
@@ -36,7 +37,7 @@ export function TransactionDetailsDrawer({
     signature: string;
     slot: number;
     blockTime: number | null | undefined;
-    memos: string[];
+    memos: RpcMemo[];
     statusLabel: string;
     statusVariant: 'success' | 'warning';
     rowTransaction: RowTransactionState;
@@ -94,14 +95,23 @@ export function TransactionDetailsDrawer({
                 )}
                 {memos.map((memo, index) => {
                     const label = memoLabel(index, memos.length);
+                    if (memo.type === 'notUtf8') {
+                        return (
+                            <CompactKeyValue key={label} label={label}>
+                                <MemoNotUtf8 />
+                            </CompactKeyValue>
+                        );
+                    }
                     return (
                         <CompactKeyValue
                             key={label}
                             label={label}
-                            trailing={<CopyButton value={memo} noun="memo" className="relative top-[1px] my-[-4px]" />}
+                            trailing={
+                                <CopyButton value={memo.text} noun="memo" className="relative top-[1px] my-[-4px]" />
+                            }
                         >
                             <TextValue mono={false} preserveWhitespace>
-                                {toMemoDisplayText(memo)}
+                                {toMemoDisplayText(memo.text)}
                             </TextValue>
                         </CompactKeyValue>
                     );

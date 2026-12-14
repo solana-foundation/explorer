@@ -16,7 +16,9 @@ describe('BaseTransactionHistoryCard', () => {
     });
 
     it('should head the time column "Time / Memo" only when a row has a memo', () => {
-        const { rerender } = render(card({ rows: [row({ blockTime: undefined, memos: ['PAYOUT-EX-d19bd6ad'] })] }));
+        const { rerender } = render(
+            card({ rows: [row({ blockTime: undefined, memos: [{ text: 'PAYOUT-EX-d19bd6ad', type: 'text' }] })] }),
+        );
         expect(screen.getByText('Time / Memo')).toBeInTheDocument();
 
         rerender(card({ rows: [row({ blockTime: 1_718_000_000, memos: [] })] }));

@@ -26,6 +26,7 @@ import { DataListRow } from '@/app/shared/ui/DataListCard';
 import { ROW_PADDING } from '@/app/shared/ui/spacing';
 
 import { isGtfaDisabled } from '../lib/gtfa-disabled-addresses';
+import { previewMemos } from '../lib/preview-memos';
 import { useAccountHistory, useHistoryFiltersSupported, useResetAccountHistory } from '../model/use-account-history';
 import { useFetchAccountHistory } from '../model/use-fetch-account-history';
 import { useResolvedRowTransaction } from '../model/use-resolved-row-transaction';
@@ -37,7 +38,7 @@ import {
 } from './BaseTransactionHistoryCard';
 import { CompactKeyValue } from './CompactKeyValue';
 import { ProgramsBlock } from './InstructionList';
-import { MemoPreview } from './MemoPreview';
+import { HiddenMemoCount, MemoPreview } from './MemoPreview';
 import { RawDataSizeField } from './RawDataSizeField';
 import { TimeWithMemos } from './TimeWithMemos';
 import { TransactionDetailsDrawer } from './TransactionDetailsDrawer';
@@ -127,6 +128,7 @@ function TransactionRow({
     isLg: boolean;
 }) {
     const { signature, slot, blockTime, status, memos } = row;
+    const memoPreview = previewMemos(memos);
     const { isVisible, ref } = useVisibility<HTMLDivElement>(true);
     const rowTransaction = useResolvedRowTransaction(signature, isVisible);
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -177,7 +179,7 @@ function TransactionRow({
                     {blockTime ? (
                         <MobileField label="Time">{displayTimestampUtc(blockTime * 1000, true)}</MobileField>
                     ) : null}
-                    {memos.map((memo, index) => {
+                    {memoPreview.visible.map((memo, index) => {
                         const label = memoLabel(index, memos.length);
                         return (
                             <MobileField key={label} label={label}>
@@ -185,6 +187,11 @@ function TransactionRow({
                             </MobileField>
                         );
                     })}
+                    {memoPreview.hiddenCount > 0 && (
+                        <MobileField label="">
+                            <HiddenMemoCount count={memoPreview.hiddenCount} />
+                        </MobileField>
+                    )}
                     <MobileField label="Block">
                         {/* Plain text on mobile — the drawer carries the block link. */}
                         <Slot slot={slot} />

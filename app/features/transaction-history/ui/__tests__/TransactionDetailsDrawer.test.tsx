@@ -1,3 +1,4 @@
+import type { RpcMemo } from '@entities/transaction-data';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,21 +18,10 @@ describe('TransactionDetailsDrawer', () => {
     it('should show each memo in a numbered row and copy it as written on chain', () => {
         const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
         vi.stubGlobal('navigator', { clipboard: { writeText } });
-        render(
-            <ClusterProvider>
-                <TransactionDetailsDrawer
-                    open
-                    onOpenChange={() => {}}
-                    signature={SIGNATURE}
-                    slot={312_456_789}
-                    blockTime={1_764_573_015}
-                    memos={['\u0015PAYOUT-EX-4c3424e7', 'CTX-3b70c2c9']}
-                    statusLabel="Success"
-                    statusVariant="success"
-                    rowTransaction={{ status: 'loading' }}
-                />
-            </ClusterProvider>,
-        );
+        renderDrawer([
+            { text: '\u0015PAYOUT-EX-4c3424e7', type: 'text' },
+            { text: 'CTX-3b70c2c9', type: 'text' },
+        ]);
 
         expect(screen.getByText('Memo 1')).toBeInTheDocument();
         expect(screen.getByText('PAYOUT-EX-4c3424e7')).toBeInTheDocument();
@@ -42,4 +32,29 @@ describe('TransactionDetailsDrawer', () => {
         }
         expect(writeText.mock.calls).toEqual([['\u0015PAYOUT-EX-4c3424e7'], ['CTX-3b70c2c9']]);
     });
+
+    it('should show a memo that is not UTF-8 as a placeholder without a copy button', () => {
+        renderDrawer([{ type: 'notUtf8' }]);
+
+        expect(screen.getByText('not UTF-8')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Copy memo' })).not.toBeInTheDocument();
+    });
 });
+
+function renderDrawer(memos: RpcMemo[]): void {
+    render(
+        <ClusterProvider>
+            <TransactionDetailsDrawer
+                open
+                onOpenChange={() => {}}
+                signature={SIGNATURE}
+                slot={312_456_789}
+                blockTime={1_764_573_015}
+                memos={memos}
+                statusLabel="Success"
+                statusVariant="success"
+                rowTransaction={{ status: 'loading' }}
+            />
+        </ClusterProvider>,
+    );
+}

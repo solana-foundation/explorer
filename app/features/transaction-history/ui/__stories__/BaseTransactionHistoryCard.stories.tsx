@@ -140,7 +140,7 @@ export const WithMemos: Story = {
         rows: [
             makeRow({
                 blockTime: 1_718_000_000,
-                memos: ['PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c'],
+                memos: [{ text: 'PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c', type: 'text' }],
                 signature: SIGNATURES.first,
                 slot: 312_456_789,
             }),
@@ -148,8 +148,8 @@ export const WithMemos: Story = {
             makeRow({
                 blockTime: 1_718_001_000,
                 memos: [
-                    '0xe3c344f7b37cd46c5364fa3836ebd14c6aadb068eaa5c7055a7e3775d5e0e198',
-                    '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b',
+                    { text: '0xe3c344f7b37cd46c5364fa3836ebd14c6aadb068eaa5c7055a7e3775d5e0e198', type: 'text' },
+                    { text: '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b', type: 'text' },
                 ],
                 signature: SIGNATURES.failed,
                 slot: 312_456_791,

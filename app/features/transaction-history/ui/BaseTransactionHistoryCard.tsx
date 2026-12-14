@@ -1,6 +1,7 @@
 'use client';
 
 import { RefreshButton } from '@components/shared/ui/refresh-button';
+import type { RpcMemo } from '@entities/transaction-data';
 import type { ReactNode } from 'react';
 
 import { cn } from '@/app/components/shared/utils';
@@ -20,7 +21,7 @@ export type TransactionHistoryRowView = {
     slot: number;
     blockTime: number | null | undefined;
     status: TransactionStatus;
-    memos: string[];
+    memos: RpcMemo[];
 };
 
 export type BaseTransactionHistoryCardProps = {

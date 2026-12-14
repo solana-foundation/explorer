@@ -60,8 +60,8 @@ export const Default: Story = {
 export const WithMemos: Story = {
     args: {
         memos: [
-            'PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c',
-            '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b',
+            { text: 'PAYOUT-EX-4c3424e7-9692-475c-be3f-92b100b8323c', type: 'text' },
+            { text: '0x1796903591fc8ae719b4e63cdafcf2ac82cc8d4918c30e078adf45a980cfe17b', type: 'text' },
         ],
     },
 };
