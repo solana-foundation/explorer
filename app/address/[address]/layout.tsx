@@ -247,9 +247,11 @@ function DetailsSections({
     const asyncTabChildren = (
         <>
             {hasNoAccountData && (
-                <Suspense fallback={null}>
-                    <CompressedNftTabs pubkey={pubkey} />
-                </Suspense>
+                <ErrorBoundary fallbackRender={() => null}>
+                    <Suspense fallback={null}>
+                        <CompressedNftTabs pubkey={pubkey} />
+                    </Suspense>
+                </ErrorBoundary>
             )}
             <Suspense fallback={null}>
                 <ProgramMultisigTab authority={authority} />

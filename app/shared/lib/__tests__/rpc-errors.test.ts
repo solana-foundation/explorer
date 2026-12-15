@@ -100,8 +100,6 @@ describe('isRpcMisconfigError', () => {
         expect(isRpcMisconfigError(httpError(statusCode))).toBe(true);
     });
 
-    // A classifier that works by elimination gets these two wrong. Each is our own bug or a version skew, so
-    // a misconfiguration answer would skip the report and cache the failed response for every visitor.
     it('should not call a request body the node could not parse a misconfiguration', () => {
         const error = new SolanaError(SOLANA_ERROR__JSON_RPC__PARSE_ERROR, { __serverMessage: 'Parse error' });
         expect(isRpcMisconfigError(error)).toBe(false);
