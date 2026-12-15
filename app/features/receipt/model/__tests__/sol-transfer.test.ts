@@ -10,12 +10,13 @@ import {
 } from '@features/receipt/__fixtures__/transactions';
 import { describe, expect, it } from 'vitest';
 
+import { toReceiptSource } from '../receipt-source';
 import { createSolTransferReceipt } from '../sol-transfer';
 
 describe('createSolTransferReceipt', () => {
     describe('single transfer', () => {
         it('should return a receipt with correct sender, receiver, total, and fee', () => {
-            const result = createSolTransferReceipt(mockSingleTransferTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockSingleTransferTransaction));
 
             expect(result).toMatchObject({
                 fee: 5000,
@@ -27,13 +28,13 @@ describe('createSolTransferReceipt', () => {
         });
 
         it('should return undefined transfers for a single instruction', () => {
-            const result = createSolTransferReceipt(mockSingleTransferTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockSingleTransferTransaction));
 
             expect(result?.transfers).toBeUndefined();
         });
 
         it('should return the block time as date', () => {
-            const result = createSolTransferReceipt(mockSingleTransferTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockSingleTransferTransaction));
 
             expect(result?.date).toBe(mockSingleTransferTransaction.blockTime);
         });
@@ -41,20 +42,20 @@ describe('createSolTransferReceipt', () => {
 
     describe('multiple transfers', () => {
         it('should return a transfers array with one entry per instruction', () => {
-            const result = createSolTransferReceipt(mockMultipleTransfersTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockMultipleTransfersTransaction));
 
             expect(result?.transfers).toHaveLength(3);
         });
 
         it('should set total to the sum of all transfer amounts', () => {
-            const result = createSolTransferReceipt(mockMultipleTransfersTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockMultipleTransfersTransaction));
 
             // 80_000_000 + 50_000_000 + 10_000_000 = 140_000_000
             expect(result?.total).toBe(140000000);
         });
 
         it('should preserve each transfer receiver and sender', () => {
-            const result = createSolTransferReceipt(mockMultipleTransfersTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockMultipleTransfersTransaction));
 
             expect(result?.transfers).toEqual([
                 {
@@ -76,7 +77,7 @@ describe('createSolTransferReceipt', () => {
         });
 
         it('should use the first instruction sender and receiver on the receipt root', () => {
-            const result = createSolTransferReceipt(mockMultipleTransfersTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockMultipleTransfersTransaction));
 
             expect(result?.sender).toBe(SENDER.toBase58());
             expect(result?.receiver).toBe(RECEIVER.toBase58());
@@ -85,19 +86,19 @@ describe('createSolTransferReceipt', () => {
 
     describe('returns undefined', () => {
         it('should return undefined when there are no SOL transfer instructions', () => {
-            const result = createSolTransferReceipt(mockNoTransferTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockNoTransferTransaction));
 
             expect(result).toBeUndefined();
         });
 
         it('should return undefined when the transfer amount is zero', () => {
-            const result = createSolTransferReceipt(mockZeroTransferTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockZeroTransferTransaction));
 
             expect(result).toBeUndefined();
         });
 
         it('should return undefined when the only transfer is to a Jito tip account', () => {
-            const result = createSolTransferReceipt(mockJitoOnlyTransferTransaction);
+            const result = createSolTransferReceipt(toReceiptSource(mockJitoOnlyTransferTransaction));
 
             expect(result).toBeUndefined();
         });

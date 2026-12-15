@@ -1,6 +1,5 @@
 import { parseTokenAmount, type TokenAmount } from '@entities/token-amount';
 import type { TokenInfoLookup } from '@entities/token-info';
-import type { TransactionWithMeta } from '@entities/transaction-data';
 import {
     collectTransferInstructions,
     isTokenTransferInstruction,
@@ -12,9 +11,8 @@ import { validate } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { extractMemoFromTransaction } from './memo';
 import { TokenTransferPayload } from './schemas';
-import type { ReceiptToken, Transfer } from './types';
+import type { ReceiptSource, ReceiptToken, Transfer } from './types';
 
 type MultisigTransferInfo = {
     multisigAuthority: string;
@@ -30,14 +28,14 @@ export type TokenReceiptOutcome =
 export type LookupTokenInfo = (mint: string) => Promise<TokenInfoLookup>;
 
 export async function createTokenTransferReceipt(
-    transaction: TransactionWithMeta,
+    source: ReceiptSource,
     lookupTokenInfo: LookupTokenInfo,
 ): Promise<TokenReceiptOutcome> {
-    const located = getTokenTransferInstructions(transaction);
+    const located = getTokenTransferInstructions(source);
     const primary = located[0];
     if (!primary) return { kind: 'not-applicable' };
 
-    const raw = extractTokenTransferPayload(transaction, primary.instruction);
+    const raw = extractTokenTransferPayload(source, primary.instruction);
 
     const [err, validated] = validate(raw, TokenTransferPayload, { coerce: true });
     if (err) {
@@ -49,7 +47,7 @@ export async function createTokenTransferReceipt(
     let total = validated.total;
 
     if (located.length > 1) {
-        const built = buildTokenTransfers(transaction, located, validated);
+        const built = buildTokenTransfers(source, located, validated);
         if (built.kind !== 'ok') return built;
         transfers = built.transfers;
         total = built.total;
@@ -71,10 +69,8 @@ export async function createTokenTransferReceipt(
     };
 }
 
-function getTokenTransferInstructions(
-    transaction: TransactionWithMeta,
-): LocatedInstruction<TokenTransferInstruction>[] {
-    return collectTransferInstructions(transaction, isTokenTransferInstruction);
+function getTokenTransferInstructions(source: ReceiptSource): LocatedInstruction<TokenTransferInstruction>[] {
+    return collectTransferInstructions(source, isTokenTransferInstruction);
 }
 
 type BuildTokenTransfersResult =
@@ -83,7 +79,7 @@ type BuildTokenTransfersResult =
     | { kind: 'not-applicable' };
 
 function buildTokenTransfers(
-    transaction: TransactionWithMeta,
+    source: ReceiptSource,
     located: LocatedInstruction<TokenTransferInstruction>[],
     primary: Transfer<TokenAmount> & { mint: string },
 ): BuildTokenTransfersResult {
@@ -93,7 +89,7 @@ function buildTokenTransfers(
     let totalRaw = primary.total.amount;
 
     for (const { instruction, innerIndex, topLevelIndex } of located.slice(1)) {
-        const payload = extractTokenTransferPayload(transaction, instruction);
+        const payload = extractTokenTransferPayload(source, instruction);
         const [err, v] = validate(payload, TokenTransferPayload, { coerce: true });
         if (err) {
             Logger.error(err, { innerIndex, topLevelIndex });
@@ -113,28 +109,28 @@ function buildTokenTransfers(
     };
 }
 
-function extractTokenAmount(parsed: TokenTransferParsed, transaction: TransactionWithMeta): TokenAmount | undefined {
+function extractTokenAmount(parsed: TokenTransferParsed, source: ReceiptSource): TokenAmount | undefined {
     if (parsed.type === 'transferChecked' || parsed.type === 'transfer2') {
         const tokenAmount = parsed.info.tokenAmount;
         if (!tokenAmount?.amount || tokenAmount.decimals === undefined) return undefined;
         return parseTokenAmount(tokenAmount.amount, tokenAmount.decimals);
     }
     if (!parsed.info.amount) return undefined;
-    const decimals = getTokenDecimals(transaction, (parsed.info.destination || parsed.info.source)?.toString());
+    const decimals = getTokenDecimals(source, (parsed.info.destination || parsed.info.source)?.toString());
     if (decimals === undefined) return undefined;
     return parseTokenAmount(parsed.info.amount, decimals);
 }
 
-function extractTokenTransferPayload(transaction: TransactionWithMeta, instruction: TokenTransferInstruction) {
+function extractTokenTransferPayload(source: ReceiptSource, instruction: TokenTransferInstruction) {
     const parsed = instruction.parsed;
     return {
-        date: transaction.blockTime ?? undefined,
-        fee: transaction.meta?.fee,
-        memo: extractMemoFromTransaction(transaction),
-        mint: extractTokenMint(transaction, parsed),
-        receiver: extractTokenReceiver(transaction, parsed.info.destination?.toString()),
+        date: source.blockTime,
+        fee: source.fee,
+        memo: source.memo,
+        mint: extractTokenMint(source, parsed),
+        receiver: extractTokenReceiver(source, parsed.info.destination?.toString()),
         sender: extractTokenSender(parsed.info),
-        total: extractTokenAmount(parsed, transaction),
+        total: extractTokenAmount(parsed, source),
     };
 }
 
@@ -145,47 +141,42 @@ function extractTokenSender(info: TokenTransferParsed['info']): string | undefin
     return info.authority;
 }
 
-function extractTokenMint(transaction: TransactionWithMeta, parsed: TokenTransferParsed): string | undefined {
+function extractTokenMint(source: ReceiptSource, parsed: TokenTransferParsed): string | undefined {
     if ('mint' in parsed.info) {
         return parsed.info.mint?.toString();
     }
     const destinationTokenAccount = parsed.info.destination?.toString();
 
-    const accountIndex = transaction.transaction.message.accountKeys.findIndex(
-        account => account.pubkey.toString() === destinationTokenAccount,
+    const accountIndex = source.accountAddresses.findIndex(
+        accountAddress => accountAddress === destinationTokenAccount,
     );
 
-    const tokenBalance = transaction.meta?.postTokenBalances?.find(balance => balance.accountIndex === accountIndex);
+    const tokenBalance = source.postTokenBalances.find(balance => balance.accountIndex === accountIndex);
 
     return tokenBalance?.mint;
 }
 
-function extractTokenReceiver(
-    transaction: TransactionWithMeta,
-    destinationTokenAccount: string | undefined,
-): string | undefined {
+function extractTokenReceiver(source: ReceiptSource, destinationTokenAccount: string | undefined): string | undefined {
     if (!destinationTokenAccount) {
         return undefined;
     }
 
-    const accountIndex = transaction.transaction.message.accountKeys.findIndex(
-        account => account.pubkey.toString() === destinationTokenAccount,
+    const accountIndex = source.accountAddresses.findIndex(
+        accountAddress => accountAddress === destinationTokenAccount,
     );
 
-    const tokenBalance = transaction.meta?.postTokenBalances?.find(balance => balance.accountIndex === accountIndex);
+    const tokenBalance = source.postTokenBalances.find(balance => balance.accountIndex === accountIndex);
 
     return tokenBalance?.owner;
 }
 
-function getTokenDecimals(transaction: TransactionWithMeta, tokenAccount: string | undefined): number | undefined {
+function getTokenDecimals(source: ReceiptSource, tokenAccount: string | undefined): number | undefined {
     if (!tokenAccount) {
         return undefined;
     }
-    const accountIndex = transaction.transaction.message.accountKeys.findIndex(
-        account => account.pubkey.toString() === tokenAccount,
-    );
+    const accountIndex = source.accountAddresses.findIndex(accountAddress => accountAddress === tokenAccount);
 
-    const tokenBalance = transaction.meta?.postTokenBalances?.find(balance => balance.accountIndex === accountIndex);
+    const tokenBalance = source.postTokenBalances.find(balance => balance.accountIndex === accountIndex);
 
     return tokenBalance?.tokenAmount.decimals;
 }

@@ -7,6 +7,7 @@ import { type Cluster, clusterName } from '@/app/utils/cluster';
 import { displayTimestampUtc } from '@/app/utils/date';
 
 import type { FormattedBaseReceipt, FormattedReceipt } from '../types';
+import { toReceiptSource } from './receipt-source';
 import { createSolTransferReceipt } from './sol-transfer';
 import { createTokenTransferReceipt, type LookupTokenInfo } from './token-transfer';
 import { type BaseReceipt, isTokenReceipt, type Receipt } from './types';
@@ -33,7 +34,8 @@ export async function extractReceiptData({
     lookupTokenInfo: LookupTokenInfo;
     tx: TransactionWithMeta;
 }): Promise<ReceiptResult> {
-    const tokenOutcome = await createTokenTransferReceipt(tx, lookupTokenInfo);
+    const source = toReceiptSource(tx);
+    const tokenOutcome = await createTokenTransferReceipt(source, lookupTokenInfo);
     if (tokenOutcome.kind === 'ok') {
         return { kind: 'ok', receipt: formatReceiptData(tokenOutcome.receipt, cluster) };
     }
@@ -41,12 +43,12 @@ export async function extractReceiptData({
         return { kind: 'unavailable', reason: tokenOutcome.reason };
     }
 
-    const solReceipt = createSolTransferReceipt(tx);
+    const solReceipt = createSolTransferReceipt(source);
     if (solReceipt) {
         return { kind: 'ok', receipt: formatReceiptData(solReceipt, cluster) };
     }
 
-    const hasInnerInstructions = (tx.meta?.innerInstructions?.length ?? 0) > 0;
+    const hasInnerInstructions = source.innerInstructions.length > 0;
     return { kind: 'unavailable', reason: hasInnerInstructions ? 'inner-transfers' : 'no-transfers' };
 }
 
