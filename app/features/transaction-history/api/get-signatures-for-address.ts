@@ -21,7 +21,7 @@ type RpcSignatureInfo = Readonly<{
     blockTime: bigint | null;
     confirmationStatus: 'confirmed' | 'finalized' | 'processed' | null;
     err: unknown;
-    memo: string | null;
+    memo?: string | null;
     signature: string;
     slot: bigint;
     transactionIndex?: number;

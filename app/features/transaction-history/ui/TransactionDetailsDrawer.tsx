@@ -4,18 +4,21 @@ import { RawDataField } from '@components/shared/RawDataField';
 import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
+import { memoLabel, type RpcMemo, toMemoDisplayText } from '@entities/transaction-data';
 import Link from 'next/link';
 import { ArrowRight, X } from 'react-feather';
 
 import { RelativeTime } from '@/app/shared/RelativeTime';
 import { CopyButton } from '@/app/shared/ui/CopyButton';
 import { Drawer } from '@/app/shared/ui/drawer';
+import { TextValue } from '@/app/shared/ui/key-value';
 import { displayTimestampUtc } from '@/app/utils/date';
 import { useClusterPath } from '@/app/utils/url';
 
 import type { RowTransactionState } from '../model/use-row-transaction';
 import { CompactKeyValue } from './CompactKeyValue';
 import { ProgramsBlock } from './InstructionList';
+import { MemoNotUtf8 } from './MemoPreview';
 import { SizeRetryButton } from './RawDataSizeField';
 
 export function TransactionDetailsDrawer({
@@ -24,6 +27,7 @@ export function TransactionDetailsDrawer({
     signature,
     slot,
     blockTime,
+    memos,
     statusLabel,
     statusVariant,
     rowTransaction,
@@ -33,6 +37,7 @@ export function TransactionDetailsDrawer({
     signature: string;
     slot: number;
     blockTime: number | null | undefined;
+    memos: RpcMemo[];
     statusLabel: string;
     statusVariant: 'success' | 'warning';
     rowTransaction: RowTransactionState;
@@ -88,6 +93,29 @@ export function TransactionDetailsDrawer({
                         </div>
                     </CompactKeyValue>
                 )}
+                {memos.map((memo, index) => {
+                    const label = memoLabel(index, memos.length);
+                    if (memo.type === 'notUtf8') {
+                        return (
+                            <CompactKeyValue key={label} label={label}>
+                                <MemoNotUtf8 />
+                            </CompactKeyValue>
+                        );
+                    }
+                    return (
+                        <CompactKeyValue
+                            key={label}
+                            label={label}
+                            trailing={
+                                <CopyButton value={memo.text} noun="memo" className="relative top-[1px] my-[-4px]" />
+                            }
+                        >
+                            <TextValue mono={false} preserveWhitespace>
+                                {toMemoDisplayText(memo.text)}
+                            </TextValue>
+                        </CompactKeyValue>
+                    );
+                })}
                 <CompactKeyValue
                     label="Block"
                     trailing={

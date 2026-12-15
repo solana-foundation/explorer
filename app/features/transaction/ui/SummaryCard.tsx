@@ -12,7 +12,7 @@ import { Timestamp } from '@components/shared/ui/timestamp';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { rawInstructionsOf } from '@entities/instruction-card';
 import { InstructionIntentList } from '@entities/instruction-intent';
-import { formatTransactionVersion } from '@entities/transaction-data';
+import { formatTransactionVersion, getTransactionMemos } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
     estimateRequestedCostUnits,
@@ -48,6 +48,7 @@ import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 import { getEpochForSlot } from '@/app/utils/epoch-schedule';
 
 import { toIntentListEntries } from '../lib/intent-list-entries';
+import { BaseMemoCard } from './BaseMemoCard';
 import { TransactionNotFoundCard } from './TransactionNotFoundCard';
 
 function getTransactionErrorReason(
@@ -155,6 +156,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const blockhash = transaction?.message.recentBlockhash;
     const version = transactionWithMeta?.version;
     const feePayer = transaction?.message.accountKeys[0]?.pubkey;
+    const memos = transaction ? getTransactionMemos(transaction) : [];
     const feeLamports = fee !== undefined && Number.isSafeInteger(fee) ? BigInt(fee) : undefined;
     const priorityFeeLamports = parsedTransaction
         ? resolvePriorityFeeLamports(parsedTransaction, { feeLamports })
@@ -233,6 +235,19 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         },
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
         { label: 'Signature', value: <Signature signature={signature} alignItems="start" noTruncate /> },
+        blockTime !== undefined && {
+            label: 'Timestamp',
+            value: <Timestamp unixTimestamp={blockTime} />,
+        },
+        blockTime === undefined &&
+            transactionFetchesSucceeded && {
+                label: 'Timestamp',
+                value: (
+                    <InfoTooltip bottom text="Timestamps are only available for confirmed blocks">
+                        Unavailable
+                    </InfoTooltip>
+                ),
+            },
         feePayer && {
             label: 'Fee payer',
             value: <Address pubkey={feePayer} link noTruncate />,
@@ -315,59 +330,49 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             ),
             valueClassName: 'flex-wrap items-baseline gap-x-2',
         },
-        blockTime !== undefined && {
-            label: 'Timestamp',
-            value: <Timestamp unixTimestamp={blockTime} />,
-        },
-        blockTime === undefined &&
-            transactionFetchesSucceeded && {
-                label: 'Timestamp',
-                value: (
-                    <InfoTooltip bottom text="Timestamps are only available for confirmed blocks">
-                        Unavailable
-                    </InfoTooltip>
-                ),
-            },
     ];
 
     return (
-        <OverviewCard
-            id="summary"
-            title="Summary"
-            actions={
-                <div className="flex shrink-0 gap-1">
-                    <ViewReceiptButton
-                        signature={signature}
-                        transactionWithMeta={transactionWithMeta}
-                        receiptPath={receiptPath}
-                    />
-                    <Button variant="outline" size="sm" asChild aria-label="Inspect">
-                        <Link href={inspectPath}>
-                            <ZoomIn size={12} />
-                            <span className="d-none d-md-inline">Inspect</span>
-                        </Link>
-                    </Button>
-                    <RefreshButton
-                        fetching={autoRefresh === AutoRefresh.Active}
-                        analyticsSection="transaction_card"
-                        onClick={refresh}
-                    />
-                    <DownloadDropdown
-                        filename={signature}
-                        data={rawTransaction?.messageBytes}
-                        loading={rawDetails?.status === FetchStatus.Fetching}
-                        error={
-                            rawDetails?.status === FetchStatus.FetchFailed
-                                ? new Error('Failed to fetch raw transaction')
-                                : undefined
-                        }
-                    />
-                </div>
-            }
-        >
-            <KeyValueRows rows={rows} />
-            {transaction && <InstructionsIntentSummary signature={signature} transaction={transaction} />}
-        </OverviewCard>
+        <div className="flex flex-col gap-3">
+            <OverviewCard
+                id="summary"
+                title="Summary"
+                actions={
+                    <div className="flex shrink-0 gap-1">
+                        <ViewReceiptButton
+                            signature={signature}
+                            transactionWithMeta={transactionWithMeta}
+                            receiptPath={receiptPath}
+                        />
+                        <Button variant="outline" size="sm" asChild aria-label="Inspect">
+                            <Link href={inspectPath}>
+                                <ZoomIn size={12} />
+                                <span className="d-none d-md-inline">Inspect</span>
+                            </Link>
+                        </Button>
+                        <RefreshButton
+                            fetching={autoRefresh === AutoRefresh.Active}
+                            analyticsSection="transaction_card"
+                            onClick={refresh}
+                        />
+                        <DownloadDropdown
+                            filename={signature}
+                            data={rawTransaction?.messageBytes}
+                            loading={rawDetails?.status === FetchStatus.Fetching}
+                            error={
+                                rawDetails?.status === FetchStatus.FetchFailed
+                                    ? new Error('Failed to fetch raw transaction')
+                                    : undefined
+                            }
+                        />
+                    </div>
+                }
+            >
+                <KeyValueRows rows={rows} />
+                {transaction && <InstructionsIntentSummary signature={signature} transaction={transaction} />}
+            </OverviewCard>
+            <BaseMemoCard memos={memos} />
+        </div>
     );
 }
 

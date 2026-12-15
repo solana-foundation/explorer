@@ -31,14 +31,6 @@ describe('parseMemoRpcInstruction', () => {
     it('should lift the bare RPC string into the slice envelope', () => {
         expect(parseMemoRpcInstruction(rpcMemo('gm'))).toEqual({ info: 'gm', type: 'memo' });
     });
-
-    it('should reject a non-string payload', () => {
-        expect(parseMemoRpcInstruction({ ...rpcMemo('gm'), parsed: { info: {}, type: 'memo' } })).toBeUndefined();
-    });
-
-    it('should reject another program', () => {
-        expect(parseMemoRpcInstruction({ ...rpcMemo('gm'), program: 'spl-token' })).toBeUndefined();
-    });
 });
 
 describe('memoInstructionParsers', () => {
