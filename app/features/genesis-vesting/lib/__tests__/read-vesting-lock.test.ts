@@ -77,6 +77,45 @@ describe('readVestingLock', () => {
         expect(lock.vested).toBe(180n * TOKEN);
     });
 
+    it('should move the parts of the schedule still ahead back by the paused time', () => {
+        // Lock A: linear from 1_791_401_809 to 1_791_402_409, paused for 124 s before this time.
+        const lock = read(PAUSED_LOCK, 1_791_402_130);
+
+        expect(lock.schedule).toMatchObject({
+            linearEnd: 1_791_402_409 + 124,
+            // The start had passed before the pause, so it keeps its time.
+            linearStart: 1_791_401_809,
+            moved: { linearEnd: true, linearStart: false },
+        });
+    });
+
+    it('should keep the configured time of a part of the schedule that has passed', () => {
+        // When the pauses fell relative to a past time is not on the account, so it is not moved.
+        const lock = read(PAUSED_LOCK, 1_791_402_409 + 124 + 60);
+
+        expect(lock.schedule).toMatchObject({ linearEnd: 1_791_402_409, moved: { linearEnd: false } });
+    });
+
+    it('should move the schedule ahead by the pause still running, as its earliest time', () => {
+        // GVEXP lock 1: paused at 1_793_216_031, six seconds after its linear start, and never resumed.
+        const now = GVEXP_CREATED + 5 * 86_400;
+        const pausedSoFar = now - 1_793_216_031;
+        const lock = read(PAUSED_NOW_LOCK, now);
+
+        expect(lock.schedule).toMatchObject({
+            linearEnd: GVEXP_CREATED + 10 * 86_400 + pausedSoFar,
+            linearStart: GVEXP_CREATED,
+            moved: { cliff: false, linearEnd: true, linearStart: false },
+            secondsPaused: pausedSoFar,
+        });
+    });
+
+    it('should not move the schedule of a lock that has ended', () => {
+        const lock = read(CANCELLED_LOCK, CREATED + 30 * 86_400);
+
+        expect(lock.schedule.moved).toEqual({ cliff: false, linearEnd: false, linearStart: false });
+    });
+
     it('should freeze a cancelled lock and count nothing as locked', () => {
         const lock = read(CANCELLED_LOCK, CREATED + 30 * 86_400);
 

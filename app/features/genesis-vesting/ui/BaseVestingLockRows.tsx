@@ -13,6 +13,8 @@ export type BaseVestingLockRowsProps = {
 export function BaseVestingLockRows({ lock, decimals }: BaseVestingLockRowsProps) {
     const { schedule, nextUnlock } = lock;
     const amount = (value: bigint) => formatAmount(value, decimals);
+    const pausedNow = lock.status === 'paused';
+    const time = (unix: number | undefined, moved: boolean) => formatScheduleTime(unix, moved, pausedNow);
 
     const rows: KeyValueRowInput[] = [
         { label: 'Status', value: STATUS_LABELS[lock.status] },
@@ -24,14 +26,16 @@ export function BaseVestingLockRows({ lock, decimals }: BaseVestingLockRowsProps
         { label: 'Locked', value: amount(lock.locked) },
         {
             label: 'Cliff',
-            value: schedule.cliffBps ? `${formatBps(schedule.cliffBps)} on ${formatTime(schedule.cliff)}` : 'None',
+            value: schedule.cliffBps
+                ? `${formatBps(schedule.cliffBps)} on ${time(schedule.cliff, schedule.moved.cliff)}`
+                : 'None',
         },
         {
             label: 'Linear Unlock',
             value:
                 schedule.linearStart === undefined
                     ? formatTime(undefined)
-                    : `${formatTime(schedule.linearStart)} to ${formatTime(schedule.linearEnd)}, every ${formatDuration(schedule.period)}`,
+                    : `${time(schedule.linearStart, schedule.moved.linearStart)} to ${time(schedule.linearEnd, schedule.moved.linearEnd)}, every ${formatDuration(schedule.period)}`,
         },
         {
             label: 'Claims Open',
@@ -39,7 +43,9 @@ export function BaseVestingLockRows({ lock, decimals }: BaseVestingLockRowsProps
         },
         schedule.secondsPaused > 0 && {
             label: 'Paused For',
-            value: `${formatDuration(schedule.secondsPaused)}; later unlocks move back by this time`,
+            value: pausedNow
+                ? `${formatDuration(schedule.secondsPaused)} so far`
+                : formatDuration(schedule.secondsPaused),
         },
         {
             label: 'Next Unlock',
@@ -49,6 +55,12 @@ export function BaseVestingLockRows({ lock, decimals }: BaseVestingLockRowsProps
     ];
 
     return <KeyValueRows rows={rows} />;
+}
+
+/** A schedule time that a pause moved back says so; while the lock is paused it can only move further. */
+function formatScheduleTime(unix: number | undefined, moved: boolean, pausedNow: boolean): string {
+    if (!moved) return formatTime(unix);
+    return `${formatTime(unix)} (${pausedNow ? 'at the earliest, paused' : 'moved back by pauses'})`;
 }
 
 function policyLabel(policy: VestingLock['policy']): string {

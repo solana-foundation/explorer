@@ -20,13 +20,19 @@ export type VestingLock = {
     locked: bigint;
     status: VestingLockStatus;
     schedule: {
+        /**
+         * Wall-clock times. A pause delays every part of the schedule still ahead, so those are moved back by
+         * the time paused (`moved` names them); parts already passed keep their configured time.
+         */
         cliff: number | undefined;
         cliffBps: number;
         linearStart: number | undefined;
         linearEnd: number | undefined;
+        moved: { cliff: boolean; linearStart: boolean; linearEnd: boolean };
         period: number;
         /** `always` = an `Always` condition: claims are open from the start. */
         claimOpens: number | 'always' | undefined;
+        /** Includes a pause still running, so while paused the moved times are the earliest they can be. */
         secondsPaused: number;
     };
     nextUnlock: { time: number; amount: bigint } | undefined;
@@ -75,6 +81,14 @@ export function readVestingLock(account: VestingLockAccount, now: number): Vesti
     const linearEnd = start === undefined ? undefined : start + Number(duration);
     const endedShort = endedAt !== undefined && vested < allocation;
     const ended = account.failed || endedShort;
+
+    // A time still ahead on the pause-adjusted clock happens that much later on the wall clock. Once the
+    // schedule has ended nothing is ahead; a time already passed happened at an unknown point between its
+    // configured time and that plus the pauses, so it keeps the configured time.
+    const pauseShift = totalPaused + pausedFor;
+    const isMoved = (at: number | undefined) =>
+        at !== undefined && pauseShift > 0 && endedAt === undefined && !account.failed && at > t;
+    const toWallClock = (at: number | undefined) => (at !== undefined && isMoved(at) ? at + pauseShift : at);
     const locked = ended ? 0n : allocation - vested;
     const claimOpens =
         account.claimStartCondition.kind === 'Always' ? 'always' : conditionTime(account.claimStartCondition);
@@ -97,12 +111,13 @@ export function readVestingLock(account: VestingLockAccount, now: number): Vesti
         recipient: account.recipient,
         schedule: {
             claimOpens,
-            cliff: cliffTime,
+            cliff: toWallClock(cliffTime),
             cliffBps: claimSchedule.cliffAmountBps,
-            linearEnd,
-            linearStart: start,
+            linearEnd: toWallClock(linearEnd),
+            linearStart: toWallClock(start),
+            moved: { cliff: isMoved(cliffTime), linearEnd: isMoved(linearEnd), linearStart: isMoved(start) },
             period: Number(period),
-            secondsPaused: totalPaused,
+            secondsPaused: pauseShift,
         },
         status: lockStatus({
             endedShort,
