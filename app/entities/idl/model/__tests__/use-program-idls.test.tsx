@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { swrWrapper, waitForHook } from '@/app/__tests__/swr-hook';
@@ -90,6 +90,24 @@ describe('useProgramIdls', () => {
 
             await waitForHook(() => expect(result.current.error).toBeDefined());
             expect(result.current.idls).toEqual([]);
+        });
+
+        it('should fetch the IDLs again on retry after a failure', async () => {
+            mocks.fetch.mockResolvedValueOnce({ ok: false, status: 502 }).mockResolvedValue({
+                json: async () => ({ idls: { programMetadata: { name: 'pmp_idl' } } }),
+                ok: true,
+            });
+            const { result } = renderHook(
+                () => useProgramIdls(PROGRAM_ID, 'https://api.mainnet-beta.solana.com', Cluster.Mainnet),
+                { wrapper },
+            );
+            await waitForHook(() => expect(result.current.error).toBeDefined());
+
+            act(() => result.current.retry());
+
+            await waitForHook(() => expect(result.current.idls).toHaveLength(1));
+            expect(result.current.error).toBeUndefined();
+            expect(mocks.fetch).toHaveBeenCalledTimes(2);
         });
     });
 

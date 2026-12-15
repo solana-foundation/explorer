@@ -16,7 +16,7 @@ const mock = vi.hoisted(() => ({
 }));
 
 vi.mock('../../model/use-vesting-locks', () => ({
-    useVestingLocks: () => ({ idl: 'loaded', isValidating: false, mutate: mock.mutate, ...mock.locks }),
+    useVestingLocks: () => ({ idl: { status: 'loaded' }, isValidating: false, mutate: mock.mutate, ...mock.locks }),
 }));
 vi.mock('@providers/accounts', () => ({
     useAccountInfo: () => ({ status: mock.accountStatus }),
@@ -52,10 +52,24 @@ describe('TokenVestingCard', () => {
     });
 
     it('should say the locks cannot be read on a cluster where Genesis has no IDL', () => {
-        mock.locks = { data: undefined, error: undefined, idl: 'missing' };
+        mock.locks = { data: undefined, error: undefined, idl: { status: 'missing' } };
         render(<TokenVestingCard mint={MINT} />);
 
         expect(screen.getByText('Genesis has not published its IDL on this cluster.')).toBeInTheDocument();
+    });
+
+    it('should offer a retry of the IDL when its request failed, not say it is missing', () => {
+        const retryIdl = vi.fn();
+        mock.locks = { data: undefined, error: undefined, idl: { retry: retryIdl, status: 'error' } };
+        render(<TokenVestingCard mint={MINT} />);
+
+        expect(screen.getByText('Failed to load the Genesis IDL.')).toBeInTheDocument();
+        expect(screen.queryByText('Genesis has not published its IDL on this cluster.')).not.toBeInTheDocument();
+        const retry = screen.getAllByText('Try Again')[0];
+        assert.isDefined(retry);
+        fireEvent.click(retry);
+        expect(retryIdl).toHaveBeenCalledOnce();
+        expect(mock.mutate).not.toHaveBeenCalled();
     });
 
     it('should offer a retry that refetches the locks after a failed load', () => {

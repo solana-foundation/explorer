@@ -26,7 +26,8 @@ export function TokenVestingCard({ mint }: { mint: string }) {
     // page is reachable there because the cluster switcher keeps the current route.
     if (!isGenesisCluster(cluster)) return <ErrorCard text="Genesis vesting is not available on this cluster." />;
     // Locks are decoded with the IDL Genesis publishes; without one on this cluster they cannot be read.
-    if (idl === 'missing') return <ErrorCard text="Genesis has not published its IDL on this cluster." />;
+    if (idl.status === 'missing') return <ErrorCard text="Genesis has not published its IDL on this cluster." />;
+    if (idl.status === 'error') return <ErrorCard text="Failed to load the Genesis IDL." retry={idl.retry} />;
     // The route is reachable for any address, and an account that loaded without mint data never gains it.
     if (accountLoaded && !mintInfo) return <ErrorCard text="Genesis vesting is only available for token mints." />;
     if (error && !accounts) return <ErrorCard text="Failed to load vesting locks." retry={() => mutate()} />;

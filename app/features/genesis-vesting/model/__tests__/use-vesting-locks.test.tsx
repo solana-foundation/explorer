@@ -32,7 +32,7 @@ describe('useVestingLocks', () => {
 
         await waitFor(() => expect(result.current.data).toEqual([]));
         expect(mock.fetchVestingLocks).toHaveBeenCalledWith('https://rpc.test', MINT, GENESIS_IDL);
-        expect(result.current.idl).toBe('loaded');
+        expect(result.current.idl).toMatchObject({ status: 'loaded' });
     });
 
     it('should wait for the Genesis IDL before looking anything up', () => {
@@ -40,7 +40,7 @@ describe('useVestingLocks', () => {
         const { result } = renderHook(() => useVestingLocks(MINT), { wrapper });
 
         expect(mock.fetchVestingLocks).not.toHaveBeenCalled();
-        expect(result.current).toMatchObject({ data: undefined, idl: 'loading' });
+        expect(result.current).toMatchObject({ data: undefined, idl: { status: 'loading' } });
     });
 
     it('should send no lookup on a cluster where Genesis has no IDL', () => {
@@ -49,7 +49,16 @@ describe('useVestingLocks', () => {
         const { result } = renderHook(() => useVestingLocks(MINT), { wrapper });
 
         expect(mock.fetchVestingLocks).not.toHaveBeenCalled();
-        expect(result.current).toMatchObject({ data: undefined, idl: 'missing' });
+        expect(result.current).toMatchObject({ data: undefined, idl: { status: 'missing' } });
+    });
+
+    it('should send no lookup while the Genesis IDL failed to load, and pass its retry on', () => {
+        const retry = vi.fn();
+        mock.idl = { retry, status: 'error' } satisfies GenesisIdl;
+        const { result } = renderHook(() => useVestingLocks(MINT), { wrapper });
+
+        expect(mock.fetchVestingLocks).not.toHaveBeenCalled();
+        expect(result.current).toMatchObject({ data: undefined, idl: { retry, status: 'error' } });
     });
 
     it('should send no lookup on a cluster Genesis is not deployed to', () => {

@@ -6,12 +6,17 @@ import { GENESIS_IDL } from '../../__tests__/__fixtures__/genesis-idl';
 import { GENESIS_PROGRAM_ADDRESS } from '../../lib/program-id';
 import { useGenesisIdl } from '../use-genesis-idl';
 
-const mock = vi.hoisted(() => ({ idls: undefined as unknown, useProgramIdls: vi.fn() }));
+const mock = vi.hoisted(() => ({
+    error: undefined as unknown,
+    idls: undefined as unknown,
+    retry: vi.fn(),
+    useProgramIdls: vi.fn(),
+}));
 
 vi.mock('@entities/idl', () => ({
     useProgramIdls: (...args: unknown[]) => {
         mock.useProgramIdls(...args);
-        return { idls: mock.idls };
+        return { error: mock.error, idls: mock.idls, retry: mock.retry };
     },
 }));
 vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Devnet, url: 'https://rpc.test' }) }));
@@ -19,6 +24,7 @@ vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: Cluster.Dev
 describe('useGenesisIdl', () => {
     beforeEach(() => {
         mock.useProgramIdls.mockClear();
+        mock.error = undefined;
         mock.idls = undefined;
     });
 
@@ -43,6 +49,21 @@ describe('useGenesisIdl', () => {
         mock.idls = [{ idl: { address: GENESIS_PROGRAM_ADDRESS }, standard: 'Anchor' }];
 
         expect(renderHook(() => useGenesisIdl()).result.current).toEqual({ status: 'missing' });
+    });
+
+    it('should report a failed request as an error with its retry, not as a missing IDL', () => {
+        // useProgramIdls answers `[]` once its retries give up, the same as for a program with no IDL.
+        mock.error = new Error('HTTP error (503)');
+        mock.idls = [];
+
+        expect(renderHook(() => useGenesisIdl()).result.current).toEqual({ retry: mock.retry, status: 'error' });
+    });
+
+    it('should use a Codama IDL that loaded even if a request also failed', () => {
+        mock.error = new Error('HTTP error (503)');
+        mock.idls = [{ idl: GENESIS_IDL, standard: 'Codama' }];
+
+        expect(renderHook(() => useGenesisIdl()).result.current).toEqual({ idl: GENESIS_IDL, status: 'loaded' });
     });
 
     it('should return the Codama IDL', () => {

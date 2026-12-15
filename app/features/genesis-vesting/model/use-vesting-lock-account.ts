@@ -8,8 +8,8 @@ type Decoded = { address: string; lock: VestingLockAccount | undefined };
 
 /**
  * The account page's Genesis account, decoded as a vesting lock with the Genesis IDL: `'loading'` while the IDL
- * or the decoder loads, `undefined` when the account is not a lock, the cluster has no IDL, or the decoder failed
- * to load.
+ * or the decoder loads, `undefined` when the account is not a lock, the cluster has no IDL, or the IDL or the
+ * decoder failed to load. The page then shows the generic account card.
  */
 export function useVestingLockAccount(account: Account): VestingLockAccount | 'loading' | undefined {
     const genesisIdl = useGenesisIdl();
@@ -36,7 +36,7 @@ export function useVestingLockAccount(account: Account): VestingLockAccount | 'l
         };
     }, [address, idl, raw]);
 
-    if (genesisIdl.status === 'missing' || !raw) return undefined;
+    if (genesisIdl.status === 'missing' || genesisIdl.status === 'error' || !raw) return undefined;
     // A refresh of the same account keeps its previous result on screen for the moment the new bytes take to
     // decode. Another account must never show this one's lock, so it waits.
     if (decoded?.address !== address) return 'loading';

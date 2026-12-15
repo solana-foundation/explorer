@@ -46,6 +46,12 @@ describe('useVestingLockAccount', () => {
         expect(renderHook(() => useVestingLockAccount(account(TEAM_LOCK))).result.current).toBeUndefined();
     });
 
+    it('should fall back to the generic card when the Genesis IDL failed to load, not load forever', () => {
+        mock.idl = { retry: () => undefined, status: 'error' } satisfies GenesisIdl;
+
+        expect(renderHook(() => useVestingLockAccount(account(TEAM_LOCK))).result.current).toBeUndefined();
+    });
+
     it('should never show the previous account’s lock for another account', async () => {
         const { rerender, result } = renderHook(({ shown }) => useVestingLockAccount(shown), {
             initialProps: { shown: account(TEAM_LOCK) },

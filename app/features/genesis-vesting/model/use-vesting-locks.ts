@@ -19,7 +19,7 @@ type HookOptions = {
 
 /**
  * The decoded vesting locks of a mint. The lookup waits for the Genesis IDL and is not sent when the cluster has
- * none; `idl` says which of those holds.
+ * none or the IDL failed to load; `idl` says which of those holds and carries the IDL's retry.
  */
 export function useVestingLocks(mint: string | undefined, options?: HookOptions) {
     const { cluster, url } = useCluster();
@@ -40,5 +40,5 @@ export function useVestingLocks(mint: string | undefined, options?: HookOptions)
             revalidateOnReconnect: false,
         },
     );
-    return { ...locks, idl: genesisIdl.status };
+    return { ...locks, idl: genesisIdl };
 }
