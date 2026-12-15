@@ -1,5 +1,21 @@
 #!/usr/bin/env sh
 
+found_unsigned=false
+while read -r local_ref local_sha _; do
+  [ "$local_ref" = "(delete)" ] && continue
+  for sha in $(git rev-list "$local_sha" --not --remotes); do
+    # `git log --format=%G?` prints `N` for an SSH-signed commit when gpg.ssh.allowedSignersFile is unset.
+    if ! git cat-file commit "$sha" | grep -qE '^gpgsig(-sha256)? '; then
+      git log -1 --format='Unsigned commit: %h %s' "$sha" >&2
+      found_unsigned=true
+    fi
+  done
+done
+if [ "$found_unsigned" = true ]; then
+  echo "master accepts only signed commits. See the Signed Commits section of CONTRIBUTING.md." >&2
+  exit 1
+fi
+
 # Opt out of @fission-ai/openspec telemetry (posthog-node). CI sets CI=true which
 # the validator auto-detects; locally we need to set the flag ourselves.
 export OPENSPEC_TELEMETRY=0
