@@ -1,10 +1,4 @@
 import { isTransientRpcError } from '@solana/idl';
-import {
-    isSolanaError,
-    SOLANA_ERROR__JSON_RPC__INVALID_PARAMS,
-    SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND,
-    SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
-} from '@solana/kit';
 
 export function matchAbortError(error: unknown): error is Error {
     return Boolean(error instanceof Error && error.name === 'AbortError');
@@ -53,22 +47,4 @@ export const classifyTransientError: ErrorClassifier = error =>
 // Keeps the disposition literal in-module so callers don't compare strings.
 export function isRetryableError(error: unknown): boolean {
     return classifyTransientError(error) === 'retryable';
-}
-
-/**
- * An RPC failure retrying will not fix: a method the node does not serve, a rejected key, a bad URL.
- * Someone has to change configuration, and until they do it fails the same way for everyone.
- *
- * Matched code by code rather than by elimination, so a request the node could not parse and a figure
- * the client could not read stay ours instead of being filed under someone else's configuration.
- */
-export function isRpcMisconfigError(error: unknown): boolean {
-    if (isSolanaError(error, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR)) {
-        const { statusCode } = error.context;
-        return statusCode >= 400 && statusCode < 500 && statusCode !== 429;
-    }
-    return (
-        isSolanaError(error, SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND) ||
-        isSolanaError(error, SOLANA_ERROR__JSON_RPC__INVALID_PARAMS)
-    );
 }
