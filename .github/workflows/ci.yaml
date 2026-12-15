@@ -203,6 +203,29 @@ jobs:
       - name: Fail when the committed lockfile differs
         run: git diff --exit-code pnpm-lock.yaml
 
+  # The master ruleset reports an unverified commit only in the merge box, so this job reports it as a check.
+  Commit-Signature-Check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Fail on an unverified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          annotations=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[]
+            | select(.commit.verification.verified | not)
+            | "::error::Commit \(.sha[0:9]) is not verified (\(.commit.verification.reason)). See the Signed Commits section of CONTRIBUTING.md."')
+          if [ -n "$annotations" ]; then
+            echo "$annotations"
+            exit 1
+          fi
+
   Sitemap-Check:
     needs: read-nvmrc
     runs-on: ubuntu-latest
@@ -287,7 +310,7 @@ jobs:
     # Without `always()`, GitHub skips this job when any job in `needs` fails.
     # A skipped required check does not block a merge, so the broken PR would merge.
     if: always()
-    needs: [read-nvmrc, Format-And-Lint, Build, Test-Packages, Specs-Shards, Security-Audit, Lockfile-Check, Sitemap-Check]
+    needs: [read-nvmrc, Format-And-Lint, Build, Test-Packages, Specs-Shards, Security-Audit, Lockfile-Check, Commit-Signature-Check, Sitemap-Check]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

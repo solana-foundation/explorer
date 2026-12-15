@@ -7,6 +7,7 @@ Thank you for your interest in contributing to the Solana Explorer project! This
 ## Table of Contents
 
 -   [Getting Started](#getting-started)
+-   [Signed Commits](#signed-commits)
 -   [Development Environment](#development-environment)
 -   [Testing Protocol Integrations](#testing-protocol-integrations)
 -   [CI/CD Requirements](#cicd-requirements)
@@ -19,9 +20,26 @@ Thank you for your interest in contributing to the Solana Explorer project! This
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/YOUR-USERNAME/explorer.git`
 3. Install dependencies: `pnpm i --frozen-lockfile`
-4. Create a new branch for your feature: `git checkout -b feature/your-feature-name`
+4. Set up commit signing as described in [Signed Commits](#signed-commits)
+5. Create a new branch for your feature: `git checkout -b feature/your-feature-name`
 
 > **Important Note**: Wallet connection is intentionally scoped to the interactive IDL feature (executing program instructions defined by Anchor or Codama IDLs). PRs that broaden wallet adapter usage, add new wallet-connected flows, or introduce general transaction-signing UI elsewhere will not be accepted. Please check with maintainers before starting related work.
+
+## Signed Commits
+
+GitHub merges a pull request into `master` only when every commit in it has a verified signature. The `Commit-Signature-Check` CI job fails on an unverified commit, so you can fix it before review.
+
+1. Create a GPG or SSH signing key and add it to your GitHub account, as described in [Managing commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification).
+2. Sign every commit in your clone: `git config commit.gpgsign true`
+
+To sign commits that you already pushed, rewrite them and force-push:
+
+```bash
+git rebase -f -S <parent-of-oldest-unsigned-commit>
+git push --force-with-lease
+```
+
+The `pre-push` hook in [`.githooks`](./.githooks) fails when a pushed commit has no signature. Otherwise the hook runs the full CI pipeline with `pnpm check`. Enable it with `git config core.hooksPath .githooks`. The hook checks only that a signature exists. Only GitHub checks that the signature is verified.
 
 ## Development Environment
 
