@@ -7,28 +7,29 @@ import { SolBalance } from '@components/common/SolBalance';
 import { Button } from '@components/shared/ui/button';
 import { cn } from '@components/shared/utils';
 import { useAccountSizes } from '@entities/account';
+import type { TransactionAccount } from '@explorer/parsers/transaction';
 import { useTransactionDetails } from '@providers/transactions';
 import { invariant } from '@shared/lib/invariant';
-import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
 import type { SignatureProps } from '@utils/index';
 import { BigNumber } from 'bignumber.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown } from 'react-feather';
 
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
+import { toKitAddress } from '@/app/shared/lib/web3js-compat';
 import { DataListCard, DataListRow } from '@/app/shared/ui/DataListCard';
 import { ROW_PADDING } from '@/app/shared/ui/spacing';
 
+import { toTransactionAccount } from '../lib/transaction-account';
 import { AccountBadges } from './AccountBadges';
 import { AccountDetailDrawer } from './AccountDetailDrawer';
 import { AccountExpandedContent } from './AccountExpandedContent';
 
 type TransactionAccountRowProps = {
-    account: ParsedMessageAccount;
-    address: string;
+    account: TransactionAccount;
     index: number;
     isDesktop: boolean;
-    message: ParsedMessage;
+    isProgram: boolean;
     post: number;
     pre: number;
 };
@@ -39,10 +40,9 @@ type DetailsState = 'closed' | 'open' | 'unmounted';
 
 const TransactionAccountRow = React.memo(function TransactionAccountRow({
     account,
-    address,
     index,
     isDesktop,
-    message,
+    isProgram,
     post,
     pre,
 }: TransactionAccountRowProps) {
@@ -59,7 +59,7 @@ const TransactionAccountRow = React.memo(function TransactionAccountRow({
         if (isDesktop) setDrawerOpen(false);
     }, [isDesktop]);
 
-    const pubkey = account.pubkey;
+    const { address } = account;
     const delta = new BigNumber(post).minus(new BigNumber(pre));
 
     const toggleExpanded = () => setExpandedState(state => (state === 'open' ? 'closed' : 'open'));
@@ -85,7 +85,7 @@ const TransactionAccountRow = React.memo(function TransactionAccountRow({
                         <div className="min-w-0" onClick={e => isDesktop && e.stopPropagation()}>
                             <Address
                                 className={!isDesktop ? 'text-[#33a382]' : ''}
-                                pubkey={pubkey}
+                                address={address}
                                 link={isDesktop}
                                 fetchTokenLabelInfo
                                 noNicknameEditing={!isDesktop}
@@ -93,7 +93,7 @@ const TransactionAccountRow = React.memo(function TransactionAccountRow({
                             />
                         </div>
                         <span className="mb-0.5 mt-1 inline-flex flex-wrap gap-1 empty:hidden">
-                            <AccountBadges index={index} message={message} pubkey={pubkey} account={account} />
+                            <AccountBadges index={index} account={account} isProgram={isProgram} />
                         </span>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap text-right">
@@ -144,7 +144,7 @@ const TransactionAccountRow = React.memo(function TransactionAccountRow({
                 <AccountDetailDrawer
                     account={account}
                     index={index}
-                    message={message}
+                    isProgram={isProgram}
                     onOpenChange={setDrawerOpen}
                     open={drawerOpen}
                 />
@@ -164,9 +164,12 @@ export function AccountsCard({ signature }: SignatureProps) {
     const message = transactionWithMeta?.transaction.message;
     const meta = transactionWithMeta?.meta;
 
-    const accounts = useMemo(
-        () => message?.accountKeys.map(account => ({ account, address: account.pubkey.toBase58() })) ?? [],
-        [message?.accountKeys],
+    const { accounts, programAddresses } = useMemo(
+        () => ({
+            accounts: message?.accountKeys.map(toTransactionAccount) ?? [],
+            programAddresses: new Set(message?.instructions.map(({ programId }) => toKitAddress(programId))),
+        }),
+        [message],
     );
     const addresses = useMemo(() => accounts.map(({ address }) => address), [accounts]);
 
@@ -188,18 +191,17 @@ export function AccountsCard({ signature }: SignatureProps) {
         return <ErrorCard text="Transaction metadata is missing" />;
     }
 
-    const accountRows = accounts.map(({ account, address }, index) => {
+    const accountRows = accounts.map((account, index) => {
         const post = meta.postBalances.at(index);
         const pre = meta.preBalances.at(index);
         invariant(post !== undefined && pre !== undefined, `balance index ${index} out of range`);
         return (
             <TransactionAccountRow
-                key={address}
+                key={account.address}
                 account={account}
-                address={address}
                 index={index}
                 isDesktop={isDesktop}
-                message={message}
+                isProgram={programAddresses.has(account.address)}
                 post={post}
                 pre={pre}
             />

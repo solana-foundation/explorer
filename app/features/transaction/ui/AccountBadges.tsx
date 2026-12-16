@@ -1,14 +1,13 @@
 import { Badge } from '@components/shared/ui/badge';
-import type { ParsedMessage, ParsedMessageAccount, PublicKey } from '@solana/web3.js';
+import type { TransactionAccount } from '@explorer/parsers/transaction';
 
 type Props = {
-    account: ParsedMessageAccount;
+    account: TransactionAccount;
     index: number;
-    pubkey: PublicKey;
-    message: ParsedMessage;
+    isProgram: boolean;
 };
 
-export function AccountBadges({ account, index, pubkey, message }: Props) {
+export function AccountBadges({ account, index, isProgram }: Props) {
     return (
         <>
             {index === 0 && (
@@ -26,7 +25,7 @@ export function AccountBadges({ account, index, pubkey, message }: Props) {
                     Writable
                 </Badge>
             )}
-            {message.instructions.find(ix => ix.programId.equals(pubkey)) && (
+            {isProgram && (
                 <Badge ui="dashkit" variant="warning">
                     Program
                 </Badge>

@@ -1,4 +1,4 @@
-import { type ParsedMessage, PublicKey } from '@solana/web3.js';
+import { address } from '@solana/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -50,7 +50,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-const pubkey = new PublicKey('11111111111111111111111111111111');
+const accountAddress = address('11111111111111111111111111111111');
 
 describe('AccountDetailDrawer', () => {
     it('should close the drawer on Escape when the nickname editor is closed', () => {
@@ -68,10 +68,10 @@ describe('AccountDetailDrawer', () => {
         renderDrawer({ onOpenChange });
         fireEvent.click(screen.getByRole('button', { name: 'Nickname' }));
 
-        const input = screen.getByLabelText(`Nickname input for ${pubkey.toBase58()}`);
+        const input = screen.getByLabelText(`Nickname input for ${accountAddress}`);
         fireEvent.keyDown(input, { key: 'Escape' });
 
-        expect(screen.queryByLabelText(`Nickname input for ${pubkey.toBase58()}`)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(`Nickname input for ${accountAddress}`)).not.toBeInTheDocument();
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 });
@@ -80,13 +80,13 @@ function renderDrawer({ onOpenChange = vi.fn() }: { onOpenChange?: (open: boolea
     render(
         <AccountDetailDrawer
             account={{
-                pubkey,
+                address: accountAddress,
                 signer: false,
-                source: 'transaction',
+                source: 'static',
                 writable: false,
             }}
             index={0}
-            message={{} as ParsedMessage}
+            isProgram={false}
             onOpenChange={onOpenChange}
             open
         />,
