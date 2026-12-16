@@ -31,8 +31,9 @@ export function BrandLockup({ className }: { className?: string }) {
             onMouseLeave={() => setHovered(false)}
             className={cn('flex min-w-0 shrink-0 items-center', className)}
         >
-            {/* The hat sticks out above the lockup: the negative margin keeps the wordmark where the 32px logo sat. */}
-            <BaseChristmasLogo tree={hovered} className="-mt-[9.8px] h-[41.8px] w-auto max-w-none" />
+            {/* The hat sticks out above and to the right of the wordmark; the negative margins keep the lockup's
+                layout footprint identical to the old 32px logo so the narrow-screen navbar budget still holds. */}
+            <BaseChristmasLogo tree={hovered} className="-mr-[8.4px] -mt-[9.8px] h-[41.8px] w-auto max-w-none" />
         </Link>
     );
 }
