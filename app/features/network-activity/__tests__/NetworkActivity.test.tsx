@@ -17,6 +17,7 @@ vi.mock('@entities/cluster', () => ({
 
 import { NetworkActivity } from '../NetworkActivity';
 
+const LEADER = 'L'.repeat(44);
 const VALID_SIGNATURE = '5'.repeat(88);
 
 describe('NetworkActivity', () => {
@@ -26,48 +27,72 @@ describe('NetworkActivity', () => {
         mocks.buildClusterPath.mockImplementation((pathname: string) => `${pathname}?cluster=devnet`);
         mocks.getSlot.mockReturnValue({ send: vi.fn().mockResolvedValue(100n) });
         mocks.getBlock.mockImplementation((slot: bigint) => ({
-            send: vi.fn().mockResolvedValue(slot === 100n ? { signatures: [VALID_SIGNATURE] } : null),
+            send: vi.fn().mockResolvedValue(
+                slot === 100n
+                    ? {
+                          rewards: [{ pubkey: LEADER, rewardType: 'Fee' }],
+                          signatures: [VALID_SIGNATURE],
+                      }
+                    : null,
+            ),
         }));
-        mocks.getRpc.mockReturnValue({ getBlock: mocks.getBlock, getSlot: mocks.getSlot });
-    });
-
-    it('should render available blocks and transactions while omitting skipped slots', async () => {
-        render(<NetworkActivity />);
-
-        const blockLink = await screen.findByRole('link', { name: 'Block 100, 1 transaction' });
-        expect(blockLink).toHaveAttribute('href', '/block/100?cluster=devnet');
-        expect(screen.getByText('1 transaction')).toBeInTheDocument();
-
-        const transactionLink = screen.getByRole('link', {
-            name: `Transaction ${VALID_SIGNATURE}, slot 100`,
+        mocks.getRpc.mockReturnValue({
+            getBlock: mocks.getBlock,
+            getSlot: mocks.getSlot,
         });
-        expect(transactionLink).toHaveAttribute('href', `/tx/${VALID_SIGNATURE}?cluster=devnet`);
-        expect(screen.queryByRole('link', { name: 'Block 99, 1 transaction' })).not.toBeInTheDocument();
+    });
+
+    it('should render finalized block and transaction tables with cluster-aware links', async () => {
+        render(<NetworkActivity />);
+
+        expect(await screen.findByRole('columnheader', { name: 'Leader' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/block/100?cluster=devnet');
+        expect(screen.getByRole('link', { name: 'Latest block' })).toHaveAttribute('href', '/block/100?cluster=devnet');
+        expect(screen.getByRole('link', { name: 'LLLLLLL…LLLLLL' })).toHaveAttribute(
+            'href',
+            `/address/${LEADER}?cluster=devnet`,
+        );
+        expect(screen.getByRole('link', { name: '5555555…555555' })).toHaveAttribute(
+            'href',
+            `/tx/${VALID_SIGNATURE}?cluster=devnet`,
+        );
+        expect(screen.getByText('Finalized')).toHaveClass('positive');
+        expect(mocks.getSlot).toHaveBeenCalledWith({ commitment: 'finalized' });
+        expect(mocks.getBlock).toHaveBeenCalledWith(
+            100n,
+            expect.objectContaining({ commitment: 'finalized', rewards: true }),
+        );
         expect(mocks.getBlock).toHaveBeenCalledTimes(5);
-        expect(mocks.buildClusterPath).toHaveBeenCalledWith('/block/100');
-        expect(mocks.buildClusterPath).toHaveBeenCalledWith(`/tx/${VALID_SIGNATURE}`);
     });
 
-    it('should fetch only one new block after initialization', async () => {
+    it('should fetch one new block after initialization', async () => {
         render(<NetworkActivity />);
-        await screen.findByRole('link', { name: 'Block 100, 1 transaction' });
+        await screen.findByRole('link', { name: 'Latest block' });
+
         mocks.getSlot.mockReturnValue({ send: vi.fn().mockResolvedValue(101n) });
-        mocks.getBlock.mockReturnValue({ send: vi.fn().mockResolvedValue({ signatures: ['6'.repeat(88)] }) });
+        mocks.getBlock.mockReturnValue({
+            send: vi.fn().mockResolvedValue({
+                rewards: [{ pubkey: LEADER, rewardType: 'Fee' }],
+                signatures: ['6'.repeat(88)],
+            }),
+        });
         fireEvent(document, new Event('visibilitychange'));
-        expect(await screen.findByRole('link', { name: 'Block 101, 1 transaction' })).toBeInTheDocument();
+
+        expect(await screen.findByRole('link', { name: '6666666…666666' })).toBeInTheDocument();
         expect(mocks.getBlock).toHaveBeenCalledTimes(6);
-        expect(screen.getByRole('link', { name: 'Block 100, 1 transaction' })).toBeInTheDocument();
+        expect(screen.getAllByRole('link', { name: '100' })).toHaveLength(2);
     });
 
-    it('should keep the previous activity visible when a later poll fails', async () => {
+    it('should keep previous results visible when a later poll fails', async () => {
         render(<NetworkActivity />);
-        await screen.findByRole('link', { name: 'Block 100, 1 transaction' });
+        await screen.findByRole('link', { name: 'Latest block' });
 
-        mocks.getSlot.mockReturnValue({ send: vi.fn().mockRejectedValue(new Error('offline')) });
+        mocks.getSlot.mockReturnValue({
+            send: vi.fn().mockRejectedValue(new Error('offline')),
+        });
         fireEvent(document, new Event('visibilitychange'));
-        expect(await screen.findAllByRole('status')).toHaveLength(2);
 
-        expect(await screen.findByRole('link', { name: 'Block 100, 1 transaction' })).toBeInTheDocument();
-        expect(screen.queryByText('Activity is unavailable')).not.toBeInTheDocument();
+        expect(await screen.findByRole('status')).toHaveTextContent('Showing previous results. Retrying shortly.');
+        expect(screen.getByRole('link', { name: 'Latest block' })).toBeInTheDocument();
     });
 });

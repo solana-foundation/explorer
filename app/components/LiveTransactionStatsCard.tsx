@@ -1,34 +1,35 @@
 'use client';
 
-import { ExternalLink } from '@components/shared/ui/external-link';
 import { StatsNotReady } from '@components/StatsNotReady';
 import { ClusterStatsStatus, usePerformanceInfo } from '@providers/stats/solanaClusterStats';
+import type { PerformanceSample } from '@providers/stats/solanaPerformanceInfo';
 import { memo, useId, useState } from 'react';
 import { Activity } from 'react-feather';
 
 const ranges = [
-    { key: 'short', label: '30m', minutes: 1 },
-    { key: 'medium', label: '2h', minutes: 4 },
-    { key: 'long', label: '6h', minutes: 12 },
+    { fallback: 'short', key: '30m', label: '30m', minutes: 1, samples: 30 },
+    { fallback: 'short', key: '1h', label: '1h', minutes: 1, samples: 60 },
+    { fallback: 'medium', key: '3h', label: '3h', minutes: 4, samples: 180 },
+    { fallback: 'long', key: '6h', label: '6h', minutes: 12, samples: 360 },
 ] as const;
 type Range = (typeof ranges)[number];
 
 export function LiveTransactionStatsCard() {
-    const { status, perfHistory, avgTps } = usePerformanceInfo();
-    const [range, setRange] = useState<Range>(ranges[0]);
+    const { status, perfHistory, avgTps, minuteSamples, sampledAt } = usePerformanceInfo();
+    const [range, setRange] = useState<Range>(ranges[1]);
+
     return (
-        <section className="network-panel">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="chart">
+            <div className="heading">
                 <h2>
-                    <Activity size={19} className="text-dark-accent" />
+                    <Activity />
                     Transactions per second
                 </h2>
-                <div className="flex gap-1 rounded-lg bg-heavy-metal-900 p-1">
+                <div className="switch">
                     {ranges.map(option => (
                         <button
                             key={option.key}
                             type="button"
-                            className="cursor-pointer rounded-md border-0 bg-transparent px-3 py-1 text-xs text-outer-space-200 hover:text-white focus-visible:ring-2 focus-visible:ring-dark-accent aria-pressed:bg-outer-space-800 aria-pressed:text-white"
                             aria-pressed={option.key === range.key}
                             onClick={() => setRange(option)}
                         >
@@ -37,65 +38,91 @@ export function LiveTransactionStatsCard() {
                     ))}
                 </div>
             </div>
-            {status === ClusterStatsStatus.Ready ? (
-                <History key={range.key} values={perfHistory[range.key]} minutes={range.minutes} latest={avgTps} />
+            {status === ClusterStatsStatus.Ready || minuteSamples?.length ? (
+                <History
+                    key={range.key}
+                    fallback={perfHistory[range.fallback]}
+                    latest={avgTps}
+                    minutes={range.minutes}
+                    samples={minuteSamples}
+                    sampledAt={sampledAt}
+                    windowSize={range.samples}
+                />
             ) : (
                 <StatsNotReady error={status === ClusterStatsStatus.Error} />
             )}
-            <p className="mb-0 mt-auto text-xs text-outer-space-300">
-                Confirmation stats on <ExternalLink href="https://www.validators.app">validators.app</ExternalLink> and{' '}
-                <ExternalLink href="https://solscan.io">solscan.io</ExternalLink>
-            </p>
         </section>
     );
 }
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const count = 30;
-const x = (index: number) => (index * 100) / (count - 1);
 
 const History = memo(function History({
-    values,
-    minutes,
+    fallback,
     latest,
+    minutes,
+    samples: rawSamples,
+    sampledAt,
+    windowSize,
 }: {
-    values: (number | null)[];
-    minutes: number;
+    fallback: (number | null)[];
     latest: number | null;
+    minutes: number;
+    samples?: PerformanceSample[] | undefined;
+    sampledAt?: number | undefined;
+    windowSize: number;
 }) {
     const fill = useId();
     const [cursor, select] = useState<number | null>(null);
-    const samples = values.filter((value): value is number => value !== null && Number.isFinite(value));
-    if (!samples.length) return <p>No samples in this range. Try another range or wait for the next update.</p>;
-    const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-    const low = Math.min(...samples),
-        high = Math.max(...samples);
-    const unit = Math.max(1, 10 ** Math.floor(Math.log10(Math.max(1, high - low) / 5)));
-    const base = Math.max(0, Math.floor(low / unit - 1) * unit);
-    const step = Math.ceil((high - base + unit) / (5 * unit)) * unit;
-    const y = (value: number) => 100 - (20 * (value - base)) / step;
-    const points = Array.from({ length: count }, (_, i) => values[i + values.length - count] ?? null);
-    const index = cursor ?? count - 1;
-    const value = points.at(index);
-    const age = index === count - 1 ? 'now' : `${(count - index) * minutes}min ago`;
+    const data = rawSamples?.length
+        ? rawSamples
+              .slice(0, windowSize)
+              .reverse()
+              .map(sample => ({ period: sample.samplePeriodSecs, value: sampleValue(sample) }))
+        : fallback.map(value => ({ period: minutes * 60, value }));
+    const values = data.map(sample => sample.value);
+    const valid = values.filter((value): value is number => value !== null && Number.isFinite(value));
+    if (!valid.length) return <p>No samples in this range. Try another range. Samples refresh every minute.</p>;
+
+    const average = valid.reduce((sum, value) => sum + value, 0) / valid.length;
+    const low = Math.min(...valid),
+        high = Math.max(...valid),
+        unit = high - low < 200 ? 5 : 50;
+    const min = Math.max(0, Math.floor(low / unit - 1) * unit);
+    const step = Math.max(unit, Math.ceil((high - min + unit) / (5 * unit)) * unit);
+    const max = min + step * 5,
+        count = values.length;
+    const x = (index: number) => (index * 100) / Math.max(1, count - 1);
+    const y = (value: number) => (100 * (max - value)) / (max - min);
+    const index = Math.min(cursor ?? count - 1, count - 1),
+        value = values.at(index);
+    const age =
+        index === count - 1
+            ? 'now'
+            : `${Math.round(data.slice(index).reduce((sum, sample) => sum + sample.period, 0) / 60)}min ago`;
     const label = `${value == null ? 'No data' : `${format.format(value)} TPS`} · ${age}`;
-    const paths: string[] = [];
-    points.forEach((v, i) => {
-        if (v == null) return;
-        if (!i || points[i - 1] == null) paths.push(`M${x(i)} 100 L${x(i)} ${y(v)}`);
-        else paths[paths.length - 1] += ` L${x(i)} ${y(v)}`;
-        if (points[i + 1] == null) paths[paths.length - 1] += ` L${x(i)} 100 Z`;
+    const time = (timeIndex: number) =>
+        new Date(
+            (sampledAt ?? Date.now()) - data.slice(timeIndex).reduce((sum, sample) => sum + sample.period, 0) * 1000,
+        ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const line = values.map((current, i) =>
+        current == null ? '' : `${values[i - 1] == null ? 'M' : 'L'}${x(i)} ${y(current)}`,
+    );
+    const areas: string[] = [];
+    values.forEach((current, i) => {
+        if (current == null) return;
+        if (i === 0 || values[i - 1] == null) areas.push(`M${x(i)} 100 L${x(i)} ${y(current)}`);
+        else areas[areas.length - 1] += ` L${x(i)} ${y(current)}`;
+        if (i === count - 1 || values[i + 1] == null) areas[areas.length - 1] += ` L${x(i)} 100 Z`;
     });
+
     return (
         <>
-            <div className="my-4 flex items-center gap-2 text-sm text-outer-space-200">
-                <strong className="text-3xl font-medium tracking-tight text-white">
-                    {latest == null ? '—' : format.format(latest)}
-                </strong>{' '}
-                TPS <span className="ml-3 w-5 border-t border-dashed border-violet-400" /> Avg. {format.format(average)}
+            <div className="legend">
+                <b>{latest == null ? '—' : format.format(latest)}</b> TPS <span /> Avg. {format.format(average)}
             </div>
             <div
-                className="relative mb-10 ml-12 mr-2 h-44 touch-pan-y"
+                className="plot"
                 role="slider"
                 aria-label="TPS history"
                 tabIndex={0}
@@ -128,63 +155,42 @@ const History = memo(function History({
                 }}
             >
                 {[0, 1, 2, 3, 4, 5].map(tick => (
-                    <div
-                        key={tick}
-                        className="absolute w-full border-t border-dashed border-outer-space-800"
-                        style={{ bottom: `${tick * 20}%` }}
-                    >
-                        <span className="absolute right-full mr-2 -translate-y-1/2 text-xs text-outer-space-300">
-                            {format.format(base + tick * step)}
-                        </span>
+                    <div key={tick} className="gridline" style={{ top: `${tick * 20}%` }}>
+                        <label>{format.format(max - tick * step)}</label>
                     </div>
                 ))}
-                <svg
-                    aria-hidden
-                    className="absolute inset-0 h-full w-full overflow-visible"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                >
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
                     <defs>
                         <linearGradient id={fill} x2="0" y2="1">
-                            <stop stopColor="#28e9ad" stopOpacity=".32" />
-                            <stop offset="1" stopColor="#28e9ad" stopOpacity=".01" />
+                            <stop stopColor="#18edb4" stopOpacity=".34" />
+                            <stop offset="1" stopColor="#18edb4" stopOpacity=".01" />
                         </linearGradient>
                     </defs>
-                    <path d={paths.join(' ')} fill={`url(#${fill})`} />
+                    <path d={areas.join(' ')} fill={`url(#${fill})`} />
                     <path
                         d={`M0 ${y(average)} H100`}
+                        stroke="var(--purple)"
+                        strokeDasharray="6 6"
                         vectorEffect="non-scaling-stroke"
-                        stroke="#ad8bff"
-                        strokeDasharray="5 5"
                     />
                     <path
-                        d={points
-                            .map((v, i) => (v == null ? '' : `${(points[i - 1] == null ? 'M' : 'L') + x(i)} ${y(v)}`))
-                            .join(' ')}
-                        vectorEffect="non-scaling-stroke"
-                        stroke="#35e8b3"
+                        d={line.join(' ')}
+                        stroke="var(--mint)"
                         strokeWidth="2"
+                        vectorEffect="non-scaling-stroke"
                         fill="none"
                         strokeLinejoin="round"
                     />
                 </svg>
-                {value != null && (
-                    <span
-                        className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-dark-accent ring-4 ring-dark-accent/20"
-                        style={{ left: `${x(index)}%`, top: `${y(value)}%` }}
-                    />
-                )}
+                {value != null && <i style={{ left: `${x(index)}%`, top: `${y(value)}%` }} />}
                 {cursor !== null && (
-                    <span
-                        className="pointer-events-none absolute -top-5 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-outer-space-800 px-3 py-2 text-xs"
-                        style={{ left: `clamp(78px, ${x(index)}%, 100% - 78px)` }}
-                    >
-                        {label}
-                    </span>
+                    <div className="tooltip" style={{ left: `clamp(60px, ${x(index)}%, 100% - 60px)` }}>
+                        {time(index)} · {value == null ? 'No data' : `${format.format(value)} TPS`}
+                    </div>
                 )}
-                <div className="absolute top-full mt-2 flex w-full justify-between text-xs text-outer-space-300">
-                    {[30, 20, 10, 0].map(n => (
-                        <span key={n}>{n ? formatAge(n * minutes) : 'now'}</span>
+                <div className="times">
+                    {[0, 1, 2, 3, 4, 5].map(tick => (
+                        <label key={tick}>{time(Math.round((tick * (count - 1)) / 5))}</label>
                     ))}
                 </div>
             </div>
@@ -192,6 +198,7 @@ const History = memo(function History({
     );
 });
 
-function formatAge(minutes: number) {
-    return minutes % 60 === 0 ? `${minutes / 60}h` : `${minutes}m`;
+function sampleValue(sample: PerformanceSample) {
+    if (sample.numTransactions === BigInt(0) || sample.samplePeriodSecs <= 0) return null;
+    return Number(sample.numTransactions) / sample.samplePeriodSecs;
 }

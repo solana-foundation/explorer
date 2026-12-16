@@ -105,7 +105,12 @@ function ActiveStakeCard({ totalSupply, voteAccounts }: { totalSupply: bigint; v
 
 function StatsSection({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <CollapsibleSection title={title} collapsible={false} fill>
+        <CollapsibleSection
+            id={title === 'Active Stake' ? 'validators' : 'supply'}
+            title={title}
+            collapsible={false}
+            fill
+        >
             {children}
         </CollapsibleSection>
     );

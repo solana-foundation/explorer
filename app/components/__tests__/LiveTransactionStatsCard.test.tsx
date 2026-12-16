@@ -61,9 +61,9 @@ describe('LiveTransactionStatsCard', () => {
 
         render(<LiveTransactionStatsCard />);
 
-        expect(screen.getByRole('button', { name: '30m' })).toHaveAttribute('aria-pressed', 'true');
-        fireEvent.click(screen.getByRole('button', { name: '2h' }));
-        expect(screen.getByRole('button', { name: '2h' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: '1h' })).toHaveAttribute('aria-pressed', 'true');
+        fireEvent.click(screen.getByRole('button', { name: '3h' }));
+        expect(screen.getByRole('button', { name: '3h' })).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByRole('slider', { name: 'TPS history' })).toHaveAttribute(
             'aria-valuetext',
             '2,000 TPS · now',

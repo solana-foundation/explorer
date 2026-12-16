@@ -435,35 +435,3 @@ tr {
         content: '';
     }
 }
-
-.network-panel {
-    @apply flex min-w-0 flex-col rounded-2xl border border-solid border-outer-space-800 bg-outer-space-900 p-4 tabular-nums sm:p-6;
-}
-.network-panel h2 {
-    @apply m-0 flex items-center gap-2 text-lg font-medium text-white;
-}
-.network-metrics {
-    @apply grid grid-cols-2 gap-y-5 rounded-2xl border border-solid border-outer-space-800 bg-outer-space-900 py-5 tabular-nums lg:grid-cols-4;
-}
-.network-metrics > div {
-    @apply min-w-0 px-3 sm:px-6;
-}
-.network-metrics > div:nth-child(even) {
-    @apply border-l border-solid border-outer-space-800;
-}
-.network-metrics > div:nth-child(3) {
-    @apply lg:border-l lg:border-solid lg:border-outer-space-800;
-}
-.network-metrics dt {
-    @apply mb-2 flex items-center gap-2 text-xs text-outer-space-300 sm:text-sm;
-}
-.network-metrics dd {
-    @apply m-0 font-medium leading-tight tracking-tight text-white;
-    font-size: clamp(.88rem, 4vw, 1.6rem);
-}
-@media(min-width:1024px) {
-    .network-metrics dd { font-size:clamp(1.15rem, 1.75vw, 1.65rem); }
-}
-
-.network-panel dt, .network-metrics dt { font-weight: 450; }
-.network-panel [role='slider']:focus-visible { outline: 2px solid #ac8bff; outline-offset: 4px; }

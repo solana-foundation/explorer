@@ -4,19 +4,32 @@ import { getRpc, useBuildClusterPath, useCluster } from '@entities/cluster';
 import type { Slot } from '@solana/kit';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
+import { Activity, ArrowRight, Grid } from 'react-feather';
 
-type BlockRow = { slot: bigint; count: number; signatures: readonly string[] };
+type BlockRow = {
+    count: number;
+    leader?: string | undefined;
+    signatures: readonly string[];
+    slot: bigint;
+};
 
-const POLL_MS = 15_000;
+type TransactionRow = {
+    signature: string;
+    slot: bigint;
+};
+
 const BLOCK_COUNT = 5;
+const POLL_MS = 15_000;
 const SIGNATURE_COUNT = 5;
 
-/** A compact, bounded activity view for the dashboard. */
 export function NetworkActivity() {
     const { connectableUrl: url } = useCluster();
+
     if (!url) return undefined;
+
     return <Feed key={url} url={url} />;
 }
+
 function Feed({ url }: { url: string }) {
     const buildClusterPath = useBuildClusterPath();
     const [blocks, setBlocks] = useState<BlockRow[]>([]);
@@ -24,16 +37,18 @@ function Feed({ url }: { url: string }) {
 
     useEffect(() => {
         const controller = new AbortController();
-        let pending = false;
         let initialized = false;
+        let pending = false;
 
         const load = async () => {
             if (document.hidden || pending) return;
+
             pending = true;
-            const abortSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+            const abortSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+
             try {
                 const rpc = getRpc(url);
-                const latest = await rpc.getSlot({ commitment: 'confirmed' }).send({ abortSignal });
+                const latest = await rpc.getSlot({ commitment: 'finalized' }).send({ abortSignal });
                 const slots = Array.from(
                     { length: initialized ? 1 : BLOCK_COUNT },
                     (_, index) => latest - BigInt(index),
@@ -42,27 +57,31 @@ function Feed({ url }: { url: string }) {
                     slots.map(async (slot): Promise<BlockRow | undefined> => {
                         const block = await rpc
                             .getBlock(slot as Slot, {
-                                commitment: 'confirmed',
+                                commitment: 'finalized',
                                 maxSupportedTransactionVersion: 0,
-                                rewards: false,
+                                rewards: true,
                                 transactionDetails: 'signatures',
                             })
                             .send({ abortSignal })
                             .catch(() => undefined);
-                        return block == undefined
-                            ? undefined
-                            : {
-                                  count: block.signatures.length,
-                                  signatures: block.signatures.slice(0, SIGNATURE_COUNT),
-                                  slot,
-                              };
+
+                        if (!block) return undefined;
+
+                        return {
+                            count: block.signatures.length,
+                            leader: block.rewards.find(reward => reward.rewardType === 'Fee')?.pubkey,
+                            signatures: block.signatures.slice(0, SIGNATURE_COUNT),
+                            slot,
+                        };
                     }),
                 );
+
                 if (!controller.signal.aborted) {
                     if (!values.some(Boolean)) {
                         setFailed(true);
                         return;
                     }
+
                     initialized = true;
                     const rows = values.filter((value): value is BlockRow => value !== undefined);
                     setBlocks(previous =>
@@ -80,6 +99,7 @@ function Feed({ url }: { url: string }) {
         void load();
         const interval = window.setInterval(() => void load(), POLL_MS);
         document.addEventListener('visibilitychange', load);
+
         return () => {
             controller.abort();
             window.clearInterval(interval);
@@ -88,75 +108,153 @@ function Feed({ url }: { url: string }) {
     }, [url]);
 
     const transactions = blocks
-        .flatMap(block => block.signatures.map(signature => ({ signature, slot: block.slot })))
+        .flatMap(({ signatures, slot }) => signatures.map(signature => ({ signature, slot })))
         .slice(0, SIGNATURE_COUNT);
+    const newestBlock = blocks[0];
+    const newestTransaction = transactions[0];
 
     return (
-        <div className="grid gap-6 md:grid-cols-2">
-            <ActivityPanel title="Recent blocks" failure={failed}>
-                {blocks.map(block => (
-                    <ActivityRow
-                        label={`Block ${block.slot}, ${block.count} ${block.count === 1 ? 'transaction' : 'transactions'}`}
-                        key={block.slot.toString()}
-                        href={buildClusterPath(`/block/${block.slot}`)}
-                    >
-                        <span>{block.slot.toLocaleString()}</span>
-                        <span>
-                            {block.count.toLocaleString()} {block.count === 1 ? 'transaction' : 'transactions'}
-                        </span>
-                    </ActivityRow>
-                ))}
-            </ActivityPanel>
-            <ActivityPanel title="Latest transactions" failure={failed}>
-                {transactions.map(transaction => (
-                    <ActivityRow
-                        label={`Transaction ${transaction.signature}, slot ${transaction.slot}`}
-                        key={transaction.signature}
-                        href={buildClusterPath(`/tx/${transaction.signature}`)}
-                    >
-                        <span>{abbreviate(transaction.signature)}</span>
-                        <span>Slot {transaction.slot.toLocaleString()}</span>
-                    </ActivityRow>
-                ))}
-            </ActivityPanel>
+        <div className="feeds" id="blocks">
+            {failed && blocks.length > 0 && (
+                <p className="activity-state" role="status">
+                    Showing previous results. Retrying shortly.
+                </p>
+            )}
+            <section aria-labelledby="latest-blocks-heading">
+                <PanelHeading
+                    icon={<Grid aria-hidden="true" size={17} />}
+                    id="latest-blocks-heading"
+                    link={
+                        newestBlock ? (
+                            <Link href={buildClusterPath(`/block/${newestBlock.slot}`)}>
+                                Latest block <ArrowRight aria-hidden="true" size={14} />
+                            </Link>
+                        ) : undefined
+                    }
+                    title="Latest blocks"
+                />
+                <BlocksTable blocks={blocks} buildClusterPath={buildClusterPath} />
+            </section>
+
+            <section aria-labelledby="latest-transactions-heading">
+                <PanelHeading
+                    icon={<Activity aria-hidden="true" size={17} />}
+                    id="latest-transactions-heading"
+                    link={
+                        newestTransaction ? (
+                            <Link href={buildClusterPath(`/block/${newestTransaction.slot}`)}>
+                                View all <ArrowRight aria-hidden="true" size={14} />
+                            </Link>
+                        ) : undefined
+                    }
+                    title="Latest transactions"
+                />
+                <TransactionsTable buildClusterPath={buildClusterPath} failed={failed} transactions={transactions} />
+            </section>
         </div>
     );
 }
 
-function ActivityPanel({ children, failure, title }: { children: ReactNode; failure: boolean; title: string }) {
+function PanelHeading({ icon, id, link, title }: { icon: ReactNode; id: string; link?: ReactNode; title: string }) {
     return (
-        <section className="network-panel">
-            <header className="mb-3">
-                <h2 className="mb-0 text-base text-white">{title}</h2>
-            </header>
-            <div className="divide-y divide-outer-space-800">
-                {failure && Array.isArray(children) && children.length > 0 && (
-                    <p role="status">Showing previous results. Retrying shortly.</p>
-                )}
-                {children}
-                {Array.isArray(children) && children.length === 0 && (
-                    <p className="px-4 py-3 text-sm text-outer-space-300">
-                        {failure ? 'Activity is unavailable' : 'Loading activity'}
-                    </p>
-                )}
-            </div>
-        </section>
+        <div className="heading">
+            <h2 id={id}>
+                {icon}
+                {title}
+            </h2>
+            {link}
+        </div>
     );
 }
 
-function ActivityRow({ children, href, label }: { children: ReactNode; href: string; label: string }) {
+function BlocksTable({
+    blocks,
+    buildClusterPath,
+}: {
+    blocks: readonly BlockRow[];
+    buildClusterPath: (path: string) => string;
+}) {
     return (
-        <Link
-            className="flex items-center justify-between gap-2 py-3 text-xs hover:bg-outer-space-800 focus-visible:bg-outer-space-800 sm:text-sm [&>span:first-child]:font-mono [&>span:last-child]:text-outer-space-200"
-            aria-label={label}
-            prefetch={false}
-            href={href}
-        >
-            {children}
-        </Link>
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Slot</th>
+                    <th scope="col">Leader</th>
+                    <th scope="col">Transactions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {blocks.map(block => (
+                    <tr key={block.slot}>
+                        <td>
+                            <Link href={buildClusterPath(`/block/${block.slot}`)}>
+                                {block.slot.toLocaleString('en-US')}
+                            </Link>
+                        </td>
+                        <td>
+                            {block.leader ? (
+                                <Link href={buildClusterPath(`/address/${block.leader}`)}>
+                                    {abbreviate(block.leader)}
+                                </Link>
+                            ) : (
+                                '—'
+                            )}
+                        </td>
+                        <td>{block.count.toLocaleString()}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
+
+function TransactionsTable({
+    buildClusterPath,
+    failed,
+    transactions,
+}: {
+    buildClusterPath: (path: string) => string;
+    failed: boolean;
+    transactions: readonly TransactionRow[];
+}) {
+    if (!transactions.length) {
+        return (
+            <p className="activity-state" role="status">
+                {failed ? 'Unable to load network activity.' : 'Loading network activity…'}
+            </p>
+        );
+    }
+
+    return (
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Signature</th>
+                    <th scope="col">Slot</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {transactions.map(transaction => (
+                    <tr key={transaction.signature}>
+                        <td>
+                            <Link href={buildClusterPath(`/tx/${transaction.signature}`)}>
+                                {abbreviate(transaction.signature)}
+                            </Link>
+                        </td>
+                        <td>
+                            <Link href={buildClusterPath(`/block/${transaction.slot}`)}>
+                                {transaction.slot.toLocaleString('en-US')}
+                            </Link>
+                        </td>
+                        <td className="positive">Finalized</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
     );
 }
 
 function abbreviate(value: string) {
-    return `${value.slice(0, 8)}…${value.slice(-6)}`;
+    return `${value.slice(0, 7)}…${value.slice(-6)}`;
 }
