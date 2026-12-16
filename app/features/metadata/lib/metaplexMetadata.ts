@@ -1,4 +1,4 @@
-import { unwrapOptionRecursively } from '@metaplex-foundation/umi';
+import { unwrapOptionRecursively } from '@solana/kit';
 
 import { isTokenProgramData, type ParsedData } from '@/app/providers/accounts';
 

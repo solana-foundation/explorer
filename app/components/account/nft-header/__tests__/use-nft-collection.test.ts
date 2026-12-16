@@ -24,8 +24,8 @@ describe('useNftCollection', () => {
         vi.mocked(isTokenProgramData).mockReturnValue(true);
     });
 
-    it('should trim NUL padding off the collection name once the account loads', () => {
-        vi.mocked(useAccountInfo).mockReturnValue(makeInfo('Mad Lads\0\0\0') as never);
+    it('should return the collection name once the account loads', () => {
+        vi.mocked(useAccountInfo).mockReturnValue(makeInfo('Mad Lads') as never);
 
         expect(renderHook(() => useNftCollection(ADDRESS)).result.current).toEqual({ loaded: true, name: 'Mad Lads' });
     });

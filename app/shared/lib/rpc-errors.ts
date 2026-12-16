@@ -1,4 +1,4 @@
-import { isSolanaError } from '@solana/kit';
+import { isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/kit';
 
 // JSON-RPC's dedicated "method not found" code.
 const METHOD_NOT_FOUND = -32601;
@@ -37,4 +37,8 @@ export function asJsonRpcError(
         __serverMessage?: string;
     };
     return { code, message };
+}
+
+export function isRateLimited(error: unknown): boolean {
+    return isSolanaError(error, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR) && error.context.statusCode === 429;
 }

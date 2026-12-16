@@ -1,3 +1,5 @@
+import { Key } from '@explorer/decoder-mpl-token-metadata';
+import { address, none, some } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 
 import type { Account, NFTData } from '@/app/providers/accounts';
@@ -76,21 +78,26 @@ export function getMockAccountWithCompressedNft(): Account {
 export function getNftData(): NFTData {
     return {
         editionInfo: {},
+        json: undefined,
         metadata: {
-            data: {
-                name: 'USD Coin',
-                sellerFeeBasisPoints: 0,
-                symbol: 'USDC',
-                uri: '',
-            },
-            editionNonce: 252,
-            isMutable: 1,
-            key: 4,
-            mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-            primarySaleHappened: 0,
-            updateAuthority: '2wmVCSfPxGPjrnMMn7rchp4uaeoTqN39mXFC2zhPdri9',
+            collection: none(),
+            collectionDetails: none(),
+            creators: none(),
+            editionNonce: some(252),
+            isMutable: true,
+            key: Key.MetadataV1,
+            mint: address('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'),
+            name: 'USD Coin',
+            primarySaleHappened: false,
+            programmableConfig: none(),
+            sellerFeeBasisPoints: 0,
+            symbol: 'USDC',
+            tokenStandard: none(),
+            updateAuthority: address('2wmVCSfPxGPjrnMMn7rchp4uaeoTqN39mXFC2zhPdri9'),
+            uri: '',
+            uses: none(),
         },
-    } as unknown as NFTData; // NFTData type is incomplete and incorrect for some fields, fixing it would require a lot of unrelated changes
+    };
 }
 
 export function getTokenExtension(): TokenExtension[] {

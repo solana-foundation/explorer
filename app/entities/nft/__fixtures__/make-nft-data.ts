@@ -1,6 +1,6 @@
-import type { Metadata } from '@metaplex-foundation/mpl-token-metadata';
-import { none, publicKey, some } from '@metaplex-foundation/umi';
-import { PublicKey } from '@solana/web3.js';
+import { Key, type Metadata } from '@explorer/decoder-mpl-token-metadata';
+import { address, none, some } from '@solana/kit';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 
 import type { EditionInfo, NFTData, NftJson } from '../lib/types';
 
@@ -10,22 +10,20 @@ export function makeMetadata(overrides: Partial<Metadata> = {}): Metadata {
         collectionDetails: none(),
         creators: none(),
         editionNonce: some(255),
-        header: {} as any,
         isMutable: true,
-        key: 4,
-        mint: PublicKey.default.toString() as any,
+        key: Key.MetadataV1,
+        mint: SYSTEM_PROGRAM_ADDRESS,
         name: 'Test NFT',
         primarySaleHappened: false,
         programmableConfig: none(),
-        publicKey: PublicKey.default.toString() as any,
         sellerFeeBasisPoints: 500,
         symbol: 'TEST',
         tokenStandard: none(),
-        updateAuthority: PublicKey.default.toString() as any,
+        updateAuthority: SYSTEM_PROGRAM_ADDRESS,
         uri: 'https://example.com/metadata.json',
         uses: none(),
         ...overrides,
-    } as Metadata;
+    };
 }
 
 export function makeNftData(
@@ -53,8 +51,8 @@ export function makeNftData(
         editionInfo,
         json: 'json' in overrides ? overrides.json : { image: 'https://example.com/image.png', name },
         metadata: makeMetadata({
-            collection: collection ? some({ ...collection, key: publicKey(collection.key) }) : none(),
-            creators: creators ? some(creators.map(c => ({ ...c, address: publicKey(c.address) }))) : none(),
+            collection: collection ? some({ ...collection, key: address(collection.key) }) : none(),
+            creators: creators ? some(creators.map(c => ({ ...c, address: address(c.address) }))) : none(),
             isMutable,
             name,
             primarySaleHappened,

@@ -6,10 +6,10 @@ import { makeAccount } from '@entities/account/__fixtures__/account';
 // program id to build a fixture instruction - not the decoders that `@entities/pmp-account` would pull in.
 import { PMP_ADDRESS } from '@entities/pmp-account/lib/program-address';
 import { compileV0Message } from '@entities/transaction-data/__fixtures__/wire-transactions';
+import { MPL_TOKEN_METADATA_PROGRAM_ADDRESS } from '@explorer/decoder-mpl-token-metadata/program-ids';
 import { LIGHTHOUSE_ADDRESS, LighthouseDetailsCard } from '@features/decode-instruction-lighthouse';
 import { SystemDetailsCard } from '@features/decode-instruction-system';
 import { useIdlInstructionDecode } from '@features/decode-instruction-with-idl';
-import { MPL_TOKEN_METADATA_PROGRAM_ID } from '@metaplex-foundation/mpl-token-metadata';
 import { getBase58Decoder } from '@solana/kit';
 import {
     type CompiledInnerInstruction,
@@ -380,7 +380,7 @@ function buildTokenMetadataMessage(data: number[]): MessageV0 {
             { isSigner: false, isWritable: true, pubkey: gen.publicKey(2) },
             { isSigner: true, isWritable: false, pubkey: gen.publicKey(0) },
         ],
-        programId: new PublicKey(MPL_TOKEN_METADATA_PROGRAM_ID),
+        programId: new PublicKey(MPL_TOKEN_METADATA_PROGRAM_ADDRESS),
     });
     return compileV0Message(gen.publicKey(0), ix);
 }

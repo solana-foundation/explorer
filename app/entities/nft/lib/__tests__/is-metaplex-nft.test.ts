@@ -1,5 +1,5 @@
-import { TokenStandard } from '@metaplex-foundation/mpl-token-metadata';
-import { some } from '@metaplex-foundation/umi';
+import { TokenStandard } from '@explorer/decoder-mpl-token-metadata';
+import { some } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import { isMetaplexNFT } from '@/app/entities/nft';

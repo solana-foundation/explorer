@@ -1,5 +1,5 @@
 import type { EditionInfo } from '@entities/nft';
-import { isSome } from '@metaplex-foundation/umi';
+import { isSome } from '@solana/kit';
 
 export type NftCreator = { address: string; verified: boolean; share: number };
 

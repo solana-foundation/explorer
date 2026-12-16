@@ -1,9 +1,12 @@
 import { gen } from '@__fixtures__/gen';
 import {
-    getCreateMasterEditionV3InstructionDataSerializer,
-    getUpdateMetadataAccountV2InstructionDataSerializer,
-} from '@metaplex-foundation/mpl-token-metadata';
-import { none, publicKey as umiPublicKey, some } from '@metaplex-foundation/umi';
+    getCreateMasterEditionV3InstructionDataCodec,
+    getCreateV1InstructionDataCodec,
+    getMintNewEditionFromMasterEditionViaTokenInstructionDataCodec,
+    getUpdateMetadataAccountV2InstructionDataCodec,
+    TokenStandard,
+} from '@explorer/decoder-mpl-token-metadata';
+import { address, none, type ReadonlyUint8Array, some } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { describe, expect, test } from 'vitest';
 
@@ -18,11 +21,10 @@ const KEY_C = gen.publicKey(3);
 const KEY_D = gen.publicKey(4);
 const KEY_E = gen.publicKey(5);
 
-// Hoisted serializers — construction allocates nested objects, so share across tests
-const updateMetadataV2Serializer = getUpdateMetadataAccountV2InstructionDataSerializer();
-const createMasterEditionV3Serializer = getCreateMasterEditionV3InstructionDataSerializer();
+const updateMetadataV2Codec = getUpdateMetadataAccountV2InstructionDataCodec();
+const createMasterEditionV3Codec = getCreateMasterEditionV3InstructionDataCodec();
 
-function makeIx(data: Uint8Array | Buffer, keys: PublicKey[] = []): KitInstruction {
+function makeIx(data: ReadonlyUint8Array, keys: PublicKey[] = []): KitInstruction {
     return toKitInstruction(tokenMetadataInstruction(data, keys));
 }
 
@@ -197,7 +199,7 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
             primarySaleHappened?: boolean;
         }) {
             return Buffer.from(
-                updateMetadataV2Serializer.serialize({
+                updateMetadataV2Codec.encode({
                     data:
                         opts.name !== undefined
                             ? some({
@@ -212,7 +214,7 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
                             : none(),
                     isMutable: opts.isMutable !== undefined ? some(opts.isMutable) : none(),
                     newUpdateAuthority:
-                        opts.newUpdateAuthority !== undefined ? some(umiPublicKey(opts.newUpdateAuthority)) : none(),
+                        opts.newUpdateAuthority !== undefined ? some(address(opts.newUpdateAuthority)) : none(),
                     primarySaleHappened:
                         opts.primarySaleHappened !== undefined ? some(opts.primarySaleHappened) : none(),
                 }),
@@ -271,7 +273,7 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
     describe('createMasterEditionV3', () => {
         function buildData(maxSupply: bigint | null) {
             return Buffer.from(
-                createMasterEditionV3Serializer.serialize({
+                createMasterEditionV3Codec.encode({
                     maxSupply: maxSupply !== null ? some(maxSupply) : none(),
                 }),
             );
@@ -299,6 +301,50 @@ describe('parseMetaplexTokenMetadataInstruction', () => {
             expect((result.info['mintAuthority'] as PublicKey).equals(KEY_D)).toBe(true);
             expect((result.info['payer'] as PublicKey).equals(KEY_E)).toBe(true);
             expect((result.info['metadata'] as PublicKey).equals(KEY_A)).toBe(true);
+        });
+    });
+
+    describe('createV1', () => {
+        test('should decode the data fields and label the token standard', () => {
+            const data = getCreateV1InstructionDataCodec().encode({
+                collection: none(),
+                collectionDetails: none(),
+                creators: none(),
+                decimals: none(),
+                isMutable: false,
+                name: 'My pNFT',
+                primarySaleHappened: false,
+                printSupply: none(),
+                ruleSet: none(),
+                sellerFeeBasisPoints: 250,
+                symbol: 'PNFT',
+                tokenStandard: TokenStandard.ProgrammableNonFungible,
+                uri: 'https://example.com/pnft.json',
+                uses: none(),
+            });
+            const result = assertParsed(parseMetaplexTokenMetadataInstruction(makeIx(data, [KEY_A, KEY_B])));
+
+            expect(result.type).toBe('createV1');
+            expect(result.info).toMatchObject({
+                isMutable: false,
+                name: 'My pNFT',
+                sellerFeeBasisPoints: 250,
+                symbol: 'PNFT',
+                tokenStandard: 'Programmable Non-Fungible',
+                uri: 'https://example.com/pnft.json',
+            });
+        });
+    });
+
+    describe('mintNewEditionFromMasterEditionViaToken', () => {
+        test('should decode the edition as a number', () => {
+            const data = getMintNewEditionFromMasterEditionViaTokenInstructionDataCodec().encode({
+                mintNewEditionFromMasterEditionViaTokenArgs: { edition: 7n },
+            });
+            const result = assertParsed(parseMetaplexTokenMetadataInstruction(makeIx(data)));
+
+            expect(result.type).toBe('mintNewEditionFromMasterEditionViaToken');
+            expect(result.info['edition']).toBe(7);
         });
     });
 });

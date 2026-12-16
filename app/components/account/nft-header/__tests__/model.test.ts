@@ -1,5 +1,5 @@
 import type { EditionInfo } from '@entities/nft';
-import { none, some } from '@metaplex-foundation/umi';
+import { none, some } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import { getEditionSummary } from '../model';

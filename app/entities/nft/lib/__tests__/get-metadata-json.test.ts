@@ -1,4 +1,4 @@
-import type { Metadata } from '@metaplex-foundation/mpl-token-metadata';
+import type { Metadata } from '@explorer/decoder-mpl-token-metadata';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getMetadataJson } from '../get-metadata-json';

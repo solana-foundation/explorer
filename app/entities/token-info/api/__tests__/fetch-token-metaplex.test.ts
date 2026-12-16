@@ -1,45 +1,45 @@
-import { TokenStandard } from '@metaplex-foundation/mpl-token-metadata';
-import { none, some } from '@metaplex-foundation/umi';
+import {
+    getMetadataAddress,
+    getMetadataCodec,
+    Key,
+    type Metadata,
+    TokenStandard,
+} from '@explorer/decoder-mpl-token-metadata';
+import { type Address, address, none, some } from '@solana/kit';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '@/app/__fixtures__/gen';
+import { httpError } from '@/app/__tests__/rpc-errors';
 import { MAX_SIZE, statusError } from '@/app/api/metadata/proxy';
+import { rpcAccount } from '@/app/entities/nft/__fixtures__/account-rpc';
+import { makeMetadata } from '@/app/entities/nft/__fixtures__/make-nft-data';
 import { Logger } from '@/app/shared/lib/logger';
 import { err, ok } from '@/app/shared/lib/result';
 
 const MINT_A = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const MINT_B = 'So11111111111111111111111111111111111111112';
+const METADATA_A = '5x38Kp4hvdomTCnCrAny4UtMUt5rQBdB6px2K1Ui45Wq';
+const METADATA_B = '6dM4TqWyWJsbx7obrdLcviBkTafD5E8av61zfU6jq57X';
 const RPC = 'https://rpc.example.com';
-const NULL_CHAR = String.fromCharCode(0);
 // A well-known valid CIDv0, as in app/features/metadata/__tests__/utils.test.ts.
 const VALID_CID = 'QmWATWQ7fVPP2EFGu71UkfnqhYXDYH566qy47CnJDgvs8u';
 
 const mocks = vi.hoisted(() => ({
     fetchResource: vi.fn(),
     getMultipleAccounts: vi.fn(),
-    getUmi: vi.fn(() => ({})),
-    safeFetchAllMetadata: vi.fn(),
+    readMetadata: vi.fn(),
 }));
-
-vi.mock('@metaplex-foundation/mpl-token-metadata', async () => {
-    const actual = await vi.importActual<typeof import('@metaplex-foundation/mpl-token-metadata')>(
-        '@metaplex-foundation/mpl-token-metadata',
-    );
-    return {
-        ...actual,
-        // The PDA is derived by the real program elsewhere; here it only has to be a stable stand-in.
-        findMetadataPda: vi.fn((_umi, { mint }: { mint: string }) => [`${mint}-pda`, 255]),
-        safeFetchAllMetadata: mocks.safeFetchAllMetadata,
-    };
-});
 
 vi.mock('@entities/cluster/@x/token-info', () => ({
     getRpc: vi.fn(() => ({
-        getMultipleAccounts: (...args: unknown[]) => ({ send: () => mocks.getMultipleAccounts(...args) }),
+        getMultipleAccounts: (addresses: Address[], config: { encoding: string }) => ({
+            send: () =>
+                config.encoding === 'base64'
+                    ? metadataAccounts(addresses)
+                    : mocks.getMultipleAccounts(addresses, config),
+        }),
     })),
 }));
-
-vi.mock('@/app/entities/nft/lib/umi', () => ({ getUmi: mocks.getUmi }));
 // The off-chain JSON is read through the metadata proxy's hardened fetcher, in process.
 vi.mock('@/app/api/metadata/proxy/feature', async () => {
     const actual = await vi.importActual<typeof import('@/app/api/metadata/proxy/feature')>(
@@ -48,17 +48,29 @@ vi.mock('@/app/api/metadata/proxy/feature', async () => {
     return { ...actual, fetchResource: mocks.fetchResource };
 });
 
-type MetadataStub = { mint: string; name: string; symbol: string; tokenStandard: unknown; uri: string };
-
-function metadata(mint: string, overrides: Partial<MetadataStub> = {}): MetadataStub {
-    return {
-        mint,
+function metadata(mint: string, overrides: Partial<Metadata> = {}): Metadata {
+    return makeMetadata({
+        mint: address(mint),
         name: 'USD Coin',
         symbol: 'USDC',
         tokenStandard: some(TokenStandard.Fungible),
-        uri: 'https://example.com/metadata.json',
         ...overrides,
-    };
+    });
+}
+
+type RawMetadataAccount = { mint: string; bytes: Uint8Array };
+
+async function metadataAccounts(addresses: Address[]) {
+    const accounts: (Metadata | RawMetadataAccount)[] = await mocks.readMetadata(addresses);
+    const byAddress = new Map(
+        await Promise.all(
+            accounts.map(async account => {
+                const bytes = 'bytes' in account ? account.bytes : Uint8Array.from(getMetadataCodec().encode(account));
+                return [await getMetadataAddress(address(account.mint)), bytes] as const;
+            }),
+        ),
+    );
+    return { value: addresses.map(pda => rpcAccount(byAddress.get(pda))) };
 }
 
 function parsedMint(decimals: number) {
@@ -81,36 +93,33 @@ async function importSubject() {
 describe('getTokenInfosFromMetaplex', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.getUmi.mockReturnValue({});
-        mocks.safeFetchAllMetadata.mockResolvedValue([]);
+        mocks.readMetadata.mockResolvedValue([]);
         mocks.getMultipleAccounts.mockResolvedValue({ value: [] });
         mocks.fetchResource.mockResolvedValue(jsonResource({}));
     });
 
     afterEach(() => {
         vi.unstubAllEnvs();
+        vi.useRealTimers();
     });
 
     it('should not touch the network without addresses', async () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         await expect(getTokenInfosFromMetaplex([], RPC)).resolves.toEqual([]);
-        expect(mocks.safeFetchAllMetadata).not.toHaveBeenCalled();
+        expect(mocks.readMetadata).not.toHaveBeenCalled();
     });
 
     it('should return nothing when no RPC endpoint is configured', async () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         await expect(getTokenInfosFromMetaplex([MINT_A], '')).resolves.toEqual([]);
-        expect(mocks.safeFetchAllMetadata).not.toHaveBeenCalled();
+        expect(mocks.readMetadata).not.toHaveBeenCalled();
     });
 
     it('should look up one metadata PDA per requested mint', async () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         await getTokenInfosFromMetaplex([MINT_A, MINT_B], RPC);
 
-        expect(mocks.safeFetchAllMetadata).toHaveBeenCalledWith({}, [
-            [`${MINT_A}-pda`, 255],
-            [`${MINT_B}-pda`, 255],
-        ]);
+        expect(mocks.readMetadata).toHaveBeenCalledWith([METADATA_A, METADATA_B]);
     });
 
     it('should not read the metadata of a redacted mint', async () => {
@@ -119,27 +128,30 @@ describe('getTokenInfosFromMetaplex', () => {
         const { getTokenInfosFromMetaplex } = await importSubject();
         await getTokenInfosFromMetaplex([MINT_A, MINT_B], RPC);
 
-        expect(mocks.safeFetchAllMetadata).toHaveBeenCalledWith({}, [[`${MINT_B}-pda`, 255]]);
+        expect(mocks.readMetadata).toHaveBeenCalledWith([METADATA_B]);
     });
 
     it('should batch the metadata lookup so it stays under the getMultipleAccounts key limit', async () => {
-        // Umi sends every key in one request, and the RPC rejects more than 100 at a time.
         const addresses = Array.from({ length: 230 }, (_, i) => gen.address(i));
 
         const { getTokenInfosFromMetaplex } = await importSubject();
         await getTokenInfosFromMetaplex(addresses, RPC);
 
-        expect(mocks.safeFetchAllMetadata).toHaveBeenCalledTimes(3);
-        const batchSizes = mocks.safeFetchAllMetadata.mock.calls.map(([, pdas]) => pdas.length);
+        expect(mocks.readMetadata).toHaveBeenCalledTimes(3);
+        const batchSizes = mocks.readMetadata.mock.calls.map(([pdas]) => pdas.length);
         expect(batchSizes).toEqual([100, 100, 30]);
     });
 
-    it('should keep the mints a surviving batch resolved when another batch fails', async () => {
+    it.each([
+        ['the RPC call fails', () => Promise.reject(new Error('rpc exploded'))],
+        [
+            'an account does not decode',
+            () => Promise.resolve([{ bytes: Uint8Array.of(Key.MetadataV1), mint: gen.address(0) }]),
+        ],
+    ])('should keep the mints a surviving batch resolved when %s in another batch', async (_, readFirstBatch) => {
         const onError = vi.fn();
-        const addresses = Array.from({ length: 150 }, (_, i) => gen.address(i));
-        mocks.safeFetchAllMetadata
-            .mockRejectedValueOnce(new Error('rpc exploded'))
-            .mockResolvedValueOnce([metadata(MINT_B)]);
+        const addresses = [...Array.from({ length: 149 }, (_, i) => gen.address(i)), MINT_B];
+        mocks.readMetadata.mockImplementationOnce(readFirstBatch).mockResolvedValueOnce([metadata(MINT_B)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(9)] });
 
         const { getTokenInfosFromMetaplex } = await importSubject();
@@ -149,8 +161,20 @@ describe('getTokenInfosFromMetaplex', () => {
         expect(onError).toHaveBeenCalledWith(expect.any(Error));
     });
 
+    it('should read a batch again when the RPC rate limits the first read', async () => {
+        vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
+        const onError = vi.fn();
+        mocks.readMetadata.mockResolvedValue([metadata(MINT_A)]).mockRejectedValueOnce(httpError(429));
+
+        const { getTokenInfosFromMetaplex } = await importSubject();
+        const result = await getTokenInfosFromMetaplex([MINT_A], RPC, { onError });
+
+        expect(result.map(t => t.address)).toEqual([MINT_A]);
+        expect(onError).not.toHaveBeenCalled();
+    });
+
     it('should map on-chain metadata into unverified token info', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
         mocks.fetchResource.mockResolvedValueOnce(jsonResource({ image: 'https://example.com/logo.png' }));
 
@@ -175,7 +199,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should keep only mints whose token standard is Fungible', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([
+        mocks.readMetadata.mockResolvedValueOnce([
             metadata(MINT_A),
             metadata(MINT_B, { tokenStandard: some(TokenStandard.NonFungible) }),
         ]);
@@ -188,7 +212,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should drop mints that declare no token standard', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A, { tokenStandard: none() })]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A, { tokenStandard: none() })]);
 
         const { getTokenInfosFromMetaplex } = await importSubject();
 
@@ -197,21 +221,8 @@ describe('getTokenInfosFromMetaplex', () => {
         expect(mocks.getMultipleAccounts).not.toHaveBeenCalled();
     });
 
-    it('should strip the null padding the metadata program adds', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([
-            metadata(MINT_A, { name: `USD Coin${NULL_CHAR.repeat(24)}`, symbol: `USDC${NULL_CHAR.repeat(6)}` }),
-        ]);
-        mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
-
-        const { getTokenInfosFromMetaplex } = await importSubject();
-        const [result] = await getTokenInfosFromMetaplex([MINT_A], RPC);
-
-        expect(result?.name).toBe('USD Coin');
-        expect(result?.symbol).toBe('USDC');
-    });
-
     it('should read decimals from the mint account, including zero', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(0)] });
 
         const { getTokenInfosFromMetaplex } = await importSubject();
@@ -221,7 +232,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should fall back to 6 decimals when the mint account is missing', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [null] });
 
         const { getTokenInfosFromMetaplex } = await importSubject();
@@ -231,7 +242,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should report no logo when the off-chain JSON has no image', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
         mocks.fetchResource.mockResolvedValueOnce(jsonResource({}));
 
@@ -245,7 +256,7 @@ describe('getTokenInfosFromMetaplex', () => {
     // Regression guard: this must never build a URL from the incoming request's host, and must
     // never fetch the mint's URI outside the proxy's hardened fetcher.
     it('should read the off-chain JSON through the proxy fetcher, bounded by the timeout', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
 
         const { getTokenInfosFromMetaplex, METAPLEX_TIMEOUT_MS } = await importSubject();
@@ -259,7 +270,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
     it('should keep the off-chain reads within the concurrency limit', async () => {
         const addresses = Array.from({ length: 20 }, (_, i) => gen.address(i));
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce(addresses.map(address => metadata(address)));
+        mocks.readMetadata.mockResolvedValueOnce(addresses.map(address => metadata(address)));
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: addresses.map(() => parsedMint(6)) });
 
         let inFlight = 0;
@@ -281,7 +292,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should keep every logo with its own mint when the reads settle out of order', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A), metadata(MINT_B)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A), metadata(MINT_B)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6), parsedMint(6)] });
         mocks.fetchResource
             .mockImplementationOnce(
@@ -301,7 +312,7 @@ describe('getTokenInfosFromMetaplex', () => {
     it('should give up the remaining logos once the batch spends its budget', async () => {
         vi.useFakeTimers();
         try {
-            mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A), metadata(MINT_B)]);
+            mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A), metadata(MINT_B)]);
             mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6), parsedMint(6)] });
 
             const { getTokenInfosFromMetaplex, LOGO_BUDGET_MS } = await importSubject();
@@ -324,7 +335,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should report no logo when the proxy fetcher throws', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
         const failure = new Error('terminated');
         mocks.fetchResource.mockRejectedValueOnce(failure);
@@ -338,7 +349,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should report no logo and log a blocked address only through the proxy log policy', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
         // What `fetchResource` returns for a private host.
         const context = { hostname: 'blocked.example', reason: 'private address 10.0.0.1' };
@@ -361,7 +372,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should ignore a non-JSON body rather than treat it as metadata', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
         mocks.fetchResource.mockResolvedValueOnce(resource({ image: 'https://example.com/logo.png' }, 'text/html'));
 
@@ -373,7 +384,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should skip the off-chain read for a mint with no uri', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: '' })]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: '' })]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
 
         const { getTokenInfosFromMetaplex } = await importSubject();
@@ -388,7 +399,7 @@ describe('getTokenInfosFromMetaplex', () => {
     // rejected as a blocked protocol and every IPFS-hosted mint would lose its logo. The browser
     // path already maps these through a gateway in `getProxiedUri`; this path must match it.
     it('should read an ipfs uri through the http gateway', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: `ipfs://${VALID_CID}/meta.json` })]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: `ipfs://${VALID_CID}/meta.json` })]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
         mocks.fetchResource.mockResolvedValueOnce(jsonResource({ image: 'https://example.com/logo.png' }));
 
@@ -403,7 +414,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should read an ipfs.io uri through the gateway', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([
+        mocks.readMetadata.mockResolvedValueOnce([
             metadata(MINT_A, { uri: `https://ipfs.io/ipfs/${VALID_CID}/meta.json` }),
         ]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
@@ -419,7 +430,7 @@ describe('getTokenInfosFromMetaplex', () => {
     });
 
     it('should skip the off-chain read for an ipfs uri with a malformed CID', async () => {
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: 'ipfs://not-a-valid-cid' })]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: 'ipfs://not-a-valid-cid' })]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
 
         const { getTokenInfosFromMetaplex } = await importSubject();
@@ -431,7 +442,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
     it('should skip the off-chain read for an unparseable uri', async () => {
         const onError = vi.fn();
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: 'not-a-url' })]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A, { uri: 'not-a-url' })]);
         mocks.getMultipleAccounts.mockResolvedValueOnce({ value: [parsedMint(6)] });
 
         const { getTokenInfosFromMetaplex } = await importSubject();
@@ -446,7 +457,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
     it('should report and return nothing when the metadata lookup throws', async () => {
         const onError = vi.fn();
-        mocks.safeFetchAllMetadata.mockRejectedValueOnce(new Error('rpc exploded'));
+        mocks.readMetadata.mockRejectedValueOnce(new Error('rpc exploded'));
 
         const { getTokenInfosFromMetaplex } = await importSubject();
 
@@ -456,7 +467,7 @@ describe('getTokenInfosFromMetaplex', () => {
 
     it('should keep the token when reading its decimals fails', async () => {
         const onError = vi.fn();
-        mocks.safeFetchAllMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
+        mocks.readMetadata.mockResolvedValueOnce([metadata(MINT_A)]);
         mocks.getMultipleAccounts.mockRejectedValueOnce(new Error('rpc exploded'));
 
         const { getTokenInfosFromMetaplex } = await importSubject();

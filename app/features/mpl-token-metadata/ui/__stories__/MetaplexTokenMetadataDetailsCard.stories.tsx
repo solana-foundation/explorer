@@ -6,10 +6,10 @@ import {
     type ParsedInstructionInfo,
 } from '@entities/instruction-parser';
 import {
-    getCreateMasterEditionV3InstructionDataSerializer,
-    getUpdateMetadataAccountV2InstructionDataSerializer,
-} from '@metaplex-foundation/mpl-token-metadata';
-import { none, some } from '@metaplex-foundation/umi';
+    getCreateMasterEditionV3InstructionDataCodec,
+    getUpdateMetadataAccountV2InstructionDataCodec,
+} from '@explorer/decoder-mpl-token-metadata';
+import { none, type ReadonlyUint8Array, some } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { instructionCardDecorators } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
@@ -31,7 +31,7 @@ const dispatcher = createInstructionParserDispatcher([metaplexTokenMetadataInstr
 
 function makeIx(
     index: number,
-    data: Uint8Array | Buffer,
+    data: ReadonlyUint8Array,
     keys: PublicKey[] = [],
 ): { node: InstructionNode; parsed: ParsedInstructionInfo | undefined } {
     const raw = tokenMetadataInstruction(data, keys);
@@ -43,8 +43,8 @@ function makeIx(
     };
 }
 
-const updateMetadataV2Serializer = getUpdateMetadataAccountV2InstructionDataSerializer();
-const createMasterEditionV3Serializer = getCreateMasterEditionV3InstructionDataSerializer();
+const updateMetadataV2Codec = getUpdateMetadataAccountV2InstructionDataCodec();
+const createMasterEditionV3Codec = getCreateMasterEditionV3InstructionDataCodec();
 
 const meta = {
     component: MetaplexTokenMetadataDetailsCard,
@@ -71,7 +71,7 @@ export const UpdateMetadataAccountV2: Story = {
     args: makeIx(
         1,
         Buffer.from(
-            updateMetadataV2Serializer.serialize({
+            updateMetadataV2Codec.encode({
                 data: some({
                     collection: none(),
                     creators: none(),
@@ -99,7 +99,7 @@ export const CreateMasterEditionV3: Story = {
     args: makeIx(
         2,
         Buffer.from(
-            createMasterEditionV3Serializer.serialize({
+            createMasterEditionV3Codec.encode({
                 maxSupply: some(100n),
             }),
         ),

@@ -389,9 +389,10 @@ describe('AccountsProvider: NFT metadata', () => {
         );
         await flushDebounce();
 
+        const rpc = getRpc.mock.results.at(-1)?.value;
         expect(fetchNftData).toHaveBeenCalledTimes(2);
-        expect(fetchNftData).toHaveBeenCalledWith(MINT_A, DEVNET_ENDPOINT, expect.anything());
-        expect(fetchNftData).toHaveBeenCalledWith(MINT_B, DEVNET_ENDPOINT, expect.anything());
+        expect(fetchNftData).toHaveBeenCalledWith(rpc, MINT_A.toBase58(), expect.anything());
+        expect(fetchNftData).toHaveBeenCalledWith(rpc, MINT_B.toBase58(), expect.anything());
     });
 
     it('should start the metadata read for every mint in a batch at once', async () => {

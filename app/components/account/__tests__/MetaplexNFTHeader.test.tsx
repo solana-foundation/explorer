@@ -1,6 +1,6 @@
 import type { EditionInfo } from '@entities/nft';
-import { some } from '@metaplex-foundation/umi';
 import { isTokenProgramData, useAccountInfo } from '@providers/accounts';
+import { some } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -27,10 +27,7 @@ describe('MetaplexNFTHeader', () => {
     it.each([
         { overrides: { name: 'Cool NFT #42' }, text: 'Cool NFT #42' },
         { overrides: { name: '' }, text: 'Unnamed NFT' },
-        { overrides: { name: 'Cool NFT #42\0\0\0' }, text: 'Cool NFT #42' },
-        { overrides: { name: '\0\0\0\0' }, text: 'Unnamed NFT' },
         { overrides: { symbol: 'MYSYM' }, text: 'MYSYM' },
-        { overrides: { symbol: 'MYSYM\0\0\0\0\0' }, text: 'MYSYM' },
     ])('should render $text for $overrides', ({ overrides, text }) => {
         render(<MetaplexNFTHeader nftData={makeNftData(overrides)} />);
         expect(screen.getByText(text)).toBeDefined();
@@ -54,7 +51,7 @@ describe('MetaplexNFTHeader', () => {
     });
 
     it('should show a dash for an empty symbol and for no edition without a master edition', () => {
-        render(<MetaplexNFTHeader nftData={makeNftData({ symbol: '\0\0\0' })} />);
+        render(<MetaplexNFTHeader nftData={makeNftData({ symbol: '' })} />);
         const labels = screen.getAllByRole('term').map(term => term.textContent);
         const values = screen.getAllByRole('definition').map(value => value.textContent);
         expect(values[labels.indexOf('Symbol')]).toBe('—');

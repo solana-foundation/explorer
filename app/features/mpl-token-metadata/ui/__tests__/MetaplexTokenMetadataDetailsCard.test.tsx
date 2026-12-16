@@ -2,11 +2,11 @@ import { InstructionNodeCard } from '@components/instruction/InstructionNodeCard
 import { inspectorSurface, InstructionSurfaceProvider, toInstructionNode } from '@entities/instruction-card';
 import { createInstructionParserDispatcher, isParsedInstruction } from '@entities/instruction-parser';
 import {
-    getCreateMasterEditionV3InstructionDataSerializer,
-    getUpdateMetadataAccountV2InstructionDataSerializer,
-    MPL_TOKEN_METADATA_PROGRAM_ID,
-} from '@metaplex-foundation/mpl-token-metadata';
-import { none, publicKey as umiPublicKey, some } from '@metaplex-foundation/umi';
+    getCreateMasterEditionV3InstructionDataCodec,
+    getUpdateMetadataAccountV2InstructionDataCodec,
+} from '@explorer/decoder-mpl-token-metadata';
+import { MPL_TOKEN_METADATA_PROGRAM_ADDRESS } from '@explorer/decoder-mpl-token-metadata/program-ids';
+import { address, none, type ReadonlyUint8Array, some } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,11 +23,10 @@ import { MetaplexTokenMetadataDetailsCard } from '../MetaplexTokenMetadataDetail
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 
 const dispatcher = createInstructionParserDispatcher([metaplexTokenMetadataInstructionParser]);
-const PROGRAM_ID = new PublicKey(MPL_TOKEN_METADATA_PROGRAM_ID);
-const PROGRAM_ROW: CardRow = ['Program', PROGRAM_ID.toBase58()];
+const PROGRAM_ROW: CardRow = ['Program', MPL_TOKEN_METADATA_PROGRAM_ADDRESS];
 
-const updateMetadataV2 = getUpdateMetadataAccountV2InstructionDataSerializer();
-const createMasterEditionV3 = getCreateMasterEditionV3InstructionDataSerializer();
+const updateMetadataV2 = getUpdateMetadataAccountV2InstructionDataCodec();
+const createMasterEditionV3 = getCreateMasterEditionV3InstructionDataCodec();
 
 describe('MetaplexTokenMetadataDetailsCard', () => {
     afterEach(() => {
@@ -71,7 +70,7 @@ describe('MetaplexTokenMetadataDetailsCard', () => {
     });
 
     it('should omit the rows of options the instruction does not set', async () => {
-        const data = updateMetadataV2.serialize({
+        const data = updateMetadataV2.encode({
             data: none(),
             isMutable: none(),
             newUpdateAuthority: none(),
@@ -91,10 +90,10 @@ describe('MetaplexTokenMetadataDetailsCard', () => {
     it('should show a false flag and a new update authority', async () => {
         const newUpdateAuthority = KEYS[2];
         invariant(newUpdateAuthority, 'expected a third key');
-        const data = updateMetadataV2.serialize({
+        const data = updateMetadataV2.encode({
             data: none(),
             isMutable: some(false),
-            newUpdateAuthority: some(umiPublicKey(newUpdateAuthority.toBase58())),
+            newUpdateAuthority: some(address(newUpdateAuthority.toBase58())),
             primarySaleHappened: some(false),
         });
         renderTxCard(card(data, KEYS.slice(0, 2)));
@@ -115,7 +114,7 @@ describe('MetaplexTokenMetadataDetailsCard', () => {
         { maxSupply: some(100n), shown: '100' },
         { maxSupply: none<bigint>(), shown: 'Unlimited' },
     ])('should show a max supply of $shown', async ({ maxSupply, shown }) => {
-        renderTxCard(card(createMasterEditionV3.serialize({ maxSupply }), KEYS));
+        renderTxCard(card(createMasterEditionV3.encode({ maxSupply }), KEYS));
 
         await waitFor(() => {
             expect(readCardRows()).toContainEqual(['Max Supply', shown]);
@@ -226,7 +225,7 @@ const PRINT_LABELS = [
     'Update Authority',
 ];
 
-function card(data: Uint8Array | number[], keys: PublicKey[]) {
+function card(data: ReadonlyUint8Array | number[], keys: PublicKey[]) {
     const raw = tokenMetadataInstruction(data, keys);
     const dispatched = dispatcher.fromTransactionInstruction(raw);
     invariant(dispatched, 'the token metadata program is registered');

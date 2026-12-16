@@ -1,5 +1,5 @@
 import { makeNftData } from '@entities/nft/__fixtures__/make-nft-data';
-import { none, some } from '@metaplex-foundation/umi';
+import { none, some } from '@solana/kit';
 import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
