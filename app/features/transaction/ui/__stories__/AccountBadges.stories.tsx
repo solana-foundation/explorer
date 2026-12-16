@@ -1,32 +1,23 @@
 import { gen } from '@__fixtures__/gen';
-import { type ParsedMessage, type ParsedMessageAccount, PublicKey } from '@solana/web3.js';
+import type { TransactionAccount } from '@explorer/parsers/transaction';
+import { address } from '@solana/kit';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 
 import { AccountBadges } from '../AccountBadges';
 
-const PUBKEY = new PublicKey(gen.blockhash(1));
-
-const baseAccount: ParsedMessageAccount = {
-    pubkey: PUBKEY,
+const baseAccount: TransactionAccount = {
+    address: address(gen.blockhash(1)),
     signer: false,
-    source: 'transaction',
+    source: 'static',
     writable: false,
 };
-
-const baseMessage = {
-    accountKeys: [],
-    addressTableLookups: [],
-    instructions: [],
-    recentBlockhash: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
-} as unknown as ParsedMessage;
 
 const meta: Meta<typeof AccountBadges> = {
     args: {
         account: baseAccount,
         index: 1,
-        message: baseMessage,
-        pubkey: PUBKEY,
+        isProgram: false,
     },
     component: AccountBadges,
     tags: ['autodocs', 'test'],
@@ -61,13 +52,7 @@ export const Writable: Story = {
 };
 
 export const Program: Story = {
-    args: {
-        message: {
-            ...baseMessage,
-            instructions: [{ programId: PUBKEY } as unknown as ParsedMessage['instructions'][0]],
-        },
-        pubkey: PUBKEY,
-    },
+    args: { isProgram: true },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         expect(canvas.getByText('Program')).toBeInTheDocument();
@@ -86,11 +71,7 @@ export const AllBadges: Story = {
     args: {
         account: { ...baseAccount, signer: true, writable: true },
         index: 0,
-        message: {
-            ...baseMessage,
-            instructions: [{ programId: PUBKEY } as unknown as ParsedMessage['instructions'][0]],
-        },
-        pubkey: PUBKEY,
+        isProgram: true,
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);

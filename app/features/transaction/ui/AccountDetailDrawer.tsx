@@ -1,6 +1,6 @@
 import { Button } from '@components/shared/ui/button';
 import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
-import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
+import type { TransactionAccount } from '@explorer/parsers/transaction';
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -14,16 +14,15 @@ import { AccountBadges } from './AccountBadges';
 import { AccountExpandedContent } from './AccountExpandedContent';
 
 type Props = {
-    account: ParsedMessageAccount;
+    account: TransactionAccount;
     index: number;
-    message: ParsedMessage;
+    isProgram: boolean;
     onOpenChange: (open: boolean) => void;
     open: boolean;
 };
 
-export function AccountDetailDrawer({ account, index, message, onOpenChange, open }: Props) {
-    const pubkey = account.pubkey;
-    const address = pubkey.toBase58();
+export function AccountDetailDrawer({ account, index, isProgram, onOpenChange, open }: Props) {
+    const { address } = account;
     const nickname = useNickname(address);
     const [nicknameOpen, setNicknameOpen] = useState(false);
     const addressPath = useClusterPath({ pathname: `/address/${address}` });
@@ -47,7 +46,7 @@ export function AccountDetailDrawer({ account, index, message, onOpenChange, ope
                 {nickname && <span className="break-all text-sm text-outer-space-300">{address}</span>}
             </div>
             <div className="flex flex-wrap gap-1 empty:hidden">
-                <AccountBadges index={index} account={account} message={message} pubkey={pubkey} />
+                <AccountBadges index={index} account={account} isProgram={isProgram} />
             </div>
         </Drawer.Header>
     );
