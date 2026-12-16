@@ -7,6 +7,7 @@ import { createMultisigResolver } from '../enrichments/multisig.js';
 import { createSecurityMetadataResolver } from '../enrichments/security.js';
 import { createVerificationResolver } from '../enrichments/verification.js';
 import { createIdlClientResolver, createProgramIdlDiscovery } from '../enrichments/idl-clients.js';
+import { assertValidRpcEndpoint } from '../rpc/resolve-rpc-endpoint.js';
 import { createRpcClient } from '../rpc/rpc.js';
 import type { EntityInspectorConfig } from '../types.js';
 import { createMcpServer } from './server.js';
@@ -26,11 +27,7 @@ export function createMcpRequestHandler(config: EntityInspectorConfig): McpReque
         if (!endpoint) {
             throw new Error(ns(`enabledClusterNames lists ${cluster} but rpcEndpoints has no endpoint for it`));
         }
-        // Names the cluster, never the endpoint: undici reports an unparseable one as
-        // `Failed to parse URL from <url>`, which puts a key-bearing URL straight into the logs.
-        if (!URL.canParse(endpoint)) {
-            throw new Error(ns(`rpcEndpoints[${cluster}] is not a valid URL`));
-        }
+        assertValidRpcEndpoint(cluster, endpoint);
     }
     const rpcClient = createRpcClient(config.rpcEndpoints);
     const resolveIdlClient = createIdlClientResolver(config.rpcEndpoints, logger);

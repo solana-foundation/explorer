@@ -8,7 +8,9 @@ Bypass for Automation secret here.
 
 Bot Filter is active at `challenge`, so anything Vercel cannot identify as a browser gets `429` +
 `x-vercel-mitigated: challenge`. Some rules below exempt a path that breaks under it, the rest cap how fast one client
-can hit a path an exemption opened. All seventeen must exist in the dashboard, and live config matches this set.
+can hit a path an exemption opened. All seventeen, and the two rules in
+[Transaction explanation route](#transaction-explanation-route), must exist in the dashboard, and live config matches
+this set.
 
 Rules named `[EMERGENCY]` are disabled by default. Switch them on during a spike, off afterwards.
 
@@ -258,6 +260,20 @@ Rule:
         Keys: JA4 Digest
     Then `Challenge`
 ```
+
+## Transaction explanation route
+
+`/api/transaction-explanation/*` calls a language model on a cache miss, so each uncached request costs money. The
+route refuses a request that BotID does not verify. These dashboard rules bound the requests that reach it:
+
+| Rule | Condition | Action | Why |
+| ---------------- | ------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------- |
+| Same-origin only | Path starts with `/api/transaction-explanation/` and `Sec-Fetch-Site` is not `same-origin` | Deny | The rule runs before the CDN cache, so another site or a pasted URL cannot read a cached answer |
+| Rate limit | Path starts with `/api/transaction-explanation/`, keyed by IP | Rate limit | One IP address cannot start an unbounded count of model calls |
+
+Add no Bypass rule for this path: Bot Filter must keep its challenge on it. The card shows a rate limit and a
+challenge as two different messages. It reads the `x-vercel-mitigated: challenge` header to tell the two `429`
+responses apart.
 
 ## Under attack
 
