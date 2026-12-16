@@ -1,4 +1,20 @@
-import { createDefaultRpcTransport, createJsonRpcApi, createRpc, type Rpc, type RpcResponseData } from '@solana/kit';
+import {
+    createDefaultRpcTransport,
+    createJsonRpcApi,
+    createRpc,
+    extendClient,
+    type ExtendedClient,
+    type Rpc,
+    type RpcResponseData,
+} from '@solana/kit';
+
+export function das({
+    url,
+}: {
+    url: string;
+}): <TClient extends object>(client: TClient) => ExtendedClient<TClient, { das: Rpc<DasApi> }> {
+    return client => extendClient(client, { das: createDasRpc(url) });
+}
 
 export function createDasRpc(url: string): Rpc<DasApi> {
     const api = createJsonRpcApi<DasApi>({
