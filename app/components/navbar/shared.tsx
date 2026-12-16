@@ -2,11 +2,11 @@
 
 import { FOCUS_RULE_CLASSES, focusRuleStyle, isKeyboardFocus } from '@components/shared/focus-rule';
 import { cn } from '@components/shared/utils';
-import Logo from '@img/logos-solana/dark-explorer-logo.svg';
+import { BaseChristmasLogo } from '@features/christmas-logo';
 import { useClusterPath } from '@utils/url';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useSelectedLayoutSegment, useSelectedLayoutSegments } from 'next/navigation';
+import { useState } from 'react';
 
 export { FOCUS_RULE_CLASSES, focusRuleStyle, isKeyboardFocus };
 
@@ -23,16 +23,17 @@ export const FILLED_CONTROL_CLASSES = cn(OUTLINED_CONTROL_BASE, 'bg-heavy-metal-
 
 export function BrandLockup({ className }: { className?: string }) {
     const homePath = useClusterPath({ pathname: '/' });
+    const [hovered, setHovered] = useState(false);
     return (
-        <Link href={homePath} className={cn('flex min-w-0 shrink-0 items-center', className)}>
-            <Image
-                alt="Solana Explorer"
-                height={111}
-                src={Logo}
-                width={427}
-                priority
-                className="h-8 w-auto max-w-none"
-            />
+        <Link
+            href={homePath}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            className={cn('flex min-w-0 shrink-0 items-center', className)}
+        >
+            {/* The hat sticks out above and to the right of the wordmark; the negative margins keep the lockup's
+                layout footprint identical to the old 32px logo so the narrow-screen navbar budget still holds. */}
+            <BaseChristmasLogo tree={hovered} className="-mr-[8.4px] -mt-[9.8px] h-[41.8px] w-auto max-w-none" />
         </Link>
     );
 }
