@@ -119,6 +119,12 @@ function StatsFigure({ value, total, children }: { value: bigint; total: bigint;
                 {displayLamports(value)}{' '}
                 <span className="text-base text-outer-space-300">/ {displayLamports(total)}</span>
             </div>
+            <div className="my-1 h-2 overflow-hidden rounded-full bg-outer-space-800" aria-hidden>
+                <div
+                    className="h-full rounded-full bg-dark-accent"
+                    style={{ width: `${percentage(value, total, 2)}%` }}
+                />
+            </div>
             {children && <div className="text-sm">{children}</div>}
         </div>
     );

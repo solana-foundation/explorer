@@ -2,7 +2,7 @@
 
 | Type | Route | Size | First Load JS |
 |------|-------|------|---------------|
-| Static | `/` | 120 kB | 440 kB |
+| Static | `/` | 70 kB | 380 kB |
 | Static | `/_not-found` | 0 B | 320 kB |
 | Dynamic | `/address/[address]` | 480 kB | 790 kB |
 | Dynamic | `/address/[address]/account-data` | 490 kB | 800 kB |
@@ -35,6 +35,7 @@
 | Dynamic | `/api/idl-latest` | — | — |
 | Dynamic | `/api/log-drain` | — | — |
 | Dynamic | `/api/metadata/proxy` | — | — |
+| Dynamic | `/api/network-read` | — | — |
 | Dynamic | `/api/ping/[network]` | — | — |
 | Dynamic | `/api/search` | — | — |
 | Dynamic | `/api/security-txt` | — | — |
