@@ -1,4 +1,14 @@
-import type { ParsedInstruction } from '@solana/web3.js';
+import type { RpcParsedInstruction } from '@explorer/parsers/transaction';
+import type { Address } from '@solana/kit';
+
+/** An instruction as transfer detection reads it. Kit `RawInstruction` and `RpcParsedInstruction` both fit. */
+export type TransferCandidate = RpcParsedInstruction | { programAddress: Address };
+
+/** The instruction-bearing part of a transaction. Inner instructions are grouped by their top-level index. */
+export type TransactionInstructionSource = {
+    instructions: readonly TransferCandidate[];
+    innerInstructions: readonly { index: number; instructions: readonly TransferCandidate[] }[];
+};
 
 export type TokenTransferParsed =
     | {
@@ -60,6 +70,6 @@ export type SolTransferParsed =
           };
       };
 
-export type TokenTransferInstruction = ParsedInstruction & { parsed: TokenTransferParsed };
+export type TokenTransferInstruction = RpcParsedInstruction & { parsed: TokenTransferParsed };
 
-export type SolTransferInstruction = ParsedInstruction & { parsed: SolTransferParsed };
+export type SolTransferInstruction = RpcParsedInstruction & { parsed: SolTransferParsed };

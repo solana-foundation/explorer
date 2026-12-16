@@ -1,13 +1,13 @@
-import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { TransferCandidate } from '@entities/transfer-instruction';
 import { validate } from 'superstruct';
 
 import { DEFAULT_JITO_ACCOUNTS } from './const';
-import { SystemTransferInstructionRefinedSchema } from './schemas';
+import { SystemTransferInstructionSchema } from './schemas';
 import { isParsedInstruction } from './types';
 
-export function isJitoTransfer(instruction: ParsedInstruction | PartiallyDecodedInstruction): boolean {
+export function isJitoTransfer(instruction: TransferCandidate): boolean {
     if (!isParsedInstruction(instruction)) return false;
-    const [err, validated] = validate(instruction, SystemTransferInstructionRefinedSchema, { coerce: true });
+    const [err, validated] = validate(instruction, SystemTransferInstructionSchema, { coerce: true });
     if (err) return false;
     const accountsSet = new Set(getJitoAccounts());
     return accountsSet.has(validated.parsed.info.destination);
