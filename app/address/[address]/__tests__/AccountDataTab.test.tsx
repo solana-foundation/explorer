@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountDataTab } from '../AccountDataTab';
 
-const idlState: ProgramIdls = { idls: [] };
+const idlState: ProgramIdls = { idls: [], retry: () => undefined };
 const useProgramIdls = vi.fn((..._args: unknown[]) => idlState);
 
 vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: 'mainnet-beta', url: 'http://localhost' }) }));

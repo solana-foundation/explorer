@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AnchorAccountCard } from '../AnchorAccountCard';
 
-const idlState: ProgramIdls = { idls: [] };
+const idlState: ProgramIdls = { idls: [], retry: () => undefined };
 const useProgramIdls = vi.fn((..._args: unknown[]) => idlState);
 
 vi.mock('@providers/cluster', () => ({ useCluster: () => ({ cluster: 'devnet', url: 'http://localhost' }) }));

@@ -51,7 +51,10 @@ function mockIdls(idl?: SupportedIdl): void {
         programMetadataIdl: undefined,
         programMetadataIdlAddress: undefined,
     };
-    mocks.useProgramIdls.mockReturnValue({ idls: getOnChainIdls(onChain) } satisfies ProgramIdls);
+    mocks.useProgramIdls.mockReturnValue({
+        idls: getOnChainIdls(onChain),
+        retry: () => undefined,
+    } satisfies ProgramIdls);
 }
 
 describe('ProgramHeader', () => {

@@ -32,6 +32,8 @@ import {
     SYSVAR_PROGRAM_LABEL,
     VOTE_PROGRAM_LABEL,
 } from '@explorer/parsers';
+import { AccountCard } from '@features/account';
+import { isGenesisAccount, useVestingLockAccount, useVestingLocks, VestingLockRows } from '@features/genesis-vesting';
 import { isNftokenCollection, NftokenAccountSection } from '@features/nftoken';
 import { SecurityNotification } from '@features/security-txt';
 import { StakeAccountSection } from '@features/stake';
@@ -136,7 +138,8 @@ export type AddressTabPath =
     | 'token-extensions'
     | 'attestation'
     | 'account-data'
-    | 'subscriptions';
+    | 'subscriptions'
+    | 'vesting';
 
 type AddressTab = NavigationTab<AddressTabPath>;
 
@@ -243,6 +246,8 @@ function DetailsSections({
 
     const hasNoAccountData = (!account.data.raw || account.data.raw.length === 0) && !account.data.parsed;
     const authority = (account.data.parsed as UpgradeableLoaderAccountData | undefined)?.programData?.authority;
+    const parsedData = account.data.parsed;
+    const isMint = Boolean(parsedData && isTokenProgramData(parsedData) && parsedData.parsed.type === 'mint');
 
     const asyncTabChildren = (
         <>
@@ -260,6 +265,12 @@ function DetailsSections({
             <Suspense fallback={null}>
                 <AccountDataTab programId={account.owner} />
             </Suspense>
+            {/* Only mints have vesting locks, and the check asks for the Genesis IDL, so other pages skip it. */}
+            {isMint && (
+                <Suspense fallback={null}>
+                    <GenesisVestingTab mint={address} />
+                </Suspense>
+            )}
         </>
     );
 
@@ -341,6 +352,8 @@ function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: Tok
                 onNotFound={() => redirect(addressPath, RedirectType.replace)}
             />
         );
+    } else if (isGenesisAccount(account)) {
+        return <GenesisAccountSection account={account} />;
     } else if (squadsAccountType) {
         return <SquadsAccountSection account={account} accountType={squadsAccountType} />;
     } else {
@@ -353,6 +366,24 @@ function InfoSection({ account, tokenInfo }: { account: Account; tokenInfo?: Tok
             </ErrorBoundary>
         );
     }
+}
+
+function GenesisAccountSection({ account }: { account: Account }) {
+    const refresh = useRefreshAccount();
+    // Only the Genesis IDL tells a vesting lock from Genesis's other accounts, which keep the generic card.
+    const lock = useVestingLockAccount(account);
+    if (lock === 'loading') return <LoadingCard />;
+    if (!lock) return <UnknownAccountCard account={account} />;
+    return (
+        <AccountCard
+            title="Genesis Vesting Lock"
+            account={account}
+            analyticsSection="genesis_vesting_lock_card"
+            refresh={() => refresh(account.pubkey, 'parsed')}
+        >
+            <VestingLockRows account={account} decoded={lock} />
+        </AccountCard>
+    );
 }
 
 function MoreSection({
@@ -536,4 +567,11 @@ function WalletSubscriptionsTab({ walletAddress }: { walletAddress: string | nul
         (plansData?.plans.length ?? 0) > 0;
     if (!hasAny) return null;
     return <NavigationTabLink path="subscriptions" title="Subscriptions" />;
+}
+
+function GenesisVestingTab({ mint }: { mint: string }) {
+    // Runs on every mint page: an RPC that rejects getProgramAccounts hides the tab instead of failing the page.
+    const { data, error } = useVestingLocks(mint);
+    if (error || !data?.length) return null;
+    return <NavigationTabLink path="vesting" title="Vesting" />;
 }

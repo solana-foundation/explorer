@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProgramMultisigCard } from '../ProgramMultisigCard';
 
-const idlState: ProgramIdls = { idls: [] };
+const idlState: ProgramIdls = { idls: [], retry: () => undefined };
 
 vi.mock('@providers/cluster', async importOriginal => ({
     ...(await importOriginal<typeof import('@providers/cluster')>()),

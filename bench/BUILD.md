@@ -28,6 +28,7 @@
 | Dynamic | `/address/[address]/tokens` | 460 kB | 770 kB |
 | Dynamic | `/address/[address]/transfers` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/verified-build` | 450 kB | 760 kB |
+| Dynamic | `/address/[address]/vesting` | 450 kB | 760 kB |
 | Dynamic | `/address/[address]/vote-history` | 440 kB | 760 kB |
 | Dynamic | `/api/ans-domains/[address]` | — | — |
 | Dynamic | `/api/domain-info/[domain]` | — | — |
