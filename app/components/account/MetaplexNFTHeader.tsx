@@ -1,9 +1,8 @@
 import { getEditionSummary, type NftCollection, type NftHeaderModel } from '@components/account/nft-header/model';
 import { NftHeaderLayout } from '@components/account/nft-header/NftHeaderVariants';
 import { useNftCollection } from '@components/account/nft-header/use-nft-collection';
-import { trimNullPadding } from '@entities/nft';
-import { isSome } from '@metaplex-foundation/umi';
 import type { NFTData } from '@providers/accounts';
+import { isSome } from '@solana/kit';
 
 export function MetaplexNFTHeader({ nftData }: { nftData: NFTData }) {
     const collection = useVerifiedCollection(nftData);
@@ -12,8 +11,6 @@ export function MetaplexNFTHeader({ nftData }: { nftData: NFTData }) {
 
 export function metaplexNftHeaderModel(nftData: NFTData, collection?: NftCollection): NftHeaderModel {
     const { metadata } = nftData;
-    const name = trimNullPadding(metadata.name);
-    const symbol = trimNullPadding(metadata.symbol);
     const creators = isSome(metadata.creators) ? metadata.creators.value : null;
     return {
         collection,
@@ -22,9 +19,9 @@ export function metaplexNftHeaderModel(nftData: NFTData, collection?: NftCollect
         edition: getEditionSummary(nftData.editionInfo),
         image: nftData.json?.image,
         mutable: metadata.isMutable,
-        name: name !== '' ? name : 'Unnamed NFT',
+        name: metadata.name || 'Unnamed NFT',
         primarySaleHappened: metadata.primarySaleHappened,
-        symbol: symbol !== '' ? symbol : undefined,
+        symbol: metadata.symbol || undefined,
         typeLabel: 'Metaplex NFT',
     };
 }

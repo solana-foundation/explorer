@@ -1,6 +1,7 @@
 import { ACCOUNT_COMPRESSION_PROGRAM_ADDRESS } from '@explorer/decoder-account-compression/program-ids';
 import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { MANGO_PROGRAM_IDS, MANGO_V3_PROGRAM_LABEL } from '@explorer/decoder-mango';
+import { MPL_TOKEN_METADATA_PROGRAM_ADDRESS } from '@explorer/decoder-mpl-token-metadata/program-ids';
 import { PYTH_ORACLE_PROGRAM_IDS, PYTH_ORACLE_PROGRAM_LABEL } from '@explorer/decoder-pyth/detection';
 import {
     OPEN_BOOK_PROGRAM_IDS,
@@ -280,6 +281,10 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         name: PROGRAM_NAMES.STAKE,
     },
     ...legacyTokenSwapPrograms(),
+    [MPL_TOKEN_METADATA_PROGRAM_ADDRESS]: {
+        deployments: LIVE_CLUSTERS,
+        name: PROGRAM_NAMES.TOKEN_METADATA,
+    },
     SwaPpA9LAaLfeLi3a68M4DjnLqgtticKg6CnyNwgAC8: {
         deployments: LIVE_CLUSTERS,
         name: PROGRAM_NAMES.SWAP,
@@ -332,10 +337,6 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: LIVE_CLUSTERS,
         name: PROGRAM_NAMES.NFT_CANDY_MACHINE,
     },
-    compr6CUsB5m2jS4Y3831ztGSTnDpnKJTKS95d64XVq: {
-        deployments: [Cluster.Mainnet, Cluster.Devnet],
-        name: PROGRAM_NAMES.ZK_ACCOUNT_COMPRESSION_PROGRAM,
-    },
     [PYTH_ORACLE_PROGRAM_IDS.devnet]: {
         deployments: [Cluster.Devnet],
         name: PYTH_ORACLE_PROGRAM_LABEL,
@@ -344,9 +345,9 @@ export const PROGRAM_INFO_BY_ID: { [address: string]: ProgramInfo } = {
         deployments: [Cluster.Mainnet],
         name: MANGO_V3_PROGRAM_LABEL,
     },
-    metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s: {
-        deployments: LIVE_CLUSTERS,
-        name: PROGRAM_NAMES.TOKEN_METADATA,
+    compr6CUsB5m2jS4Y3831ztGSTnDpnKJTKS95d64XVq: {
+        deployments: [Cluster.Mainnet, Cluster.Devnet],
+        name: PROGRAM_NAMES.ZK_ACCOUNT_COMPRESSION_PROGRAM,
     },
     namesLPneVptA9Z5rqUDD9tMTWEJwofgaYwp8cawRkX: {
         deployments: LIVE_CLUSTERS,

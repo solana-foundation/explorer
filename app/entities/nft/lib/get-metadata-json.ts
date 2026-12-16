@@ -1,4 +1,4 @@
-import type { Metadata } from '@metaplex-foundation/mpl-token-metadata';
+import type { Metadata } from '@explorer/decoder-mpl-token-metadata';
 
 import { getProxiedUri } from '@/app/shared/lib/metadata-proxy';
 

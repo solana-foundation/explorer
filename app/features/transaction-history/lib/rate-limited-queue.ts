@@ -1,6 +1,5 @@
-import { isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/kit';
-
 import { invariant } from '@/app/shared/lib/invariant';
+import { isRateLimited } from '@/app/shared/lib/rpc-errors';
 
 export type RateLimitedQueue = <T>(task: () => Promise<T>, shouldRun?: () => boolean) => Promise<T>;
 
@@ -10,8 +9,6 @@ export class TaskSkippedError extends Error {
         this.name = 'TaskSkippedError';
     }
 }
-
-const TOO_MANY_REQUESTS = 429;
 
 /**
  * Runs RPC tasks one at a time, starting at most `budget` of them in any `windowMs`. A task the RPC
@@ -76,12 +73,6 @@ export function createRateLimitedQueue({
         tail = result.catch(() => undefined);
         return result;
     };
-}
-
-function isRateLimited(error: unknown): boolean {
-    return (
-        isSolanaError(error, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR) && error.context.statusCode === TOO_MANY_REQUESTS
-    );
 }
 
 function sleep(ms: number): Promise<void> {

@@ -1,5 +1,5 @@
-import { TokenStandard } from '@metaplex-foundation/mpl-token-metadata';
-import { isSome } from '@metaplex-foundation/umi';
+import { TokenStandard } from '@explorer/decoder-mpl-token-metadata';
+import { isSome } from '@solana/kit';
 import type { MintAccountInfo } from '@validators/accounts/token';
 
 import { isTokenProgramData, type ParsedData, type TokenProgramData } from '@/app/providers/accounts';

@@ -1,31 +1,29 @@
-import { fetchMetadata, findMetadataPda } from '@metaplex-foundation/mpl-token-metadata';
-import { fromWeb3JsPublicKey } from '@metaplex-foundation/umi-web3js-adapters';
-import type { PublicKey } from '@solana/web3.js';
+import { getMetadataAddress, getMetadataCodec } from '@explorer/decoder-mpl-token-metadata';
+import { type Address, fetchEncodedAccount, type GetAccountInfoApi, type Rpc } from '@solana/kit';
+import { withBackoff } from '@utils/with-backoff';
+
+import { RATE_LIMIT_BACKOFF_OPTIONS } from '@/app/shared/lib/rate-limit-backoff-options';
 
 import getEditionInfo from './get-edition-info';
 import { getMetadataJson, type GetMetadataJsonDeps } from './get-metadata-json';
 import type { NFTData } from './types';
-import { getUmi } from './umi';
 
 export type FetchNftDataDeps = GetMetadataJsonDeps;
 
 export async function fetchNftData(
-    accountKey: PublicKey,
-    rpcEndpoint: string,
+    rpc: Rpc<GetAccountInfoApi>,
+    mint: Address,
     deps?: FetchNftDataDeps,
 ): Promise<NFTData | undefined> {
     try {
-        const umi = getUmi(rpcEndpoint);
-        const mintUmiKey = fromWeb3JsPublicKey(accountKey);
-        const metadataPda = findMetadataPda(umi, { mint: mintUmiKey });
-        const metadata = await fetchMetadata(umi, metadataPda);
-        if (metadata) {
-            const editionInfo = await getEditionInfo(metadata, rpcEndpoint);
+        const metadataAddress = await getMetadataAddress(mint);
+        const account = await withBackoff(() => fetchEncodedAccount(rpc, metadataAddress), RATE_LIMIT_BACKOFF_OPTIONS);
+        if (account.exists) {
+            const metadata = getMetadataCodec().decode(account.data);
+            const editionInfo = await getEditionInfo(rpc, metadata);
             const json = await getMetadataJson(metadata, deps);
             return { editionInfo, json, metadata };
         }
-    } catch {
-        // unable to find NFT metadata account
-    }
+    } catch {}
     return undefined;
 }

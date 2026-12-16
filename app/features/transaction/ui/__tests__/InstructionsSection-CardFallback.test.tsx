@@ -2,9 +2,9 @@ import { DEFAULT_SIGNATURE, gen } from '@__fixtures__/gen';
 import { type InstructionNode, useInstructionSurface } from '@entities/instruction-card';
 import type { TransactionWithMeta } from '@entities/transaction-data';
 import { buildParsedTransaction } from '@entities/transaction-data/__fixtures__/parsed-transactions';
+import { MPL_TOKEN_METADATA_PROGRAM_ADDRESS } from '@explorer/decoder-mpl-token-metadata/program-ids';
 import { WORMHOLE_PROGRAM_IDS } from '@explorer/decoder-wormhole/detection';
 import { LIGHTHOUSE_ADDRESS } from '@features/decode-instruction-lighthouse';
-import { MPL_TOKEN_METADATA_PROGRAM_ID } from '@metaplex-foundation/mpl-token-metadata';
 import { SOLANA_ATTESTATION_SERVICE_PROGRAM_ADDRESS as SAS_PROGRAM_ID } from '@solana/attestation';
 import { getBase58Decoder } from '@solana/kit';
 import {
@@ -44,7 +44,7 @@ const IDL_PROGRAM_ID = gen.publicKey(2);
 
 const IDL_IX = instruction(IDL_PROGRAM_ID, [1]);
 
-const SIGN_METADATA_IX = instruction(new PublicKey(MPL_TOKEN_METADATA_PROGRAM_ID), [7]);
+const SIGN_METADATA_IX = instruction(new PublicKey(MPL_TOKEN_METADATA_PROGRAM_ADDRESS), [7]);
 
 const ED25519_IX_POINTING_AT_INSTRUCTION_1 = instruction(
     new PublicKey('Ed25519SigVerify111111111111111111111111111'),

@@ -1,5 +1,5 @@
 import type { InstructionParser } from '@entities/instruction-parser';
-import { MPL_TOKEN_METADATA_PROGRAM_ID } from '@metaplex-foundation/mpl-token-metadata';
+import { MPL_TOKEN_METADATA_PROGRAM_ADDRESS } from '@explorer/decoder-mpl-token-metadata/program-ids';
 
 import { type MetaplexInstructionType, parseMetaplexTokenMetadataInstruction } from './metaplex-token-metadata-parser';
 
@@ -12,6 +12,6 @@ export type MetaplexTokenMetadataParsed = { type: MetaplexInstructionType; info:
 
 export const metaplexTokenMetadataInstructionParser: InstructionParser<MetaplexTokenMetadataParsed> = {
     fromTransaction: parseMetaplexTokenMetadataInstruction,
-    programId: MPL_TOKEN_METADATA_PROGRAM_ID,
+    programId: MPL_TOKEN_METADATA_PROGRAM_ADDRESS,
     programLabel: 'mpl-token-metadata',
 };

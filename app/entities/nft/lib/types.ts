@@ -1,4 +1,4 @@
-import type { Edition, MasterEdition, Metadata } from '@metaplex-foundation/mpl-token-metadata';
+import type { Edition, MasterEdition, Metadata } from '@explorer/decoder-mpl-token-metadata';
 
 export type EditionInfo = {
     masterEdition?: MasterEdition | undefined;

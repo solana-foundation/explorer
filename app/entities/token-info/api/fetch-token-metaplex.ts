@@ -1,14 +1,13 @@
 import { getRpc } from '@entities/cluster/@x/token-info';
-import { getUmi } from '@entities/nft/@x/token-info';
 import {
-    findMetadataPda,
+    getMetadataAddress,
+    getMetadataCodec,
     type Metadata,
-    safeFetchAllMetadata,
     TokenStandard,
-} from '@metaplex-foundation/mpl-token-metadata';
-import { publicKey, unwrapOption } from '@metaplex-foundation/umi';
-import { address } from '@solana/kit';
+} from '@explorer/decoder-mpl-token-metadata';
+import { address, fetchEncodedAccounts, unwrapOption } from '@solana/kit';
 import { fetchAll } from '@utils/fetch-all';
+import { withBackoff } from '@utils/with-backoff';
 
 import {
     fetchResource,
@@ -20,6 +19,7 @@ import {
 } from '@/app/api/metadata/proxy';
 import { chunk } from '@/app/shared/lib/array';
 import { resolveIpfsUri } from '@/app/shared/lib/ipfs';
+import { RATE_LIMIT_BACKOFF_OPTIONS } from '@/app/shared/lib/rate-limit-backoff-options';
 import { parseUrl } from '@/app/shared/lib/url';
 
 import { isRedactedTokenAddress } from '../lib/is-redacted-token-address';
@@ -47,12 +47,6 @@ const ACCOUNTS_CHUNK_SIZE = 100;
 export type FetchTokenInfosMetaplexOptions = {
     onError?: (error: unknown) => void;
 };
-
-const NULL_CHAR = String.fromCharCode(0);
-
-function removeEmptyChars(value: string): string {
-    return value.split(NULL_CHAR).join('');
-}
 
 async function fetchDecimals(
     mints: string[],
@@ -165,15 +159,19 @@ export async function getTokenInfosFromMetaplex(
 
     let fungible: Metadata[];
     try {
-        const umi = getUmi(rpcEndpoint);
-        const pdas = unredactedAddresses.map(address => findMetadataPda(umi, { mint: publicKey(address) }));
+        const rpc = getRpc(rpcEndpoint);
+        const metadataAddresses = await Promise.all(unredactedAddresses.map(mint => getMetadataAddress(address(mint))));
 
-        // Umi sends every key in a single `getMultipleAccounts` call, so batch here to stay under
-        // the RPC limit. One failed batch must not lose the mints the others resolved.
         const batches = await Promise.all(
-            chunk(pdas, ACCOUNTS_CHUNK_SIZE).map(async batch => {
+            chunk(metadataAddresses, ACCOUNTS_CHUNK_SIZE).map(async batch => {
                 try {
-                    return await safeFetchAllMetadata(umi, batch);
+                    const accounts = await withBackoff(
+                        () => fetchEncodedAccounts(rpc, batch),
+                        RATE_LIMIT_BACKOFF_OPTIONS,
+                    );
+                    return accounts.flatMap(account =>
+                        account.exists ? [getMetadataCodec().decode(account.data)] : [],
+                    );
                 } catch (error) {
                     options.onError?.(error);
                     return [];
@@ -206,8 +204,8 @@ export async function getTokenInfosFromMetaplex(
         address: metadata.mint.toString(),
         decimals: decimals.get(metadata.mint.toString()) ?? DEFAULT_DECIMALS,
         logoURI: logoUris.at(index),
-        name: removeEmptyChars(metadata.name),
-        symbol: removeEmptyChars(metadata.symbol),
+        name: metadata.name,
+        symbol: metadata.symbol,
         verified: false,
     }));
 }

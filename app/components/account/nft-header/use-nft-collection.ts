@@ -1,6 +1,5 @@
 import 'client-only';
 
-import { trimNullPadding } from '@entities/nft';
 import { isTokenProgramData, useAccountInfo, useFetchAccountInfo } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
 import React from 'react';
@@ -15,6 +14,6 @@ export function useNftCollection(address: string | undefined): { loaded: boolean
     }, [fetchAccountInfo, address]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const parsed = info?.data?.data.parsed;
-    const name = parsed && isTokenProgramData(parsed) ? trimNullPadding(parsed.nftData?.metadata.name ?? '') : '';
+    const name = parsed && isTokenProgramData(parsed) ? (parsed.nftData?.metadata.name ?? '') : '';
     return { loaded: info?.data !== undefined, name: name !== '' ? name : undefined };
 }

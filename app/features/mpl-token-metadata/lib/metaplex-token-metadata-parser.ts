@@ -1,17 +1,12 @@
 import {
-    type CreateMasterEditionV3InstructionData,
-    type CreateMetadataAccountV3InstructionData,
-    type CreateV1InstructionData,
-    getCreateMasterEditionV3InstructionDataSerializer,
-    getCreateMetadataAccountV3InstructionDataSerializer,
-    getCreateV1InstructionDataSerializer,
-    getMintNewEditionFromMasterEditionViaTokenInstructionDataSerializer,
-    getUpdateMetadataAccountV2InstructionDataSerializer,
-    type MintNewEditionFromMasterEditionViaTokenInstructionData,
+    getCreateMasterEditionV3InstructionDataCodec,
+    getCreateMetadataAccountV3InstructionDataCodec,
+    getCreateV1InstructionDataCodec,
+    getMintNewEditionFromMasterEditionViaTokenInstructionDataCodec,
+    getUpdateMetadataAccountV2InstructionDataCodec,
     TokenStandard,
-    type UpdateMetadataAccountV2InstructionData,
-} from '@metaplex-foundation/mpl-token-metadata';
-import { unwrapOption } from '@metaplex-foundation/umi';
+} from '@explorer/decoder-mpl-token-metadata';
+import { unwrapOption } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 
 import { Logger } from '@/app/shared/lib/logger';
@@ -59,16 +54,11 @@ export type MetaplexInstructionType =
     | 'verifyCollection'
     | 'verifySizedCollectionItem';
 
-type SerializerFactory = () => { deserialize(data: Uint8Array): [unknown, number] };
-
-type DataExtractor = (raw: unknown) => Record<string, unknown>;
-
 type InstructionDef = {
     name: MetaplexInstructionType;
     /** Account names by key index. Empty string skips an unnamed position. */
     accounts: readonly string[];
-    getSerializer?: SerializerFactory;
-    extractData?: DataExtractor;
+    decodeData?: (data: Uint8Array) => Record<string, unknown>;
 };
 
 type Entry = InstructionDef | { sub: Record<number, InstructionDef> };
@@ -105,19 +95,18 @@ const INSTRUCTIONS: Record<number, Entry> = {
         // prettier-ignore
         accounts: ['', 'newEdition', 'masterEdition', 'newMint', '', 'newMintAuthority', '', 'tokenAccountOwner', '', 'newUpdateAuthority', 'originalMetadata'],
 
-        extractData: raw => {
+        decodeData: data => {
             const { mintNewEditionFromMasterEditionViaTokenArgs } =
-                raw as MintNewEditionFromMasterEditionViaTokenInstructionData;
+                getMintNewEditionFromMasterEditionViaTokenInstructionDataCodec().decode(data);
             return { edition: Number(mintNewEditionFromMasterEditionViaTokenArgs.edition) };
         },
-        getSerializer: getMintNewEditionFromMasterEditionViaTokenInstructionDataSerializer,
         name: 'mintNewEditionFromMasterEditionViaToken',
     },
     15: {
         accounts: ['metadata', 'updateAuthority'],
-        extractData: raw => {
+        decodeData: bytes => {
             const { data, isMutable, newUpdateAuthority, primarySaleHappened } =
-                raw as UpdateMetadataAccountV2InstructionData;
+                getUpdateMetadataAccountV2InstructionDataCodec().decode(bytes);
             const dataV2 = unwrapOption(data);
             const newUpdateAuthorityKey = unwrapOption(newUpdateAuthority);
             return {
@@ -129,17 +118,15 @@ const INSTRUCTIONS: Record<number, Entry> = {
                 uri: dataV2?.uri ?? undefined,
             };
         },
-        getSerializer: getUpdateMetadataAccountV2InstructionDataSerializer,
         name: 'updateMetadataAccountV2',
     },
     17: {
         accounts: ['edition', 'mint', 'updateAuthority', 'mintAuthority', 'payer', 'metadata'],
-        extractData: raw => {
-            const { maxSupply } = raw as CreateMasterEditionV3InstructionData;
+        decodeData: data => {
+            const { maxSupply } = getCreateMasterEditionV3InstructionDataCodec().decode(data);
             const maxSupplyRaw = unwrapOption(maxSupply);
             return { maxSupply: maxSupplyRaw !== null ? Number(maxSupplyRaw) : undefined };
         },
-        getSerializer: getCreateMasterEditionV3InstructionDataSerializer,
         name: 'createMasterEditionV3',
     },
     25: {
@@ -217,8 +204,8 @@ const INSTRUCTIONS: Record<number, Entry> = {
     },
     33: {
         accounts: ['metadata', 'mint', 'mintAuthority', 'payer', 'updateAuthority'],
-        extractData: raw => {
-            const { data, isMutable } = raw as CreateMetadataAccountV3InstructionData;
+        decodeData: bytes => {
+            const { data, isMutable } = getCreateMetadataAccountV3InstructionDataCodec().decode(bytes);
             return {
                 isMutable,
                 name: data.name,
@@ -227,7 +214,6 @@ const INSTRUCTIONS: Record<number, Entry> = {
                 uri: data.uri,
             };
         },
-        getSerializer: getCreateMetadataAccountV3InstructionDataSerializer,
         name: 'createMetadataAccountV3',
     },
     37: {
@@ -255,19 +241,18 @@ const INSTRUCTIONS: Record<number, Entry> = {
     },
     42: {
         accounts: ['metadata', 'masterEdition', 'mint', 'authority', 'payer', 'updateAuthority'],
-        extractData: raw => {
+        decodeData: data => {
             const { isMutable, name, sellerFeeBasisPoints, symbol, tokenStandard, uri } =
-                raw as CreateV1InstructionData;
+                getCreateV1InstructionDataCodec().decode(data);
             return {
                 isMutable,
                 name,
-                sellerFeeBasisPoints: Number(sellerFeeBasisPoints.basisPoints),
+                sellerFeeBasisPoints,
                 symbol,
                 tokenStandard: tokenStandardToString(tokenStandard),
                 uri,
             };
         },
-        getSerializer: getCreateV1InstructionDataSerializer,
         name: 'createV1',
     },
     43: {
@@ -361,10 +346,7 @@ function buildInfo(def: InstructionDef, instruction: KitInstruction): Record<str
             return name && account ? [[name, new PublicKey(account.address)]] : [];
         }),
     );
-    if (def.getSerializer) {
-        const [raw] = def.getSerializer().deserialize(instruction.data);
-        if (def.extractData) Object.assign(info, def.extractData(raw));
-    }
+    if (def.decodeData) Object.assign(info, def.decodeData(instruction.data));
     return info;
 }
 

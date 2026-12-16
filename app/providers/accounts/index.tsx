@@ -361,7 +361,7 @@ async function fetchMultipleAccounts({
                     settle(account);
                 } else {
                     pendingMetadata.push(
-                        fetchNftData(pubkey, url, { onError: ex => Logger.error(ex) }).then(nftData =>
+                        fetchNftData(rpc, toKitAddress(pubkey), { onError: ex => Logger.error(ex) }).then(nftData =>
                             settle({ ...account, data: { ...account.data, parsed: { ...mint, nftData } } }),
                         ),
                     );
