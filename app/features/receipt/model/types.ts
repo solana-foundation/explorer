@@ -5,10 +5,9 @@ import type { RpcParsedInstruction } from '@explorer/parsers/transaction';
 import type { Address } from '@solana/kit';
 
 /** The parts of a transaction that a receipt reads. */
-export type ReceiptSource = TransactionInstructionSource & {
+export type ReceiptSourceData = TransactionInstructionSource & {
     /** Indexed by `TransactionTokenBalance.accountIndex`. */
     accountAddresses: readonly Address[];
-    /** Unix timestamp in seconds. */
     blockTime: number | undefined;
     /** In lamports. */
     fee: number | undefined;

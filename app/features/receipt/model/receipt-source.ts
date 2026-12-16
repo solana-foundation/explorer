@@ -3,12 +3,12 @@ import type { TransferCandidate } from '@entities/transfer-instruction';
 import { toKitAddress } from '@explorer/parsers/compat';
 
 import { extractMemoFromTransaction } from './memo';
-import type { ReceiptSource } from './types';
+import type { ReceiptSourceData } from './types';
 
 type Web3Instruction = TransactionWithMeta['transaction']['message']['instructions'][number];
 
 /** Maps the web3.js-shaped `TransactionWithMeta` to the kit-typed input of the receipt model. */
-export function toReceiptSource(tx: TransactionWithMeta): ReceiptSource {
+export function toReceiptSource(tx: TransactionWithMeta): ReceiptSourceData {
     return {
         accountAddresses: tx.transaction.message.accountKeys.map(({ pubkey }) => toKitAddress(pubkey)),
         blockTime: tx.blockTime ?? undefined,

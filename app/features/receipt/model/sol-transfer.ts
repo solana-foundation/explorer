@@ -13,9 +13,9 @@ import { Logger } from '@/app/shared/lib/logger';
 
 import { isJitoTransfer } from './jito';
 import { SolTransferPayload } from './schemas';
-import type { ReceiptSol, ReceiptSource, Transfer } from './types';
+import type { ReceiptSol, ReceiptSourceData, Transfer } from './types';
 
-type SolTransferSource = Pick<ReceiptSource, 'blockTime' | 'fee' | 'innerInstructions' | 'instructions' | 'memo'>;
+type SolTransferSource = Pick<ReceiptSourceData, 'blockTime' | 'fee' | 'innerInstructions' | 'instructions' | 'memo'>;
 
 export function createSolTransferReceipt(source: SolTransferSource): ReceiptSol | undefined {
     const located = getSolTransferInstructions(source);

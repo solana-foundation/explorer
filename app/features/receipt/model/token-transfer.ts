@@ -12,7 +12,7 @@ import { validate } from 'superstruct';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { TokenTransferPayload } from './schemas';
-import type { ReceiptSource, ReceiptToken, Transfer } from './types';
+import type { ReceiptSourceData, ReceiptToken, Transfer } from './types';
 
 type MultisigTransferInfo = {
     multisigAuthority: string;
@@ -28,7 +28,7 @@ export type TokenReceiptOutcome =
 export type LookupTokenInfo = (mint: string) => Promise<TokenInfoLookup>;
 
 export async function createTokenTransferReceipt(
-    source: ReceiptSource,
+    source: ReceiptSourceData,
     lookupTokenInfo: LookupTokenInfo,
 ): Promise<TokenReceiptOutcome> {
     const located = getTokenTransferInstructions(source);
@@ -69,7 +69,7 @@ export async function createTokenTransferReceipt(
     };
 }
 
-function getTokenTransferInstructions(source: ReceiptSource): LocatedInstruction<TokenTransferInstruction>[] {
+function getTokenTransferInstructions(source: ReceiptSourceData): LocatedInstruction<TokenTransferInstruction>[] {
     return collectTransferInstructions(source, isTokenTransferInstruction);
 }
 
@@ -79,7 +79,7 @@ type BuildTokenTransfersResult =
     | { kind: 'not-applicable' };
 
 function buildTokenTransfers(
-    source: ReceiptSource,
+    source: ReceiptSourceData,
     located: LocatedInstruction<TokenTransferInstruction>[],
     primary: Transfer<TokenAmount> & { mint: string },
 ): BuildTokenTransfersResult {
@@ -109,7 +109,7 @@ function buildTokenTransfers(
     };
 }
 
-function extractTokenAmount(parsed: TokenTransferParsed, source: ReceiptSource): TokenAmount | undefined {
+function extractTokenAmount(parsed: TokenTransferParsed, source: ReceiptSourceData): TokenAmount | undefined {
     if (parsed.type === 'transferChecked' || parsed.type === 'transfer2') {
         const tokenAmount = parsed.info.tokenAmount;
         if (!tokenAmount?.amount || tokenAmount.decimals === undefined) return undefined;
@@ -121,7 +121,7 @@ function extractTokenAmount(parsed: TokenTransferParsed, source: ReceiptSource):
     return parseTokenAmount(parsed.info.amount, decimals);
 }
 
-function extractTokenTransferPayload(source: ReceiptSource, instruction: TokenTransferInstruction) {
+function extractTokenTransferPayload(source: ReceiptSourceData, instruction: TokenTransferInstruction) {
     const parsed = instruction.parsed;
     return {
         date: source.blockTime,
@@ -141,7 +141,7 @@ function extractTokenSender(info: TokenTransferParsed['info']): string | undefin
     return info.authority;
 }
 
-function extractTokenMint(source: ReceiptSource, parsed: TokenTransferParsed): string | undefined {
+function extractTokenMint(source: ReceiptSourceData, parsed: TokenTransferParsed): string | undefined {
     if ('mint' in parsed.info) {
         return parsed.info.mint?.toString();
     }
@@ -156,7 +156,10 @@ function extractTokenMint(source: ReceiptSource, parsed: TokenTransferParsed): s
     return tokenBalance?.mint;
 }
 
-function extractTokenReceiver(source: ReceiptSource, destinationTokenAccount: string | undefined): string | undefined {
+function extractTokenReceiver(
+    source: ReceiptSourceData,
+    destinationTokenAccount: string | undefined,
+): string | undefined {
     if (!destinationTokenAccount) {
         return undefined;
     }
@@ -170,7 +173,7 @@ function extractTokenReceiver(source: ReceiptSource, destinationTokenAccount: st
     return tokenBalance?.owner;
 }
 
-function getTokenDecimals(source: ReceiptSource, tokenAccount: string | undefined): number | undefined {
+function getTokenDecimals(source: ReceiptSourceData, tokenAccount: string | undefined): number | undefined {
     if (!tokenAccount) {
         return undefined;
     }
