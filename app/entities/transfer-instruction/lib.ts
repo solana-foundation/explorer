@@ -1,6 +1,8 @@
 import type { Address } from '@solana/kit';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
+import { ParsedInfo } from '@validators/index';
+import { is } from 'superstruct';
 
 import { isTokenProgramAddress } from '@/app/shared/model/token-program';
 
@@ -64,13 +66,5 @@ export function isSolTransferInstruction(instruction: TransferCandidate): instru
 }
 
 function hasParsedType(instruction: TransferCandidate, types: ReadonlySet<string>): boolean {
-    if (!('parsed' in instruction)) return false;
-    const { parsed } = instruction;
-    return (
-        typeof parsed === 'object' &&
-        parsed !== null &&
-        'type' in parsed &&
-        typeof parsed.type === 'string' &&
-        types.has(parsed.type)
-    );
+    return 'parsed' in instruction && is(instruction.parsed, ParsedInfo) && types.has(instruction.parsed.type);
 }

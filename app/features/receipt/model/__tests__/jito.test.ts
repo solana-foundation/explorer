@@ -4,7 +4,6 @@ import {
     mockSingleTransferTransaction,
     mockUsdcJitoTransferTransaction,
 } from '@features/receipt/__fixtures__/transactions';
-import { PublicKey } from '@solana/web3.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { isJitoTransfer } from '../jito';
@@ -40,19 +39,6 @@ describe('isJitoTransfer', () => {
         const tokenTransferInstruction = instructions[0];
         assert.isDefined(tokenTransferInstruction);
         expect(isJitoTransfer(tokenTransferInstruction)).toBe(false);
-    });
-
-    it('should return false when parsed.info.destination is a PublicKey', () => {
-        const instructions = toReceiptSource(mockUsdcJitoTransferTransaction).instructions;
-        const jitoTipInstruction = instructions[1] as SolTransferInstruction;
-        const instructionWithPublicKey = {
-            ...jitoTipInstruction,
-            parsed: {
-                ...jitoTipInstruction.parsed,
-                info: { ...jitoTipInstruction.parsed.info, destination: new PublicKey(JITO_TIP_ACCOUNT_IN_MOCK) },
-            },
-        };
-        expect(isJitoTransfer(instructionWithPublicKey)).toBe(false);
     });
 
     describe('NEXT_PUBLIC_RECEIPT_JITO_ACCOUNTS env', () => {

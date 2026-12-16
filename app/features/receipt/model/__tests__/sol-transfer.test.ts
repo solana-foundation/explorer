@@ -8,6 +8,7 @@ import {
     RECEIVER_2,
     SENDER,
 } from '@features/receipt/__fixtures__/transactions';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { describe, expect, it } from 'vitest';
 
 import { toReceiptSource } from '../receipt-source';
@@ -99,6 +100,23 @@ describe('createSolTransferReceipt', () => {
 
         it('should return undefined when the only transfer is to a Jito tip account', () => {
             const result = createSolTransferReceipt(toReceiptSource(mockJitoOnlyTransferTransaction));
+
+            expect(result).toBeUndefined();
+        });
+
+        it('should return undefined when the transfer destination is not an address', () => {
+            const transfer = {
+                parsed: {
+                    info: { destination: 'not-an-address', lamports: 300000000, source: SENDER.toBase58() },
+                    type: 'transfer',
+                },
+                programAddress: SYSTEM_PROGRAM_ADDRESS,
+            };
+
+            const result = createSolTransferReceipt({
+                ...toReceiptSource(mockSingleTransferTransaction),
+                instructions: [transfer],
+            });
 
             expect(result).toBeUndefined();
         });
