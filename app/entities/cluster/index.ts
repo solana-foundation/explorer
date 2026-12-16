@@ -1,3 +1,4 @@
+export { type CompressedNft, type CompressedNftProof, createDasRpc, das } from './api/create-das-rpc';
 export { getRpc, type SolanaRpc } from './api/get-rpc';
 export { clusterSelection, type ClusterSelection } from './lib/cluster';
 export { type ConnectableUrl, toConnectableUrl } from './lib/connectable-url';

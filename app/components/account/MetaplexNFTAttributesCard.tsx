@@ -36,17 +36,21 @@ export function MetaplexNFTAttributesCard({
     account?: Account | undefined;
     onNotFound: () => never;
 }) {
-    const { url } = useCluster();
-    const compressedNft = useCompressedNft({ address: account?.pubkey.toString() ?? '', url });
-
     const parsedData = account?.data?.parsed;
     if (!parsedData || !isTokenProgramData(parsedData) || parsedData.parsed.type !== 'mint' || !parsedData.nftData) {
-        if (compressedNft && compressedNft.compression.compressed) {
-            return <NormalMetaplexNFTAttributesCard metadataUri={compressedNft.content.json_uri} />;
-        }
-        return onNotFound();
+        return <CompressedNFTAttributesCard address={account?.pubkey.toString() ?? ''} onNotFound={onNotFound} />;
     }
     return <NormalMetaplexNFTAttributesCard metadataUri={parsedData.nftData.metadata.uri} />;
+}
+
+function CompressedNFTAttributesCard({ address, onNotFound }: { address: string; onNotFound: () => never }) {
+    const { url } = useCluster();
+    const compressedNft = useCompressedNft({ address, url });
+
+    if (compressedNft && compressedNft.compression.compressed) {
+        return <NormalMetaplexNFTAttributesCard metadataUri={compressedNft.content.json_uri} />;
+    }
+    return onNotFound();
 }
 
 export function NormalMetaplexNFTAttributesCard({ metadataUri }: { metadataUri: string }) {

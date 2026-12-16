@@ -1,5 +1,6 @@
 import { getRpc, resolveServerClusterUrl } from '@entities/cluster/server';
-import { isRetryableError, isRpcMisconfigError } from '@shared/lib/errors';
+import { isRetryableError } from '@shared/lib/errors';
+import { isRpcMisconfigError } from '@shared/lib/rpc-errors';
 import { NextResponse } from 'next/server';
 
 import { toSupplyPayload } from '@/app/features/supply/server';

@@ -1,8 +1,9 @@
 import { getRpc, resolveServerClusterUrl } from '@entities/cluster/server';
 import { MEASURED_SAMPLES, toSlotTimePayload } from '@entities/slot-time/server';
-import { isRetryableError, isRpcMisconfigError } from '@shared/lib/errors';
+import { isRetryableError } from '@shared/lib/errors';
 import { ERROR_CACHE_HEADERS, isTimeoutError, NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { Logger } from '@shared/lib/logger';
+import { isRpcMisconfigError } from '@shared/lib/rpc-errors';
 import { UPSTREAM_TIMEOUT_MS } from '@shared/lib/timeouts';
 import { NextResponse } from 'next/server';
 

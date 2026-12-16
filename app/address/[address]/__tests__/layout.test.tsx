@@ -9,11 +9,14 @@ import userEvent from '@testing-library/user-event';
 import { Cluster, ClusterStatus } from '@utils/cluster';
 import { useState } from 'react';
 import { SWRConfig } from 'swr';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import { createRootWithoutAct } from '@/app/__tests__/root-without-act';
 
 import AddressLayout from '../layout';
 
 const mock = vi.hoisted(() => ({
+    asyncTabs: false,
     entry: undefined as CacheEntry<Account> | undefined,
     lookupTokenInfo: vi.fn(),
 }));
@@ -54,10 +57,14 @@ vi.mock('@components/Header', () => ({
 }));
 vi.mock('@components/account/TokenAccountSection', () => ({ TokenAccountSection: () => null }));
 vi.mock('@features/security-txt', () => ({ SecurityNotification: () => null }));
-vi.mock('@/app/shared/ui/navigation-tabs', () => ({ NavigationTabLink: () => null, NavigationTabs: () => null }));
+vi.mock('@/app/shared/ui/navigation-tabs', () => ({
+    NavigationTabLink: () => null,
+    NavigationTabs: ({ children }: { children?: React.ReactNode }) => (mock.asyncTabs ? children : null),
+}));
 
 describe('AddressLayout', () => {
     beforeEach(() => {
+        mock.asyncTabs = false;
         mock.entry = undefined;
         mock.lookupTokenInfo.mockReset();
         mock.lookupTokenInfo.mockResolvedValue({ kind: 'listed', token: TOKEN_INFO });
@@ -140,6 +147,28 @@ describe('AddressLayout', () => {
         await waitFor(() => expect(mock.lookupTokenInfo).toHaveBeenCalledTimes(2));
         expect(screen.getByRole('button', { name: 'clicks: 1' })).toBeInTheDocument();
     });
+
+    it('should keep the page when the compressed NFT lookup for the tabs fails', async () => {
+        const dasFailure = new TypeError('Failed to fetch');
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                throw dasFailure;
+            }),
+        );
+        onTestFinished(() => {
+            vi.unstubAllGlobals();
+            consoleError.mockRestore();
+        });
+        mock.asyncTabs = true;
+        mock.entry = { data: WALLET, status: FetchStatus.Fetched };
+
+        createRootWithoutAct().render(page());
+
+        await waitFor(() => expect(consoleError.mock.calls.flat()).toContain(dasFailure));
+        expect(screen.getByRole('button', { name: 'clicks: 0' })).toBeInTheDocument();
+    });
 });
 
 const ADDRESS = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -163,6 +192,15 @@ const ACCOUNT: Account = {
     owner: new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),
     pubkey: new PublicKey(ADDRESS),
     space: 82,
+};
+
+const WALLET: Account = {
+    data: {},
+    executable: false,
+    lamports: 1,
+    owner: new PublicKey('11111111111111111111111111111111'),
+    pubkey: new PublicKey(ADDRESS),
+    space: 0,
 };
 
 const TOKEN_INFO: TokenInfo = {

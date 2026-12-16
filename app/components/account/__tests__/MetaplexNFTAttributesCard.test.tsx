@@ -2,11 +2,14 @@ import { makeAccount } from '@entities/account/__fixtures__/account';
 import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { compressedNft } from '@/app/components/account/__fixtures__/compressed-nft';
 import { MetaplexNFTAttributesCard } from '@/app/components/account/MetaplexNFTAttributesCard';
 import { makeMetadata } from '@/app/entities/nft/__fixtures__/make-nft-data';
 import type { Account, TokenProgramData } from '@/app/providers/accounts';
+import { useCompressedNft } from '@/app/providers/compressed-nft';
+import { getProxiedUri } from '@/app/shared/lib/metadata-proxy';
 
 vi.mock('@/app/providers/cluster', () => ({
     useCluster: vi.fn(() => ({ cluster: 'mainnet-beta', url: 'https://api.mainnet-beta.solana.com' })),
@@ -238,6 +241,54 @@ describe('MetaplexNFTAttributesCard', () => {
         await userEvent.click(retryButton);
 
         expect(await screen.findByText('Blue')).toBeInTheDocument();
+    });
+
+    it('should show the attributes of an NFT mint when the DAS lookup fails', async () => {
+        vi.mocked(useCompressedNft).mockImplementation(() => {
+            throw new Error('DAS request failed with HTTP 429');
+        });
+        onTestFinished(() => {
+            vi.mocked(useCompressedNft).mockReset();
+        });
+        global.fetch = vi.fn().mockResolvedValueOnce(attributesResponse('Blue'));
+
+        render(
+            <MetaplexNFTAttributesCard
+                account={mintAccount('https://example.com/metadata.json')}
+                onNotFound={vi.fn<() => never>()}
+            />,
+        );
+
+        expect(await screen.findByText('Blue')).toBeInTheDocument();
+    });
+
+    it('should show the attributes of a compressed NFT from its metadata URI', async () => {
+        const asset = compressedNft();
+        vi.mocked(useCompressedNft).mockReturnValue({
+            ...asset,
+            content: { ...asset.content, json_uri: 'https://example.com/compressed.json' },
+        });
+        onTestFinished(() => {
+            vi.mocked(useCompressedNft).mockReset();
+        });
+        global.fetch = vi.fn().mockResolvedValueOnce(attributesResponse('Blue'));
+
+        render(<MetaplexNFTAttributesCard account={makeAccount()} onNotFound={vi.fn<() => never>()} />);
+
+        expect(await screen.findByText('Blue')).toBeInTheDocument();
+        expect(global.fetch).toHaveBeenCalledWith(getProxiedUri('https://example.com/compressed.json'), undefined);
+    });
+
+    it('should call onNotFound for an account whose asset is not compressed', () => {
+        vi.mocked(useCompressedNft).mockReturnValue(compressedNft({ compressed: false }));
+        onTestFinished(() => {
+            vi.mocked(useCompressedNft).mockReset();
+        });
+        const onNotFound = vi.fn<() => never>();
+
+        render(<MetaplexNFTAttributesCard account={makeAccount()} onNotFound={onNotFound} />);
+
+        expect(onNotFound).toHaveBeenCalled();
     });
 });
 
