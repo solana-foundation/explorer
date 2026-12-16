@@ -6,9 +6,10 @@ import { UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 
 import { getTransactionQueue } from '../lib/get-transaction-queue';
 import { TaskSkippedError } from '../lib/rate-limited-queue';
-import type { ParsedTransactionResult } from '../lib/types';
+import { toTokenTransferSource } from '../lib/token-transfer-source';
+import type { TokenTransferSourceResult } from '../lib/types';
 
-export async function fetchParsedTransactions({
+export async function fetchTokenTransferSources({
     url,
     cluster,
     signatures,
@@ -19,16 +20,16 @@ export async function fetchParsedTransactions({
     cluster: Cluster;
     signatures: string[];
     shouldRun: () => boolean;
-    onSettled: (signature: string, result: ParsedTransactionResult) => void;
+    onSettled: (signature: string, result: TokenTransferSourceResult) => void;
 }): Promise<void> {
     await Promise.all(
         signatures.map(async signature =>
-            onSettled(signature, await fetchParsedTransaction({ cluster, shouldRun, signature, url })),
+            onSettled(signature, await fetchTokenTransferSource({ cluster, shouldRun, signature, url })),
         ),
     );
 }
 
-async function fetchParsedTransaction({
+async function fetchTokenTransferSource({
     url,
     cluster,
     signature,
@@ -38,13 +39,13 @@ async function fetchParsedTransaction({
     cluster: Cluster;
     signature: string;
     shouldRun: () => boolean;
-}): Promise<ParsedTransactionResult> {
+}): Promise<TokenTransferSourceResult> {
     try {
         const transaction = await getTransactionQueue(url)(
             () => fetchTransactionDetails(url, signature, { abortSignal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }),
             shouldRun,
         );
-        return transaction ? { status: 'loaded', transaction } : { status: 'failed' };
+        return transaction ? { source: toTokenTransferSource(transaction), status: 'loaded' } : { status: 'failed' };
     } catch (error) {
         if (error instanceof TaskSkippedError) return { status: 'skipped' };
         if (cluster !== Cluster.Custom) {

@@ -14,7 +14,6 @@ export {
     type RpcMemo,
     toMemoDisplayText,
 } from './lib/memo-text';
-export { mergeTransactionMap } from './lib/merge-transaction-map';
 export { resolveInnerInstructions } from './lib/resolve-inner-instructions';
 export { isResolvedLookupTable, rowAddresses } from './lib/row-addresses';
 export { trustedInnerInstructions } from './lib/trusted-inner-instructions';
