@@ -11,7 +11,7 @@ import {
 } from '@entities/block-data';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { getLoggedComputeUnits, parseProgramLogs } from '@entities/program-logs';
-import { getTransactionLinkKey } from '@entities/transaction-data';
+import { getTransactionLinkKey, type TransactionLinkKey } from '@entities/transaction-data';
 import type { TransactionVersion } from '@explorer/parsers/transaction';
 import {
     type HistoryStatus,
@@ -90,7 +90,7 @@ const useQuerySort = (query: ReadonlyURLSearchParams): { mode: SortMode; directi
 
 type TransactionWithInvocations = {
     index: number;
-    linkKey?: string | undefined;
+    linkKey?: TransactionLinkKey | undefined;
     meta: BlockTransactionMeta | null;
     invocations: Map<string, number>;
     computeUnits?: number | undefined;

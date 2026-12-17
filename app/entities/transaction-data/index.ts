@@ -17,7 +17,7 @@ export {
 export { mergeTransactionMap } from './lib/merge-transaction-map';
 export { resolveInnerInstructions } from './lib/resolve-inner-instructions';
 export { toRpcTransactionKey } from './lib/rpc-transaction-key';
-export { getTransactionLinkKey } from './lib/transaction-link-key';
+export { getTransactionLinkKey, type TransactionLinkKey } from './lib/transaction-link-key';
 export { isV2IndexKey } from './lib/v2-index-key';
 export { isResolvedLookupTable, rowAddresses } from './lib/row-addresses';
 export { trustedInnerInstructions } from './lib/trusted-inner-instructions';
