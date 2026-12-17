@@ -4,7 +4,12 @@ import {
     MAX_PARSED_TRANSACTION_VERSION,
     type ParsedTransaction,
 } from '@explorer/parsers/transaction';
-import { createSolanaRpc, type Slot, type TransactionForFullBase64 } from '@solana/kit';
+import {
+    createSolanaRpc,
+    type MAX_SUPPORTED_TRANSACTION_VERSION,
+    type Slot,
+    type TransactionForFullBase64,
+} from '@solana/kit';
 import { create } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
@@ -22,7 +27,8 @@ export async function fetchBlock(url: string, slot: number): Promise<BlockData |
         .getBlock(BigInt(slot) as Slot, {
             commitment: 'confirmed',
             encoding: 'base64',
-            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
+            // kit 8.6.0 types maxSupportedTransactionVersion without v2, which the RPC accepts
+            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION as typeof MAX_SUPPORTED_TRANSACTION_VERSION,
             rewards: true,
             transactionDetails: 'full',
         })

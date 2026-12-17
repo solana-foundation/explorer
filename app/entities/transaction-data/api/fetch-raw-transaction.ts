@@ -5,7 +5,7 @@ import {
     toTransactionIndexKey,
     toV1MessageBytes,
 } from '@explorer/parsers/transaction';
-import { createSolanaRpc } from '@solana/kit';
+import { createSolanaRpc, type MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
 import { type DecompileArgs, type Finality, PublicKey, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 
 import { fromBase64 } from '@/app/shared/lib/bytes';
@@ -28,7 +28,8 @@ export async function fetchRawTransaction(
         .getTransaction(toTransactionIndexKey(signature), {
             commitment,
             encoding: 'base64',
-            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
+            // kit 8.6.0 types maxSupportedTransactionVersion without v2, which the RPC accepts
+            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION as typeof MAX_SUPPORTED_TRANSACTION_VERSION,
         })
         .send({ ...(abortSignal !== undefined && { abortSignal }) });
 

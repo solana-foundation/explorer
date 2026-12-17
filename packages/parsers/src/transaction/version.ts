@@ -1,5 +1,3 @@
-import type { MAX_SUPPORTED_TRANSACTION_VERSION as KIT_MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
-
 import { MalformedTransactionError, UnsupportedTransactionVersionError } from './errors.js';
 import type { RpcTransactionVersion, TransactionVersion } from './types.js';
 
@@ -14,13 +12,8 @@ const V1_MESSAGE_PREFIX = 0x81;
 /** The v2 wire prefix: the version flag bit (0x80) with version number 2. */
 const V2_MESSAGE_PREFIX = 0x82;
 
-/**
- * The newest version the parser reads, sent as the RPC `maxSupportedTransactionVersion`.
- * Typed as kit's own maximum, because kit 8.6.0 types that RPC field without version 2.
- */
-export const MAX_PARSED_TRANSACTION_VERSION: typeof KIT_MAX_SUPPORTED_TRANSACTION_VERSION =
-    // eslint-disable-next-line typescript/consistent-type-assertions -- kit types the field as 0 or 1, the value is 2
-    2 as unknown as typeof KIT_MAX_SUPPORTED_TRANSACTION_VERSION;
+/** The newest version the parser reads, sent as the RPC `maxSupportedTransactionVersion`. */
+export const MAX_PARSED_TRANSACTION_VERSION = 2;
 
 export function isV1MessageBytes(bytes: Uint8Array): boolean {
     return bytes.length > 0 && bytes[0] === V1_MESSAGE_PREFIX;
