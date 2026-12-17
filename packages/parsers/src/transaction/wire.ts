@@ -40,6 +40,24 @@ export function decodeWireTransaction(bytes: Uint8Array): DecodedWireTransaction
     return isV2MessageBytes(bytes) ? decodeV2WireTransaction(bytes) : decodeKitWireTransaction(bytes);
 }
 
+/**
+ * Decodes message bytes into a compiled message, without the round-trip check of `fromMessageBytes`.
+ * Ignores bytes past the end of the message and may decode a truncated message.
+ * For input that can carry extra bytes. Re-encode the result before sending or measuring it.
+ * Throws {@link UnsupportedTransactionVersionError}, {@link InvalidTransactionConfigError}
+ * or {@link MalformedTransactionError}.
+ */
+export function decodeCompiledMessage(bytes: Uint8Array): CompiledMessage {
+    return tryRunDecode(() => getCompiledTransactionMessageDecoder().decode(bytes));
+}
+
+/** Exported for module use, not from index.ts. */
+export function decodeMessageBytes(bytes: Uint8Array): CompiledMessage {
+    const compiled = decodeCompiledMessage(bytes);
+    assertCanonicalMessage(compiled, bytes);
+    return compiled;
+}
+
 /** The message decoder ignores trailing bytes and can decode a truncated message. A round trip detects both. */
 export function assertCanonicalMessage(compiled: CompiledMessage, bytes: ReadonlyUint8Array): void {
     const encoded = getCompiledTransactionMessageEncoder().encode(compiled);

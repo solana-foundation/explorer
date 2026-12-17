@@ -1,20 +1,28 @@
 import {
     getCompiledTransactionMessageDecoder,
+    getCompiledTransactionMessageEncoder,
     getTransactionDecoder,
     TRANSACTION_CONFIG_COMPUTE_UNIT_LIMIT_BIT_MASK,
 } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
-import { InvalidTransactionConfigError, MalformedTransactionError } from '../errors.js';
-import { decodeWireTransaction } from '../wire.js';
+import {
+    InvalidTransactionConfigError,
+    MalformedTransactionError,
+    UnsupportedTransactionVersionError,
+} from '../errors.js';
+import { decodeCompiledMessage, decodeWireTransaction } from '../wire.js';
 import {
     ED25519_SIGNATURE,
     ed25519Entry,
+    legacyTransaction,
     ML_DSA_44_SIGNATURE,
     mlDsa44Entry,
     referenceV2Message,
     twoSignerV2Message,
+    v0Transaction,
     v1MessageBytesWithHalfSetPriorityFeeMask,
+    v1Transaction,
     v2WireBytes,
     wireBytes,
 } from './fixtures.js';
@@ -74,5 +82,44 @@ describe('decodeWireTransaction', () => {
         expect(() => decodeWireTransaction(v2WireBytes([ed25519Entry()], messageBytes))).toThrow(
             InvalidTransactionConfigError,
         );
+    });
+});
+
+describe('decodeCompiledMessage', () => {
+    it.each([
+        ['legacy', legacyTransaction],
+        ['v0', v0Transaction],
+        ['v1', v1Transaction],
+    ] as const)('should decode %s message bytes into a message that encodes back to them', (_label, fixture) => {
+        const messageBytes = fixture.messageBytes();
+
+        expect(getCompiledTransactionMessageEncoder().encode(decodeCompiledMessage(messageBytes))).toEqual(
+            messageBytes,
+        );
+    });
+
+    it('should ignore bytes past the end of the message', () => {
+        const messageBytes = v1Transaction.messageBytes();
+
+        expect(decodeCompiledMessage(new Uint8Array([...messageBytes, 0x00]))).toEqual(
+            decodeCompiledMessage(messageBytes),
+        );
+    });
+
+    it('should reject message bytes of an unknown version', () => {
+        const bytes = v1Transaction.messageBytes();
+        bytes[0] = 0x82;
+
+        expect(() => decodeCompiledMessage(bytes)).toThrow(UnsupportedTransactionVersionError);
+    });
+
+    it('should reject v1 message bytes that set only one of the two priority fee mask bits', () => {
+        expect(() => decodeCompiledMessage(v1MessageBytesWithHalfSetPriorityFeeMask())).toThrow(
+            InvalidTransactionConfigError,
+        );
+    });
+
+    it('should reject bytes that do not decode', () => {
+        expect(() => decodeCompiledMessage(new Uint8Array([]))).toThrow(MalformedTransactionError);
     });
 });

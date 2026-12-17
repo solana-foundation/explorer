@@ -8,7 +8,6 @@ import {
     decodeTransactionFromRpcResponse,
     getBase58Encoder,
     getBase64Encoder,
-    getCompiledTransactionMessageDecoder,
     getInstructionsFromCompiledTransactionMessage,
     type ResolvedInstruction,
 } from '@solana/kit';
@@ -36,7 +35,7 @@ import type {
     TypedSignature,
 } from './types.js';
 import { normalizeVersion } from './version.js';
-import { assertCanonicalMessage, decodeWireTransaction, tryRunDecode } from './wire.js';
+import { decodeMessageBytes, decodeWireTransaction, tryRunDecode } from './wire.js';
 
 const BASE58_ENCODER = getBase58Encoder();
 const BASE64_ENCODER = getBase64Encoder();
@@ -130,23 +129,6 @@ export function fromRpcTransaction(response: RpcTransactionResponse): ParsedTran
     const { transaction } = response;
     if ('message' in transaction) return fromJsonResponse(transaction, response);
     return fromWireTransaction(transaction, response);
-}
-
-/**
- * Decodes message bytes into a compiled message, without the round-trip check of `fromMessageBytes`.
- * Ignores bytes past the end of the message and may decode a truncated message.
- * For input that can carry extra bytes. Re-encode the result before sending or measuring it.
- * Throws {@link UnsupportedTransactionVersionError}, {@link InvalidTransactionConfigError}
- * or {@link MalformedTransactionError}.
- */
-export function decodeCompiledMessage(bytes: Uint8Array): CompiledMessage {
-    return tryRunDecode(() => getCompiledTransactionMessageDecoder().decode(bytes));
-}
-
-function decodeMessageBytes(bytes: Uint8Array): CompiledMessage {
-    const compiled = decodeCompiledMessage(bytes);
-    assertCanonicalMessage(compiled, bytes);
-    return compiled;
 }
 
 function readWireBytes([data, encoding]: Base58EncodedDataResponse | Base64EncodedDataResponse): Uint8Array {
