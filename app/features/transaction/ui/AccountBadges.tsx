@@ -6,8 +6,7 @@ type Props = {
     account: TransactionAccount;
     index: number;
     isProgram: boolean;
-    /** The scheme of this signer's signature. Absent for non-signers and until the raw transaction loads. */
-    signatureScheme?: SignatureScheme | undefined;
+    signatureScheme?: SignatureScheme | undefined; // Absent for non-signers and until the raw transaction loads.
 };
 
 export function AccountBadges({ account, index, isProgram, signatureScheme }: Props) {
