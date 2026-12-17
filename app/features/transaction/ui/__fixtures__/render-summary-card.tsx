@@ -9,16 +9,17 @@ import { withTransactionProviders } from './withTransactionProviders';
 export function renderSummaryCard({
     parsed = MOCK_PARSED_TX,
     raw = MOCK_RAW_TX,
-}: { parsed?: typeof MOCK_PARSED_TX; raw?: typeof MOCK_RAW_TX } = {}) {
+    signature = DEFAULT_SIGNATURE,
+}: { parsed?: typeof MOCK_PARSED_TX; raw?: typeof MOCK_RAW_TX; signature?: string } = {}) {
     const Wrapper = withTransactionProviders(
-        { [DEFAULT_SIGNATURE]: parsed },
-        { [DEFAULT_SIGNATURE]: MOCK_STATUS },
-        { [DEFAULT_SIGNATURE]: raw },
+        { [signature]: parsed },
+        { [signature]: MOCK_STATUS },
+        { [signature]: raw },
     );
 
     return render(
         <Wrapper>
-            <SummaryCard signature={DEFAULT_SIGNATURE} autoRefresh={AutoRefresh.Inactive} />
+            <SummaryCard signature={signature} autoRefresh={AutoRefresh.Inactive} />
         </Wrapper>,
     );
 }

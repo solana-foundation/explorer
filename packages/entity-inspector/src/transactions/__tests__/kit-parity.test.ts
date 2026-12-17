@@ -244,8 +244,8 @@ describe('v1 account resolution against kit decompileTransactionMessage', () => 
 });
 
 describe('transaction version vocabulary pinned to kit', () => {
-    it('should report only versions kit recognizes', () => {
-        expectTypeOf<Exclude<TransactionPayloadContext['version'], null>>().toExtend<KitTransactionVersion>();
+    it('should report only versions kit recognizes and the v2 that the parser decodes', () => {
+        expectTypeOf<Exclude<TransactionPayloadContext['version'], null>>().toExtend<KitTransactionVersion | 2>();
     });
 
     it('should pin the kit version vocabulary to legacy, 0 and 1', () => {

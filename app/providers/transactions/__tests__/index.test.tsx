@@ -1,4 +1,5 @@
 import { DEFAULT_SIGNATURE } from '@__fixtures__/gen';
+import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { type Dispatch, FetchStatus } from '@providers/cache';
 import { Cluster } from '@utils/cluster';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +54,15 @@ describe('fetchTransactionStatus', () => {
             },
             status: FetchStatus.Fetched,
         });
+    });
+
+    it('should fetch the status of a v2 transaction ID by its index key', async () => {
+        getSignatureStatuses.mockResolvedValue({ value: [status()] });
+
+        await fetchTransactionStatus(dispatch, V2_TRANSACTION_ID, Cluster.Mainnet, MOCK_URL);
+
+        expect(getSignatureStatuses).toHaveBeenCalledWith([V2_INDEX_KEY], { searchTransactionHistory: true });
+        expect(lastDispatch(dispatch).status).toBe(FetchStatus.Fetched);
     });
 
     it('should report max confirmations for a rooted signature', async () => {

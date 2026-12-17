@@ -119,17 +119,19 @@ const UNDECLARED_V1_CONFIG = {
     priorityFee: null,
 };
 
-type V1EnvelopeOptions = {
+type V1MessageEnvelopeOptions = {
     transactionConfig?: Record<string, unknown>;
     instructions?: unknown[] | undefined;
     computeUnitsConsumed?: number | undefined;
+    version?: 1 | 2;
 };
 
-function v1Envelope({
+function v1MessageEnvelope({
     transactionConfig,
     instructions = [TRANSFER_INSTRUCTION],
     computeUnitsConsumed = 450,
-}: V1EnvelopeOptions = {}): Record<string, unknown> {
+    version = 1,
+}: V1MessageEnvelopeOptions = {}): Record<string, unknown> {
     return {
         blockTime: 1727000222,
         meta: { computeUnitsConsumed, err: null, fee: 5000, logMessages: null },
@@ -147,7 +149,7 @@ function v1Envelope({
                 ...(transactionConfig && { transactionConfig }),
             },
         },
-        version: 1,
+        version,
     };
 }
 
@@ -187,7 +189,7 @@ describe('transaction payload contract', () => {
     it('should report a v1 transaction with its static accounts and decoded instruction', async () => {
         const { entity } = JSON.parse(
             await payloadJson(
-                v1Envelope({
+                v1MessageEnvelope({
                     transactionConfig: {
                         computeUnitLimit: 1_000,
                         heapSize: null,
@@ -225,7 +227,11 @@ describe('transaction payload contract', () => {
     it('should report runtime defaults when a v1 message declares no resource limits', async () => {
         const { entity } = JSON.parse(
             await payloadJson(
-                v1Envelope({ computeUnitsConsumed: 0, instructions: [], transactionConfig: UNDECLARED_V1_CONFIG }),
+                v1MessageEnvelope({
+                    computeUnitsConsumed: 0,
+                    instructions: [],
+                    transactionConfig: UNDECLARED_V1_CONFIG,
+                }),
             ),
         );
 
@@ -239,7 +245,7 @@ describe('transaction payload contract', () => {
 
     it('should report declared v1 resource limits and the runtime default for an undeclared one', async () => {
         const json = await payloadJson(
-            v1Envelope({
+            v1MessageEnvelope({
                 transactionConfig: {
                     computeUnitLimit: 300_000,
                     heapSize: null,
@@ -258,6 +264,31 @@ describe('transaction payload contract', () => {
         expect(json).toMatchSnapshot();
     });
 
+    it('should report the declared resource limits and requested compute units of a v2 transaction', async () => {
+        const { entity } = JSON.parse(
+            await payloadJson(
+                v1MessageEnvelope({
+                    transactionConfig: {
+                        computeUnitLimit: 300_000,
+                        heapSize: null,
+                        loadedAccountsDataSizeLimit: 65_536,
+                        priorityFee: 25_000n,
+                    },
+                    version: 2,
+                }),
+            ),
+        );
+
+        expect(entity.transaction_version).toBe(2);
+        expect(entity.requested_compute_units).toEqual({ source: 'declared', value: 300_000 });
+        expect(entity.resource_limits).toEqual({
+            compute_unit_limit: 300_000,
+            heap_size_bytes: 32 * 1024,
+            loaded_accounts_data_size_limit_bytes: 65_536,
+            priority_fee_lamports: 25_000,
+        });
+    });
+
     it.each([
         { computeUnitLimit: 300_000, source: 'declared', value: 300_000 },
         { computeUnitLimit: 5_000_000, source: 'declared', value: MAX_COMPUTE_UNITS },
@@ -267,7 +298,7 @@ describe('transaction payload contract', () => {
         async ({ computeUnitLimit, computeUnitsConsumed, instructions, source, value }) => {
             const { entity } = JSON.parse(
                 await payloadJson(
-                    v1Envelope({
+                    v1MessageEnvelope({
                         computeUnitsConsumed,
                         instructions,
                         transactionConfig: {
@@ -288,7 +319,7 @@ describe('transaction payload contract', () => {
     it('should report a v1 priority fee above the safe integer range as a decimal string', async () => {
         const { entity } = JSON.parse(
             await payloadJson(
-                v1Envelope({
+                v1MessageEnvelope({
                     computeUnitsConsumed: 0,
                     instructions: [],
                     transactionConfig: {

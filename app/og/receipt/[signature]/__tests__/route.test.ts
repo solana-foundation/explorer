@@ -1,4 +1,5 @@
 import { DEFAULT_SIGNATURE as validSignature } from '@__fixtures__/gen';
+import { V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { createReceipt, ReceiptError } from '@features/receipt/server';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +49,16 @@ describe('GET /og/receipt/[signature]', () => {
         expect(response.status).toBe(200);
         expect(response.headers.get('Content-Type')).toBe('image/png');
         expect(createReceipt).toHaveBeenCalledWith(validSignature, undefined);
+    });
+
+    it('should accept a v2 transaction ID', async () => {
+        vi.mocked(createReceipt).mockResolvedValue({ kind: 'unavailable', reason: 'no-transfers' });
+        const request = new NextRequest(`http://localhost:3000/og/receipt/${V2_TRANSACTION_ID}`);
+
+        const response = await GET(request, { params: Promise.resolve({ signature: V2_TRANSACTION_ID }) });
+
+        expect(response.status).toBe(200);
+        expect(createReceipt).toHaveBeenCalledWith(V2_TRANSACTION_ID, undefined);
     });
 
     it('should return 400 when signature is invalid and not call createReceipt', async () => {

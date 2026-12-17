@@ -64,6 +64,17 @@ describe('getV1ResourceLimits', () => {
         expect(getV1ResourceLimits(transaction)?.computeUnitLimit).toBe(MAX_COMPUTE_UNITS);
     });
 
+    it('should return the v1 limits of a v2 transaction', () => {
+        const transaction = { ...v1TransactionWithConfig({ computeUnitLimit: 19 }), version: 2 as const };
+
+        expect(getV1ResourceLimits(transaction)).toEqual({
+            computeUnitLimit: 19,
+            heapSizeBytes: V1_DEFAULT_HEAP_SIZE_BYTES,
+            loadedAccountsDataSizeLimitBytes: V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES,
+            priorityFeeLamports: 0n,
+        });
+    });
+
     it('should return undefined for legacy and v0 transactions', () => {
         expect(getV1ResourceLimits(legacyTransaction())).toBeUndefined();
         expect(getV1ResourceLimits(v0Transaction())).toBeUndefined();

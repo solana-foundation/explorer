@@ -112,6 +112,14 @@ describe('PermalinkView', () => {
         expect(screen.getByText('Failed to fetch transaction')).toBeInTheDocument();
     });
 
+    it('should show an error card for a v2 transaction', () => {
+        cacheEntry = makeEntry({ parsedTransaction: { signatures: [], version: 2 } });
+
+        renderView();
+
+        expect(screen.getByText('The inspector does not support v2 transactions yet')).toBeInTheDocument();
+    });
+
     it('should render a v1 transaction with its resource-limit rows', () => {
         cacheEntry = entry(createV1TransactionBytes({ computeUnitLimit: 300_000, priorityFeeLamports: 50n }));
 

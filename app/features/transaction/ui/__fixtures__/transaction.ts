@@ -3,9 +3,15 @@ import type { TransactionWithMeta } from '@entities/transaction-data';
 import type { RawTransaction } from '@entities/transaction-data';
 import {
     createV1TransactionBytes,
+    createV2TransactionBytes,
     createWeb3TransactionBytes,
 } from '@entities/transaction-data/__fixtures__/wire-transactions';
-import { fromRpcTransaction } from '@explorer/parsers/transaction';
+import {
+    decodeWireTransaction,
+    fromRpcTransaction,
+    SIGNATURE_SCHEME,
+    toV1MessageBytes,
+} from '@explorer/parsers/transaction';
 import { PublicKey, SystemProgram, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 import { LEGACY_MEMO_PROGRAM_ADDRESS_V1 } from '@solana-program/memo';
 import {
@@ -15,7 +21,6 @@ import {
 } from '@storybook-config/__fixtures__/transactions';
 
 import { toBase64 } from '@/app/shared/lib/bytes';
-import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 
 export { DEFAULT_SIGNATURE };
 
@@ -150,8 +155,8 @@ export const MOCK_FAILED_TX = mockParsedTransactionDetails({
 // Built from real wire bytes rather than hand-picked numbers, so the size and the compute unit limit the
 // summary renders are the ones these bytes actually carry.
 function createRawTransaction(bytes: Uint8Array): RawTransaction {
-    const messageBytes = parseTransactionBytes(bytes).messageBytes;
-    const message = VersionedMessage.deserialize(messageBytes);
+    const { messageBytes, version } = decodeWireTransaction(bytes);
+    const message = VersionedMessage.deserialize(version === 2 ? toV1MessageBytes(messageBytes) : messageBytes);
 
     return {
         message,
@@ -221,4 +226,12 @@ export const MOCK_RAW_V1_TX = mockRawTransactionDetails({
             priorityFeeLamports: 10_000n,
         }),
     ),
+});
+
+export const MOCK_PARSED_V2_TX = mockParsedTransactionDetails({
+    transactionWithMeta: { ...BASE_TX, version: 2 } as unknown as TransactionWithMeta,
+});
+
+export const MOCK_RAW_V2_TX = mockRawTransactionDetails({
+    raw: createRawTransaction(createV2TransactionBytes(SIGNATURE_SCHEME.ed25519)),
 });

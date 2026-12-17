@@ -1,7 +1,8 @@
 import { gen } from '@__fixtures__/gen';
 import { createUnsignedTransactionBytes } from '@__fixtures__/transaction-message';
 import { type BlockData, type BlockTransaction, isBlockTransaction } from '@entities/block-data';
-import { InvalidTransactionConfigError } from '@explorer/parsers/transaction';
+import { createV2TransactionBytes, V2_INDEX_KEY } from '@entities/transaction-data/__fixtures__/wire-transactions';
+import { getTransactionIndexKey, InvalidTransactionConfigError, SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address } from '@solana/kit';
 import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
@@ -69,6 +70,21 @@ function v0BlockResponse(loadedAddresses: { readonly: Address[]; writable: Addre
     };
 }
 
+function v2BlockResponse() {
+    const [transaction] = V1_BLOCK_RESPONSE.transactions;
+    assert.isDefined(transaction);
+    return {
+        ...V1_BLOCK_RESPONSE,
+        transactions: [
+            {
+                ...transaction,
+                transaction: [toBase64(createV2TransactionBytes(SIGNATURE_SCHEME.mlDsa44)), 'base64'],
+                version: 2,
+            },
+        ],
+    };
+}
+
 function v1WithUnknownConfigBit() {
     const [transaction] = V1_BLOCK_RESPONSE.transactions;
     assert.isDefined(transaction);
@@ -91,7 +107,7 @@ describe('fetchBlock', () => {
             {
                 commitment: 'confirmed',
                 encoding: 'base64',
-                maxSupportedTransactionVersion: 1,
+                maxSupportedTransactionVersion: 2,
                 rewards: true,
                 transactionDetails: 'full',
             },
@@ -114,6 +130,14 @@ describe('fetchBlock', () => {
         });
         expect(parsedTransaction.instructions).toHaveLength(1);
         expect(parsedTransaction.accounts[2]?.address).toBe('11111111111111111111111111111111');
+    });
+
+    it('should parse a v2 transaction and key it by its index key', async () => {
+        respondWith(v2BlockResponse());
+        const { parsedTransaction } = getTransaction(await fetchBlock(URL, SLOT));
+
+        expect(parsedTransaction).toMatchObject({ config: { computeUnitLimit: 10_000 }, version: 2 });
+        expect(getTransactionIndexKey(parsedTransaction)).toBe(V2_INDEX_KEY);
     });
 
     it('should parse a legacy transaction without a config', async () => {
@@ -278,7 +302,10 @@ describe('fetchBlock', () => {
     it('should render transaction signatures in signer order', async () => {
         respondWith(V1_BLOCK_RESPONSE);
         expect(getTransaction(await fetchBlock(URL, SLOT)).parsedTransaction.signatures).toEqual([
-            '3S16GMLh2fH28SAhXWRRqogYudd8MPvZD39Ee22ZS6F2jeJQLhYNpKfdkZxo49dnKDsoXvtdBxQFRaDbvd1QnZaW',
+            {
+                scheme: SIGNATURE_SCHEME.ed25519,
+                signature: '3S16GMLh2fH28SAhXWRRqogYudd8MPvZD39Ee22ZS6F2jeJQLhYNpKfdkZxo49dnKDsoXvtdBxQFRaDbvd1QnZaW',
+            },
         ]);
     });
 });

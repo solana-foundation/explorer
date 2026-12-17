@@ -347,7 +347,7 @@ describe('inspect_entity handler', () => {
     it('should map an unsupported transaction version to CURRENTLY_UNSUPPORTED with a kind-only payload', async () => {
         const logger = createLoggerMock();
         const dependencies = createDependencies({
-            fetchTransaction: vi.fn().mockResolvedValue(transactionProbe({ version: 2 })),
+            fetchTransaction: vi.fn().mockResolvedValue(transactionProbe({ version: 3 })),
             logger,
         });
 
@@ -356,7 +356,7 @@ describe('inspect_entity handler', () => {
 
         expect(result.isError).toBe(true);
         expect(envelope).toEqual({
-            errors: [{ code: 'CURRENTLY_UNSUPPORTED', message: 'Transaction version 2 is not supported.' }],
+            errors: [{ code: 'CURRENTLY_UNSUPPORTED', message: 'Transaction version 3 is not supported.' }],
             payload: { entity: { kind: 'transaction' } },
         });
         expect(logger.error).toHaveBeenCalledWith(

@@ -1,11 +1,11 @@
 'use client';
 
 import { getRpc } from '@entities/cluster';
+import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import * as Cache from '@providers/cache';
 import { ActionType, FetchStatus } from '@providers/cache';
 import { useCacheEntry } from '@providers/cache-entry';
 import { useCluster } from '@providers/cluster';
-import { signature as createSignature } from '@solana/kit';
 import type { SignatureResult, TransactionConfirmationStatus, TransactionSignature } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import React from 'react';
@@ -79,7 +79,7 @@ export async function fetchTransactionStatus(
     try {
         const rpc = getRpc(url);
         const { value: statuses } = await rpc
-            .getSignatureStatuses([createSignature(signature)], {
+            .getSignatureStatuses([toTransactionIndexKey(signature)], {
                 searchTransactionHistory: true,
             })
             .send();

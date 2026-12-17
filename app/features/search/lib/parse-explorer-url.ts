@@ -1,7 +1,7 @@
+import { isTransactionIndexKey } from '@explorer/parsers/transaction';
 import { getOwn } from '@shared/lib/object';
 import { isAddress } from '@solana/kit';
 import { Cluster } from '@utils/cluster';
-import { isSignatureValid } from '@utils/tx';
 
 import { parseNaturalNumber } from './parse-natural-number';
 
@@ -61,7 +61,7 @@ const IDENTIFIER_VALIDATOR_BY_ROUTE = new Map<LocalRoute, (identifier: string) =
     ['/address', isAddress],
     ['/block', isNaturalNumber],
     ['/epoch', isNaturalNumber],
-    ['/tx', isSignatureValid],
+    ['/tx', isTransactionIndexKey],
 ]);
 
 export type ParsedExplorerUrl = {
