@@ -5,6 +5,7 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { Signature } from '@components/common/Signature';
 import { Slot } from '@components/common/Slot';
 import { SolBalance } from '@components/common/SolBalance';
+import { TruncatedValue } from '@components/shared/TruncatedValue';
 import { Badge } from '@components/shared/ui/badge';
 import { Button } from '@components/shared/ui/button';
 import { RefreshButton } from '@components/shared/ui/refresh-button';
@@ -20,7 +21,7 @@ import {
     projectResourceAndInclusionFees,
     resolvePriorityFeeLamports,
 } from '@entities/transaction-fee';
-import { getV1ResourceLimits, transactionSizeLimit } from '@explorer/parsers/transaction';
+import { getV1ResourceLimits, toTransactionIndexKey, transactionSizeLimit } from '@explorer/parsers/transaction';
 import { ViewReceiptButton } from '@features/receipt';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
@@ -155,6 +156,9 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     const transaction = transactionWithMeta?.transaction;
     const blockhash = transaction?.message.recentBlockhash;
     const version = transactionWithMeta?.version;
+    // web3.js types the details `version` without v2, so the v2 check reads the parsed raw transaction
+    const isV2 = parsedTransaction?.version === 2;
+    const transactionId = isV2 ? parsedTransaction.transactionId : undefined;
     const feePayer = transaction?.message.accountKeys[0]?.pubkey;
     const memos = transaction ? getTransactionMemos(transaction) : [];
     const feeLamports = fee !== undefined && Number.isSafeInteger(fee) ? BigInt(fee) : undefined;
@@ -234,7 +238,14 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             valueClassName: 'flex-wrap items-center gap-x-3 gap-y-2',
         },
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
-        { label: 'Signature', value: <Signature signature={signature} alignItems="start" noTruncate /> },
+        transactionId && {
+            label: 'Transaction ID',
+            value: <TruncatedValue value={transactionId} alignItems="start" truncation={{ enabled: false }} />,
+        },
+        {
+            label: isV2 ? 'Index key' : 'Signature',
+            value: <Signature signature={toTransactionIndexKey(signature)} alignItems="start" noTruncate />,
+        },
         blockTime !== undefined && {
             label: 'Timestamp',
             value: <Timestamp unixTimestamp={blockTime} />,
