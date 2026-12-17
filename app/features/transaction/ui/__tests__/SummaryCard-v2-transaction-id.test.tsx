@@ -1,4 +1,6 @@
 import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
+import { FetchStatus } from '@providers/cache';
+import { mockRawTransactionDetails } from '@storybook-config/__fixtures__/transactions';
 import { screen } from '@testing-library/react';
 
 import { byLabelText } from '../__fixtures__/by-label-text';
@@ -14,28 +16,31 @@ function hasTooltip(label: string): boolean {
 }
 
 describe('SummaryCard v2 transaction rows', () => {
-    it('should render the transaction ID and the signature (index key) of a v2 transaction, with no Index key row', async () => {
-        renderSummaryCard({ parsed: MOCK_PARSED_V2_TX, raw: MOCK_RAW_V2_TX, signature: V2_INDEX_KEY });
+    it.each([
+        ['the base58 index key', V2_INDEX_KEY],
+        ['the hex transaction ID', V2_TRANSACTION_ID],
+    ])('should render only the transaction ID of a v2 transaction when the path holds %s', async (_, signature) => {
+        renderSummaryCard({ parsed: MOCK_PARSED_V2_TX, raw: MOCK_RAW_V2_TX, signature });
 
         expect(await screen.findByText(byLabelText('Transaction ID'))).toBeInTheDocument();
-        expect(screen.getByText(byLabelText('Signature'))).toBeInTheDocument();
-        expect(screen.getByText(V2_TRANSACTION_ID)).toBeInTheDocument();
-        expect(screen.getByText(V2_INDEX_KEY)).toBeInTheDocument();
-        expect(screen.queryByText(byLabelText('Index key'))).not.toBeInTheDocument();
-    });
-
-    it('should explain both v2 rows with a tooltip', async () => {
-        renderSummaryCard({ parsed: MOCK_PARSED_V2_TX, raw: MOCK_RAW_V2_TX, signature: V2_INDEX_KEY });
-
-        await screen.findByText(byLabelText('Transaction ID'));
         expect(hasTooltip('Transaction ID')).toBe(true);
-        expect(hasTooltip('Signature')).toBe(true);
+        expect(screen.getByText(V2_TRANSACTION_ID)).toBeInTheDocument();
+        expect(screen.queryByText(byLabelText('Signature'))).not.toBeInTheDocument();
+        expect(screen.queryByText(V2_INDEX_KEY)).not.toBeInTheDocument();
     });
 
-    it('should render the base58 index key when the path holds the hex transaction ID', async () => {
-        renderSummaryCard({ parsed: MOCK_PARSED_V2_TX, raw: MOCK_RAW_V2_TX, signature: V2_TRANSACTION_ID });
+    it.each([
+        ['the base58 index key', V2_INDEX_KEY],
+        ['the hex transaction ID', V2_TRANSACTION_ID],
+    ])('should omit the Signature row for %s while the raw transaction is still loading', async (_, signature) => {
+        renderSummaryCard({
+            parsed: MOCK_PARSED_V2_TX,
+            raw: { ...mockRawTransactionDetails(), status: FetchStatus.Fetching },
+            signature,
+        });
 
-        expect(await screen.findByText(V2_INDEX_KEY)).toBeInTheDocument();
+        expect(await screen.findByText(byLabelText('Confirmation'))).toBeInTheDocument();
+        expect(screen.queryByText(byLabelText('Signature'))).not.toBeInTheDocument();
     });
 
     it('should keep the Signature row with its tooltip and omit the transaction ID for a legacy transaction', async () => {
@@ -43,9 +48,7 @@ describe('SummaryCard v2 transaction rows', () => {
 
         expect(await screen.findByText(byLabelText('Signature'))).toBeInTheDocument();
         expect(screen.getByText(DEFAULT_SIGNATURE)).toBeInTheDocument();
-        // Legacy keeps a "Signature" row; its tooltip explains the value is the first Ed25519 signature.
         expect(hasTooltip('Signature')).toBe(true);
         expect(screen.queryByText(byLabelText('Transaction ID'))).not.toBeInTheDocument();
-        expect(screen.queryByText(byLabelText('Index key'))).not.toBeInTheDocument();
     });
 });
