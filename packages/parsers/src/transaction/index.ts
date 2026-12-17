@@ -18,6 +18,7 @@ export type {
 export { isV1MessageBytes, MAX_PARSED_TRANSACTION_VERSION, normalizeVersion, toV1MessageBytes } from './version.js';
 export { type DecodedWireTransaction, decodeWireTransaction } from './wire.js';
 export { isEd25519Signature, isMlDsa44Signature } from './typed-signature.js';
+export { deriveTypedSignerAddress } from './typed-signer-address.js';
 export {
     getTransactionIndexKey,
     isTransactionIndexKey,

@@ -1,5 +1,6 @@
 import { getBase58Decoder, getBase58Encoder, getU8Decoder, type ReadonlyUint8Array, signature } from '@solana/kit';
 
+import { ML_DSA_44_PUBLIC_KEY_BYTES, ML_DSA_44_SIGNATURE_BYTES } from '../ml-dsa-44/constants.js';
 import { MalformedTransactionError } from './errors.js';
 import { SIGNATURE_SCHEME } from './constants.js';
 import type { TransactionVersion, TypedSignature } from './types.js';
@@ -8,14 +9,14 @@ const BASE58_DECODER = getBase58Decoder();
 const BASE58_ENCODER = getBase58Encoder();
 const U8_DECODER = getU8Decoder();
 
+const SCHEME_BYTES = 1;
+const BUMP_BYTES = 1;
 const ED25519_SCHEME = 0x00;
-const ML_DSA_44_SCHEME = 0x01;
 const ED25519_SIGNATURE_BYTES = 64;
-const ML_DSA_44_PUBLIC_KEY_BYTES = 1312;
-const ML_DSA_44_SIGNATURE_BYTES = 2420;
-const ED25519_ENTRY_BYTES = 1 + ED25519_SIGNATURE_BYTES;
-// The scheme byte, the bump, the public key and the signature.
-const ML_DSA_44_ENTRY_BYTES = 2 + ML_DSA_44_PUBLIC_KEY_BYTES + ML_DSA_44_SIGNATURE_BYTES;
+const ED25519_ENTRY_BYTES = SCHEME_BYTES + ED25519_SIGNATURE_BYTES;
+/** Exported for module use, not from index.ts. */
+export const ML_DSA_44_SCHEME = 0x01;
+const ML_DSA_44_ENTRY_BYTES = SCHEME_BYTES + BUMP_BYTES + ML_DSA_44_PUBLIC_KEY_BYTES + ML_DSA_44_SIGNATURE_BYTES;
 
 /** Reads one scheme-prefixed entry per signer from `offset`. The entries must end the bytes. */
 export function decodeTypedSignatures(bytes: Uint8Array, offset: number, signersCount: number): TypedSignature[] {
@@ -75,7 +76,10 @@ function readTypedSignatureEntry(bytes: Uint8Array, entryStart: number): [TypedS
     const scheme = bytes[entryStart];
     if (scheme === ED25519_SCHEME) {
         const entryEnd = assertEntryEndWithin(bytes, entryStart + ED25519_ENTRY_BYTES);
-        return [toEd25519Signature(BASE58_DECODER.decode(bytes.subarray(entryStart + 1, entryEnd))), entryEnd];
+        return [
+            toEd25519Signature(BASE58_DECODER.decode(bytes.subarray(entryStart + SCHEME_BYTES, entryEnd))),
+            entryEnd,
+        ];
     }
     if (scheme === ML_DSA_44_SCHEME) {
         const entryEnd = assertEntryEndWithin(bytes, entryStart + ML_DSA_44_ENTRY_BYTES);
@@ -96,10 +100,11 @@ function assertEntryEndWithin(bytes: Uint8Array, entryEnd: number): number {
 
 /** The caller checks that the whole entry fits in `bytes`. The result owns copies of the key and signature. */
 function readMlDsa44Entry(bytes: ReadonlyUint8Array, offset: number): TypedSignature {
-    const publicKeyStart = offset + 2;
+    const bumpOffset = offset + SCHEME_BYTES;
+    const publicKeyStart = bumpOffset + BUMP_BYTES;
     const signatureStart = publicKeyStart + ML_DSA_44_PUBLIC_KEY_BYTES;
     return {
-        bump: U8_DECODER.decode(bytes, offset + 1),
+        bump: U8_DECODER.decode(bytes, bumpOffset),
         mlDsaPublicKey: bytes.slice(publicKeyStart, signatureStart),
         scheme: SIGNATURE_SCHEME.mlDsa44,
         signature: bytes.slice(signatureStart, signatureStart + ML_DSA_44_SIGNATURE_BYTES),

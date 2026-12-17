@@ -645,10 +645,17 @@ export default tseslint.config(
     // - Restrict @sentry/nextjs imports in app code
     // - Disable Jest — this project uses Vitest
     // - Keep the Squads multisig API URL out of client code
+    // - Keep ML-DSA out of First Load JS
     {
         files: ['app/**/*.[jt]s?(x)'],
-        // Each ignored file is where its restricted import belongs: Sentry in the logger, the Squads URL in its proxy route.
-        ignores: ['app/shared/lib/sentry/**', 'app/shared/lib/logger.ts', 'app/api/squads-vault-check/*/route.ts'],
+        // Each ignored file is where its restricted import belongs: Sentry in the logger, the Squads URL in its proxy route,
+        // ML-DSA in the loader that imports it on demand.
+        ignores: [
+            'app/shared/lib/sentry/**',
+            'app/shared/lib/logger.ts',
+            'app/api/squads-vault-check/*/route.ts',
+            'app/entities/transaction-data/lib/load-ml-dsa-44.ts',
+        ],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -668,11 +675,21 @@ export default tseslint.config(
                             message:
                                 'Holds the Squads multisig API URL. Call /api/squads-vault-check/[address] instead, so the CDN caches each answer for all browsers.',
                         },
+                        {
+                            name: '@explorer/parsers/ml-dsa-44',
+                            message:
+                                'Call verifyTypedSignature from @entities/transaction-data, which loads ML-DSA on demand and keeps it out of First Load JS.',
+                        },
                     ],
                     patterns: [
                         {
                             group: ['@jest/*'],
                             message: 'This project uses Vitest. Import from `vitest` instead.',
+                        },
+                        {
+                            group: ['@noble/post-quantum', '@noble/post-quantum/*'],
+                            message:
+                                'Call verifyTypedSignature from @entities/transaction-data, which loads ML-DSA on demand and keeps it out of First Load JS.',
                         },
                     ],
                 },
