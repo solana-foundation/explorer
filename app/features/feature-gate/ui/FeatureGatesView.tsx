@@ -8,7 +8,7 @@ import { CollapsibleSection } from '@/app/components/shared/ui/collapsible-secti
 import { useCluster, useClusterInfo } from '@/app/providers/cluster';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/shared/ui/Card';
 import { PageHeader, PageLayout, PageSections } from '@/app/shared/ui/page-layout';
-import { Cluster, clusterName } from '@/app/utils/cluster';
+import { Cluster, clusterName, isEnumerableCluster } from '@/app/utils/cluster';
 
 import { estimateTimeUntilEpoch } from '../lib/epoch-countdown';
 import { type ActivatedFeature, partitionFeatures, type UpcomingFeature } from '../lib/partition-features';
@@ -42,9 +42,7 @@ type CountdownInput = {
 
 export function FeatureGatesView() {
     const { cluster } = useCluster();
-    // Feature-gate activations are tracked for the public clusters only. Custom points at the visitor's own
-    // RPC; edgenet has no activation history recorded here. Neither renders a table below.
-    const isEnumerable = cluster !== Cluster.Custom && cluster !== Cluster.Edgenet;
+    const isEnumerable = isEnumerableCluster(cluster);
     const clusterInfo = useClusterInfo({ enabled: isEnumerable });
     // A non-enumerable cluster gets no table below, so its rate would be measured at the visitor's own node
     // for a countdown nothing renders.

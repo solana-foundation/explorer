@@ -16,6 +16,15 @@ export enum Cluster {
 
 export const CLUSTERS = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Edgenet, Cluster.Custom];
 
+export type EnumerableCluster = Cluster.Mainnet | Cluster.Testnet | Cluster.Devnet;
+
+/** Clusters whose feature-gate activation epochs Explorer records. Any other cluster has no history to enumerate. */
+export const ENUMERABLE_CLUSTERS: readonly EnumerableCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet];
+
+export function isEnumerableCluster(cluster: Cluster): cluster is EnumerableCluster {
+    return (ENUMERABLE_CLUSTERS as readonly Cluster[]).includes(cluster);
+}
+
 type ClusterSlug = 'mainnet-beta' | 'testnet' | 'devnet' | 'custom' | 'edgenet';
 
 export function clusterSlug(cluster: Cluster): ClusterSlug {
