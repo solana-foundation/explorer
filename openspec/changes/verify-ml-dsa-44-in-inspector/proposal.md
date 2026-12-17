@@ -40,7 +40,7 @@
 
 ## Impact
 
-- `@noble/post-quantum` has no independent audit. Two NIST ACVP vectors for ML-DSA-44 with an empty context run in the `@explorer/parsers` suite, one valid signature and one with a modified commitment ([ACVP-Server at `c719d09`][acvp]).
+- `@noble/post-quantum` has no independent audit. Three NIST ACVP vectors for ML-DSA-44 run in the `@explorer/parsers` suite: a valid signature and one with a modified commitment, both with an empty context, and a valid signature with a 243-byte context ([ACVP-Server at `c719d09`][acvp]).
 - Users who open an ML-DSA-44 transaction load one more async chunk.
 - SIMD-0759 can still change the scheme byte, the entry layout and the address seeds.
 

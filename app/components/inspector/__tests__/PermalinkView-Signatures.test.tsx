@@ -28,7 +28,7 @@ vi.mock('@providers/transactions/raw', async importOriginal => ({
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 
-const INDEX_KEY = '2T8PcjxtR2PcANFiMuAHL85yPZFDPSRW2mLzQHbJt3Zdpgjym3WwSf2NwR9SwTybfWyFUsqoxxmMSD13BM8itANJ';
+const INDEX_KEY = '2fLmqHC645YwKSskTFE1JVq3v95foBr5sa1LfFhCjHSW6TxLbbRs4C1qPakxcRUQAPCbxLt96fgeatq3NaiQs9Yz';
 
 describe('PermalinkView signatures', () => {
     test('should verify both signers of a fetched v2 transaction with an Ed25519 and an ML-DSA-44 signer', async () => {
@@ -57,7 +57,7 @@ function mixedV2RawTransaction(): RawTransaction {
             signatures: signatures.map(entry => entry && typedSignatureToBase58(entry)),
         }),
         serializedSize: EDGENET_MIXED_V2_TRANSACTION.length,
-        slot: 3455,
+        slot: 6731,
         transaction: TransactionMessage.decompile(message),
     };
 }

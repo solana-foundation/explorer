@@ -3,7 +3,10 @@ import { generateKeyPair, getAddressFromPublicKey, getBase58Decoder, signature, 
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EDGENET_ML_DSA_44_TRANSACTION } from '../../__fixtures__/ml-dsa-44';
+import {
+    EDGENET_EMPTY_CONTEXT_ML_DSA_44_TRANSACTION,
+    EDGENET_ML_DSA_44_TRANSACTION,
+} from '../../__fixtures__/ml-dsa-44';
 import { createV2MessageBytes } from '../../__fixtures__/wire-transactions';
 import { loadMlDsa44, MlDsa44LoadError } from '../load-ml-dsa-44';
 import { verifyTypedSignature } from '../verify-typed-signature';
@@ -22,8 +25,8 @@ async function signWithEd25519(message: Uint8Array) {
     };
 }
 
-function decodeEdgenetMlDsa44Signer() {
-    const { compiledMessage, messageBytes, signatures } = decodeWireTransaction(EDGENET_ML_DSA_44_TRANSACTION);
+function decodeEdgenetMlDsa44Signer(transactionBytes: Uint8Array = EDGENET_ML_DSA_44_TRANSACTION) {
+    const { compiledMessage, messageBytes, signatures } = decodeWireTransaction(transactionBytes);
     const [mlDsaSignature] = signatures;
     const [signerAddress] = compiledMessage.staticAccounts;
     if (!mlDsaSignature || !isMlDsa44Signature(mlDsaSignature) || !signerAddress) {
@@ -61,6 +64,16 @@ describe('verifyTypedSignature', () => {
         await expect(
             verifyTypedSignature({ signature: mlDsaSignature, signedMessage: messageBytes, signerAddress }),
         ).resolves.toBe('valid');
+    });
+
+    it('should return invalid-signature for an ML-DSA-44 signature with an empty signing context', async () => {
+        const { messageBytes, mlDsaSignature, signerAddress } = decodeEdgenetMlDsa44Signer(
+            EDGENET_EMPTY_CONTEXT_ML_DSA_44_TRANSACTION,
+        );
+
+        await expect(
+            verifyTypedSignature({ signature: mlDsaSignature, signedMessage: messageBytes, signerAddress }),
+        ).resolves.toBe('invalid-signature');
     });
 
     it('should return signer-address-mismatch when the entry derives another address', async () => {

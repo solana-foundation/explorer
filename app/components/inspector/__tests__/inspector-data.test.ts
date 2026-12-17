@@ -13,7 +13,7 @@ import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes'
 import { decodeInspectorMessage, readUrlSignatures, readV1ResourceLimits } from '../inspector-data';
 
 const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
-const EDGENET_MIXED_V2_MESSAGE = EDGENET_MIXED_V2_TRANSACTION.slice(0, 214);
+const EDGENET_MIXED_V2_MESSAGE = EDGENET_MIXED_V2_TRANSACTION.slice(0, 196);
 
 describe('decodeInspectorMessage', () => {
     test.each([
@@ -54,8 +54,8 @@ describe('decodeInspectorMessage', () => {
         expect(rawMessage).toEqual(EDGENET_MIXED_V2_MESSAGE);
         expect(message.version).toBe(1);
         expect(message.staticAccountKeys.slice(0, 2).map(key => key.toBase58())).toEqual([
-            '7gkuBN82Zmwey6MZFBM4bHsNdc6sjuPbujsXa9XJqtZT',
-            '7KHTyjoF4NQ19nv7eBrzxXo73MqDPFLPMY4fYSge3ouL',
+            '51myzHyaoigxGRwt1PDRpJA83EUpSPngpb8Ls7ndARq6',
+            'HBunkKwRDusSknvY1rn74MDK7j1SYZbo9ciTRroshtTY',
         ]);
     });
 });

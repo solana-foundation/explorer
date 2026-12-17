@@ -24,7 +24,7 @@ describe('parseTransactionBytes', () => {
     it('should return the 0x82 message bytes and the typed entries of a v2 transaction', () => {
         const result = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
 
-        expect(result.messageBytes).toEqual(EDGENET_MIXED_V2_TRANSACTION.slice(0, 214));
+        expect(result.messageBytes).toEqual(EDGENET_MIXED_V2_TRANSACTION.slice(0, 196));
         expect(result.signatures?.map(entry => entry?.scheme)).toEqual([
             SIGNATURE_SCHEME.ed25519,
             SIGNATURE_SCHEME.mlDsa44,
@@ -32,7 +32,7 @@ describe('parseTransactionBytes', () => {
     });
 
     it('should treat a bare v2 message as message-only', () => {
-        const messageBytes = EDGENET_MIXED_V2_TRANSACTION.slice(0, 214);
+        const messageBytes = EDGENET_MIXED_V2_TRANSACTION.slice(0, 196);
 
         expect(parseTransactionBytes(messageBytes)).toEqual({ messageBytes });
     });

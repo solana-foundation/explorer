@@ -8,6 +8,7 @@ import {
 } from '@explorer/parsers/transaction';
 import {
     type Address,
+    getAddressEncoder,
     getBase58Encoder,
     getPublicKeyFromAddress,
     isSolanaError,
@@ -24,6 +25,7 @@ export type TypedSignatureVerification = 'valid' | 'invalid-signature' | 'signer
 
 type MlDsa44Signature = Extract<TypedSignature, { scheme: typeof SIGNATURE_SCHEME.mlDsa44 }>;
 
+const ADDRESS_ENCODER = getAddressEncoder();
 const BASE58_ENCODER = getBase58Encoder();
 
 /**
@@ -79,6 +81,7 @@ async function verifyMlDsa44Signature({
 
     const verifyMlDsa44 = await loadMlDsa44();
     const isValid = verifyMlDsa44({
+        context: new Uint8Array(ADDRESS_ENCODER.encode(signerAddress)),
         message: signedMessage,
         publicKey: signature.mlDsaPublicKey,
         signature: signature.signature,
