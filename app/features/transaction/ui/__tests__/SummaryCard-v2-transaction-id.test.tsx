@@ -38,12 +38,13 @@ describe('SummaryCard v2 transaction rows', () => {
         expect(await screen.findByText(V2_INDEX_KEY)).toBeInTheDocument();
     });
 
-    it('should keep a plain Signature row with no tooltip and omit the transaction ID for a legacy transaction', async () => {
+    it('should keep the Signature row with its tooltip and omit the transaction ID for a legacy transaction', async () => {
         renderSummaryCard();
 
         expect(await screen.findByText(byLabelText('Signature'))).toBeInTheDocument();
         expect(screen.getByText(DEFAULT_SIGNATURE)).toBeInTheDocument();
-        expect(hasTooltip('Signature')).toBe(false);
+        // Legacy keeps a "Signature" row; its tooltip explains the value is the first Ed25519 signature.
+        expect(hasTooltip('Signature')).toBe(true);
         expect(screen.queryByText(byLabelText('Transaction ID'))).not.toBeInTheDocument();
         expect(screen.queryByText(byLabelText('Index key'))).not.toBeInTheDocument();
     });

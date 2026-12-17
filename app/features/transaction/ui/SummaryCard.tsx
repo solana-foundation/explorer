@@ -240,20 +240,21 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
         transactionId && {
             label: (
-                <InfoTooltip text="A v2 transaction (SIMD-0759) carries signatures, but it is identified by its transaction ID rather than by its first signature. The transaction ID is the BLAKE3 hash of its message.">
+                <InfoTooltip text="The BLAKE3 hash of the transaction message. It identifies a v2 transaction (SIMD-0759); older versions use their first signature.">
                     Transaction ID
                 </InfoTooltip>
             ),
             value: <TruncatedValue value={transactionId} alignItems="start" truncation={{ enabled: false }} />,
         },
         {
-            // The v2 "Signature" is the base58 index key the URL and every RPC use; a tooltip names what it is.
             label: isV2 ? (
-                <InfoTooltip text="For a v2 transaction (SIMD-0759) this value is the index key, not a signature. It is the transaction ID followed by 32 bytes of 0xff, in base58, which RPCs and Explorer links use to look it up.">
+                <InfoTooltip text="The transaction ID with 32 bytes of 0xff appended and base58-encoded (its index key). RPCs and Explorer links use it to look the transaction up.">
                     Signature
                 </InfoTooltip>
             ) : (
-                'Signature'
+                <InfoTooltip text="The transaction's first signature (Ed25519), which also identifies it.">
+                    Signature
+                </InfoTooltip>
             ),
             value: <Signature signature={toTransactionIndexKey(signature)} alignItems="start" noTruncate />,
         },
