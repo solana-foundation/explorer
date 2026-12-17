@@ -21,7 +21,7 @@ import {
 } from './errors.js';
 import { decodeTypedSignatures, ED25519_ENTRY_BYTES, toEd25519Signature } from './typed-signature.js';
 import type { CompiledMessage, TransactionVersion, TypedSignature } from './types.js';
-import { isV2MessageBytes, toV1MessageBytes, toV2MessageBytes } from './version.js';
+import { isV2MessageBytes, toV1MessageBytes, toV2MessageBytes, V2_TRANSACTION_VERSION } from './version.js';
 
 const BASE58_DECODER = getBase58Decoder();
 const MESSAGE_ENCODER = getCompiledTransactionMessageEncoder();
@@ -58,7 +58,11 @@ export function decodeTransactionMessage(bytes: Uint8Array): DecodedTransactionM
     // kit's message decoder rejects version 2. SIMD-0759 encodes a v2 message as a v1 message with byte 0x82,
     // so kit decodes a 0x81 copy, and the re-encoding gets byte 0x82 back, because the signers signed 0x82.
     const compiledMessage = decodeCompiledMessage(toV1MessageBytes(bytes));
-    return { compiledMessage, messageBytes: toV2MessageBytes(MESSAGE_ENCODER.encode(compiledMessage)), version: 2 };
+    return {
+        compiledMessage,
+        messageBytes: toV2MessageBytes(MESSAGE_ENCODER.encode(compiledMessage)),
+        version: V2_TRANSACTION_VERSION,
+    };
 }
 
 /**
@@ -67,7 +71,9 @@ export function decodeTransactionMessage(bytes: Uint8Array): DecodedTransactionM
  */
 export function encodeUnsignedWireTransaction(messageBytes: Uint8Array): Uint8Array {
     const message = decodeTransactionMessage(messageBytes);
-    return message.version === 2 ? encodeUnsignedTransactionV2(message) : encodeUnsignedTransactionUpToV1(message);
+    return message.version === V2_TRANSACTION_VERSION
+        ? encodeUnsignedTransactionV2(message)
+        : encodeUnsignedTransactionUpToV1(message);
 }
 
 /**
@@ -129,7 +135,7 @@ function decodeV2WireTransaction(bytes: Uint8Array): DecodedWireTransaction {
         compiledMessage,
         messageBytes: bytes.slice(0, messageLength),
         signatures: decodeTypedSignatures(bytes, messageLength, compiledMessage.header.numSignerAccounts),
-        version: 2,
+        version: V2_TRANSACTION_VERSION,
     };
 }
 

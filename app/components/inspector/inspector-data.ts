@@ -50,7 +50,9 @@ export function decodeInspectorMessage(
     const { messageBytes: rawMessage, version } = decodeTransactionMessage(messageBytes);
     return {
         // VersionedMessage.deserialize needs a version up to 1, and the 0x81 copy of a v2 message has the v1 layout.
-        message: VersionedMessage.deserialize(version === 2 ? toV1MessageBytes(rawMessage) : rawMessage),
+        message: VersionedMessage.deserialize(
+            version === V2_TRANSACTION_VERSION ? toV1MessageBytes(rawMessage) : rawMessage,
+        ),
         rawMessage,
         ...(signatures ? { signatures } : undefined),
     };

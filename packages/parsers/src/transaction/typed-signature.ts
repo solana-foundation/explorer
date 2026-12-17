@@ -13,6 +13,7 @@ import { ML_DSA_44_PUBLIC_KEY_BYTES, ML_DSA_44_SIGNATURE_BYTES } from '../ml-dsa
 import { MalformedTransactionError } from './errors.js';
 import { SIGNATURE_SCHEME } from './constants.js';
 import type { TransactionVersion, TypedSignature } from './types.js';
+import { V2_TRANSACTION_VERSION } from './version.js';
 
 const BASE58_DECODER = getBase58Decoder();
 const BASE58_ENCODER = getBase58Encoder();
@@ -51,7 +52,9 @@ export function parseTypedSignatures(
 ): (TypedSignature | undefined)[] {
     return signatures.map(signatureString => {
         if (signatureString === undefined) return undefined;
-        return version === 2 ? parseV2Signature(signatureString) : toEd25519Signature(signatureString);
+        return version === V2_TRANSACTION_VERSION
+            ? parseV2Signature(signatureString)
+            : toEd25519Signature(signatureString);
     });
 }
 
