@@ -13,6 +13,7 @@ import { Timestamp } from '@components/shared/ui/timestamp';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { rawInstructionsOf } from '@entities/instruction-card';
 import { InstructionIntentList } from '@entities/instruction-intent';
+import { SignatureSchemeBadge } from '@entities/signature-scheme';
 import { formatTransactionVersion, getTransactionMemos, isV2IndexKey } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
@@ -334,6 +335,19 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             label: 'Transaction Version',
             value: formatTransactionVersion(version),
             valueClassName: 'uppercase',
+        },
+        isV2 && {
+            label: 'Signature schemes',
+            value: (
+                <>
+                    {[...new Set(parsedTransaction.signatures.flatMap(sig => (sig ? [sig.scheme] : [])))].map(
+                        scheme => (
+                            <SignatureSchemeBadge key={scheme} scheme={scheme} />
+                        ),
+                    )}
+                </>
+            ),
+            valueClassName: 'flex-wrap items-center gap-2',
         },
         rawTransaction && {
             label: (
