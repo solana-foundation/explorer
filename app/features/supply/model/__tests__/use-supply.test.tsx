@@ -224,11 +224,12 @@ describe('useSupply', () => {
         await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith(LOCAL_URL));
     });
 
-    // Each needs someone to change configuration first, so a retry re-asks for the same answer. The
-    // route logged both, so a client report would turn one outage into one report per visitor.
+    // A retry re-asks for the same answer. The route logged each, so a client report would turn one
+    // outage into one report per visitor.
     it.each([
         ['a call the node refuses to serve', 502],
         ['a cluster with no endpoint configured', 500],
+        ['a cluster that does not serve getSupply', 501],
     ])('should neither retry nor report %s, which the route already logged', async (_reason, status) => {
         fetchMock.mockResolvedValue({ ok: false, status } as Response);
 

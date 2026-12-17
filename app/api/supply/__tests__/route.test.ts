@@ -1,6 +1,7 @@
 import {
     createSolanaRpc,
     SOLANA_ERROR__JSON_RPC__INTERNAL_ERROR,
+    SOLANA_ERROR__JSON_RPC__INVALID_PARAMS,
     SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND,
     SOLANA_ERROR__JSON_RPC__PARSE_ERROR,
     SolanaError,
@@ -235,11 +236,31 @@ describe('GET /api/supply', () => {
             expect(Logger.panic).not.toHaveBeenCalled();
         });
 
-        // Needs a configuration change, not a page. Cached briefly so one visitor's retries do not each
-        // reach the node again.
-        it('should report, and briefly cache, a call the node refuses to serve', async () => {
+        // Some clusters, edgenet among them, do not serve getSupply at all: an expected answer, not an alert.
+        it('should answer a cacheable 501 without reporting when the node does not serve getSupply', async () => {
             mocks.send.mockRejectedValueOnce(
                 new SolanaError(SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND, { __serverMessage: 'Method not found' }),
+            );
+
+            const response = await GET(createRequest(Cluster.Mainnet));
+
+            expect(response.status).toBe(501);
+            expect(await response.json()).toEqual({ error: 'Supply not supported by this cluster' });
+            expect(response.headers.get('Cache-Control')).toBe(
+                'public, max-age=60, s-maxage=600, stale-while-revalidate=3600',
+            );
+            expect(vi.mocked(Logger.warn).mock.calls.map(([, context]) => context)).not.toContainEqual(
+                expect.objectContaining({ sentry: true }),
+            );
+            expect(Logger.error).not.toHaveBeenCalled();
+            expect(Logger.panic).not.toHaveBeenCalled();
+        });
+
+        // Needs a configuration change, not a page. Cached briefly so one visitor's retries do not each
+        // reach the node again.
+        it('should report, and briefly cache, a call the node refuses as invalid', async () => {
+            mocks.send.mockRejectedValueOnce(
+                new SolanaError(SOLANA_ERROR__JSON_RPC__INVALID_PARAMS, { __serverMessage: 'Invalid params' }),
             );
 
             const response = await GET(createRequest(Cluster.Mainnet));
