@@ -1,6 +1,7 @@
 import type { SolanaRpc } from '@entities/cluster';
 import { toErrorReason } from '@entities/pmp-account';
-import { address, MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
+import { MAX_PARSED_TRANSACTION_VERSION } from '@explorer/parsers/transaction';
+import { address } from '@solana/kit';
 
 import { Logger } from '@/app/shared/lib/logger';
 
@@ -46,7 +47,7 @@ export async function findConfigInTransactions(
             const tx = await rpc
                 .getTransaction(entry.signature, {
                     encoding: 'json',
-                    maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
+                    maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
                 })
                 .send();
             if (!tx || tx.meta?.err) continue;

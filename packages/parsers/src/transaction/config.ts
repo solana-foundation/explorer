@@ -57,7 +57,7 @@ export function fromRpcTransactionConfig(config: RpcTransactionConfig | undefine
 }
 
 export function getTransactionConfig(transaction: ParsedTransaction): TransactionConfig | undefined {
-    return transaction.version === 1 ? transaction.config : undefined;
+    return 'config' in transaction ? transaction.config : undefined;
 }
 
 function decompileConfig(configMask: number, configValues: CompiledTransactionConfigValue[]): TransactionConfig {

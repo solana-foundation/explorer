@@ -1,4 +1,5 @@
 import { DEFAULT_ADDRESS, DEFAULT_SIGNATURE } from '@__fixtures__/gen';
+import { V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { Cluster } from '@utils/cluster';
 import { describe, expect, it } from 'vitest';
 
@@ -20,6 +21,11 @@ describe('parseExplorerUrl', () => {
             'a Solscan transaction URL',
             `https://solscan.io/tx/${DEFAULT_SIGNATURE}`,
             { entity: 'Transaction', pathname: `/tx/${DEFAULT_SIGNATURE}`, source: 'solscan.io', type: 'tx' },
+        ],
+        [
+            'a Solscan transaction URL with a hex transaction ID',
+            `https://solscan.io/tx/${V2_TRANSACTION_ID}`,
+            { entity: 'Transaction', pathname: `/tx/${V2_TRANSACTION_ID}`, source: 'solscan.io', type: 'tx' },
         ],
         [
             'a Solscan block URL',

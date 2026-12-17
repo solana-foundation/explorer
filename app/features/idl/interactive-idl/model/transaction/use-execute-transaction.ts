@@ -1,6 +1,6 @@
 'use client';
 
-import { MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
+import { MAX_PARSED_TRANSACTION_VERSION } from '@explorer/parsers/transaction';
 import {
     type Connection,
     type Finality,
@@ -71,7 +71,7 @@ export function useExecuteTransaction(opts: {
                 );
                 const published = await connection.getTransaction(signature, {
                     commitment,
-                    maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
+                    maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
                 });
                 const finalLogs = published?.meta?.logMessages ?? [];
 

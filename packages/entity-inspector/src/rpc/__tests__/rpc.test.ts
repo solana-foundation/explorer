@@ -1,7 +1,6 @@
-import { UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
+import { MAX_PARSED_TRANSACTION_VERSION, UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
 import {
     createSolanaRpc,
-    MAX_SUPPORTED_TRANSACTION_VERSION,
     SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
     SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
     SolanaError,
@@ -97,18 +96,18 @@ describe('solana rpc adapter', () => {
         expect(sendMock).toHaveBeenCalledWith({ abortSignal: timeoutSignal });
     });
 
-    it('should request MAX_SUPPORTED_TRANSACTION_VERSION by default', async () => {
+    it('should request MAX_PARSED_TRANSACTION_VERSION by default', async () => {
         const sendMock = vi.fn().mockResolvedValue({ slot: 1 });
         getTransactionMock.mockReturnValue({ send: sendMock });
 
         const result = await client.fetchTransaction('signature', 'mainnet-beta');
 
-        expect(MAX_SUPPORTED_TRANSACTION_VERSION).toBe(1);
+        expect(MAX_PARSED_TRANSACTION_VERSION).toBe(2);
         expect(result).toEqual({ slot: 1 });
         expect(getTransactionMock).toHaveBeenCalledWith('signature', {
             commitment: 'finalized',
             encoding: 'json',
-            maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
+            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
         });
     });
 

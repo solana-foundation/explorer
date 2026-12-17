@@ -18,10 +18,14 @@ import { Logger } from '@/app/shared/lib/logger';
 import {
     createV0LookupTableTransactionBytes,
     createV1TransactionBytes,
+    createV2MessageBytes,
+    createV2TransactionBytes,
     createWeb3TransactionBytes,
     FEE_PAYER,
     PROGRAM,
     RECIPIENT,
+    V2_INDEX_KEY,
+    V2_TRANSACTION_ID,
 } from '../../__fixtures__/wire-transactions';
 import { fetchRawTransaction } from '../fetch-raw-transaction';
 
@@ -48,7 +52,7 @@ describe('fetchRawTransaction', () => {
 
         expect(requestBody().params).toEqual([
             SIGNATURE,
-            { commitment: 'confirmed', encoding: 'base64', maxSupportedTransactionVersion: 1 },
+            { commitment: 'confirmed', encoding: 'base64', maxSupportedTransactionVersion: 2 },
         ]);
     });
 
@@ -95,6 +99,14 @@ describe('fetchRawTransaction', () => {
         respondWith(null);
 
         await expect(fetchRawTransaction(URL, SIGNATURE)).resolves.toBeNull();
+    });
+
+    it('should send a v2 transaction ID as its index key', async () => {
+        respondWith(null);
+
+        await fetchRawTransaction(URL, V2_TRANSACTION_ID);
+
+        expect(requestBody().params[0]).toBe(V2_INDEX_KEY);
     });
 
     it('should expose the message bytes of a v1 transaction', async () => {
@@ -165,6 +177,41 @@ describe('fetchRawTransaction', () => {
         },
     );
 
+    it('should parse a v2 transaction and keep its 0x82 message bytes', async () => {
+        respondWith(transactionResult(createV2TransactionBytes('ml-dsa-44'), null, 2));
+
+        const raw = await fetchRawTransaction(URL, V2_TRANSACTION_ID);
+
+        expect(raw?.parsedTransaction).toMatchObject({ transactionId: V2_TRANSACTION_ID, version: 2 });
+        expect(raw?.messageBytes).toEqual(createV2MessageBytes());
+    });
+
+    it.each(['ed25519' as const, 'ml-dsa-44' as const])(
+        'should report the wire size of a v2 transaction with an %s signer',
+        async scheme => {
+            const bytes = createV2TransactionBytes(scheme);
+            respondWith(transactionResult(bytes, null, 2));
+
+            const raw = await fetchRawTransaction(URL, V2_TRANSACTION_ID);
+
+            expect(raw?.serializedSize).toBe(bytes.length);
+        },
+    );
+
+    it('should decode the raw instructions of a v2 transaction', async () => {
+        respondWith(transactionResult(createV2TransactionBytes('ed25519'), null, 2));
+
+        const raw = await fetchRawTransaction(URL, V2_TRANSACTION_ID);
+        const [instruction] = raw?.transaction.instructions ?? [];
+
+        expect(instruction?.programId.toBytes()).toEqual(new Uint8Array(32).fill(3));
+        expect(instruction?.keys.map(({ pubkey }) => pubkey.toBytes())).toEqual([
+            new Uint8Array(32).fill(1),
+            new Uint8Array(32).fill(2),
+        ]);
+        expect(new Uint8Array(instruction?.data ?? [])).toEqual(new Uint8Array([1, 2, 3]));
+    });
+
     it.each(['legacy' as const, 0 as const])(
         'should parse a %s transaction with the signatures from the wire',
         async version => {
@@ -174,7 +221,10 @@ describe('fetchRawTransaction', () => {
 
             const raw = await fetchRawTransaction(URL, SIGNATURE);
 
-            expect(raw?.parsedTransaction).toMatchObject({ signatures: [SIGNATURE], version });
+            expect(raw?.parsedTransaction).toMatchObject({
+                signatures: [{ scheme: 'ed25519', signature: SIGNATURE }],
+                version,
+            });
             expect(raw?.parsedTransaction.instructions.map(ix => ix.programAddress)).toEqual([SYSTEM_PROGRAM_ADDRESS]);
         },
     );

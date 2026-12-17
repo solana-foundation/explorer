@@ -50,6 +50,20 @@ describe('resolvePriorityFeeLamports', () => {
         expect(resolvePriorityFeeLamports(transaction, { feeLamports: 9_999n })).toBe(24n);
     });
 
+    it('should return the total from a v2 transaction', () => {
+        const transaction: ParsedTransaction = {
+            accounts: [],
+            config: { priorityFeeLamports: 24n },
+            instructions: [],
+            numSignerAccounts: 1,
+            lifetimeSpecifier: gen.blockhash(7),
+            signatures: [],
+            version: 2,
+        };
+
+        expect(resolvePriorityFeeLamports(transaction, { feeLamports: 9_999n })).toBe(24n);
+    });
+
     it('should return a u64 maximum v1 fee without losing precision', () => {
         const transaction = v1TransactionWithConfig({ priorityFeeLamports: 18_446_744_073_709_551_615n });
 

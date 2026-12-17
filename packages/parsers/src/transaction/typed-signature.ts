@@ -1,0 +1,94 @@
+import { getBase58Decoder, getBase58Encoder, getU8Decoder, type ReadonlyUint8Array, signature } from '@solana/kit';
+
+import { MalformedTransactionError } from './errors.js';
+import type { TransactionVersion, TypedSignature } from './types.js';
+
+const BASE58_DECODER = getBase58Decoder();
+const BASE58_ENCODER = getBase58Encoder();
+const U8_DECODER = getU8Decoder();
+
+const ED25519_SCHEME = 0x00;
+const ML_DSA_44_SCHEME = 0x01;
+const ED25519_SIGNATURE_BYTES = 64;
+const ML_DSA_44_PUBLIC_KEY_BYTES = 1312;
+const ML_DSA_44_SIGNATURE_BYTES = 2420;
+const ED25519_ENTRY_BYTES = 1 + ED25519_SIGNATURE_BYTES;
+// The scheme byte, the bump, the public key and the signature.
+const ML_DSA_44_ENTRY_BYTES = 2 + ML_DSA_44_PUBLIC_KEY_BYTES + ML_DSA_44_SIGNATURE_BYTES;
+
+/** Reads one scheme-prefixed entry per signer from `offset`. The entries must end the bytes. */
+export function decodeTypedSignatures(bytes: Uint8Array, offset: number, signersCount: number): TypedSignature[] {
+    const signatures: TypedSignature[] = [];
+    let entryStart = offset;
+    for (let signerIndex = 0; signerIndex < signersCount; signerIndex++) {
+        const [entry, entryEnd] = readTypedSignatureEntry(bytes, entryStart);
+        signatures.push(entry);
+        entryStart = entryEnd;
+    }
+    if (entryStart !== bytes.length) {
+        throw new MalformedTransactionError(`Found ${bytes.length - entryStart} bytes after the last typed signature.`);
+    }
+    return signatures;
+}
+
+/** Reads RPC strings: base58 of a 64-byte Ed25519 signature, or, for v2 only, base58 of a whole ML-DSA-44 entry. */
+export function parseTypedSignatures(
+    values: readonly (string | undefined)[],
+    version: TransactionVersion,
+): (TypedSignature | undefined)[] {
+    return values.map(value => {
+        if (value === undefined) return undefined;
+        return version === 2 ? parseV2Signature(value) : toEd25519Signature(value);
+    });
+}
+
+export function toEd25519Signature(value: string): TypedSignature {
+    return { scheme: 'ed25519', signature: signature(value) };
+}
+
+/** The RPC writes an Ed25519 signature as plain base58 and any other scheme as base58 of its whole entry. */
+function parseV2Signature(value: string): TypedSignature {
+    const bytes = BASE58_ENCODER.encode(value);
+    if (bytes.length === ED25519_SIGNATURE_BYTES) return toEd25519Signature(value);
+    if (bytes.length === ML_DSA_44_ENTRY_BYTES && bytes[0] === ML_DSA_44_SCHEME) return readMlDsa44Entry(bytes, 0);
+
+    throw new MalformedTransactionError(
+        `A v2 signature string must decode to a ${ED25519_SIGNATURE_BYTES}-byte Ed25519 signature ` +
+            `or a ${ML_DSA_44_ENTRY_BYTES}-byte ML-DSA-44 entry, not ${bytes.length} bytes.`,
+    );
+}
+
+function readTypedSignatureEntry(bytes: Uint8Array, entryStart: number): [TypedSignature, number] {
+    const scheme = bytes[entryStart];
+    if (scheme === ED25519_SCHEME) {
+        const entryEnd = assertEntryEndWithin(bytes, entryStart + ED25519_ENTRY_BYTES);
+        return [toEd25519Signature(BASE58_DECODER.decode(bytes.subarray(entryStart + 1, entryEnd))), entryEnd];
+    }
+    if (scheme === ML_DSA_44_SCHEME) {
+        const entryEnd = assertEntryEndWithin(bytes, entryStart + ML_DSA_44_ENTRY_BYTES);
+        return [readMlDsa44Entry(bytes, entryStart), entryEnd];
+    }
+    if (scheme === undefined) {
+        throw new MalformedTransactionError('The transaction has fewer typed signatures than required signers.');
+    }
+    throw new MalformedTransactionError(`Unknown signature scheme: ${scheme}.`);
+}
+
+function assertEntryEndWithin(bytes: Uint8Array, entryEnd: number): number {
+    if (entryEnd > bytes.length) {
+        throw new MalformedTransactionError(`A typed signature ends past the transaction, at byte ${entryEnd}.`);
+    }
+    return entryEnd;
+}
+
+/** The caller checks that the whole entry fits in `bytes`. The result owns copies of the key and signature. */
+function readMlDsa44Entry(bytes: ReadonlyUint8Array, offset: number): TypedSignature {
+    const publicKeyStart = offset + 2;
+    const signatureStart = publicKeyStart + ML_DSA_44_PUBLIC_KEY_BYTES;
+    return {
+        bump: U8_DECODER.decode(bytes, offset + 1),
+        mlDsaPublicKey: bytes.slice(publicKeyStart, signatureStart),
+        scheme: 'ml-dsa-44',
+        signature: bytes.slice(signatureStart, signatureStart + ML_DSA_44_SIGNATURE_BYTES),
+    };
+}

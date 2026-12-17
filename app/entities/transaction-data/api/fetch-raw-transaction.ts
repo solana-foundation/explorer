@@ -1,13 +1,14 @@
-import { fromRpcTransaction } from '@explorer/parsers/transaction';
 import {
-    createSolanaRpc,
-    decodeTransactionFromRpcResponse,
-    getTransactionSize,
-    MAX_SUPPORTED_TRANSACTION_VERSION,
-    signature as createSignature,
-} from '@solana/kit';
+    decodeWireTransaction,
+    fromRpcTransaction,
+    MAX_PARSED_TRANSACTION_VERSION,
+    toRpcSignature,
+    toV1MessageBytes,
+} from '@explorer/parsers/transaction';
+import { createSolanaRpc } from '@solana/kit';
 import { type DecompileArgs, type Finality, PublicKey, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 
+import { fromBase64 } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 
 import type { RawTransaction } from '../model/types';
@@ -24,10 +25,10 @@ export async function fetchRawTransaction(
     { abortSignal, commitment = 'confirmed' }: { abortSignal?: AbortSignal; commitment?: Finality | undefined } = {},
 ): Promise<RawTransaction | null> {
     const response = await createSolanaRpc(url)
-        .getTransaction(createSignature(signature), {
+        .getTransaction(toRpcSignature(signature), {
             commitment,
             encoding: 'base64',
-            maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
+            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
         })
         .send({ ...(abortSignal !== undefined && { abortSignal }) });
 
@@ -37,9 +38,8 @@ export async function fetchRawTransaction(
         return null;
     }
 
-    const { transaction } = decodeTransactionFromRpcResponse(response);
-    // The decoded message bytes are a view over the response buffer; copy so callers own theirs.
-    const messageBytes = new Uint8Array(transaction.messageBytes);
+    const wireBytes = fromBase64(response.transaction[0]);
+    const { messageBytes, version } = decodeWireTransaction(wireBytes);
     const meta = response.meta;
     const parsedTransaction = fromRpcTransaction(response);
 
@@ -66,12 +66,14 @@ export async function fetchRawTransaction(
               }
             : undefined,
         parsedTransaction,
-        serializedSize: getTransactionSize(transaction),
+        serializedSize: wireBytes.length,
         slot: Number(response.slot),
     };
 
     try {
-        return { ...base, ...decodeWithWeb3(messageBytes, meta?.loadedAddresses) };
+        // web3.js reads versions up to 1, and a v2 message has the v1 layout.
+        const web3MessageBytes = version === 2 ? toV1MessageBytes(messageBytes) : messageBytes;
+        return { ...base, ...decodeWithWeb3(web3MessageBytes, meta?.loadedAddresses) };
     } catch (error) {
         // kit and the transaction parser accepted these bytes, so a throw here means web3.js disagrees with them
         Logger.error(new Error('web3.js could not decode the transaction message', { cause: error }), {

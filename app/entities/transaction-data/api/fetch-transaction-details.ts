@@ -1,5 +1,5 @@
 import { getRpc } from '@entities/cluster/@x/transaction-data';
-import { MAX_SUPPORTED_TRANSACTION_VERSION, signature as createSignature } from '@solana/kit';
+import { MAX_PARSED_TRANSACTION_VERSION, toRpcSignature } from '@explorer/parsers/transaction';
 
 import { adaptParsedTransaction } from '../lib/adapt-parsed-transaction';
 import type { TransactionWithMeta } from '../model/types';
@@ -21,10 +21,10 @@ export async function fetchTransactionDetails(
     options?: { abortSignal?: AbortSignal | undefined },
 ): Promise<TransactionWithMeta | null> {
     const response = await getRpc(url)
-        .getTransaction(createSignature(signature), {
+        .getTransaction(toRpcSignature(signature), {
             commitment: 'confirmed',
             encoding: 'jsonParsed',
-            maxSupportedTransactionVersion: MAX_SUPPORTED_TRANSACTION_VERSION,
+            maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
         })
         .send({ ...(options?.abortSignal !== undefined && { abortSignal: options.abortSignal }) });
 

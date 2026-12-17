@@ -13,8 +13,17 @@ export type {
     TransactionConfig,
     TransactionInstruction,
     TransactionVersion,
+    TypedSignature,
 } from './types.js';
-export { isV1MessageBytes, normalizeVersion } from './version.js';
+export { isV1MessageBytes, MAX_PARSED_TRANSACTION_VERSION, normalizeVersion, toV1MessageBytes } from './version.js';
+export { type DecodedWireTransaction, decodeWireTransaction } from './wire.js';
+export {
+    getTransactionIndexKey,
+    isTransactionIndexKey,
+    toRpcSignature,
+    type TransactionId,
+    type TransactionIndexKey,
+} from './transaction-id.js';
 export {
     InvalidTransactionConfigError,
     MalformedTransactionError,

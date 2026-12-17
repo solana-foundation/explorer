@@ -2,6 +2,7 @@
 
 import { ErrorCard } from '@components/common/ErrorCard';
 import { LoadingCard } from '@components/common/LoadingCard';
+import { isTransactionIndexKey } from '@explorer/parsers/transaction';
 import { CUProfilingSection } from '@features/cu-profiling';
 import { Receipt } from '@features/receipt';
 import { isReceiptEnabled } from '@features/receipt';
@@ -9,8 +10,6 @@ import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
 import { useFetchTransactionDetails } from '@providers/transactions/parsed';
-import { getBase58Encoder } from '@solana/kit';
-import type { TransactionSignature } from '@solana/web3.js';
 import { ClusterStatus } from '@utils/cluster';
 import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
@@ -28,8 +27,6 @@ import { PageHeader, PageLayout, PageSections } from '@/app/shared/ui/page-layou
 import { useLogsPanelScrollSync } from '@/app/tx/[signature]/use-logs-scroll-sync';
 import useTabVisibility from '@/app/utils/use-tab-visibility';
 
-const BASE58_ENCODER = getBase58Encoder();
-
 const ALL_TRANSACTION_TABS = [
     { path: 'summary', title: 'Summary' },
     { path: 'accounts', title: 'Accounts' },
@@ -45,17 +42,8 @@ type Props = Readonly<{
 }>;
 
 export function TransactionDetailsPageClient({ params: { signature: raw } }: Props) {
-    let signature: TransactionSignature | undefined;
+    const signature = isTransactionIndexKey(raw) ? raw : undefined;
     const searchParams = useSearchParams();
-
-    try {
-        const decoded = BASE58_ENCODER.encode(raw);
-        if (decoded.length === 64) {
-            signature = raw;
-        }
-    } catch (_err) {
-        /* empty */
-    }
 
     const status = useTransactionStatus(signature);
     const clusterStatus = useCluster().status;

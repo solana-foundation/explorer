@@ -4,31 +4,20 @@ import {
     assertIsAddress,
     type Base58EncodedDataResponse,
     type Base64EncodedDataResponse,
-    bytesEqual,
     type CompiledTransactionMessage,
     decodeTransactionFromRpcResponse,
-    getBase58Decoder,
     getBase58Encoder,
+    getBase64Encoder,
     getCompiledTransactionMessageDecoder,
-    getCompiledTransactionMessageEncoder,
     getInstructionsFromCompiledTransactionMessage,
-    isSolanaError,
-    type ReadonlyUint8Array,
     type ResolvedInstruction,
-    signature,
-    SOLANA_ERROR__TRANSACTION__INVALID_CONFIG_MASK_PRIORITY_FEE_BITS,
-    SOLANA_ERROR__TRANSACTION__VERSION_NUMBER_NOT_SUPPORTED,
-    type Transaction,
 } from '@solana/kit';
 
 import { type AccountResolutionResult, resolveAccounts } from './accounts.js';
 import { fromRpcTransactionConfig, readTransactionConfig } from './config.js';
-import {
-    InvalidTransactionConfigError,
-    MalformedTransactionError,
-    MissingTransactionConfigError,
-    UnsupportedTransactionVersionError,
-} from './errors.js';
+import { MalformedTransactionError, MissingTransactionConfigError } from './errors.js';
+import { computeTransactionId } from './transaction-id.js';
+import { parseTypedSignatures } from './typed-signature.js';
 import type {
     AddressTableLookup,
     CompiledMessage,
@@ -44,26 +33,39 @@ import type {
     TransactionConfig,
     TransactionInstruction,
     TransactionVersion,
+    TypedSignature,
 } from './types.js';
 import { normalizeVersion } from './version.js';
+import { assertCanonicalMessage, decodeWireTransaction, tryRunDecode } from './wire.js';
 
-const BASE58_DECODER = getBase58Decoder();
 const BASE58_ENCODER = getBase58Encoder();
+const BASE64_ENCODER = getBase64Encoder();
 
 type KitJsonResponse = Parameters<typeof decodeTransactionFromRpcResponse>[0];
+
+type CompiledMessageOptions = {
+    addressTableLookups: readonly AddressTableLookup[] | undefined;
+    loadedAddresses: FromMessageOptions['loadedAddresses'];
+    signatures: readonly (TypedSignature | undefined)[];
+    /** Passed apart from the message, because kit decodes a v2 message as v1. */
+    version: TransactionVersion;
+};
 
 export function fromCompiledMessage(
     message: CompiledMessage,
     options: FromMessageOptions = {},
 ): ParsedTransaction<RawInstruction> {
-    const addressTableLookups =
-        message.version === 0 ? toCompiledAddressTableLookups(message.addressTableLookups) : undefined;
-    return parseCompiledMessage(message, { ...options, addressTableLookups });
+    return parseCompiledMessage(message, {
+        addressTableLookups: readCompiledAddressTableLookups(message),
+        loadedAddresses: options.loadedAddresses,
+        signatures: parseTypedSignatures(options.signatures ?? [], message.version),
+        version: message.version,
+    });
 }
 
 function parseCompiledMessage(
     message: CompiledMessage,
-    options: FromMessageOptions & { addressTableLookups: readonly AddressTableLookup[] | undefined },
+    options: CompiledMessageOptions,
 ): ParsedTransaction<RawInstruction> {
     // `lookups` is `undefined` when the source did not report the tables, and always for legacy and v1.
     // A compiled message itself cannot tell an absent list from an empty one.
@@ -83,7 +85,7 @@ function parseCompiledMessage(
         header: message.header,
         loadedAddresses,
         staticKeys: message.staticAccounts,
-        version: message.version,
+        version: options.version,
     });
 
     // kit rejects out-of-range indexes. Only v0 loads addresses, so kit sees the same account list as `resolved`.
@@ -107,8 +109,8 @@ function parseCompiledMessage(
         lookups: addressTableLookups,
         lifetimeSpecifier: message.lifetimeToken,
         resolved,
-        signatures: options.signatures ?? [],
-        version: message.version,
+        signatures: options.signatures,
+        version: options.version,
     });
 }
 
@@ -125,41 +127,9 @@ export function fromRpcTransaction(
 ): ParsedTransaction<RawInstruction>;
 export function fromRpcTransaction(response: RpcTransactionResponse): ParsedTransaction;
 export function fromRpcTransaction(response: RpcTransactionResponse): ParsedTransaction {
-    const loadedAddresses = response.meta?.loadedAddresses;
     const { transaction } = response;
-
-    if ('message' in transaction) {
-        const version = normalizeVersion(response.version);
-        if (version === 1 && !transaction.message.transactionConfig) {
-            throw new MissingTransactionConfigError(
-                'Missing transactionConfig: the RPC response omits the v1 message config.',
-            );
-        }
-        return isRpcJsonTransaction(transaction)
-            ? fromJsonTransaction(transaction, version, loadedAddresses)
-            : fromJsonParsedTransaction(transaction, version);
-    }
-
-    // Wire bytes carry their own version, so a response that reports none defers to them.
-    const reportedVersion =
-        response.version === undefined || response.version === null ? undefined : normalizeVersion(response.version);
-
-    if (!isWireTransaction(transaction)) {
-        throw new MalformedTransactionError('Transaction encoding is neither base58 nor base64.');
-    }
-    const { compiledMessage: compiled, transaction: wire } = tryRunDecode(() =>
-        decodeTransactionFromRpcResponse({ transaction }),
-    );
-    assertCanonicalMessage(compiled, wire.messageBytes);
-
-    if (reportedVersion !== undefined && reportedVersion !== compiled.version) {
-        throw new Error(
-            `Transaction version mismatch: the response reports ${reportedVersion}, ` +
-                `the bytes encode ${compiled.version}.`,
-        );
-    }
-
-    return fromCompiledMessage(compiled, { loadedAddresses, signatures: toBase58Signatures(wire.signatures) });
+    if ('message' in transaction) return fromJsonResponse(transaction, response);
+    return fromWireTransaction(transaction, response);
 }
 
 /**
@@ -179,35 +149,9 @@ function decodeMessageBytes(bytes: Uint8Array): CompiledMessage {
     return compiled;
 }
 
-/** The message decoder ignores trailing bytes and can decode a truncated message. A round trip detects both. */
-function assertCanonicalMessage(compiled: CompiledMessage, bytes: ReadonlyUint8Array): void {
-    const encoded = getCompiledTransactionMessageEncoder().encode(compiled);
-    if (!bytesEqual(encoded, bytes)) {
-        throw new Error(
-            `Transaction message bytes have trailing data or a non-canonical encoding: ` +
-                `${bytes.length} bytes in, ${encoded.length} bytes re-encoded.`,
-        );
-    }
-}
-
-function tryRunDecode<T>(decode: () => T): T {
-    try {
-        return decode();
-    } catch (error) {
-        if (isSolanaError(error, SOLANA_ERROR__TRANSACTION__VERSION_NUMBER_NOT_SUPPORTED)) {
-            throw new UnsupportedTransactionVersionError(error.context.unsupportedVersion);
-        }
-        if (isSolanaError(error, SOLANA_ERROR__TRANSACTION__INVALID_CONFIG_MASK_PRIORITY_FEE_BITS)) {
-            throw new InvalidTransactionConfigError(`Invalid transaction config mask: ${error.context.mask}.`, {
-                cause: error,
-            });
-        }
-        throw new MalformedTransactionError('Transaction could not be decoded.', { cause: error });
-    }
-}
-
-function toBase58Signatures(signatures: Transaction['signatures']): (string | undefined)[] {
-    return Object.values(signatures).map(bytes => (bytes ? BASE58_DECODER.decode(bytes) : undefined));
+function readWireBytes([data, encoding]: Base58EncodedDataResponse | Base64EncodedDataResponse): Uint8Array {
+    const encoder = encoding === 'base58' ? BASE58_ENCODER : BASE64_ENCODER;
+    return tryRunDecode(() => new Uint8Array(encoder.encode(data)));
 }
 
 /**
@@ -286,6 +230,10 @@ function toCompiledAddressTableLookups(
     }));
 }
 
+function readCompiledAddressTableLookups(message: CompiledMessage): AddressTableLookup[] | undefined {
+    return message.version === 0 ? toCompiledAddressTableLookups(message.addressTableLookups) : undefined;
+}
+
 function toRpcAddressTableLookups(
     lookups: RpcJsonTransaction['message']['addressTableLookups'],
 ): AddressTableLookup[] | undefined {
@@ -353,6 +301,63 @@ function validateHeaderIntegrity(header: RpcJsonTransaction['message']['header']
     }
 }
 
+function fromJsonResponse(
+    transaction: RpcJsonTransaction | RpcJsonParsedTransaction,
+    response: RpcTransactionResponse,
+): ParsedTransaction {
+    const version = normalizeVersion(response.version);
+    if ((version === 1 || version === 2) && !transaction.message.transactionConfig) {
+        throw new MissingTransactionConfigError(
+            `Missing transactionConfig: the RPC response omits the v${version} message config.`,
+        );
+    }
+    return isRpcJsonTransaction(transaction)
+        ? fromJsonTransaction(transaction, version, response.meta?.loadedAddresses)
+        : fromJsonParsedTransaction(transaction, version);
+}
+
+function fromWireTransaction(
+    transaction: RpcWireTransaction,
+    response: RpcTransactionResponse,
+): ParsedTransaction<RawInstruction> {
+    // Wire bytes carry their own version, so a response that reports none defers to them.
+    const reportedVersion =
+        response.version === undefined || response.version === null ? undefined : normalizeVersion(response.version);
+    if (!isWireTransaction(transaction)) {
+        throw new MalformedTransactionError('Transaction encoding is neither base58 nor base64.');
+    }
+    const wire = decodeWireTransaction(readWireBytes(transaction));
+    assertReportedVersionMatches(reportedVersion, wire.version);
+
+    const parsed = parseCompiledMessage(wire.compiledMessage, {
+        addressTableLookups: readCompiledAddressTableLookups(wire.compiledMessage),
+        loadedAddresses: response.meta?.loadedAddresses,
+        signatures: wire.signatures,
+        version: wire.version,
+    });
+    return withTransactionId(parsed, wire.messageBytes);
+}
+
+function assertReportedVersionMatches(
+    reportedVersion: TransactionVersion | undefined,
+    wireVersion: TransactionVersion,
+): void {
+    if (reportedVersion !== undefined && reportedVersion !== wireVersion) {
+        throw new Error(
+            `Transaction version mismatch: the response reports ${reportedVersion}, the bytes encode ${wireVersion}.`,
+        );
+    }
+}
+
+/** Only wire bytes hold the exact signed message, so only the wire path can hash it into the ID. */
+function withTransactionId(
+    transaction: ParsedTransaction<RawInstruction>,
+    messageBytes: Uint8Array,
+): ParsedTransaction<RawInstruction> {
+    if (transaction.version !== 2) return transaction;
+    return { ...transaction, transactionId: computeTransactionId(messageBytes) };
+}
+
 /**
  * Decodes through kit's `json` path, which maps the fields without checks.
  * The guards keep the behaviour that path does not have.
@@ -368,9 +373,11 @@ function fromJsonTransaction(
     // Read from the raw JSON, since kit's compiled message drops an empty list and so loses "not reported".
     const addressTableLookups = version === 0 ? toRpcAddressTableLookups(message.addressTableLookups) : undefined;
 
+    // kit's JSON decoder reads versions up to 1, and a v2 message has the v1 layout.
+    const kitVersion = version === 2 ? 1 : version;
     // The JSON is the same at runtime. Only kit's branded types differ, and the checks above cover what kit skips.
     // eslint-disable-next-line typescript/consistent-type-assertions -- plain RPC strings to kit's branded types
-    const kitResponse = { transaction, version } as unknown as KitJsonResponse;
+    const kitResponse = { transaction, version: kitVersion } as unknown as KitJsonResponse;
     const { compiledMessage } = tryRunDecode(() => decodeTransactionFromRpcResponse(kitResponse));
 
     return parseCompiledMessage(compiledMessage, {
@@ -378,7 +385,8 @@ function fromJsonTransaction(
         // The RPC value keeps "the tables were not resolved".
         loadedAddresses,
         addressTableLookups,
-        signatures: [...transaction.signatures],
+        signatures: parseTypedSignatures(transaction.signatures, version),
+        version,
     });
 }
 
@@ -418,7 +426,7 @@ function fromJsonParsedTransaction(
         lookups,
         lifetimeSpecifier: message.recentBlockhash,
         resolved: { accounts },
-        signatures: [...transaction.signatures],
+        signatures: parseTypedSignatures(transaction.signatures, version),
         version,
     });
 }
@@ -430,7 +438,7 @@ function buildTransaction<TInstruction extends TransactionInstruction>(txData: {
     lookups: readonly AddressTableLookup[] | undefined;
     lifetimeSpecifier: string;
     resolved: AccountResolutionResult;
-    signatures: readonly (string | undefined)[];
+    signatures: readonly (TypedSignature | undefined)[];
     version: TransactionVersion;
 }): ParsedTransaction<TInstruction> {
     const base = {
@@ -438,7 +446,7 @@ function buildTransaction<TInstruction extends TransactionInstruction>(txData: {
         instructions: txData.instructions,
         numSignerAccounts: txData.resolved.accounts.filter(account => account.signer).length,
         lifetimeSpecifier: txData.lifetimeSpecifier,
-        signatures: txData.signatures.map(value => (value === undefined ? undefined : signature(value))),
+        signatures: txData.signatures,
     };
 
     if (txData.version === 0) {
@@ -455,5 +463,6 @@ function buildTransaction<TInstruction extends TransactionInstruction>(txData: {
         };
     }
     if (txData.version === 1) return { ...base, config: txData.config, version: 1 };
+    if (txData.version === 2) return { ...base, config: txData.config, version: 2 };
     return { ...base, version: 'legacy' };
 }

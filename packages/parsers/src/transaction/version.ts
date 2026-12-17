@@ -1,4 +1,6 @@
-import { UnsupportedTransactionVersionError } from './errors.js';
+import type { MAX_SUPPORTED_TRANSACTION_VERSION as KIT_MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
+
+import { MalformedTransactionError, UnsupportedTransactionVersionError } from './errors.js';
 import type { RpcTransactionVersion, TransactionVersion } from './types.js';
 
 /**
@@ -9,16 +11,45 @@ import type { RpcTransactionVersion, TransactionVersion } from './types.js';
  */
 const V1_MESSAGE_PREFIX = 0x81;
 
+/** The v2 wire prefix: the version flag bit (0x80) with version number 2. */
+const V2_MESSAGE_PREFIX = 0x82;
+
+/**
+ * The newest version the parser reads, sent as the RPC `maxSupportedTransactionVersion`.
+ * Typed as kit's own maximum, because kit 8.6.0 types that RPC field without version 2.
+ */
+export const MAX_PARSED_TRANSACTION_VERSION: typeof KIT_MAX_SUPPORTED_TRANSACTION_VERSION =
+    // eslint-disable-next-line typescript/consistent-type-assertions -- kit types the field as 0 or 1, the value is 2
+    2 as unknown as typeof KIT_MAX_SUPPORTED_TRANSACTION_VERSION;
+
 export function isV1MessageBytes(bytes: Uint8Array): boolean {
     return bytes.length > 0 && bytes[0] === V1_MESSAGE_PREFIX;
 }
 
+/** Exported for module use, not from index.ts. */
+export function isV2MessageBytes(bytes: Uint8Array): boolean {
+    return bytes[0] === V2_MESSAGE_PREFIX;
+}
+
+/**
+ * A copy of v2 bytes with the v1 version byte, for decoders that read v1 only. Throws unless byte 0 is 0x82.
+ * SIMD-0759 encodes a v2 message as a v1 message with another version byte, so the copy reads as v1.
+ */
+export function toV1MessageBytes(bytes: Uint8Array): Uint8Array {
+    if (!isV2MessageBytes(bytes)) {
+        throw new MalformedTransactionError(`Expected v2 message bytes, which start with ${V2_MESSAGE_PREFIX}.`);
+    }
+    const v1Bytes = bytes.slice();
+    v1Bytes[0] = V1_MESSAGE_PREFIX;
+    return v1Bytes;
+}
+
 /**
  * The RPC reports the version outside the message, so it is checked before the message is read.
- * Throws `UnsupportedTransactionVersionError` for an absent version and for any version other than legacy, 0 and 1.
+ * Throws `UnsupportedTransactionVersionError` for an absent version and for any version other than legacy, 0, 1 and 2.
  */
 export function normalizeVersion(version: RpcTransactionVersion | undefined): TransactionVersion {
     const reported = typeof version === 'bigint' ? Number(version) : version;
-    if (reported === 'legacy' || reported === 0 || reported === 1) return reported;
+    if (reported === 'legacy' || reported === 0 || reported === 1 || reported === 2) return reported;
     throw new UnsupportedTransactionVersionError(version);
 }

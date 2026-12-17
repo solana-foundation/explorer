@@ -481,6 +481,11 @@ export function PermalinkView({
         return <ErrorCard text="Transaction was not found" retry={reset} retryText="Reset" />;
     }
 
+    // The inspector decodes the message with kit, which rejects the 0x82 version byte of a v2 message.
+    if (transaction.parsedTransaction.version === 2) {
+        return <ErrorCard text="The inspector does not support v2 transactions" />;
+    }
+
     const { messageBytes, meta, parsedTransaction } = transaction;
     const tx: TransactionData = {
         accountBalances: meta,
@@ -490,7 +495,10 @@ export function PermalinkView({
         }),
         message: transaction.message,
         rawMessage: messageBytes,
-        signatures: parsedTransaction.signatures,
+        // The inspector verifies Ed25519 signatures only, so a slot of any other scheme shows as unsigned.
+        signatures: parsedTransaction.signatures.map(entry =>
+            entry?.scheme === 'ed25519' ? entry.signature : undefined,
+        ),
     };
 
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
