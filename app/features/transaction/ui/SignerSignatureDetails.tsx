@@ -6,8 +6,6 @@ import { toHex } from '@/app/shared/lib/bytes';
 
 import { DetailRow, FlatContext } from './AccountExpandedLayout';
 
-const VALUE_CLASSES = 'break-all font-mono';
-
 /** The SIMD-0759 facts an ML-DSA-44 signer carries in its typed signature. Renders nothing for Ed25519. */
 export function SignerSignatureDetails({ typedSignature }: { typedSignature: TypedSignature }) {
     const facts = toSignatureSchemeFacts(typedSignature);
@@ -19,7 +17,7 @@ export function SignerSignatureDetails({ typedSignature }: { typedSignature: Typ
                 <DetailRow label="Bump">{facts.bump}</DetailRow>
                 <DetailRow label="Signature Scheme">{signatureSchemeLabel(facts.scheme)}</DetailRow>
                 <DetailRow label="Public Key SHA-256">
-                    <span className={VALUE_CLASSES}>{facts.publicKeySha256}</span>
+                    <span className="break-all font-mono">{facts.publicKeySha256}</span>
                 </DetailRow>
                 <DetailRow label="Public Key">
                     {/* TODO(HOO-3218): show the key through RawDataField (copy, download, hex/base64) once it accepts keys over its 1024-byte inline limit. */}
@@ -28,7 +26,7 @@ export function SignerSignatureDetails({ typedSignature }: { typedSignature: Typ
                             <ChevronRight size={14} aria-hidden className="shrink-0 transition-transform" />
                             {facts.publicKey.length.toLocaleString('en-US')} bytes
                         </summary>
-                        <span className={VALUE_CLASSES}>{toHex(facts.publicKey)}</span>
+                        <span className="break-all font-mono">{toHex(facts.publicKey)}</span>
                     </details>
                 </DetailRow>
                 <DetailRow label="Signature Size">{facts.signatureByteLength.toLocaleString('en-US')} bytes</DetailRow>
