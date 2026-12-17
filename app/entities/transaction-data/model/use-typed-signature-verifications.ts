@@ -4,6 +4,7 @@ import type { TypedSignature } from '@explorer/parsers/transaction';
 import type { VersionedMessage } from '@solana/web3.js';
 import { useEffect, useState } from 'react';
 
+import { Logger } from '@/app/shared/lib/logger';
 import { toKitAddress } from '@/app/shared/lib/web3js-compat';
 
 import { MlDsa44LoadError } from '../lib/load-ml-dsa-44';
@@ -49,7 +50,8 @@ export function useTypedSignatureVerifications({
             const signer = message.staticAccountKeys.at(index);
             if (!signature || !signer) return;
             verifyTypedSignatureState({ signature, signedMessage, signerAddress: toKitAddress(signer) }).then(state => {
-                if (!cancelled) setStates(current => withSignatureState(current, effectInputs, index, state));
+                if (cancelled) return;
+                setStates(current => withSignatureState({ current, index, inputs: effectInputs, state }));
             });
         });
         return () => {
@@ -69,16 +71,23 @@ async function verifyTypedSignatureState(
         const result = await verifyTypedSignature(request);
         return result === 'unverifiable' ? UNAVAILABLE : { result, status: 'ready' };
     } catch (error) {
-        return error instanceof MlDsa44LoadError ? FAILED : UNAVAILABLE;
+        if (error instanceof MlDsa44LoadError) return FAILED;
+        Logger.error(new Error('Could not verify a typed signature', { cause: error }));
+        return UNAVAILABLE;
     }
 }
 
-function withSignatureState(
-    current: VerificationStates | undefined,
-    inputs: VerificationInputs,
-    index: number,
-    state: TypedSignatureVerificationState,
-): VerificationStates {
+function withSignatureState({
+    current,
+    index,
+    inputs,
+    state,
+}: {
+    current: VerificationStates | undefined;
+    index: number;
+    inputs: VerificationInputs;
+    state: TypedSignatureVerificationState;
+}): VerificationStates {
     const byIndex = new Map(current && isSameInputs(current, inputs) ? current.byIndex : undefined);
     byIndex.set(index, state);
     return { ...inputs, byIndex };

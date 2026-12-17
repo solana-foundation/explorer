@@ -1,8 +1,8 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
-import { typedSignatureToBase58 } from '@explorer/parsers/transaction';
+import { parseTypedSignatures, typedSignatureToBase58, V2_TRANSACTION_VERSION } from '@explorer/parsers/transaction';
 import { type AccountInfo, VersionedMessage } from '@solana/web3.js';
 import { generated, PROGRAM_ID } from '@sqds/multisig';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRouter, useSearchParams } from 'next/navigation';
 import useSWR, { type Key } from 'swr';
@@ -295,6 +295,30 @@ describe('TransactionInspectorPage with a ?message= param', () => {
 
         expect(await screen.findByTestId('instruction-intent-list')).toBeInTheDocument();
         expect(screen.getByTestId('instruction-intent-list-count')).toHaveTextContent('1 instruction');
+    });
+});
+
+describe('TransactionInspectorPage with a pasted transaction', () => {
+    beforeEach(() => {
+        vi.mocked(useSWR).mockReturnValue({ data: undefined } as ReturnType<typeof useSWR>);
+    });
+
+    test('should write each v2 signature entry to the URL so that the page reads the same entries back', async () => {
+        const { signatures } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+        setParams({});
+
+        renderPage({ transactions: false });
+        fireEvent.input(await screen.findByLabelText('Inspector input'), {
+            target: { value: toBase64(EDGENET_MIXED_V2_TRANSACTION) },
+        });
+
+        await waitFor(() => expect(useRouter().replace).toHaveBeenCalled());
+        const [writtenUrl] = vi.mocked(useRouter().replace).mock.calls[0] ?? [];
+        assert.isDefined(writtenUrl);
+        const signaturesParam = new URL(writtenUrl, 'http://localhost').searchParams.get('signatures');
+        assert.isNotNull(signaturesParam);
+        const writtenStrings = JSON.parse(decodeURIComponent(signaturesParam));
+        expect(parseTypedSignatures(writtenStrings, V2_TRANSACTION_VERSION)).toEqual(signatures);
     });
 });
 

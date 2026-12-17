@@ -1,6 +1,6 @@
 import { EDGENET_MIXED_V2_TRANSACTION } from '@entities/transaction-data/__fixtures__/ml-dsa-44';
 import { isMlDsa44Signature, SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
-import type { Signature } from '@solana/kit';
+import { signature } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { mockVersionedMessage } from '@storybook-config/__fixtures__/messages';
 import { withCluster } from '@storybook-config/decorators';
@@ -12,7 +12,7 @@ import { TransactionSignatures } from '../SignaturesCard';
 const SIGNER_2 = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const BOGUS_SIGNATURE: TypedSignature = {
     scheme: SIGNATURE_SCHEME.ed25519,
-    signature: '5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW' as Signature,
+    signature: signature('5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW'),
 };
 
 const baseMessage = mockVersionedMessage({

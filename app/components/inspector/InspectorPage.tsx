@@ -196,7 +196,7 @@ function decodeUrlParams(
         }
 
         // The message bytes tell how to read each string: in a v2 message, a string can be an ML-DSA-44 entry.
-        // A string that does not read as a signature drops only the `signatures` param, so the message still renders.
+        // A bad v2 `signatures` param drops only that param, so the message still renders.
         let signatures: (TypedSignature | undefined)[] | undefined = undefined;
         if (signatureStrings) {
             try {
@@ -670,7 +670,7 @@ function InspectorOverviewCard({
     const feePayerValidator = createFeePayerValidator(fee);
 
     const size = React.useMemo(() => transactionWireSize(raw), [raw]);
-    // web3.js reads a v2 message from a 0x81 copy and reports 1. SIMD-0759 encodes v2 as v1 with byte 0x82.
+    // The web3.js message of a v2 transaction comes from its 0x81 copy, so the version comes from the 0x82 bytes.
     const version = isV2MessageBytes(raw) ? V2_TRANSACTION_VERSION : message.version;
     const sizeLimit = transactionSizeLimit(raw);
     const v1ResourceLimits = useV1ResourceLimits(raw);

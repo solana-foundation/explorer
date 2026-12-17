@@ -32,13 +32,13 @@ describe('verifyMlDsa44', () => {
         expect(verifyMlDsa44({ message, publicKey, signature })).toBe(false);
     });
 
-    it('should return false for a 2,419-byte signature', () => {
+    it('should return false for a signature one byte short', () => {
         const { message, publicKey, signature } = acvpCase(8);
 
         expect(verifyMlDsa44({ message, publicKey, signature: signature.subarray(1) })).toBe(false);
     });
 
-    it('should return false for a 1,311-byte public key', () => {
+    it('should return false for a public key one byte short', () => {
         const { message, publicKey, signature } = acvpCase(8);
 
         expect(verifyMlDsa44({ message, publicKey: publicKey.subarray(1), signature })).toBe(false);

@@ -4,7 +4,7 @@ import { ML_DSA_44_PUBLIC_KEY_BYTES, ML_DSA_44_SIGNATURE_BYTES } from './constan
 
 /**
  * ML-DSA.Verify of FIPS 204, pure variant, empty context, as SIMD-0759 requires.
- * False for a public key or signature of the wrong length, for which noble throws or returns false.
+ * False, not an error, for a public key or signature of the wrong length.
  */
 export function verifyMlDsa44({
     message,

@@ -15,6 +15,12 @@ The inspector SHALL decode a v2 message from a copy with version byte `0x81`, an
 - **WHEN** a v2 transaction has an Ed25519 signer with a valid signature over the `0x82` message bytes
 - **THEN** the Signatures card SHALL show that signature as valid
 
+#### Scenario: Signatures URL param of a v2 message
+
+- **WHEN** the `signatures` URL param of a v2 message holds a string that is neither an Ed25519 signature nor an ML-DSA-44 entry
+- **THEN** the inspector SHALL drop the `signatures` param from the URL
+- **AND** the inspector SHALL still show the message
+
 #### Scenario: Simulating a v2 transaction
 
 - **WHEN** a user simulates a v2 message in the inspector

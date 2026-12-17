@@ -97,6 +97,16 @@ describe('TransactionSignatures', () => {
         ).toEqual(['ML-DSA-44']);
     });
 
+    it('should render the ML-DSA-44 signature without the scheme byte, bump and public key of its entry', async () => {
+        const mlDsaEntry = mixedV2Transaction.signatures[1];
+        assert(mlDsaEntry && isMlDsa44Signature(mlDsaEntry));
+
+        renderMixedV2Transaction();
+
+        expect(within(desktopTable()).getByText(base58Decoder.decode(mlDsaEntry.signature))).toBeInTheDocument();
+        await waitFor(() => expect(validityTexts()).toEqual(['Valid', 'Valid']));
+    });
+
     it('should render Invalid and the signer address text for a public key and bump that derive another address', async () => {
         const [ed25519Entry, mlDsa44Entry] = mixedV2Transaction.signatures;
         assert(mlDsa44Entry && isMlDsa44Signature(mlDsa44Entry));

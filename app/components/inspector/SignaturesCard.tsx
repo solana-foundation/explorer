@@ -32,8 +32,15 @@ const COLUMNS: ReadonlyArray<GridTableColumn<SignatureRow>> = [
         header: 'Signature',
         render: row => (
             <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-1">{renderSignature(row)}</div>
-                <div data-testid="signature-validity">{renderValidity(row)}</div>
+                <div>{row.signature ? <Signature signature={row.signature} /> : 'Missing Signature'}</div>
+                <div className="flex flex-wrap items-center gap-1">
+                    <div data-testid="signature-validity">{renderValidity(row)}</div>
+                    {row.isMlDsa44 && (
+                        <Badge ui="dashkit" variant="secondary" data-testid="signature-scheme">
+                            ML-DSA-44
+                        </Badge>
+                    )}
+                </div>
             </div>
         ),
     },
@@ -100,20 +107,6 @@ export function TransactionSignatures({
             empty="No signatures found"
             mobile="stack"
         />
-    );
-}
-
-function renderSignature({ isMlDsa44, signature }: SignatureRow): React.ReactNode {
-    if (!signature) return 'Missing Signature';
-    return (
-        <>
-            {isMlDsa44 && (
-                <Badge ui="dashkit" variant="secondary" data-testid="signature-scheme">
-                    ML-DSA-44
-                </Badge>
-            )}
-            <Signature signature={signature} />
-        </>
     );
 }
 

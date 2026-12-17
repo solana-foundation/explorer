@@ -42,7 +42,6 @@ export type InspectorData = TransactionData | SquadsProposalAccountData;
 
 /**
  * Throws for bytes kit rejects. `rawMessage` is kit's re-encoding, so padded lengths and trailing bytes drop.
- * Every kit decode of `rawMessage` reads bytes kit wrote.
  */
 export function decodeInspectorMessage(
     messageBytes: Uint8Array,
@@ -50,7 +49,7 @@ export function decodeInspectorMessage(
 ): TransactionData {
     const { messageBytes: rawMessage, version } = decodeTransactionMessage(messageBytes);
     return {
-        // web3.js reads versions up to 1, and a v2 message has the v1 layout.
+        // VersionedMessage.deserialize needs a version up to 1, and the 0x81 copy of a v2 message has the v1 layout.
         message: VersionedMessage.deserialize(version === 2 ? toV1MessageBytes(rawMessage) : rawMessage),
         rawMessage,
         ...(signatures ? { signatures } : undefined),

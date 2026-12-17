@@ -21,6 +21,6 @@ export async function parseMessageWithLookupTables(rpc: SolanaRpc, messageBytes:
     const { compiledMessage: compiled, messageBytes: canonicalBytes } = decodeTransactionMessage(messageBytes);
     const loadedAddresses = await fetchLoadedAddresses(rpc, readAddressTableLookups(compiled));
 
-    // fromMessageBytes rejects bytes past the end of the message, so it parses kit's re-encoding.
+    // fromMessageBytes needs canonical message bytes, so it parses the re-encoded bytes, not the input.
     return { compiled, transaction: fromMessageBytes(canonicalBytes, { loadedAddresses }) };
 }

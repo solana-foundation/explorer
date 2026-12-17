@@ -678,7 +678,7 @@ export default tseslint.config(
                         {
                             name: '@explorer/parsers/ml-dsa-44',
                             message:
-                                'Call verifyTypedSignature from @entities/transaction-data, which loads ML-DSA on demand and keeps it out of First Load JS.',
+                                'Call useTypedSignatureVerifications from @entities/transaction-data/client, which loads ML-DSA on demand and keeps it out of First Load JS.',
                         },
                     ],
                     patterns: [
@@ -689,7 +689,7 @@ export default tseslint.config(
                         {
                             group: ['@noble/post-quantum', '@noble/post-quantum/*'],
                             message:
-                                'Call verifyTypedSignature from @entities/transaction-data, which loads ML-DSA on demand and keeps it out of First Load JS.',
+                                'Call useTypedSignatureVerifications from @entities/transaction-data/client, which loads ML-DSA on demand and keeps it out of First Load JS.',
                         },
                     ],
                 },

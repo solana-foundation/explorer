@@ -40,16 +40,20 @@ export async function verifyTypedSignature({
     signerAddress: Address;
 }): Promise<TypedSignatureVerification> {
     if (isEd25519Signature(signature)) {
-        return verifyEd25519Signature(signedMessage, signature.signature, signerAddress);
+        return verifyEd25519Signature({ signature: signature.signature, signedMessage, signerAddress });
     }
-    return verifyMlDsa44Signature(signedMessage, signature, signerAddress);
+    return verifyMlDsa44Signature({ signature, signedMessage, signerAddress });
 }
 
-async function verifyEd25519Signature(
-    signedMessage: Uint8Array,
-    signature: Signature,
-    signerAddress: Address,
-): Promise<TypedSignatureVerification> {
+async function verifyEd25519Signature({
+    signature,
+    signedMessage,
+    signerAddress,
+}: {
+    signature: Signature;
+    signedMessage: Uint8Array;
+    signerAddress: Address;
+}): Promise<TypedSignatureVerification> {
     try {
         const publicKey = await getPublicKeyFromAddress(signerAddress);
         const rawSignature = signatureBytes(new Uint8Array(BASE58_ENCODER.encode(signature)));
@@ -62,11 +66,15 @@ async function verifyEd25519Signature(
 }
 
 /** The address check runs first, so a mismatched signer never loads the ML-DSA chunk. */
-async function verifyMlDsa44Signature(
-    signedMessage: Uint8Array,
-    signature: MlDsa44Signature,
-    signerAddress: Address,
-): Promise<TypedSignatureVerification> {
+async function verifyMlDsa44Signature({
+    signature,
+    signedMessage,
+    signerAddress,
+}: {
+    signature: MlDsa44Signature;
+    signedMessage: Uint8Array;
+    signerAddress: Address;
+}): Promise<TypedSignatureVerification> {
     if (!isDerivedSignerAddress(signerAddress, signature)) return 'signer-address-mismatch';
 
     const verifyMlDsa44 = await loadMlDsa44();

@@ -36,11 +36,11 @@
 - `@explorer/parsers/transaction` adds `deriveTypedSignerAddress`.
 - `app/entities/transaction-data` adds `verifyTypedSignature` and `MlDsa44LoadError`. `verifyTypedSignature` checks the signer address first and loads the ML-DSA-44 verifier only when the address matches.
 - `eslint.config.mjs` restricts `@explorer/parsers/ml-dsa-44` and `@noble/post-quantum` imports in `app/**` to `load-ml-dsa-44.ts`.
-- The inspector Signatures card shows each signer's scheme and verifies both schemes.
+- The inspector Signatures card marks each ML-DSA-44 signer with a badge and verifies both schemes.
 
 ## Impact
 
-- `@noble/post-quantum` has no independent audit. The NIST ACVP vectors for ML-DSA-44 with an empty context run in the `@explorer/parsers` suite ([ACVP-Server at `c719d09`][acvp]).
+- `@noble/post-quantum` has no independent audit. Two NIST ACVP vectors for ML-DSA-44 with an empty context run in the `@explorer/parsers` suite, one valid signature and one with a modified commitment ([ACVP-Server at `c719d09`][acvp]).
 - Users who open an ML-DSA-44 transaction load one more async chunk.
 - SIMD-0759 can still change the scheme byte, the entry layout and the address seeds.
 
