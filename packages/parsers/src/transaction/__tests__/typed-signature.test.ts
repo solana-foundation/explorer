@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { gen } from '../../__tests__/gen.js';
 import { MalformedTransactionError } from '../errors.js';
 import { SIGNATURE_SCHEME } from '../constants.js';
-import { decodeTypedSignatures, parseTypedSignatures } from '../typed-signature.js';
+import {
+    decodeTypedSignatures,
+    isEd25519Signature,
+    isMlDsa44Signature,
+    parseTypedSignatures,
+} from '../typed-signature.js';
 import { ED25519_SIGNATURE, ed25519Entry, ML_DSA_44_SIGNATURE, mlDsa44Entry, mlDsa44EntryBase58 } from './fixtures.js';
 
 const BASE58_DECODER = getBase58Decoder();
@@ -77,5 +82,19 @@ describe('parseTypedSignatures', () => {
             undefined,
             { scheme: SIGNATURE_SCHEME.ed25519, signature: gen.signature(1) },
         ]);
+    });
+});
+
+describe('isEd25519Signature', () => {
+    it('should accept an Ed25519 signature and reject an ML-DSA-44 one', () => {
+        expect(isEd25519Signature(ED25519_SIGNATURE)).toBe(true);
+        expect(isEd25519Signature(ML_DSA_44_SIGNATURE)).toBe(false);
+    });
+});
+
+describe('isMlDsa44Signature', () => {
+    it('should accept an ML-DSA-44 signature and reject an Ed25519 one', () => {
+        expect(isMlDsa44Signature(ML_DSA_44_SIGNATURE)).toBe(true);
+        expect(isMlDsa44Signature(ED25519_SIGNATURE)).toBe(false);
     });
 });

@@ -47,6 +47,18 @@ export function toEd25519Signature(value: string): TypedSignature {
     return { scheme: SIGNATURE_SCHEME.ed25519, signature: signature(value) };
 }
 
+export function isEd25519Signature(
+    typedSignature: TypedSignature,
+): typedSignature is Extract<TypedSignature, { scheme: typeof SIGNATURE_SCHEME.ed25519 }> {
+    return typedSignature.scheme === SIGNATURE_SCHEME.ed25519;
+}
+
+export function isMlDsa44Signature(
+    typedSignature: TypedSignature,
+): typedSignature is Extract<TypedSignature, { scheme: typeof SIGNATURE_SCHEME.mlDsa44 }> {
+    return typedSignature.scheme === SIGNATURE_SCHEME.mlDsa44;
+}
+
 /** The RPC writes an Ed25519 signature as plain base58 and any other scheme as base58 of its whole entry. */
 function parseV2Signature(value: string): TypedSignature {
     const bytes = BASE58_ENCODER.encode(value);

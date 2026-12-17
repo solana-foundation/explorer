@@ -6,8 +6,8 @@ import { SolBalance } from '@components/common/SolBalance';
 import { InstructionIntentList } from '@entities/instruction-intent';
 import { SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import {
+    isEd25519Signature,
     LAMPORTS_PER_SIGNATURE,
-    SIGNATURE_SCHEME,
     transactionSizeLimit,
     transactionWireSize,
     type V1ResourceLimits,
@@ -498,7 +498,7 @@ export function PermalinkView({
         rawMessage: messageBytes,
         // The inspector verifies Ed25519 signatures only, so a slot of any other scheme shows as unsigned.
         signatures: parsedTransaction.signatures.map(entry =>
-            entry?.scheme === SIGNATURE_SCHEME.ed25519 ? entry.signature : undefined,
+            entry && isEd25519Signature(entry) ? entry.signature : undefined,
         ),
     };
 
