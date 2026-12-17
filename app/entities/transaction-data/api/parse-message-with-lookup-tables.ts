@@ -1,8 +1,8 @@
 import type { SolanaRpc } from '@entities/cluster/@x/transaction-data';
 import {
     type CompiledMessage,
-    decodeCompiledMessage,
-    fromCompiledMessage,
+    decodeTransactionMessage,
+    fromMessageBytes,
     type ParsedTransaction,
     type RawInstruction,
     readAddressTableLookups,
@@ -18,8 +18,9 @@ export type ParsedMessage = { compiled: CompiledMessage; transaction: ParsedTran
  * Throws when the bytes do not decode, the header or an account index is invalid, or a lookup table cannot load.
  */
 export async function parseMessageWithLookupTables(rpc: SolanaRpc, messageBytes: Uint8Array): Promise<ParsedMessage> {
-    const compiled = decodeCompiledMessage(messageBytes);
+    const { compiledMessage: compiled, messageBytes: canonicalBytes } = decodeTransactionMessage(messageBytes);
     const loadedAddresses = await fetchLoadedAddresses(rpc, readAddressTableLookups(compiled));
 
-    return { compiled, transaction: fromCompiledMessage(compiled, { loadedAddresses }) };
+    // fromMessageBytes rejects bytes past the end of the message, so it parses kit's re-encoding.
+    return { compiled, transaction: fromMessageBytes(canonicalBytes, { loadedAddresses }) };
 }

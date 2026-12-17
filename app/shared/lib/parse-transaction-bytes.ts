@@ -1,10 +1,4 @@
-import {
-    bytesEqual,
-    getBase58Decoder,
-    getCompiledTransactionMessageDecoder,
-    getCompiledTransactionMessageEncoder,
-    getTransactionDecoder,
-} from '@solana/kit';
+import { decodeWireTransaction, type TypedSignature } from '@explorer/parsers/transaction';
 
 /** Minimum byte length for a valid Solana transaction message. */
 export const MIN_MESSAGE_LENGTH =
@@ -13,11 +7,6 @@ export const MIN_MESSAGE_LENGTH =
     32 + // accounts, must have at least one address for fees
     32 + // recent blockhash
     1; // instructions length
-
-const TRANSACTION_DECODER = getTransactionDecoder();
-const MESSAGE_DECODER = getCompiledTransactionMessageDecoder();
-const MESSAGE_ENCODER = getCompiledTransactionMessageEncoder();
-const BASE58_DECODER = getBase58Decoder();
 
 /**
  * Determines whether `bytes` is a full transaction (signatures + message) or a
@@ -31,39 +20,20 @@ const BASE58_DECODER = getBase58Decoder();
  */
 export function parseTransactionBytes(bytes: Uint8Array): {
     messageBytes: Uint8Array;
-    signatures?: (string | undefined)[];
+    signatures?: (TypedSignature | undefined)[];
 } {
-    let tx;
+    let transaction;
     try {
-        tx = TRANSACTION_DECODER.decode(bytes);
+        // A bare message can accidentally decode as a transaction when its first byte is a plausible compact-u16
+        // signature count. The decoder rejects that match: its message carries trailing bytes and does not round-trip.
+        transaction = decodeWireTransaction(bytes);
     } catch {
         return { messageBytes: bytes };
     }
 
-    // A bare message can accidentally decode as a transaction when its first
-    // byte is a plausible compact-u16 signature count and the bytes that
-    // follow happen to satisfy the message header self-check. Re-encoding the
-    // *message* canonically catches this: an accidental match carries trailing
-    // junk that gets dropped on re-encode, while a real transaction's message
-    // is canonical and round-trips byte-for-byte.
-    let reEncodedMessage;
-    try {
-        reEncodedMessage = MESSAGE_ENCODER.encode(MESSAGE_DECODER.decode(tx.messageBytes));
-    } catch {
-        return { messageBytes: bytes };
-    }
-    if (!bytesEqual(reEncodedMessage, tx.messageBytes)) {
-        return { messageBytes: bytes };
-    }
-
-    // tx.messageBytes is a view over the input — copy so callers can mutate
-    // their input buffer without affecting our return value.
-    const messageBytes = new Uint8Array(tx.messageBytes);
-    // SignaturesMap is insertion-ordered, matching message signer order.
-    const signatures = Object.values(tx.signatures).map(sig => (sig ? BASE58_DECODER.decode(sig) : undefined));
-    const hasSignatures = signatures.some(Boolean);
+    const signatures = [...transaction.signatures];
     return {
-        messageBytes,
-        ...(hasSignatures ? { signatures } : undefined),
+        messageBytes: transaction.messageBytes,
+        ...(signatures.some(Boolean) ? { signatures } : undefined),
     };
 }

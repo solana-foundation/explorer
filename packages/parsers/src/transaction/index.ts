@@ -24,7 +24,6 @@ export {
     V2_TRANSACTION_VERSION,
 } from './version.js';
 export {
-    decodeCompiledMessage,
     decodeTransactionMessage,
     type DecodedWireTransaction,
     decodeWireTransaction,

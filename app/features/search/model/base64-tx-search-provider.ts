@@ -1,3 +1,4 @@
+import { typedSignatureToBase58 } from '@explorer/parsers/transaction';
 import { getBase58Encoder } from '@solana/kit';
 
 import { fromBase64, toBase64 } from '@/app/shared/lib/bytes';
@@ -74,7 +75,10 @@ export const base64TxSearchProvider: SearchProvider = {
         searchParams.set('message', messageBase64);
 
         if (parsed.signatures) {
-            searchParams.set('signatures', JSON.stringify(parsed.signatures));
+            searchParams.set(
+                'signatures',
+                JSON.stringify(parsed.signatures.map(entry => entry && typedSignatureToBase58(entry))),
+            );
         }
 
         return [

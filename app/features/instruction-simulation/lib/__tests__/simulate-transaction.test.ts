@@ -12,6 +12,7 @@ import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import BN from 'bn.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { EDGENET_MIXED_V2_TRANSACTION } from '@/app/entities/transaction-data/__fixtures__/ml-dsa-44';
 import {
     createV1TransactionBytes,
     createWeb3TransactionBytes,
@@ -331,6 +332,17 @@ describe('simulateTransaction', () => {
         await simulate(rpc, parseTransactionBytes(bytes).messageBytes);
 
         expect(vi.mocked(rpc.simulateTransaction).mock.calls[0]?.[0]).toBe(toBase64(bytes));
+    });
+
+    it('should send a v2 message with one Ed25519 entry of zeros per signer', async () => {
+        const { messageBytes } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+        const rpc = createMockRpc();
+
+        await simulate(rpc, messageBytes);
+
+        expect(vi.mocked(rpc.simulateTransaction).mock.calls[0]?.[0]).toBe(
+            toBase64(concat([messageBytes, new Uint8Array(2 * 65)])),
+        );
     });
 
     it('should drop bytes past the end of the message from the simulated transaction', async () => {

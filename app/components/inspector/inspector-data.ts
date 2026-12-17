@@ -1,25 +1,30 @@
 // TODO(fsd): relocate this module to the inspector's feature slice.
 import {
-    decodeCompiledMessage,
+    decodeTransactionMessage,
     fromMessageBytes,
     getV1ResourceLimits,
     isV1MessageBytes,
+    isV2MessageBytes,
+    parseTypedSignatures,
+    SIGNATURE_SCHEME,
+    toV1MessageBytes,
+    type TypedSignature,
     type V1ResourceLimits,
+    V2_TRANSACTION_VERSION,
 } from '@explorer/parsers/transaction';
-import { getCompiledTransactionMessageEncoder } from '@solana/kit';
+import type { Signature } from '@solana/kit';
 import { type CompiledInnerInstruction, VersionedMessage } from '@solana/web3.js';
 
 import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
-
-const MESSAGE_ENCODER = getCompiledTransactionMessageEncoder();
 
 // TODO(fsd): revise this type against `RawTransaction` in `@entities/transaction-data` and kit's `Transaction`.
 // Both name `rawMessage` as `messageBytes`, and the simulation feature repeats the `accountBalances` shape.
 export type TransactionData = {
     /** web3.js view of `rawMessage` for the cards. Kit types replace it once the inspector drops web3.js. */
     message: VersionedMessage;
+    /** The signed message bytes. A v2 message keeps byte 0x82. */
     rawMessage: Uint8Array;
-    signatures?: readonly (string | undefined)[] | undefined;
+    signatures?: readonly (TypedSignature | undefined)[] | undefined;
     accountBalances?:
         | {
               preBalances: number[];
@@ -41,14 +46,27 @@ export type InspectorData = TransactionData | SquadsProposalAccountData;
  */
 export function decodeInspectorMessage(
     messageBytes: Uint8Array,
-    signatures?: readonly (string | undefined)[],
+    signatures?: readonly (TypedSignature | undefined)[],
 ): TransactionData {
-    const rawMessage = new Uint8Array(MESSAGE_ENCODER.encode(decodeCompiledMessage(messageBytes)));
+    const { messageBytes: rawMessage, version } = decodeTransactionMessage(messageBytes);
     return {
-        message: VersionedMessage.deserialize(rawMessage),
+        // web3.js reads versions up to 1, and a v2 message has the v1 layout.
+        message: VersionedMessage.deserialize(version === 2 ? toV1MessageBytes(rawMessage) : rawMessage),
         rawMessage,
         ...(signatures ? { signatures } : undefined),
     };
+}
+
+/** URL strings to entries. Legacy, v0 and v1 strings stay unchecked, so the card shows a malformed one as Invalid. */
+export function readUrlSignatures(
+    signatures: readonly (string | undefined)[],
+    messageBytes: Uint8Array,
+): (TypedSignature | undefined)[] {
+    if (isV2MessageBytes(messageBytes)) return parseTypedSignatures(signatures, V2_TRANSACTION_VERSION);
+    return signatures.map(signature =>
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the Signatures card checks the string
+        signature === undefined ? undefined : { scheme: SIGNATURE_SCHEME.ed25519, signature: signature as Signature },
+    );
 }
 
 /** Accepts a whole transaction or a bare message. */
@@ -57,11 +75,12 @@ export function decodeInspectorInput(bytes: Uint8Array): TransactionData {
     return decodeInspectorMessage(messageBytes, signatures);
 }
 
-/** `limits` is `undefined` for legacy and v0. `cause` holds the error of an invalid v1 header or config. */
+/** `limits` is `undefined` for legacy and v0. `cause` holds the error of an invalid v1 or v2 header or config. */
 export function readV1ResourceLimits(
     messageBytes: Uint8Array,
 ): { limits: V1ResourceLimits | undefined } | { cause: unknown } {
-    if (!isV1MessageBytes(messageBytes)) return { limits: undefined };
+    // SIMD-0759 gives v2 the v1 config.
+    if (!isV1MessageBytes(messageBytes) && !isV2MessageBytes(messageBytes)) return { limits: undefined };
     try {
         return { limits: getV1ResourceLimits(fromMessageBytes(messageBytes)) };
     } catch (cause) {
