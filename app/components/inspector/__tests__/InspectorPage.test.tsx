@@ -1,7 +1,8 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
+import { typedSignatureToBase58 } from '@explorer/parsers/transaction';
 import { type AccountInfo, VersionedMessage } from '@solana/web3.js';
 import { generated, PROGRAM_ID } from '@sqds/multisig';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRouter, useSearchParams } from 'next/navigation';
 import useSWR, { type Key } from 'swr';
@@ -235,6 +236,26 @@ describe('TransactionInspectorPage with a ?message= param', () => {
         expect(refreshedParams.has('message')).toBe(true);
     });
 
+    test('should show Valid for both signers of a v2 transaction with an Ed25519 and an ML-DSA-44 signer', async () => {
+        setMixedV2TransactionParams(parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION).messageBytes);
+
+        renderPage({ transactions: false });
+
+        await waitFor(() => expect(signatureValidityTexts()).toEqual(['Valid', 'Valid']), { timeout: 5_000 });
+    });
+
+    test('should show Invalid for both signers of a v2 transaction when one message byte changes', async () => {
+        const { messageBytes } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+        const lastByte = messageBytes.at(-1);
+        assert.isDefined(lastByte);
+        messageBytes[messageBytes.length - 1] = lastByte ^ 1;
+        setMixedV2TransactionParams(messageBytes);
+
+        renderPage({ transactions: false });
+
+        await waitFor(() => expect(signatureValidityTexts()).toEqual(['Invalid', 'Invalid']), { timeout: 5_000 });
+    });
+
     test('should return a message kit cannot decode to the input', async () => {
         setParam('message', toBase64(WEB3JS_ONLY_MESSAGE));
 
@@ -276,6 +297,22 @@ describe('TransactionInspectorPage with a ?message= param', () => {
         expect(screen.getByTestId('instruction-intent-list-count')).toHaveTextContent('1 instruction');
     });
 });
+
+function setMixedV2TransactionParams(messageBytes: Uint8Array) {
+    const { signatures = [] } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+    setParams({
+        message: encodeURIComponent(toBase64(messageBytes)),
+        signatures: encodeURIComponent(JSON.stringify(signatures.map(entry => entry && typedSignatureToBase58(entry)))),
+    });
+}
+
+function signatureValidityTexts(): (string | null)[] {
+    const [signaturesTable] = screen.getAllByRole('table', { name: 'Signatures' });
+    assert.isDefined(signaturesTable);
+    return within(signaturesTable)
+        .getAllByTestId('signature-validity')
+        .map(validity => validity.textContent);
+}
 
 function setParam(name: string, value: string) {
     setParams({ [name]: value });

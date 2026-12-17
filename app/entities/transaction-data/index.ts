@@ -5,7 +5,6 @@ export { adaptParsedTransaction } from './lib/adapt-parsed-transaction';
 export { encodeTransactionData, type EncodingFormat } from './lib/encoding';
 export { formatTransactionVersion } from './lib/format-transaction-version';
 export { getInstructionSummaries, toNamedInstruction, UNKNOWN_PROGRAM_NAME } from './lib/instruction-summary';
-export { MlDsa44LoadError } from './lib/load-ml-dsa-44';
 export {
     getTransactionMemos,
     type MemoDisplayText,
@@ -22,7 +21,6 @@ export { getTransactionLinkKey, type TransactionLinkKey } from './lib/transactio
 export { isV2IndexKey } from './lib/v2-index-key';
 export { isResolvedLookupTable, rowAddresses } from './lib/row-addresses';
 export { trustedInnerInstructions } from './lib/trusted-inner-instructions';
-export { type TypedSignatureVerification, verifyTypedSignature } from './lib/verify-typed-signature';
 export { applyNameSourcesToSummaries } from './lib/name-sources';
 export type { InstructionSummary, NamedInstruction } from './lib/types';
 export type { RawTransaction, TransactionWithMeta } from './model/types';

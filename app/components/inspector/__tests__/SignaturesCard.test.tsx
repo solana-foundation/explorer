@@ -1,7 +1,8 @@
 import { makeInstruction } from '@__fixtures__/instruction';
 import { EDGENET_MIXED_V2_TRANSACTION } from '@entities/transaction-data/__fixtures__/ml-dsa-44';
 import { compileV0Message } from '@entities/transaction-data/__fixtures__/wire-transactions';
-import { SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
+import { loadMlDsa44, MlDsa44LoadError } from '@entities/transaction-data/lib/load-ml-dsa-44';
+import { isMlDsa44Signature, SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
 import {
     generateKeyPairSigner,
     getBase58Decoder,
@@ -10,13 +11,17 @@ import {
     signBytes,
 } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
 
 import { decodeInspectorInput } from '../inspector-data';
 import { TransactionSignatures } from '../SignaturesCard';
 
 vi.mock('@components/common/Address', () => import('@/app/__tests__/address-stub'));
+vi.mock('@entities/transaction-data/lib/load-ml-dsa-44', async importOriginal => {
+    const actual = await importOriginal<typeof import('@entities/transaction-data/lib/load-ml-dsa-44')>();
+    return { ...actual, loadMlDsa44: vi.fn(actual.loadMlDsa44) };
+});
 vi.mock('@components/common/Signature', () => ({
     Signature: ({ signature }: { signature: string }) => <span>{signature}</span>,
 }));
@@ -27,6 +32,10 @@ const signerPublicKey = new PublicKey(signerAddress);
 
 const message = compileV0Message(signerPublicKey, makeInstruction({ data: [1], programId: PublicKey.default }));
 const rawMessage = message.serialize();
+
+const mixedV2Input = decodeInspectorInput(EDGENET_MIXED_V2_TRANSACTION);
+assert.isDefined(mixedV2Input.signatures);
+const mixedV2Transaction = { ...mixedV2Input, signatures: mixedV2Input.signatures };
 
 async function signMessage(messageBytes: ReadonlyUint8Array): Promise<TypedSignature> {
     return ed25519Signature(base58Decoder.decode(await signBytes(keyPair.privateKey, messageBytes)));
@@ -77,20 +86,65 @@ describe('TransactionSignatures', () => {
         expect(within(table).getByText('N/A')).toBeInTheDocument();
     });
 
-    it('should verify the Ed25519 row of a v2 transaction over its 0x82 bytes and show N/A for the ML-DSA-44 row', async () => {
-        const {
-            message: v2Message,
-            rawMessage: v2RawMessage,
-            signatures,
-        } = decodeInspectorInput(EDGENET_MIXED_V2_TRANSACTION);
-        assert.isDefined(signatures);
+    it('should render an ML-DSA-44 badge and Valid for both signers of an edgenet v2 transaction', async () => {
+        renderMixedV2Transaction();
 
-        render(<TransactionSignatures signatures={signatures} message={v2Message} rawMessage={v2RawMessage} />);
+        await waitFor(() => expect(validityTexts()).toEqual(['Valid', 'Valid']));
+        expect(
+            within(desktopTable())
+                .getAllByTestId('signature-scheme')
+                .map(badge => badge.textContent),
+        ).toEqual(['ML-DSA-44']);
+    });
 
-        await screen.findAllByText('Valid');
-        const [table] = screen.getAllByRole('table');
-        assert.isDefined(table);
-        expect(within(table).getByText('Valid')).toBeInTheDocument();
-        expect(within(table).getByText('N/A')).toBeInTheDocument();
+    it('should render Invalid and the signer address text for a public key and bump that derive another address', async () => {
+        const [ed25519Entry, mlDsa44Entry] = mixedV2Transaction.signatures;
+        assert(mlDsa44Entry && isMlDsa44Signature(mlDsa44Entry));
+
+        renderMixedV2Transaction([ed25519Entry, { ...mlDsa44Entry, bump: mlDsa44Entry.bump - 1 }]);
+
+        await waitFor(() =>
+            expect(validityTexts()).toEqual(['Valid', 'InvalidPublic key and bump do not derive the signer address']),
+        );
+    });
+
+    it('should render Valid on the Ed25519 row and Verifying on the ML-DSA-44 row while the verifier loads', async () => {
+        vi.mocked(loadMlDsa44).mockReturnValueOnce(new Promise(() => {}));
+
+        renderMixedV2Transaction();
+
+        await waitFor(() => expect(validityTexts()).toEqual(['Valid', 'Verifying']));
+    });
+
+    it('should render the verifier failure text when the verifier chunk fails to load', async () => {
+        vi.mocked(loadMlDsa44).mockRejectedValueOnce(new MlDsa44LoadError({ cause: new Error('chunk failed') }));
+
+        renderMixedV2Transaction();
+
+        await waitFor(() =>
+            expect(validityTexts()).toEqual(['Valid', 'ML-DSA verifier failed to load. Reload the page to retry.']),
+        );
     });
 });
+
+function renderMixedV2Transaction(signatures = mixedV2Transaction.signatures) {
+    render(
+        <TransactionSignatures
+            signatures={signatures}
+            message={mixedV2Transaction.message}
+            rawMessage={mixedV2Transaction.rawMessage}
+        />,
+    );
+}
+
+function desktopTable(): HTMLElement {
+    const [table] = screen.getAllByRole('table');
+    assert.isDefined(table);
+    return table;
+}
+
+function validityTexts(): (string | null)[] {
+    return within(desktopTable())
+        .getAllByTestId('signature-validity')
+        .map(validity => validity.textContent);
+}

@@ -1,10 +1,12 @@
-import { SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
+import { EDGENET_MIXED_V2_TRANSACTION } from '@entities/transaction-data/__fixtures__/ml-dsa-44';
+import { isMlDsa44Signature, SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
 import type { Signature } from '@solana/kit';
 import { PublicKey } from '@solana/web3.js';
 import { mockVersionedMessage } from '@storybook-config/__fixtures__/messages';
 import { withCluster } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
+import { decodeInspectorInput } from '../inspector-data';
 import { TransactionSignatures } from '../SignaturesCard';
 
 const SIGNER_2 = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
@@ -23,6 +25,10 @@ const baseMessage = mockVersionedMessage({
 });
 
 const rawMessage = new Uint8Array(64);
+
+const mixedV2 = decodeInspectorInput(EDGENET_MIXED_V2_TRANSACTION);
+const [ed25519Entry, mlDsa44Entry] = mixedV2.signatures ?? [];
+if (!mlDsa44Entry || !isMlDsa44Signature(mlDsa44Entry)) throw new Error('The fixture must have an ML-DSA-44 signer');
 
 const meta = {
     component: TransactionSignatures,
@@ -48,5 +54,23 @@ export const MissingSignatures: Story = {
         message: baseMessage,
         rawMessage,
         signatures: [undefined, undefined],
+    },
+};
+
+// Edgenet transaction with an Ed25519 signer and an ML-DSA-44 signer: both rows verify.
+export const MlDsa44Signers: Story = {
+    args: {
+        message: mixedV2.message,
+        rawMessage: mixedV2.rawMessage,
+        signatures: [ed25519Entry, mlDsa44Entry],
+    },
+};
+
+// The ML-DSA-44 public key with another bump derives another address, so the row is Invalid.
+export const MlDsa44SignerAddressMismatch: Story = {
+    args: {
+        message: mixedV2.message,
+        rawMessage: mixedV2.rawMessage,
+        signatures: [ed25519Entry, { ...mlDsa44Entry, bump: mlDsa44Entry.bump - 1 }],
     },
 };

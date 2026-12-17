@@ -67,5 +67,5 @@
 | Dynamic | `/robots.txt` | — | — |
 | Static | `/tos` | 10 kB | 330 kB |
 | Dynamic | `/tx/[signature]` | 570 kB | 890 kB |
-| Dynamic | `/tx/[signature]/inspect` | 530 kB | 850 kB |
-| Static | `/tx/inspector` | 530 kB | 850 kB |
+| Dynamic | `/tx/[signature]/inspect` | 540 kB | 850 kB |
+| Static | `/tx/inspector` | 540 kB | 850 kB |
