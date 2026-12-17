@@ -1,5 +1,6 @@
 import type { SolanaRpc } from '@entities/cluster';
 import { toErrorReason } from '@entities/pmp-account';
+import { toRpcTransactionKey } from '@entities/transaction-data';
 import { MAX_PARSED_TRANSACTION_VERSION } from '@explorer/parsers/transaction';
 import { address, type MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
 
@@ -44,8 +45,9 @@ export async function findConfigInTransactions(
             // A failed transaction never wrote a header, so its declared config was never committed.
             if (entry.err) continue;
 
+            // A newer RPC lists a v2 transaction by hex ID, which an older build behind the same URL rejects.
             const tx = await rpc
-                .getTransaction(entry.signature, {
+                .getTransaction(toRpcTransactionKey(entry.signature), {
                     encoding: 'json',
                     // kit 8.6.0 types maxSupportedTransactionVersion without v2, which the RPC accepts
                     maxSupportedTransactionVersion:

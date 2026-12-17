@@ -16,6 +16,7 @@ export {
 } from './lib/memo-text';
 export { mergeTransactionMap } from './lib/merge-transaction-map';
 export { resolveInnerInstructions } from './lib/resolve-inner-instructions';
+export { toRpcTransactionKey } from './lib/rpc-transaction-key';
 export { isResolvedLookupTable, rowAddresses } from './lib/row-addresses';
 export { trustedInnerInstructions } from './lib/trusted-inner-instructions';
 export { applyNameSourcesToSummaries } from './lib/name-sources';

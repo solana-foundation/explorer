@@ -1,5 +1,6 @@
 import { getRpc, type SolanaRpc } from '@entities/cluster';
-import type { Address, Signature } from '@solana/kit';
+import { toRpcTransactionKey } from '@entities/transaction-data';
+import type { Address } from '@solana/kit';
 import { withBackoff } from '@utils/with-backoff';
 
 import { withNumbersInsteadOfBigInts } from '@/app/shared/lib/bigint-to-number';
@@ -46,9 +47,8 @@ export async function fetchSignatures(
 ): Promise<HistoryRow[]> {
     const isFirstPage = options.before === undefined;
     const config = {
-        // The cursor is a signature handed back by a previous page, so it is asserted-by-origin
-        // rather than re-validated here.
-        ...(options.before !== undefined && { before: options.before as Signature }),
+        // The cursor is a previous page's row; a newer RPC lists a v2 row by hex ID, which an older build rejects.
+        ...(options.before !== undefined && { before: toRpcTransactionKey(options.before) }),
         limit: options.limit,
     };
     for (let attempt = 0; ; attempt++) {
