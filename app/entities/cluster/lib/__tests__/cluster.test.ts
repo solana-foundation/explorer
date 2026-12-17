@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     Cluster,
     clusterForPublicEndpoint,
+    clusterFromSlug,
     type ClusterSelection,
     clusterSelection,
+    clusterSlug,
     clusterUrl,
+    EDGENET_URL,
     type ServerCluster,
     serverClusterUrl,
 } from '../cluster';
@@ -19,6 +22,7 @@ const BLANKABLE_ENDPOINTS: [string, ServerCluster, string][] = [
     ['mainnet-beta', Cluster.Mainnet, 'NEXT_PUBLIC_MAINNET_RPC_URL'],
     ['testnet', Cluster.Testnet, 'NEXT_PUBLIC_TESTNET_RPC_URL'],
     ['devnet', Cluster.Devnet, 'NEXT_PUBLIC_DEVNET_RPC_URL'],
+    ['edgenet', Cluster.Edgenet, 'NEXT_PUBLIC_EDGENET_RPC_URL'],
 ];
 
 describe('ClusterSelection', () => {
@@ -46,13 +50,18 @@ describe('clusterUrl', () => {
     });
 
     it('should resolve every known cluster to its own endpoint, ignoring any custom URL', () => {
-        const clusters: ServerCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet];
+        const clusters: ServerCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Edgenet];
 
         for (const cluster of clusters) {
             const url = clusterUrl({ cluster });
             expect(() => new URL(url)).not.toThrow();
             expect(url).not.toBe('http://localhost:8900');
         }
+    });
+
+    it('should resolve edgenet to its fixed public endpoint, without the explorer-api rewrite', () => {
+        // There is no `explorer-edgenet` proxy, so the URL is used as is rather than passed through `modifyUrl`.
+        expect(clusterUrl({ cluster: Cluster.Edgenet })).toBe(EDGENET_URL);
     });
 
     // A deploy can leave one of these set but blank. An empty string is not an endpoint, and every
@@ -94,6 +103,7 @@ describe('clusterForPublicEndpoint', () => {
         ['https://api.mainnet.solana.com', Cluster.Mainnet],
         ['https://api.mainnet-beta.solana.com', Cluster.Mainnet],
         ['https://api.devnet.solana.com/some/path', Cluster.Devnet],
+        ['https://edgenet.solana.com', Cluster.Edgenet],
     ])('should map %s to its cluster', (url, cluster) => {
         expect(clusterForPublicEndpoint(url)).toBe(cluster);
     });
@@ -108,15 +118,43 @@ describe('clusterForPublicEndpoint', () => {
     });
 });
 
+describe('clusterSlug', () => {
+    it.each([
+        ['mainnet-beta', Cluster.Mainnet],
+        ['testnet', Cluster.Testnet],
+        ['devnet', Cluster.Devnet],
+        ['custom', Cluster.Custom],
+        ['edgenet', Cluster.Edgenet],
+    ] as const)('should round-trip %s through clusterFromSlug', (slug, cluster) => {
+        expect(clusterSlug(cluster)).toBe(slug);
+        expect(clusterFromSlug(slug)).toBe(cluster);
+    });
+});
+
 describe('serverClusterUrl', () => {
     it('should resolve each non-custom cluster to its own valid endpoint', () => {
-        const clusters: ServerCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet];
+        const clusters: ServerCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Edgenet];
         const urls = clusters.map(serverClusterUrl);
 
         for (const url of urls) {
             expect(() => new URL(url)).not.toThrow();
         }
         expect(new Set(urls).size).toBe(urls.length);
+    });
+
+    it('should resolve edgenet to its fixed public endpoint by default', () => {
+        expect(serverClusterUrl(Cluster.Edgenet)).toBe(EDGENET_URL);
+    });
+
+    it('should prefer the edgenet server env var over the public default', () => {
+        vi.stubEnv('EDGENET_RPC_URL', 'https://private.edgenet.example/rpc');
+        expect(serverClusterUrl(Cluster.Edgenet)).toBe('https://private.edgenet.example/rpc');
+        vi.unstubAllEnvs();
+    });
+
+    it('should fall back to the public edgenet endpoint when EDGENET_RPC_URL is blank', () => {
+        vi.stubEnv('EDGENET_RPC_URL', '');
+        expect(serverClusterUrl(Cluster.Edgenet)).toBe(EDGENET_URL);
     });
 
     it('should prefer the server env var over the public default', () => {

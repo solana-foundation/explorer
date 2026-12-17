@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import type { TransactionAccount } from '@explorer/parsers/transaction';
+import { SIGNATURE_SCHEME, type TransactionAccount } from '@explorer/parsers/transaction';
 import { address } from '@solana/kit';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
@@ -40,6 +40,15 @@ export const Signer: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         expect(canvas.getByText('Signer')).toBeInTheDocument();
+    },
+};
+
+export const MlDsa44Signer: Story = {
+    args: { account: { ...baseAccount, signer: true }, signatureScheme: SIGNATURE_SCHEME.mlDsa44 },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        expect(canvas.getByText('Signer')).toBeInTheDocument();
+        expect(canvas.getByText('ML-DSA-44')).toBeInTheDocument();
     },
 };
 

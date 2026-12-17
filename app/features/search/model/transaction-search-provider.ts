@@ -9,7 +9,7 @@ import type { SearchOptions, SearchProvider } from '../lib/types';
  * When a user types a base-58 string that decodes to exactly 64 bytes (the
  * length of an Ed25519 signature), or a 64-char hex v2 transaction ID, this
  * provider offers a link to the transaction detail page (`/tx/<key>`).
- * A hex ID links to its base58 index key, the form the RPC returns, so one transaction has one URL.
+ * A hex ID links by its lowercase form, as block and history links do, so one v2 transaction has one URL.
  *
  * @example
  * // Paste a transaction signature into the search bar:
@@ -21,6 +21,8 @@ export const transactionSearchProvider: SearchProvider = {
     priority: 20,
     search(query: string): SearchOptions[] {
         if (!isTransactionIndexKey(query)) return [];
+        // Only a hex ID differs from its own index key.
+        const isHexTransactionId = toTransactionIndexKey(query) !== query;
 
         return [
             {
@@ -28,7 +30,7 @@ export const transactionSearchProvider: SearchProvider = {
                 options: [
                     {
                         label: query,
-                        pathname: `/tx/${toTransactionIndexKey(query)}`,
+                        pathname: `/tx/${isHexTransactionId ? query.toLowerCase() : query}`,
                         type: 'tx',
                         value: [query],
                     },

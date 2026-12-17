@@ -63,12 +63,13 @@ export function useClusterResourceSearch({
                 if (isStale()) return;
                 setSearchingCluster(selection.cluster);
 
-                let found: boolean;
+                let found = false;
                 try {
                     found = await probeRef.current(clusterUrl(selection), resourceId);
                 } catch {
-                    // Ignore probe errors (unreachable RPC, etc.) and try the next cluster
-                    continue;
+                    // An unreachable or erroring RPC is treated as "not found here". It must still fall
+                    // through to the pacing below: a `continue` would skip the delay, and a fast-failing
+                    // probe would then blitz the searching indicator through every cluster in a flicker.
                 }
 
                 if (isStale()) return;

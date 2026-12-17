@@ -14,9 +14,11 @@
 - Rejected: wait for kit. SIMD-0759 has status Idea, and kit has no v2 work to wait for.
 - Rejected: use the web3.js prototype. It is private, unpublished, and built on the web3.js v3 classes.
 
-**Name a v2 transaction by its base58 index key.** The transaction ID is `BLAKE3("solana-tx-message-v1" || message)`. The PR #131 RPC writes it as the [index key][txid]: the ID, then 32 bytes of `0xff`, in base58. Its `sendTransaction` and `getSignaturesForAddress` return that string, and its `getTransaction` reads base58 only. Explorer links by the same string and converts a 64-char hex ID to it.
+**Name a v2 transaction by its hex transaction ID.** The transaction ID is `BLAKE3("solana-tx-message-v1" || message)`, written as 64 lowercase hex chars by the reference `to_hex`. The PR #131 RPC at [head 4a6dd2f][abp-131-head] returns the hex ID from `sendTransaction` and `getSignaturesForAddress`. Its lookups accept the hex ID and the base58 [index key][txid]: the ID, then 32 bytes of `0xff`. Its `getBlock` with `transactionDetails=signatures` still returns the index key.
 
-- Rejected: show and link the 64-char hex ID, the form the reference `to_hex` writes. Edgenet answers a hex ID with `-32602 "Invalid param: Invalid"`, and history rows would show a second name for one transaction.
+**Send the base58 index key to the RPC.** Every RPC build that serves v2 accepts the index key. `toRpcTransactionKey` converts a hex ID to the index key before every lookup.
+
+- Rejected: link by the base58 index key. History rows and search would then show a second name for the hex ID the RPC returns.
 - [#763][disc-763] leaves the ID open: SHA-256 against BLAKE3, hex against base58 with a `tx_` prefix, 32 against 64 bytes. One module, `transaction-id.ts`, owns the hash and its text form, so a format change stays inside it.
 
 **Keep each signer's scheme in `TypedSignature`.** Ed25519 stays a base58 `Signature`, the form links and the inspector read. ML-DSA-44 keeps `bump`, `mlDsaPublicKey` and `signature` as bytes, with the field names of the web3.js prototype.
@@ -33,7 +35,8 @@
 - `@explorer/parsers/transaction` reads v2 from `json`, `jsonParsed` and wire responses. It exports `TypedSignature`, `TransactionIndexKey`, `isTransactionIndexKey`, `toTransactionIndexKey`, `getTransactionIndexKey`, `decodeWireTransaction`, `toV1MessageBytes` and `MAX_PARSED_TRANSACTION_VERSION`.
 - Every RPC call that fetches a transaction, in the app and in the MCP `entity-inspector`, requests `maxSupportedTransactionVersion` up to `MAX_PARSED_TRANSACTION_VERSION`.
 - The transaction, block, history, search and OG routes accept a v2 key. `isTransactionIndexKey` replaces `isSignatureValid`.
-- The transaction page shows the hex ID of a v2 transaction in a "Transaction ID" row and labels its base58 key "Index key".
+- The block table, address history, and search link a v2 transaction by its hex ID.
+- The transaction page shows the hex ID of a v2 transaction in a "Transaction ID" row in place of the "Signature" row.
 - The inspector shows "The inspector does not support v2 transactions yet" for a v2 transaction.
 - `packages/parsers` declares `@noble/hashes` for BLAKE3, at the version the root already pins.
 
@@ -44,10 +47,11 @@
 - The v2 size limit is kit's `V1_TRANSACTION_SIZE_LIMIT`. With [SIMD-0742][simd-742] active, PR #131 allows 8,192 bytes. Whether edgenet runs SIMD-0742 is unverified.
 - On a cluster without v2, a hex ID reaches the RPC as a base58 key. Mainnet answers that key with `null`, not an error.
 
-[simd-759]: https://github.com/blueshift-gg/solana-improvement-documents/blob/7df13d6ae491cfb137247ef514bab25ebcf2cbdf/proposals/0759-typed-transaction-signers.md
+[simd-759]: https://github.com/solana-foundation/solana-improvement-documents/blob/74c50984158b8fd7271cd4af95e274aa9b0e96e7/proposals/0759-typed-transaction-signers.md
 [simd-385]: https://github.com/solana-foundation/solana-improvement-documents/blob/57104715aeb8cccb499fe70890acb5722bf25614/proposals/0385-transaction-v1.md
 [simd-742]: https://github.com/solana-foundation/solana-improvement-documents/blob/57104715aeb8cccb499fe70890acb5722bf25614/proposals/0742-increase-txv1-size-limit.md
 [abp-131]: https://github.com/anza-xyz/agave-block-production/pull/131/commits/bbe0a4abaeda3e1f81b6cc1b9ae751cdb5343e9b
+[abp-131-head]: https://github.com/anza-xyz/agave-block-production/pull/131/commits/4a6dd2f873daba301e5e67733742a0cde7295a42
 [txid]: https://github.com/blueshift-gg/solana-sdk/blob/8259feca70875eac170ece593df7e24d16926744/transaction/src/txid.rs
 [disc-763]: https://github.com/solana-foundation/solana-improvement-documents/discussions/763
 [w3-4135]: https://github.com/solana-foundation/solana-web3.js/blob/6bc97da45e19e3f884b6bc97817b7ddab78c4565/packages/web3.js-transaction-v2/README.md

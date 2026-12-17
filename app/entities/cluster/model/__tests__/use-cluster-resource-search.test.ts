@@ -101,6 +101,42 @@ describe('useClusterResourceSearch', () => {
         expect(result.current.foundCluster).toBe(Cluster.Testnet);
     });
 
+    it('should pace after a failed probe instead of flickering through the clusters', async () => {
+        // Deterministic timers: a failing probe must not skip the pacing delay, or the searching
+        // indicator blitzes through every cluster in a fraction of a second.
+        vi.useFakeTimers();
+        // Devnet rejects immediately; Testnet stays pending so the indicator can be observed between them.
+        const probe = vi
+            .fn()
+            .mockRejectedValueOnce(new Error('RPC unreachable'))
+            .mockImplementationOnce(() => new Promise<boolean>(() => {}));
+
+        const { result } = renderHook(() =>
+            useClusterResourceSearch({ currentCluster: Cluster.Mainnet, probe, resourceId: RESOURCE_ID }),
+        );
+
+        // Flush the rejected probe without advancing the pacing timer.
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(result.current.searchingCluster).toBe(Cluster.Devnet);
+        expect(probe).toHaveBeenCalledTimes(1);
+
+        // Still on Devnet before the delay elapses — the next cluster is not probed early.
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(600);
+        });
+        expect(result.current.searchingCluster).toBe(Cluster.Devnet);
+        expect(probe).toHaveBeenCalledTimes(1);
+
+        // Only once the pacing delay passes does it move on to the next cluster.
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(result.current.searchingCluster).toBe(Cluster.Testnet);
+        expect(probe).toHaveBeenCalledTimes(2);
+    });
+
     it('should report not-found when every cluster probe throws', async () => {
         const probe = vi.fn().mockRejectedValue(new Error('RPC unreachable'));
 

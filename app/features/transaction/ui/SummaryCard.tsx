@@ -13,7 +13,8 @@ import { Timestamp } from '@components/shared/ui/timestamp';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { rawInstructionsOf } from '@entities/instruction-card';
 import { InstructionIntentList } from '@entities/instruction-intent';
-import { formatTransactionVersion, getTransactionMemos } from '@entities/transaction-data';
+import { SignatureSchemeBadge } from '@entities/signature-scheme';
+import { formatTransactionVersion, getTransactionMemos, isV2IndexKey } from '@entities/transaction-data';
 import {
     BaseResourceFeeProjection,
     estimateRequestedCostUnits,
@@ -159,6 +160,8 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     // web3.js types the details `version` without v2, so the v2 check reads the parsed raw transaction
     const isV2 = parsedTransaction?.version === 2;
     const transactionId = isV2 ? parsedTransaction.transactionId : undefined;
+    // A hex ID or a base58 index key in the path is known to be v2 before the raw fetch lands, or if it fails.
+    const isV2Path = toTransactionIndexKey(signature) !== signature || isV2IndexKey(signature);
     const feePayer = transaction?.message.accountKeys[0]?.pubkey;
     const memos = transaction ? getTransactionMemos(transaction) : [];
     const feeLamports = fee !== undefined && Number.isSafeInteger(fee) ? BigInt(fee) : undefined;
@@ -239,13 +242,23 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         },
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
         transactionId && {
-            label: 'Transaction ID',
+            label: (
+                <InfoTooltip text='The BLAKE3 hash of the transaction message, domain-separated with "solana-tx-message-v1". It identifies a v2 transaction; older versions are identified by their first signature.'>
+                    Transaction ID
+                </InfoTooltip>
+            ),
             value: <TruncatedValue value={transactionId} alignItems="start" truncation={{ enabled: false }} />,
         },
-        {
-            label: isV2 ? 'Index key' : 'Signature',
-            value: <Signature signature={toTransactionIndexKey(signature)} alignItems="start" noTruncate />,
-        },
+        // A v2 transaction has no signature that names it: its base58 index key is an RPC lookup key, not a signature.
+        !isV2 &&
+            !isV2Path && {
+                label: (
+                    <InfoTooltip text="The transaction's first signature (Ed25519), which also identifies it.">
+                        Signature
+                    </InfoTooltip>
+                ),
+                value: <Signature signature={signature} alignItems="start" noTruncate />,
+            },
         blockTime !== undefined && {
             label: 'Timestamp',
             value: <Timestamp unixTimestamp={blockTime} />,
@@ -322,6 +335,19 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
             label: 'Transaction Version',
             value: formatTransactionVersion(version),
             valueClassName: 'uppercase',
+        },
+        isV2 && {
+            label: 'Signature schemes',
+            value: (
+                <>
+                    {[...new Set(parsedTransaction.signatures.flatMap(sig => (sig ? [sig.scheme] : [])))].map(
+                        scheme => (
+                            <SignatureSchemeBadge key={scheme} scheme={scheme} />
+                        ),
+                    )}
+                </>
+            ),
+            valueClassName: 'flex-wrap items-center gap-2',
         },
         rawTransaction && {
             label: (

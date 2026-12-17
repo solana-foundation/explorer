@@ -2,7 +2,7 @@
 
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import { cn } from '@components/shared/utils';
-import { Cluster, clusterName } from '@utils/cluster';
+import { clusterName, isEnumerableCluster } from '@utils/cluster';
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -19,7 +19,7 @@ export function UpcomingFeatures() {
     const featureGatesPath = useClusterPath({ pathname: '/feature-gates' });
     const { upcoming } = useMemo(() => partitionFeatures(cluster), [cluster]);
 
-    if (cluster === Cluster.Custom) {
+    if (!isEnumerableCluster(cluster)) {
         return undefined;
     }
 

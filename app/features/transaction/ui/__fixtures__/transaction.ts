@@ -106,6 +106,34 @@ const BASE_TX = {
 
 export const MOCK_PARSED_TX = mockParsedTransactionDetails({ transactionWithMeta: BASE_TX });
 
+/** A transaction whose RPC returned no logs, like a v2 transaction. The Logs section hides for it. */
+export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        meta: { ...BASE_TX.meta, logMessages: null } as unknown as TransactionWithMeta['meta'],
+    },
+});
+
+/** A transaction whose RPC returned an empty log array. The Logs section hides for it too. */
+export const MOCK_EMPTY_LOGS_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        meta: { ...BASE_TX.meta, logMessages: [] } as unknown as TransactionWithMeta['meta'],
+    },
+});
+
+/** A transaction whose first instruction failed before it logged anything. */
+export const MOCK_EMPTY_LOGS_FAILED_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        meta: {
+            ...BASE_TX.meta,
+            err: { InstructionError: [0, 'InvalidAccountData'] },
+            logMessages: [],
+        } as unknown as TransactionWithMeta['meta'],
+    },
+});
+
 /** The transfer with a fee above its single signer's base fee, so a priority fee derived from it is not 0. */
 export const MOCK_PARSED_PRIORITY_FEE_TX = mockParsedTransactionDetails({
     transactionWithMeta: { ...BASE_TX, meta: { ...BASE_TX.meta, fee: 15_000 } } as unknown as TransactionWithMeta,
@@ -203,13 +231,6 @@ export const MOCK_PARSED_V1_NO_LIMIT_TX = mockParsedTransactionDetails({
         meta: { ...BASE_TX.meta, computeUnitsConsumed: 0, costUnits: 1331, fee: 15_000 },
         version: 1,
     } as unknown as TransactionWithMeta,
-});
-
-export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
-    transactionWithMeta: {
-        ...BASE_TX,
-        meta: { ...BASE_TX.meta, logMessages: null } as unknown as TransactionWithMeta['meta'],
-    },
 });
 
 export const MOCK_PARSED_V1_TX = mockParsedTransactionDetails({

@@ -6,5 +6,5 @@ The inspector SHALL render the error card "The inspector does not support v2 tra
 
 #### Scenario: Inspecting a v2 transaction
 
-- **WHEN** a user opens `/tx/<index key>/inspect` for a v2 transaction
+- **WHEN** a user opens `/tx/<transaction ID>/inspect` for a v2 transaction
 - **THEN** the inspector SHALL render the error card instead of the transaction

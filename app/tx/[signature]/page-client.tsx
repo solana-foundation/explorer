@@ -15,6 +15,7 @@ import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { shouldShowProgramLogs } from '@/app/features/transaction/lib/should-show-program-logs';
 import { AccountsCard } from '@/app/features/transaction/ui/AccountsCard';
 import { InstructionsSection } from '@/app/features/transaction/ui/InstructionsSection';
 import { ProgramLogSection } from '@/app/features/transaction/ui/ProgramLogSection';
@@ -24,16 +25,9 @@ import { AutoRefresh, useAutoRefreshState } from '@/app/shared/lib/use-auto-refr
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
 import { PageHeader, PageLayout, PageSections } from '@/app/shared/ui/page-layout';
+import { buildTransactionTabs } from '@/app/tx/[signature]/transaction-tabs';
 import { useLogsPanelScrollSync } from '@/app/tx/[signature]/use-logs-scroll-sync';
 import useTabVisibility from '@/app/utils/use-tab-visibility';
-
-const ALL_TRANSACTION_TABS = [
-    { path: 'summary', title: 'Summary' },
-    { path: 'accounts', title: 'Accounts' },
-    { path: 'tokens', title: 'Tokens' },
-    { path: 'programs', title: 'Programs' },
-    { path: 'logs', title: 'Logs' },
-];
 
 const ZERO_CONFIRMATION_BAILOUT = 5;
 
@@ -104,11 +98,13 @@ function DetailsSection({ signature }: SignatureProps) {
     const { isXxl } = useBreakpoint();
     const refreshDetails = () => fetchDetails(signature);
 
+    const hasLogs = shouldShowProgramLogs(transactionWithMeta?.meta);
+
     const logsPanelRef = useRef<HTMLDivElement>(null);
 
     // Sync the sticky logs panel with the active instruction as the page scrolls.
     // Manual interaction (wheel, scrollbar, keyboard) takes over for 2s before auto-sync resumes.
-    useLogsPanelScrollSync({ enabled: isXxl, panelRef: logsPanelRef, watchValue: transactionWithMeta });
+    useLogsPanelScrollSync({ enabled: isXxl && hasLogs, panelRef: logsPanelRef, watchValue: transactionWithMeta });
 
     useEffect(() => {
         if (!details && clusterStatus === ClusterStatus.Connected && status?.status === FetchStatus.Fetched) {
@@ -134,12 +130,7 @@ function DetailsSection({ signature }: SignatureProps) {
         accountKeys &&
         generateTokenBalanceRows(meta.preTokenBalances, meta.postTokenBalances, accountKeys).length > 0;
 
-    const baseTabs = hasTokens ? ALL_TRANSACTION_TABS : ALL_TRANSACTION_TABS.filter(t => t.path !== 'tokens');
-    const tabs = isXxl
-        ? baseTabs
-              .filter(t => t.path !== 'logs')
-              .map(t => (t.path === 'programs' ? { path: 'programs', title: 'Programs & Logs' } : t))
-        : baseTabs;
+    const tabs = buildTransactionTabs({ hasLogs, hasTokens: Boolean(hasTokens), isXxl });
 
     return (
         <>
@@ -148,19 +139,25 @@ function DetailsSection({ signature }: SignatureProps) {
                 <AccountsCard signature={signature} />
             </Suspense>
             <TokenBalancesCard signature={signature} />
-            <div className="flex flex-col space-y-9 pb-10 xxl:relative xxl:left-1/2 xxl:w-screen xxl:-translate-x-1/2 xxl:flex-row xxl:items-start xxl:gap-6 xxl:space-y-0 xxl:px-6">
-                <div className="xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-hidden">
+            {hasLogs ? (
+                <div className="flex flex-col space-y-9 pb-10 xxl:relative xxl:left-1/2 xxl:w-screen xxl:-translate-x-1/2 xxl:flex-row xxl:items-start xxl:gap-6 xxl:space-y-0 xxl:px-6">
+                    <div className="xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-hidden">
+                        <InstructionsSection signature={signature} />
+                    </div>
+                    <div
+                        ref={logsPanelRef}
+                        className="scrollbar-hide xxl:sticky xxl:top-[70px] xxl:max-h-[calc(100vh-90px)] xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-y-auto xxl:rounded-b-lg"
+                        id="logs"
+                    >
+                        <ProgramLogSection signature={signature} />
+                        <CUProfilingSection signature={signature} />
+                    </div>
+                </div>
+            ) : (
+                <div className="pb-10">
                     <InstructionsSection signature={signature} />
                 </div>
-                <div
-                    ref={logsPanelRef}
-                    className="scrollbar-hide xxl:sticky xxl:top-[70px] xxl:max-h-[calc(100vh-90px)] xxl:min-w-0 xxl:flex-[1_1_0%] xxl:overflow-y-auto xxl:rounded-b-lg"
-                    id="logs"
-                >
-                    <ProgramLogSection signature={signature} />
-                    <CUProfilingSection signature={signature} />
-                </div>
-            </div>
+            )}
         </>
     );
 }

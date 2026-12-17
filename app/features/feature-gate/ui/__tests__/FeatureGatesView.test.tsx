@@ -111,6 +111,17 @@ describe('FeatureGatesView', () => {
             expect(useSlotTime).toHaveBeenCalledWith({ enabled: false });
             expect(screen.getByText('Custom cluster')).toBeInTheDocument();
         });
+
+        it('should defer both queries on edgenet, showing the not-available card', () => {
+            vi.mocked(useCluster).mockReturnValue({ cluster: Cluster.Edgenet } as ReturnType<typeof useCluster>);
+
+            render(<FeatureGatesView />);
+
+            expect(useClusterInfo).toHaveBeenCalledWith({ enabled: false });
+            expect(useSlotTime).toHaveBeenCalledWith({ enabled: false });
+            expect(screen.getByText('Edgenet cluster')).toBeInTheDocument();
+            expect(screen.getByText('Enumeration of feature gates is not available on Edgenet.')).toBeInTheDocument();
+        });
     });
 
     describe('sort direction in the URL', () => {

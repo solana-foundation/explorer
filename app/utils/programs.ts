@@ -91,7 +91,7 @@ export enum PROGRAM_NAMES {
     SUBSCRIPTIONS_PROGRAM = 'Subscriptions Program',
 }
 
-const ALL_CLUSTERS = [Cluster.Custom, Cluster.Devnet, Cluster.Testnet, Cluster.Mainnet];
+const ALL_CLUSTERS = [Cluster.Custom, Cluster.Devnet, Cluster.Testnet, Cluster.Mainnet, Cluster.Edgenet];
 
 const LIVE_CLUSTERS = [Cluster.Devnet, Cluster.Testnet, Cluster.Mainnet];
 

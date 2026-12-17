@@ -15,6 +15,7 @@ export function buildExplorerLink(selection: ClusterSelection, path: string): st
     switch (selection.cluster) {
         case Cluster.Testnet:
         case Cluster.Devnet:
+        case Cluster.Edgenet:
             params.append('cluster', clusterSlug(selection.cluster));
             break;
         case Cluster.Custom:

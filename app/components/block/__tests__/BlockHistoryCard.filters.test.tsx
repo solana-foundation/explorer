@@ -2,7 +2,11 @@ import { gen } from '@__fixtures__/gen';
 import { compileV0TransactionMessage } from '@__fixtures__/transaction-message';
 import type { BlockData, BlockTransactionMeta } from '@entities/block-data';
 import { makeBlock, makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
-import { createV2TransactionBytes, V2_INDEX_KEY } from '@entities/transaction-data/__fixtures__/wire-transactions';
+import {
+    createV2TransactionBytes,
+    V2_INDEX_KEY,
+    V2_TRANSACTION_ID,
+} from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { fromCompiledMessage, fromRpcTransaction, SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address, type Base58EncodedBytes, lamports } from '@solana/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -193,7 +197,7 @@ describe('BlockHistoryCard filters', () => {
             />,
         );
 
-        expect(screen.getAllByText(V2_INDEX_KEY).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(V2_TRANSACTION_ID).length).toBeGreaterThan(0);
         expect(screen.queryAllByText(SIGNATURES.v0ProgramA)).toHaveLength(0);
         expect(screen.getByRole('link', { name: 'Clear version filter' })).toHaveAttribute(
             'href',
@@ -201,11 +205,18 @@ describe('BlockHistoryCard filters', () => {
         );
     });
 
-    it('should link a v2 row by its index key', () => {
+    it('should link a v2 row by its hex transaction ID and a v0 row by its base58 signature', () => {
         search = 'filter=all';
-        render(<BlockHistoryCard block={makeBlock([makeV2Transaction(0)])} epoch={500n} />);
+        render(
+            <BlockHistoryCard
+                block={makeBlock([makeTransaction(0, SIGNATURES.v0ProgramA, 0, PROGRAM_A), makeV2Transaction(1)])}
+                epoch={500n}
+            />,
+        );
 
-        expect(screen.getAllByText(V2_INDEX_KEY).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(V2_TRANSACTION_ID).length).toBeGreaterThan(0);
+        expect(screen.queryAllByText(V2_INDEX_KEY)).toHaveLength(0);
+        expect(screen.getAllByText(SIGNATURES.v0ProgramA).length).toBeGreaterThan(0);
     });
 
     it('should hide the CUs Consumed column when no transaction has a figure', () => {
