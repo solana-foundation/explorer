@@ -35,7 +35,7 @@ import type {
     TypedSignature,
 } from './types.js';
 import { normalizeVersion } from './version.js';
-import { decodeMessageBytes, decodeWireTransaction, tryRunDecode } from './wire.js';
+import { assertCanonicalMessage, decodeTransactionMessage, decodeWireTransaction, tryRunDecode } from './wire.js';
 
 const BASE58_ENCODER = getBase58Encoder();
 const BASE64_ENCODER = getBase64Encoder();
@@ -117,7 +117,14 @@ export function fromMessageBytes(
     bytes: Uint8Array,
     options: FromMessageOptions = {},
 ): ParsedTransaction<RawInstruction> {
-    return fromCompiledMessage(decodeMessageBytes(bytes), options);
+    const { compiledMessage, messageBytes, version } = decodeTransactionMessage(bytes);
+    assertCanonicalMessage(messageBytes, bytes);
+    return parseCompiledMessage(compiledMessage, {
+        addressTableLookups: readCompiledAddressTableLookups(compiledMessage),
+        loadedAddresses: options.loadedAddresses,
+        signatures: parseTypedSignatures(options.signatures ?? [], version),
+        version,
+    });
 }
 
 /** Wire and `json` responses hold only {@link RawInstruction}s. `jsonParsed` may add RPC-parsed ones. */

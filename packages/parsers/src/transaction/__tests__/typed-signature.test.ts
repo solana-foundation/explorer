@@ -1,4 +1,4 @@
-import { getBase58Decoder, SolanaError } from '@solana/kit';
+import { getBase58Decoder, getBase58Encoder, SolanaError } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
@@ -6,11 +6,21 @@ import { MalformedTransactionError } from '../errors.js';
 import { SIGNATURE_SCHEME } from '../constants.js';
 import {
     decodeTypedSignatures,
+    entrySizeFromSignerAddress,
     isEd25519Signature,
     isMlDsa44Signature,
     parseTypedSignatures,
+    typedSignatureToBase58,
 } from '../typed-signature.js';
-import { ED25519_SIGNATURE, ed25519Entry, ML_DSA_44_SIGNATURE, mlDsa44Entry, mlDsa44EntryBase58 } from './fixtures.js';
+import {
+    ED25519_SIGNATURE,
+    ed25519Entry,
+    EDGENET_ED25519_SIGNER,
+    EDGENET_ML_DSA_44_SIGNER,
+    ML_DSA_44_SIGNATURE,
+    mlDsa44Entry,
+    mlDsa44EntryBase58,
+} from './fixtures.js';
 
 const BASE58_DECODER = getBase58Decoder();
 
@@ -96,5 +106,38 @@ describe('isMlDsa44Signature', () => {
     it('should accept an ML-DSA-44 signature and reject an Ed25519 one', () => {
         expect(isMlDsa44Signature(ML_DSA_44_SIGNATURE)).toBe(true);
         expect(isMlDsa44Signature(ED25519_SIGNATURE)).toBe(false);
+    });
+});
+
+describe('typedSignatureToBase58', () => {
+    it('should return the base58 signature of an Ed25519 entry', () => {
+        expect(typedSignatureToBase58(ED25519_SIGNATURE)).toBe(gen.signature(1));
+    });
+
+    it('should return base58 of the whole entry for an ML-DSA-44 signature', () => {
+        expect(typedSignatureToBase58(ML_DSA_44_SIGNATURE)).toBe(mlDsa44EntryBase58());
+    });
+
+    it('should return base58 of the signature alone for an ML-DSA-44 signature with mlDsa44SignatureOnly', () => {
+        const signatureOnly = typedSignatureToBase58(ML_DSA_44_SIGNATURE, { mlDsa44SignatureOnly: true });
+
+        expect(getBase58Encoder().encode(signatureOnly)).toEqual(ML_DSA_44_SIGNATURE.signature);
+    });
+
+    it.each([
+        ['an Ed25519', ED25519_SIGNATURE],
+        ['an ML-DSA-44', ML_DSA_44_SIGNATURE],
+    ] as const)('should round trip %s signature through parseTypedSignatures for v2', (_label, typedSignature) => {
+        expect(parseTypedSignatures([typedSignatureToBase58(typedSignature)], 2)).toEqual([typedSignature]);
+    });
+});
+
+describe('entrySizeFromSignerAddress', () => {
+    it('should return the Ed25519 entry size for an on-curve signer address', () => {
+        expect(entrySizeFromSignerAddress(EDGENET_ED25519_SIGNER)).toBe(65);
+    });
+
+    it('should return the ML-DSA-44 entry size for an off-curve signer address', () => {
+        expect(entrySizeFromSignerAddress(EDGENET_ML_DSA_44_SIGNER)).toBe(3734);
     });
 });

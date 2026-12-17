@@ -1,5 +1,6 @@
 import {
     AccountRole,
+    address,
     type Address,
     appendTransactionMessageInstructions,
     blockhash,
@@ -98,6 +99,40 @@ export const REFERENCE_V2_TRANSACTION_ID = 'd5fbdabcd1c7d623af43ddc21cf404e3e3ea
 /** Base58 of the reference ID followed by 32 bytes of 0xff, as `txid::index_key` builds it. */
 export const REFERENCE_V2_INDEX_KEY =
     '5H8wPRzMihJgA75nrxRTgQrSXLYvRQF2uKCTAaF3rqSCLHyhULyskN3PQ2BRxzUdWYxvHv7TMdHBXvdBhGTjpDUz';
+
+/**
+ * Edgenet slot 3455, `2T8PcjxtR2PcANFiMuAHL85yPZFDPSRW2mLzQHbJt3Zdpgjym3WwSf2NwR9SwTybfWyFUsqoxxmMSD13BM8itANJ`.
+ * Signers: Ed25519 {@link EDGENET_ED25519_SIGNER}, then ML-DSA-44 {@link EDGENET_ML_DSA_44_SIGNER}. 4,013 wire bytes.
+ */
+const EDGENET_MIXED_V2_MESSAGE_HEX =
+    '820200010c0000007b7a1d825d361117c31fb46e21986dff8e5d491b981eb038005ae4141029dec602046355691c178a8ff91007a7478afb' +
+    '955ef7352c63e7b25703984cf78b26e21a565dd5317d381b9df25bae4faeff9fb6e0bace9162d4369159eceadfc0604efd139f49439e9db0' +
+    '95bc4111ed25d35795d831bc55a047f4b1d7f6aee3777bb41220000000000000000000000000000000000000000000000000000000000000' +
+    '0000102700000000020003020c0003020c0000020200000040420f000000000001020200000040420f0000000000';
+
+export const EDGENET_MIXED_V2_WIRE_BYTES = 4013;
+export const EDGENET_ED25519_SIGNER: Address = address('7gkuBN82Zmwey6MZFBM4bHsNdc6sjuPbujsXa9XJqtZT');
+export const EDGENET_ML_DSA_44_SIGNER: Address = address('7KHTyjoF4NQ19nv7eBrzxXo73MqDPFLPMY4fYSge3ouL');
+
+/**
+ * Edgenet slot 15010, `2ZvC7YYdfdefUM1wYRuttNKFGNy9XuHhq86PAUZiBz5RTr5N9WKBWDyyLCVmuqNgnNBZViS9bWHgv7bcd6HjUiKG`.
+ * One ML-DSA-44 signer. 3,906 wire bytes.
+ */
+const EDGENET_ML_DSA_44_V2_MESSAGE_HEX =
+    '820100010f000000161ecbae6fe95b84f9560921a0c9e45e736a083bc2bd4c332b6c263404358ee40103accb4d7f68317ad402c2aefc5259' +
+    'b8e4a10cd0d5ce0f5df7a7865b41f03d8e5516e120d0dffab8afaceea11d0db8b7b3ef3a3a6802d955dd37508cc5007c81c300000000000' +
+    '000000000000000000000000000000000000000000000000000000000000000000000a62700000000000402020c0000010200000038bfb9' +
+    '5800000000';
+
+export const EDGENET_ML_DSA_44_V2_WIRE_BYTES = 3906;
+
+export function edgenetMixedV2Message(): Uint8Array {
+    return new Uint8Array(getBase16Encoder().encode(EDGENET_MIXED_V2_MESSAGE_HEX));
+}
+
+export function edgenetMlDsa44V2Message(): Uint8Array {
+    return new Uint8Array(getBase16Encoder().encode(EDGENET_ML_DSA_44_V2_MESSAGE_HEX));
+}
 
 export function referenceV2Message(): Uint8Array {
     return new Uint8Array(getBase16Encoder().encode(REFERENCE_V2_MESSAGE_HEX));

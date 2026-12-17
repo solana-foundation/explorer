@@ -1,4 +1,13 @@
-import { getBase58Decoder, getBase58Encoder, getU8Decoder, type ReadonlyUint8Array, signature } from '@solana/kit';
+import {
+    type Address,
+    getBase58Decoder,
+    getBase58Encoder,
+    getU8Decoder,
+    isOffCurveAddress,
+    mergeBytes,
+    type ReadonlyUint8Array,
+    signature,
+} from '@solana/kit';
 
 import { ML_DSA_44_PUBLIC_KEY_BYTES, ML_DSA_44_SIGNATURE_BYTES } from '../ml-dsa-44/constants.js';
 import { MalformedTransactionError } from './errors.js';
@@ -12,8 +21,10 @@ const U8_DECODER = getU8Decoder();
 const SCHEME_BYTES = 1;
 const BUMP_BYTES = 1;
 const ED25519_SCHEME = 0x00;
-const ED25519_SIGNATURE_BYTES = 64;
-const ED25519_ENTRY_BYTES = SCHEME_BYTES + ED25519_SIGNATURE_BYTES;
+/** Exported for module use, not from index.ts. */
+export const ED25519_SIGNATURE_BYTES = 64;
+/** Exported for module use, not from index.ts. */
+export const ED25519_ENTRY_BYTES: number = SCHEME_BYTES + ED25519_SIGNATURE_BYTES;
 /** Exported for module use, not from index.ts. */
 export const ML_DSA_44_SCHEME = 0x01;
 const ML_DSA_44_ENTRY_BYTES = SCHEME_BYTES + BUMP_BYTES + ML_DSA_44_PUBLIC_KEY_BYTES + ML_DSA_44_SIGNATURE_BYTES;
@@ -35,13 +46,36 @@ export function decodeTypedSignatures(bytes: Uint8Array, offset: number, signers
 
 /** Reads RPC strings: base58 of a 64-byte Ed25519 signature, or, for v2 only, base58 of a whole ML-DSA-44 entry. */
 export function parseTypedSignatures(
-    values: readonly (string | undefined)[],
+    signatures: readonly (string | undefined)[],
     version: TransactionVersion,
 ): (TypedSignature | undefined)[] {
-    return values.map(value => {
-        if (value === undefined) return undefined;
-        return version === 2 ? parseV2Signature(value) : toEd25519Signature(value);
+    return signatures.map(signatureString => {
+        if (signatureString === undefined) return undefined;
+        return version === 2 ? parseV2Signature(signatureString) : toEd25519Signature(signatureString);
     });
+}
+
+/**
+ * Base58 of a typed signature. Ed25519 gives the signature.
+ * ML-DSA-44 gives the whole entry, the RPC string that {@link parseTypedSignatures} reads back.
+ * With `mlDsa44SignatureOnly`, it gives the signature alone, without the scheme byte, bump and public key.
+ */
+export function typedSignatureToBase58(
+    typedSignature: TypedSignature,
+    { mlDsa44SignatureOnly = false }: { mlDsa44SignatureOnly?: boolean } = {},
+): string {
+    if (isEd25519Signature(typedSignature)) return typedSignature.signature;
+    return BASE58_DECODER.decode(mlDsa44SignatureOnly ? typedSignature.signature : encodeMlDsa44Entry(typedSignature));
+}
+
+/**
+ * Exported for module use, not from index.ts.
+ * The wire size of a signer's entry, from its address alone: an ML-DSA-44 signer address is a derived address,
+ * off the Ed25519 curve, and an Ed25519 signer address is its public key, on the curve.
+ * Holds while SIMD-0759 defines only these two schemes.
+ */
+export function entrySizeFromSignerAddress(signerAddress: Address): number {
+    return isOffCurveAddress(signerAddress) ? ML_DSA_44_ENTRY_BYTES : ED25519_ENTRY_BYTES;
 }
 
 export function toEd25519Signature(value: string): TypedSignature {
@@ -109,4 +143,12 @@ function readMlDsa44Entry(bytes: ReadonlyUint8Array, offset: number): TypedSigna
         scheme: SIGNATURE_SCHEME.mlDsa44,
         signature: bytes.slice(signatureStart, signatureStart + ML_DSA_44_SIGNATURE_BYTES),
     };
+}
+
+function encodeMlDsa44Entry({
+    bump,
+    mlDsaPublicKey,
+    signature: mlDsaSignature,
+}: Extract<TypedSignature, { scheme: typeof SIGNATURE_SCHEME.mlDsa44 }>): Uint8Array {
+    return mergeBytes([new Uint8Array([ML_DSA_44_SCHEME, bump]), mlDsaPublicKey, mlDsaSignature]);
 }

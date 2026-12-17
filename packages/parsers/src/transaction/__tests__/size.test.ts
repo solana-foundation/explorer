@@ -12,6 +12,10 @@ import { fromRpcTransaction } from '../parse.js';
 import { transactionSizeLimit, transactionWireSize } from '../size.js';
 import {
     base64WireResponse,
+    EDGENET_ML_DSA_44_V2_WIRE_BYTES,
+    EDGENET_MIXED_V2_WIRE_BYTES,
+    edgenetMixedV2Message,
+    edgenetMlDsa44V2Message,
     legacyTransaction,
     transactionWithSigners,
     v0Transaction,
@@ -77,5 +81,14 @@ describe('transactionWireSize', () => {
         ['128-signer v0', transactionWithSigners(0, 128)],
     ] as const)('should match the encoded wire length of a %s transaction', (_label, parts) => {
         expect(transactionWireSize(parts.messageBytes)).toBe(encodedWireLength(parts));
+    });
+});
+
+describe('transactionWireSize for v2', () => {
+    it.each([
+        ['an Ed25519 and an ML-DSA-44 signer', edgenetMixedV2Message(), EDGENET_MIXED_V2_WIRE_BYTES],
+        ['one ML-DSA-44 signer', edgenetMlDsa44V2Message(), EDGENET_ML_DSA_44_V2_WIRE_BYTES],
+    ] as const)('should return the edgenet wire size of a transaction with %s', (_label, messageBytes, expected) => {
+        expect(transactionWireSize(messageBytes)).toBe(expected);
     });
 });
