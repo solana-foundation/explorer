@@ -31,9 +31,9 @@ export function buildTransactionPayload(
     };
     const tail = { signature: context.signature, signers, slot: context.slot };
 
-    // The v1 keys go at their alphabetical place among the base keys, and `error` and `status` stay last.
+    // The v1 and v2 keys go at their alphabetical place among the base keys, and `error` and `status` stay last.
     const entity: TransactionPayloadEntityBase & TransactionVersionEntity =
-        context.version === 1
+        context.version === 1 || context.version === 2
             ? {
                   ...head,
                   requested_compute_units: {
@@ -42,7 +42,7 @@ export function buildTransactionPayload(
                   },
                   resource_limits: toResourceLimitsEntry(context.resourceLimits),
                   ...tail,
-                  transaction_version: 1,
+                  transaction_version: context.version,
               }
             : { ...head, ...tail, transaction_version: context.version };
 
