@@ -239,11 +239,22 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
         },
         { label: 'Confirmation', value: <TextValue mono={false}>{statusFinality}</TextValue> },
         transactionId && {
-            label: 'Transaction ID',
+            label: (
+                <InfoTooltip text="A v2 transaction (SIMD-0759) has no signature; it is named by the BLAKE3 hash of its message, shown here as the transaction ID.">
+                    Transaction ID
+                </InfoTooltip>
+            ),
             value: <TruncatedValue value={transactionId} alignItems="start" truncation={{ enabled: false }} />,
         },
         {
-            label: isV2 ? 'Index key' : 'Signature',
+            // The v2 "Signature" is the base58 index key the URL and every RPC use; a tooltip names what it is.
+            label: isV2 ? (
+                <InfoTooltip text="For a v2 transaction (SIMD-0759) this is the index key RPCs and Explorer links use: the transaction ID followed by 32 bytes of 0xff, in base58.">
+                    Signature
+                </InfoTooltip>
+            ) : (
+                'Signature'
+            ),
             value: <Signature signature={toTransactionIndexKey(signature)} alignItems="start" noTruncate />,
         },
         blockTime !== undefined && {
