@@ -1,31 +1,52 @@
 import { ClusterStatsStatus } from '@providers/stats/solanaClusterStats';
-import { render } from '@testing-library/react';
+import type { PerformanceInfo } from '@providers/stats/solanaPerformanceInfo';
+import { render, screen } from '@testing-library/react';
 import type { ChartOptions } from 'chart.js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { Bar } = vi.hoisted(() => ({ Bar: vi.fn((_props: unknown) => null) }));
+const { Bar, usePerformanceInfo } = vi.hoisted(() => ({
+    Bar: vi.fn((_props: unknown) => null),
+    usePerformanceInfo: vi.fn(),
+}));
 vi.mock('react-chartjs-2', () => ({ Bar }));
 vi.mock('@providers/stats/solanaClusterStats', async importOriginal => ({
     ...(await importOriginal<typeof import('@providers/stats/solanaClusterStats')>()),
-    usePerformanceInfo: () => ({
-        avgTps: 1000,
-        historyMaxTps: 2000,
-        perfHistory: { long: [], medium: [], short: [] },
-        status: ClusterStatsStatus.Ready,
-        transactionCount: 0n,
-    }),
+    usePerformanceInfo,
 }));
 
 import { LiveTransactionStatsCard } from '../LiveTransactionStatsCard';
 
+const PERFORMANCE_INFO: PerformanceInfo = {
+    avgTps: 1000,
+    historyMaxTps: 2000,
+    perfHistory: { long: [], medium: [], short: [] },
+    status: ClusterStatsStatus.Ready,
+    transactionCount: 0n,
+};
+
 describe('LiveTransactionStatsCard', () => {
-    it('should show the TPS of the hovered bar and its age', () => {
+    beforeEach(() => {
+        usePerformanceInfo.mockReturnValue(PERFORMANCE_INFO);
+    });
+
+    it.each([
+        ['a cluster under 1 TPS, with two decimals', 0.05, '0.05 TPS'],
+        ['mainnet-scale TPS, whole and grouped', 4123.57, '4,124 TPS'],
+    ])('should show the TPS of the hovered bar for %s', (_case, raw, expected) => {
         render(<LiveTransactionStatsCard />);
 
-        const tooltip = showTooltip({ dataIndex: 27, raw: 1234 });
+        const tooltip = showTooltip({ dataIndex: 27, raw });
 
-        expect(textOf(tooltip, '.value')).toBe('1234 TPS');
+        expect(textOf(tooltip, '.value')).toBe(expected);
         expect(textOf(tooltip, '.label')).toBe('3min ago');
+    });
+
+    it('should show the headline TPS of a cluster under 1 TPS', () => {
+        usePerformanceInfo.mockReturnValue({ ...PERFORMANCE_INFO, avgTps: 0.27 });
+
+        render(<LiveTransactionStatsCard />);
+
+        expect(screen.getByText('0.27')).toBeInTheDocument();
     });
 });
 
