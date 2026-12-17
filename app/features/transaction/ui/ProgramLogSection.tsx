@@ -12,6 +12,8 @@ import React from 'react';
 import { Button } from '@/app/components/shared/ui/button';
 import { BaseTable } from '@/app/shared/ui/Table';
 
+import { shouldShowProgramLogs } from '../lib/should-show-program-logs';
+
 type ChipProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean };
 export function Chip({ children, className, active, ...props }: ChipProps) {
     return (
@@ -43,7 +45,7 @@ export function ProgramLogSection({ signature }: SignatureProps) {
     const logRows = useInstructionLogRows({ error, instructions, logs });
 
     if (!transactionWithMeta) return null;
-    if (!logRows || !logMessages || logMessages.length === 0) return null;
+    if (!logRows || !logMessages || !shouldShowProgramLogs(transactionWithMeta.meta)) return null;
 
     const chips = (
         <>

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import {
     DEFAULT_SIGNATURE,
+    MOCK_EMPTY_LOGS_FAILED_TX,
     MOCK_EMPTY_LOGS_TX,
     MOCK_NO_LOGS_TX,
     MOCK_PARSED_TX,
@@ -28,6 +29,13 @@ describe('ProgramLogSection', () => {
         expect(await screen.findByRole('heading', { name: 'Logs' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Parsed' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'RAW' })).toBeInTheDocument();
+    });
+
+    it('should show the runtime error when an instruction failed before it logged anything', async () => {
+        renderLogs(MOCK_EMPTY_LOGS_FAILED_TX);
+
+        expect(await screen.findByRole('heading', { name: 'Logs' })).toBeInTheDocument();
+        expect(screen.getByText('invalid account data for instruction', { exact: false })).toBeInTheDocument();
     });
 
     it.each([

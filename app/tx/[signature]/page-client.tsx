@@ -15,6 +15,7 @@ import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { shouldShowProgramLogs } from '@/app/features/transaction/lib/should-show-program-logs';
 import { AccountsCard } from '@/app/features/transaction/ui/AccountsCard';
 import { InstructionsSection } from '@/app/features/transaction/ui/InstructionsSection';
 import { ProgramLogSection } from '@/app/features/transaction/ui/ProgramLogSection';
@@ -97,7 +98,7 @@ function DetailsSection({ signature }: SignatureProps) {
     const { isXxl } = useBreakpoint();
     const refreshDetails = () => fetchDetails(signature);
 
-    const hasLogs = Boolean(transactionWithMeta?.meta?.logMessages?.length);
+    const hasLogs = shouldShowProgramLogs(transactionWithMeta?.meta);
 
     const logsPanelRef = useRef<HTMLDivElement>(null);
 
