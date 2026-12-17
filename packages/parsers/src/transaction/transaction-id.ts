@@ -10,12 +10,11 @@ declare const transactionId: unique symbol;
 export type TransactionId = string & { readonly [transactionId]: true };
 
 /**
- * The key the RPC indexes a transaction by: the transaction ID for v2, otherwise the first signature.
- * The RPC writes it as a base58 signature. For v2 that is `index_key`: the 32-byte ID, then 32 bytes of 0xff.
- * Explorer also accepts a v2 ID as 64 hex chars, as `parse_index_key` of the SIMD-0759 reference SDK does:
+ * The base58 key the RPC indexes a transaction by: the transaction ID for v2, otherwise the first signature.
+ * For v2 that is `index_key` of the SIMD-0759 reference SDK: the 32-byte ID, then 32 bytes of 0xff.
  * https://github.com/blueshift-gg/solana-sdk/blob/8259feca70875eac170ece593df7e24d16926744/transaction/src/txid.rs
  */
-export type TransactionIndexKey = Signature | TransactionId;
+export type TransactionIndexKey = Signature;
 
 /** Written before the message bytes, as `hash_raw_message` of the reference SDK does. */
 const TRANSACTION_ID_DOMAIN = utf8ToBytes('solana-tx-message-v1');
@@ -34,18 +33,21 @@ export function computeTransactionId(messageBytes: Uint8Array): TransactionId {
     return bytesToHex(digest) as TransactionId;
 }
 
-/** Never throws. Accepts uppercase and lowercase hex, as the reference `parse_index_key` does. */
-export function isTransactionIndexKey(value: string): value is TransactionIndexKey {
+/**
+ * True when {@link toTransactionIndexKey} accepts the value: a base58 index key, or a v2 ID as 64 hex chars.
+ * Never throws. Accepts uppercase and lowercase hex, as `parse_index_key` of the reference SDK does.
+ */
+export function isTransactionIndexKey(value: string): boolean {
     return HEX_TRANSACTION_ID_PATTERN.test(value) || isBase58Signature(value);
 }
 
-/** Asserts an index key and returns the base58 form that RPC transaction lookups take. */
-export function toTransactionIndexKey(value: string): Signature {
+/** Converts a v2 hex ID to its index key. Asserts that any other value is a base58 index key. */
+export function toTransactionIndexKey(value: string): TransactionIndexKey {
     return HEX_TRANSACTION_ID_PATTERN.test(value) ? toIndexKey(value) : signature(value);
 }
 
 /** The base58 index key of the ID for v2, otherwise the first signature. `undefined` when neither is known. */
-export function getTransactionIndexKey(transaction: ParsedTransaction): Signature | undefined {
+export function getTransactionIndexKey(transaction: ParsedTransaction): TransactionIndexKey | undefined {
     if (transaction.version === 2) {
         return transaction.transactionId ? toIndexKey(transaction.transactionId) : undefined;
     }
@@ -54,7 +56,7 @@ export function getTransactionIndexKey(transaction: ParsedTransaction): Signatur
 }
 
 /** `index_key` of the reference SDK. Takes a hex ID in either case. */
-function toIndexKey(hexTransactionId: string): Signature {
+function toIndexKey(hexTransactionId: string): TransactionIndexKey {
     const indexKey = new Uint8Array(INDEX_KEY_BYTES).fill(INDEX_KEY_PADDING);
     indexKey.set(hexToBytes(hexTransactionId));
     return signature(BASE58_DECODER.decode(indexKey));
