@@ -205,13 +205,6 @@ export const MOCK_PARSED_V1_NO_LIMIT_TX = mockParsedTransactionDetails({
     } as unknown as TransactionWithMeta,
 });
 
-export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
-    transactionWithMeta: {
-        ...BASE_TX,
-        meta: { ...BASE_TX.meta, logMessages: null } as unknown as TransactionWithMeta['meta'],
-    },
-});
-
 export const MOCK_PARSED_V1_TX = mockParsedTransactionDetails({
     transactionWithMeta: { ...BASE_TX, version: 1 } as unknown as TransactionWithMeta,
 });

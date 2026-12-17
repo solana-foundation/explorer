@@ -10,7 +10,6 @@ import { getTransactionInstructionError } from '@utils/program-err';
 import React from 'react';
 
 import { Button } from '@/app/components/shared/ui/button';
-import { BaseCardBody } from '@/app/shared/ui/Card';
 import { BaseTable } from '@/app/shared/ui/Table';
 
 type ChipProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean };
@@ -44,6 +43,9 @@ export function ProgramLogSection({ signature }: SignatureProps) {
     const logRows = useInstructionLogRows({ error, instructions, logs });
 
     if (!transactionWithMeta) return null;
+    // Some transactions carry no logs at all (e.g. v2 transactions, whose RPC returns none). There is
+    // nothing to toggle or show, so the whole section is hidden rather than left as an empty placeholder.
+    if (!logRows || !logMessages) return null;
 
     const chips = (
         <>
@@ -63,14 +65,10 @@ export function ProgramLogSection({ signature }: SignatureProps) {
             sectionClassName="xxl:!gap-0"
             titleClassName="xxl:sticky xxl:top-0 xxl:z-10 xxl:bg-[var(--background)] xxl:pb-3"
         >
-            {logRows && logMessages ? (
-                showRaw ? (
-                    <RawProgramLogs raw={logMessages} />
-                ) : (
-                    <ProgramLogs rows={logRows} instructions={instructions} />
-                )
+            {showRaw ? (
+                <RawProgramLogs raw={logMessages} />
             ) : (
-                <BaseCardBody className="text-sm text-muted">Logs not supported for this transaction</BaseCardBody>
+                <ProgramLogs rows={logRows} instructions={instructions} />
             )}
         </CollapsibleSection>
     );
