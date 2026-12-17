@@ -42,10 +42,13 @@ type CountdownInput = {
 
 export function FeatureGatesView() {
     const { cluster } = useCluster();
-    const clusterInfo = useClusterInfo({ enabled: cluster !== Cluster.Custom });
-    // A custom cluster gets no table below, so its rate would be measured at the visitor's own node for
-    // a countdown nothing renders.
-    const msPerSlot = useSlotTime({ enabled: cluster !== Cluster.Custom });
+    // Feature-gate activations are tracked for the public clusters only. Custom points at the visitor's own
+    // RPC; edgenet has no activation history recorded here. Neither renders a table below.
+    const isEnumerable = cluster !== Cluster.Custom && cluster !== Cluster.Edgenet;
+    const clusterInfo = useClusterInfo({ enabled: isEnumerable });
+    // A non-enumerable cluster gets no table below, so its rate would be measured at the visitor's own node
+    // for a countdown nothing renders.
+    const msPerSlot = useSlotTime({ enabled: isEnumerable });
     const { activated, upcoming } = useMemo(() => partitionFeatures(cluster), [cluster]);
     const [showAllUpcoming, setShowAllUpcoming] = useState(false);
     // Each cluster's Upcoming list opens folded; without this a switch after "Show more" keeps the next one open.
@@ -53,16 +56,17 @@ export function FeatureGatesView() {
     const [sortDirection, toggleSortDirection] = useSortDirection();
     const sortedActivated = useMemo(() => sortActivatedFeatures(activated, sortDirection), [activated, sortDirection]);
 
-    if (cluster === Cluster.Custom) {
+    if (!isEnumerable) {
+        const reason = cluster === Cluster.Custom ? 'a custom cluster' : clusterName(cluster);
         return (
             <PageLayout className={PAGE_BOTTOM}>
                 <PageHeader title="Feature Gates" />
                 <Card variant="tight" className="rounded-lg border-outer-space-800 bg-outer-space-900">
                     <CardHeader>
-                        <CardTitle>Custom cluster</CardTitle>
+                        <CardTitle>{clusterName(cluster)} cluster</CardTitle>
                     </CardHeader>
                     <CardContent className="text-sm text-dark-foreground">
-                        Enumeration of feature gates is not available on a custom cluster.
+                        Enumeration of feature gates is not available on {reason}.
                     </CardContent>
                 </Card>
             </PageLayout>

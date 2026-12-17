@@ -14,6 +14,7 @@ export {
     ClusterStatus,
     DEFAULT_CLUSTER,
     DEVNET_URL,
+    EDGENET_URL,
     MAINNET_BETA_URL,
     type ServerCluster,
     serverClusterUrl,

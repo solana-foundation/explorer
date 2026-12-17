@@ -159,8 +159,9 @@ export function getMaxComputeUnitsInBlock({
     epoch?: bigint | undefined;
     cluster: Cluster;
 }): number {
-    if (cluster === Cluster.Custom) {
-        // Fallback to the most recent config w/ highest max compute units (e.g., local host should use most recent even if epoch is 0)
+    if (cluster === Cluster.Custom || cluster === Cluster.Edgenet) {
+        // Fallback to the most recent config w/ highest max compute units (e.g., local host should use most recent even if epoch is 0).
+        // Edgenet has no activation epochs tracked here, so it takes the same newest-config fallback as Custom.
         return COMPUTE_UNIT_CONFIGS.reduce((max, config) => Math.max(max, config.maxComputeUnits), 0);
     }
 
