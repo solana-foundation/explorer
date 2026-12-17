@@ -11,7 +11,7 @@ import {
 } from '@entities/block-data';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { getLoggedComputeUnits, parseProgramLogs } from '@entities/program-logs';
-import { getTransactionLinkKey, type TransactionLinkKey } from '@entities/transaction-data';
+import { getTransactionLinkKey, type TransactionLinkKey } from '@entities/transaction-data/lib/transaction-link-key';
 import type { TransactionVersion } from '@explorer/parsers/transaction';
 import {
     type HistoryStatus,
