@@ -24,16 +24,9 @@ import { AutoRefresh, useAutoRefreshState } from '@/app/shared/lib/use-auto-refr
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
 import { PageHeader, PageLayout, PageSections } from '@/app/shared/ui/page-layout';
+import { buildTransactionTabs } from '@/app/tx/[signature]/transaction-tabs';
 import { useLogsPanelScrollSync } from '@/app/tx/[signature]/use-logs-scroll-sync';
 import useTabVisibility from '@/app/utils/use-tab-visibility';
-
-const ALL_TRANSACTION_TABS = [
-    { path: 'summary', title: 'Summary' },
-    { path: 'accounts', title: 'Accounts' },
-    { path: 'tokens', title: 'Tokens' },
-    { path: 'programs', title: 'Programs' },
-    { path: 'logs', title: 'Logs' },
-];
 
 const ZERO_CONFIRMATION_BAILOUT = 5;
 
@@ -136,15 +129,7 @@ function DetailsSection({ signature }: SignatureProps) {
         accountKeys &&
         generateTokenBalanceRows(meta.preTokenBalances, meta.postTokenBalances, accountKeys).length > 0;
 
-    const baseTabs = (hasTokens ? ALL_TRANSACTION_TABS : ALL_TRANSACTION_TABS.filter(t => t.path !== 'tokens')).filter(
-        t => t.path !== 'logs' || hasLogs,
-    );
-    const tabs =
-        isXxl && hasLogs
-            ? baseTabs
-                  .filter(t => t.path !== 'logs')
-                  .map(t => (t.path === 'programs' ? { path: 'programs', title: 'Programs & Logs' } : t))
-            : baseTabs;
+    const tabs = buildTransactionTabs({ hasLogs, hasTokens: Boolean(hasTokens), isXxl });
 
     return (
         <>

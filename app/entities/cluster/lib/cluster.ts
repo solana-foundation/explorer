@@ -146,7 +146,7 @@ export function serverClusterUrl(cluster: ServerCluster): string {
             return process.env.TESTNET_RPC_URL ?? modifyUrl(TESTNET_URL);
         case Cluster.Edgenet:
             // No `modifyUrl`: there is no `explorer-edgenet` proxy.
-            return process.env.EDGENET_RPC_URL ?? EDGENET_URL;
+            return process.env.EDGENET_RPC_URL || EDGENET_URL;
     }
 }
 

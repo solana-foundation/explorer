@@ -152,6 +152,11 @@ describe('serverClusterUrl', () => {
         vi.unstubAllEnvs();
     });
 
+    it('should fall back to the public edgenet endpoint when EDGENET_RPC_URL is blank', () => {
+        vi.stubEnv('EDGENET_RPC_URL', '');
+        expect(serverClusterUrl(Cluster.Edgenet)).toBe(EDGENET_URL);
+    });
+
     it('should prefer the server env var over the public default', () => {
         vi.stubEnv('DEVNET_RPC_URL', 'https://private.devnet.example/rpc');
         expect(serverClusterUrl(Cluster.Devnet)).toBe('https://private.devnet.example/rpc');
