@@ -8,7 +8,7 @@ import { CollapsibleSection } from '@/app/components/shared/ui/collapsible-secti
 import { useCluster, useClusterInfo } from '@/app/providers/cluster';
 import { Card, CardContent, CardHeader, CardTitle } from '@/app/shared/ui/Card';
 import { PageHeader, PageLayout, PageSections } from '@/app/shared/ui/page-layout';
-import { Cluster, clusterName, isEnumerableCluster } from '@/app/utils/cluster';
+import { Cluster, clusterName, type EnumerableCluster, isEnumerableCluster } from '@/app/utils/cluster';
 
 import { estimateTimeUntilEpoch } from '../lib/epoch-countdown';
 import { type ActivatedFeature, partitionFeatures, type UpcomingFeature } from '../lib/partition-features';
@@ -183,7 +183,7 @@ function ActivationCell({
     epoch,
     countdownInput,
 }: {
-    cluster: Exclude<Cluster, Cluster.Custom>;
+    cluster: EnumerableCluster;
     epoch: number;
     countdownInput: CountdownInput | undefined;
 }) {
