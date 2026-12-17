@@ -1,7 +1,7 @@
 'use client';
 
 import { type ClusterResourceSearch, useClusterResourceSearch } from '@entities/cluster';
-import { toRpcSignature } from '@explorer/parsers/transaction';
+import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { createSolanaRpc } from '@solana/kit';
 import type { Cluster } from '@utils/cluster';
 
@@ -16,7 +16,7 @@ export function useClusterTransactionSearch(signature: string, currentCluster: C
 async function probeSignature(url: string, signature: string): Promise<boolean> {
     const rpc = createSolanaRpc(url);
     const { value } = await rpc
-        .getSignatureStatuses([toRpcSignature(signature)], { searchTransactionHistory: true })
+        .getSignatureStatuses([toTransactionIndexKey(signature)], { searchTransactionHistory: true })
         .send();
 
     // RPC returns literal null for missing signatures per JSON-RPC spec

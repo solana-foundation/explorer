@@ -2,7 +2,7 @@ import {
     decodeWireTransaction,
     fromRpcTransaction,
     MAX_PARSED_TRANSACTION_VERSION,
-    toRpcSignature,
+    toTransactionIndexKey,
     toV1MessageBytes,
 } from '@explorer/parsers/transaction';
 import { createSolanaRpc } from '@solana/kit';
@@ -25,7 +25,7 @@ export async function fetchRawTransaction(
     { abortSignal, commitment = 'confirmed' }: { abortSignal?: AbortSignal; commitment?: Finality | undefined } = {},
 ): Promise<RawTransaction | null> {
     const response = await createSolanaRpc(url)
-        .getTransaction(toRpcSignature(signature), {
+        .getTransaction(toTransactionIndexKey(signature), {
             commitment,
             encoding: 'base64',
             maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,

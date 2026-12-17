@@ -1,7 +1,7 @@
 'use client';
 
 import { getRpc } from '@entities/cluster';
-import { toRpcSignature } from '@explorer/parsers/transaction';
+import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import * as Cache from '@providers/cache';
 import { ActionType, FetchStatus } from '@providers/cache';
 import { useCacheEntry } from '@providers/cache-entry';
@@ -79,7 +79,7 @@ export async function fetchTransactionStatus(
     try {
         const rpc = getRpc(url);
         const { value: statuses } = await rpc
-            .getSignatureStatuses([toRpcSignature(signature)], {
+            .getSignatureStatuses([toTransactionIndexKey(signature)], {
                 searchTransactionHistory: true,
             })
             .send();

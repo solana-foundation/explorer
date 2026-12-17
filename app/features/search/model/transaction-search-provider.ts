@@ -1,4 +1,4 @@
-import { isTransactionIndexKey, toRpcSignature } from '@explorer/parsers/transaction';
+import { isTransactionIndexKey, toTransactionIndexKey } from '@explorer/parsers/transaction';
 
 import { SearchGroup } from '../lib/filter-tabs';
 import type { SearchOptions, SearchProvider } from '../lib/types';
@@ -28,7 +28,7 @@ export const transactionSearchProvider: SearchProvider = {
                 options: [
                     {
                         label: query,
-                        pathname: `/tx/${toRpcSignature(query)}`,
+                        pathname: `/tx/${toTransactionIndexKey(query)}`,
                         type: 'tx',
                         value: [query],
                     },

@@ -1,4 +1,4 @@
-import { toRpcSignature } from '@explorer/parsers/transaction';
+import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { err, ok, type Result, toError } from '@shared/lib/result';
 import { createSolanaRpc } from '@solana/kit';
 import { type ServerCluster, serverClusterUrl } from '@utils/cluster';
@@ -42,7 +42,7 @@ export async function getSignatureStatus(
     try {
         const rpc = createSolanaRpc(serverClusterUrl(cluster));
         const { value: statuses } = await rpc
-            .getSignatureStatuses([toRpcSignature(signature)], { searchTransactionHistory: true })
+            .getSignatureStatuses([toTransactionIndexKey(signature)], { searchTransactionHistory: true })
             .send({ ...(abortSignal !== undefined && { abortSignal }) });
 
         // The RPC returns literal null for a signature it does not hold, per the JSON-RPC spec.

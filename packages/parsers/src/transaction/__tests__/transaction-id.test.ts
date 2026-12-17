@@ -7,7 +7,7 @@ import {
     computeTransactionId,
     getTransactionIndexKey,
     isTransactionIndexKey,
-    toRpcSignature,
+    toTransactionIndexKey,
 } from '../transaction-id.js';
 import {
     base64WireResponse,
@@ -69,30 +69,30 @@ describe('isTransactionIndexKey', () => {
     });
 });
 
-describe('toRpcSignature', () => {
+describe('toTransactionIndexKey', () => {
     it('should return a base58 signature unchanged', () => {
-        expect(toRpcSignature(gen.signature(1))).toBe(gen.signature(1));
+        expect(toTransactionIndexKey(gen.signature(1))).toBe(gen.signature(1));
     });
 
     it.each([
         ['a lowercase hex ID', REFERENCE_V2_TRANSACTION_ID],
         ['an uppercase hex ID', REFERENCE_V2_TRANSACTION_ID.toUpperCase()],
     ])('should return the index key of %s', (_label, value) => {
-        expect(toRpcSignature(value)).toBe(REFERENCE_V2_INDEX_KEY);
+        expect(toTransactionIndexKey(value)).toBe(REFERENCE_V2_INDEX_KEY);
     });
 
     it('should return a base58 index key unchanged', () => {
-        expect(toRpcSignature(REFERENCE_V2_INDEX_KEY)).toBe(REFERENCE_V2_INDEX_KEY);
+        expect(toTransactionIndexKey(REFERENCE_V2_INDEX_KEY)).toBe(REFERENCE_V2_INDEX_KEY);
     });
 
     it('should read 64 hex digits as a hex ID before base58, as parse_index_key does', () => {
         const indexKeyBytes = new Uint8Array(64).fill(0xff).fill(0x11, 0, 32);
 
-        expect(toRpcSignature('1'.repeat(64))).toBe(getBase58Decoder().decode(indexKeyBytes));
+        expect(toTransactionIndexKey('1'.repeat(64))).toBe(getBase58Decoder().decode(indexKeyBytes));
     });
 
     it('should throw for an invalid value', () => {
-        expect(() => toRpcSignature('not-a-signature')).toThrow(SolanaError);
+        expect(() => toTransactionIndexKey('not-a-signature')).toThrow(SolanaError);
     });
 });
 

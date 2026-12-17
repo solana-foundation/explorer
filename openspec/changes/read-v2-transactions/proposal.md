@@ -30,7 +30,7 @@
 
 ## What Changes
 
-- `@explorer/parsers/transaction` reads v2 from `json`, `jsonParsed` and wire responses. It exports `TypedSignature`, `TransactionIndexKey`, `isTransactionIndexKey`, `toRpcSignature`, `getTransactionIndexKey`, `decodeWireTransaction`, `toV1MessageBytes` and `MAX_PARSED_TRANSACTION_VERSION`.
+- `@explorer/parsers/transaction` reads v2 from `json`, `jsonParsed` and wire responses. It exports `TypedSignature`, `TransactionIndexKey`, `isTransactionIndexKey`, `toTransactionIndexKey`, `getTransactionIndexKey`, `decodeWireTransaction`, `toV1MessageBytes` and `MAX_PARSED_TRANSACTION_VERSION`.
 - Every RPC call that fetches a transaction, in the app and in the MCP `entity-inspector`, requests `maxSupportedTransactionVersion` up to `MAX_PARSED_TRANSACTION_VERSION`.
 - The transaction, block, history, search and OG routes accept a v2 key. `isTransactionIndexKey` replaces `isSignatureValid`.
 - The inspector shows "The inspector does not support v2 transactions yet" for a v2 transaction.

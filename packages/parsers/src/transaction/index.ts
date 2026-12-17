@@ -21,7 +21,7 @@ export { isEd25519Signature, isMlDsa44Signature } from './typed-signature.js';
 export {
     getTransactionIndexKey,
     isTransactionIndexKey,
-    toRpcSignature,
+    toTransactionIndexKey,
     type TransactionId,
     type TransactionIndexKey,
 } from './transaction-id.js';

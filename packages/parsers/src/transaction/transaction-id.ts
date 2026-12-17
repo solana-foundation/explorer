@@ -40,7 +40,7 @@ export function isTransactionIndexKey(value: string): value is TransactionIndexK
 }
 
 /** Asserts an index key and returns the base58 form that RPC transaction lookups take. */
-export function toRpcSignature(value: string): Signature {
+export function toTransactionIndexKey(value: string): Signature {
     return HEX_TRANSACTION_ID_PATTERN.test(value) ? toIndexKey(value) : signature(value);
 }
 

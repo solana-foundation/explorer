@@ -1,5 +1,5 @@
 import { getRpc } from '@entities/cluster/@x/transaction-data';
-import { MAX_PARSED_TRANSACTION_VERSION, toRpcSignature } from '@explorer/parsers/transaction';
+import { MAX_PARSED_TRANSACTION_VERSION, toTransactionIndexKey } from '@explorer/parsers/transaction';
 
 import { adaptParsedTransaction } from '../lib/adapt-parsed-transaction';
 import type { TransactionWithMeta } from '../model/types';
@@ -21,7 +21,7 @@ export async function fetchTransactionDetails(
     options?: { abortSignal?: AbortSignal | undefined },
 ): Promise<TransactionWithMeta | null> {
     const response = await getRpc(url)
-        .getTransaction(toRpcSignature(signature), {
+        .getTransaction(toTransactionIndexKey(signature), {
             commitment: 'confirmed',
             encoding: 'jsonParsed',
             maxSupportedTransactionVersion: MAX_PARSED_TRANSACTION_VERSION,
