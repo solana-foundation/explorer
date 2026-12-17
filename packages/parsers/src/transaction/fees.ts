@@ -1,4 +1,5 @@
 import { LAMPORTS_PER_SIGNATURE } from './constants.js';
+import { hasTransactionConfig } from './config.js';
 import { getV1ResourceLimits } from './resource-limits.js';
 import type { ParsedTransaction, PriorityFeeLamports } from './types.js';
 
@@ -30,7 +31,7 @@ export function resolvePriorityFeeLamports(
     transaction: ParsedTransaction,
     meta: { feeLamports: bigint | undefined },
 ): PriorityFeeLamports | undefined {
-    if ('config' in transaction) {
+    if (hasTransactionConfig(transaction)) {
         return getV1ResourceLimits(transaction).priorityFeeLamports;
     }
     if (meta.feeLamports === undefined) {
