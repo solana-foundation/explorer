@@ -2,7 +2,7 @@ import { gen } from '@__fixtures__/gen';
 import { createUnsignedTransactionBytes } from '@__fixtures__/transaction-message';
 import { type BlockData, type BlockTransaction, isBlockTransaction } from '@entities/block-data';
 import { createV2TransactionBytes, V2_INDEX_KEY } from '@entities/transaction-data/__fixtures__/wire-transactions';
-import { getTransactionIndexKey, InvalidTransactionConfigError } from '@explorer/parsers/transaction';
+import { getTransactionIndexKey, InvalidTransactionConfigError, SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address } from '@solana/kit';
 import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
@@ -76,7 +76,11 @@ function v2BlockResponse() {
     return {
         ...V1_BLOCK_RESPONSE,
         transactions: [
-            { ...transaction, transaction: [toBase64(createV2TransactionBytes('ml-dsa-44')), 'base64'], version: 2 },
+            {
+                ...transaction,
+                transaction: [toBase64(createV2TransactionBytes(SIGNATURE_SCHEME.mlDsa44)), 'base64'],
+                version: 2,
+            },
         ],
     };
 }
@@ -299,7 +303,7 @@ describe('fetchBlock', () => {
         respondWith(V1_BLOCK_RESPONSE);
         expect(getTransaction(await fetchBlock(URL, SLOT)).parsedTransaction.signatures).toEqual([
             {
-                scheme: 'ed25519',
+                scheme: SIGNATURE_SCHEME.ed25519,
                 signature: '3S16GMLh2fH28SAhXWRRqogYudd8MPvZD39Ee22ZS6F2jeJQLhYNpKfdkZxo49dnKDsoXvtdBxQFRaDbvd1QnZaW',
             },
         ]);

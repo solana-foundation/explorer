@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
 import {
     address,
     appendTransactionMessageInstruction,
@@ -57,9 +58,9 @@ export function createV2MessageBytes(): Uint8Array {
 }
 
 /** Wire bytes of the v2 message with one synthetic signature of the given scheme. */
-export function createV2TransactionBytes(scheme: 'ed25519' | 'ml-dsa-44'): Uint8Array {
+export function createV2TransactionBytes(scheme: TypedSignature['scheme']): Uint8Array {
     const entry =
-        scheme === 'ed25519'
+        scheme === SIGNATURE_SCHEME.ed25519
             ? [0x00, ...new Uint8Array(64).fill(1)]
             : [0x01, 254, ...new Uint8Array(1312).fill(7), ...new Uint8Array(2420).fill(8)];
 

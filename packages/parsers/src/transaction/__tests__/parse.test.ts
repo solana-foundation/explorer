@@ -26,6 +26,7 @@ import {
     isRpcParsedInstruction,
     readAddressTableLookups,
 } from '../parse.js';
+import { SIGNATURE_SCHEME } from '../constants.js';
 import type { RpcTransactionResponse } from '../types.js';
 import {
     base64WireResponse,
@@ -71,7 +72,7 @@ describe('fromCompiledMessage', () => {
         const signatures = [gen.signature(1), undefined];
 
         expect(fromCompiledMessage(v1Transaction.compiled(), { signatures }).signatures).toEqual([
-            { scheme: 'ed25519', signature: gen.signature(1) },
+            { scheme: SIGNATURE_SCHEME.ed25519, signature: gen.signature(1) },
             undefined,
         ]);
     });
@@ -349,7 +350,7 @@ describe('fromRpcTransaction', () => {
 
     it('should return the signatures from wire tx', () => {
         expect(fromRpcTransaction(wireResponse(1)).signatures).toEqual([
-            { scheme: 'ed25519', signature: gen.signature(1) },
+            { scheme: SIGNATURE_SCHEME.ed25519, signature: gen.signature(1) },
         ]);
     });
 

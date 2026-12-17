@@ -1,6 +1,7 @@
 import { getBase58Decoder, getBase58Encoder, getU8Decoder, type ReadonlyUint8Array, signature } from '@solana/kit';
 
 import { MalformedTransactionError } from './errors.js';
+import { SIGNATURE_SCHEME } from './constants.js';
 import type { TransactionVersion, TypedSignature } from './types.js';
 
 const BASE58_DECODER = getBase58Decoder();
@@ -43,7 +44,7 @@ export function parseTypedSignatures(
 }
 
 export function toEd25519Signature(value: string): TypedSignature {
-    return { scheme: 'ed25519', signature: signature(value) };
+    return { scheme: SIGNATURE_SCHEME.ed25519, signature: signature(value) };
 }
 
 /** The RPC writes an Ed25519 signature as plain base58 and any other scheme as base58 of its whole entry. */
@@ -88,7 +89,7 @@ function readMlDsa44Entry(bytes: ReadonlyUint8Array, offset: number): TypedSigna
     return {
         bump: U8_DECODER.decode(bytes, offset + 1),
         mlDsaPublicKey: bytes.slice(publicKeyStart, signatureStart),
-        scheme: 'ml-dsa-44',
+        scheme: SIGNATURE_SCHEME.mlDsa44,
         signature: bytes.slice(signatureStart, signatureStart + ML_DSA_44_SIGNATURE_BYTES),
     };
 }

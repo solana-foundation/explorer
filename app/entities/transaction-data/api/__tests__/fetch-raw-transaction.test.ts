@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import {
     getBase58Encoder,
     getCompiledTransactionMessageDecoder,
@@ -178,7 +179,7 @@ describe('fetchRawTransaction', () => {
     );
 
     it('should parse a v2 transaction and keep its 0x82 message bytes', async () => {
-        respondWith(transactionResult(createV2TransactionBytes('ml-dsa-44'), null, 2));
+        respondWith(transactionResult(createV2TransactionBytes(SIGNATURE_SCHEME.mlDsa44), null, 2));
 
         const raw = await fetchRawTransaction(URL, V2_TRANSACTION_ID);
 
@@ -186,7 +187,7 @@ describe('fetchRawTransaction', () => {
         expect(raw?.messageBytes).toEqual(createV2MessageBytes());
     });
 
-    it.each(['ed25519' as const, 'ml-dsa-44' as const])(
+    it.each([SIGNATURE_SCHEME.ed25519, SIGNATURE_SCHEME.mlDsa44])(
         'should report the wire size of a v2 transaction with an %s signer',
         async scheme => {
             const bytes = createV2TransactionBytes(scheme);
@@ -199,7 +200,7 @@ describe('fetchRawTransaction', () => {
     );
 
     it('should decode the raw instructions of a v2 transaction', async () => {
-        respondWith(transactionResult(createV2TransactionBytes('ed25519'), null, 2));
+        respondWith(transactionResult(createV2TransactionBytes(SIGNATURE_SCHEME.ed25519), null, 2));
 
         const raw = await fetchRawTransaction(URL, V2_TRANSACTION_ID);
         const [instruction] = raw?.transaction.instructions ?? [];
@@ -222,7 +223,7 @@ describe('fetchRawTransaction', () => {
             const raw = await fetchRawTransaction(URL, SIGNATURE);
 
             expect(raw?.parsedTransaction).toMatchObject({
-                signatures: [{ scheme: 'ed25519', signature: SIGNATURE }],
+                signatures: [{ scheme: SIGNATURE_SCHEME.ed25519, signature: SIGNATURE }],
                 version,
             });
             expect(raw?.parsedTransaction.instructions.map(ix => ix.programAddress)).toEqual([SYSTEM_PROGRAM_ADDRESS]);

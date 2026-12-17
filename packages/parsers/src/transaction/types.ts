@@ -5,6 +5,7 @@ import type {
     Signature,
 } from '@solana/kit';
 
+import type { SIGNATURE_SCHEME } from './constants.js';
 import type { TransactionId } from './transaction-id.js';
 
 export type TransactionVersion = 'legacy' | 0 | 1 | 2;
@@ -50,8 +51,8 @@ export type TransactionInstruction = RawInstruction | RpcParsedInstruction;
  * An ML-DSA-44 entry carries the public key and bump that its signer address derives from.
  */
 export type TypedSignature =
-    | { scheme: 'ed25519'; signature: Signature }
-    | { scheme: 'ml-dsa-44'; bump: number; mlDsaPublicKey: Uint8Array; signature: Uint8Array };
+    | { scheme: typeof SIGNATURE_SCHEME.ed25519; signature: Signature }
+    | { scheme: typeof SIGNATURE_SCHEME.mlDsa44; bump: number; mlDsaPublicKey: Uint8Array; signature: Uint8Array };
 
 /** A u64 on the wire, so bigint keeps every value exact. */
 export type PriorityFeeLamports = bigint;

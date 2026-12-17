@@ -3,7 +3,7 @@ import { compileV0TransactionMessage } from '@__fixtures__/transaction-message';
 import type { BlockData, BlockTransactionMeta } from '@entities/block-data';
 import { makeBlock, makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
 import { createV2TransactionBytes, V2_INDEX_KEY } from '@entities/transaction-data/__fixtures__/wire-transactions';
-import { fromCompiledMessage, fromRpcTransaction } from '@explorer/parsers/transaction';
+import { fromCompiledMessage, fromRpcTransaction, SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address, type Base58EncodedBytes, lamports } from '@solana/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -275,7 +275,7 @@ function makeV2Transaction(index: number): BlockData['transactions'][number] {
         index,
         meta: { costUnits: 1n, err: null, fee: lamports(5_000n), innerInstructions: [], logMessages: [] },
         parsedTransaction: fromRpcTransaction({
-            transaction: [toBase64(createV2TransactionBytes('ml-dsa-44')), 'base64'],
+            transaction: [toBase64(createV2TransactionBytes(SIGNATURE_SCHEME.mlDsa44)), 'base64'],
             version: 2,
         }),
     };

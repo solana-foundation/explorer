@@ -2,6 +2,7 @@ import { blake3 } from '@noble/hashes/blake3';
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils';
 import { getBase58Decoder, isSignature, type Signature, signature } from '@solana/kit';
 
+import { SIGNATURE_SCHEME } from './constants.js';
 import type { ParsedTransaction } from './types.js';
 
 declare const transactionId: unique symbol;
@@ -49,7 +50,7 @@ export function getTransactionIndexKey(transaction: ParsedTransaction): Signatur
         return transaction.transactionId ? toIndexKey(transaction.transactionId) : undefined;
     }
     const [firstSignature] = transaction.signatures;
-    return firstSignature?.scheme === 'ed25519' ? firstSignature.signature : undefined;
+    return firstSignature?.scheme === SIGNATURE_SCHEME.ed25519 ? firstSignature.signature : undefined;
 }
 
 /** `index_key` of the reference SDK. Takes a hex ID in either case. */

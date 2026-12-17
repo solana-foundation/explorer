@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
 import { MalformedTransactionError } from '../errors.js';
+import { SIGNATURE_SCHEME } from '../constants.js';
 import { decodeTypedSignatures, parseTypedSignatures } from '../typed-signature.js';
 import { ED25519_SIGNATURE, ed25519Entry, ML_DSA_44_SIGNATURE, mlDsa44Entry, mlDsa44EntryBase58 } from './fixtures.js';
 
@@ -52,7 +53,7 @@ describe('decodeTypedSignatures', () => {
 describe('parseTypedSignatures', () => {
     it.each([1, 2] as const)('should parse an Ed25519 string on a v%s transaction', version => {
         expect(parseTypedSignatures([gen.signature(1)], version)).toEqual([
-            { scheme: 'ed25519', signature: gen.signature(1) },
+            { scheme: SIGNATURE_SCHEME.ed25519, signature: gen.signature(1) },
         ]);
     });
 
@@ -74,7 +75,7 @@ describe('parseTypedSignatures', () => {
     it('should keep an undefined slot', () => {
         expect(parseTypedSignatures([undefined, gen.signature(1)], 2)).toEqual([
             undefined,
-            { scheme: 'ed25519', signature: gen.signature(1) },
+            { scheme: SIGNATURE_SCHEME.ed25519, signature: gen.signature(1) },
         ]);
     });
 });

@@ -27,6 +27,7 @@ import { getSetComputeUnitLimitInstruction } from '@solana-program/compute-budge
 import { assert } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
+import { SIGNATURE_SCHEME } from '../constants.js';
 import { fromCompiledMessage } from '../parse.js';
 import type {
     CompiledMessage,
@@ -65,7 +66,7 @@ const ML_DSA_44_SIGNATURE_BYTES = new Uint8Array(2420).fill(8);
 export const ML_DSA_44_SIGNATURE: TypedSignature = {
     bump: ML_DSA_44_BUMP,
     mlDsaPublicKey: ML_DSA_44_PUBLIC_KEY,
-    scheme: 'ml-dsa-44',
+    scheme: SIGNATURE_SCHEME.mlDsa44,
     signature: ML_DSA_44_SIGNATURE_BYTES,
 };
 
@@ -77,7 +78,10 @@ export function mlDsa44EntryBase58(): string {
     return getBase58Decoder().decode(mlDsa44Entry());
 }
 
-export const ED25519_SIGNATURE: TypedSignature = { scheme: 'ed25519', signature: signature(gen.signature(1)) };
+export const ED25519_SIGNATURE: TypedSignature = {
+    scheme: SIGNATURE_SCHEME.ed25519,
+    signature: signature(gen.signature(1)),
+};
 
 export function ed25519Entry(): Uint8Array {
     return new Uint8Array([0x00, ...getBase58Encoder().encode(gen.signature(1))]);

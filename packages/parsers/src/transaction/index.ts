@@ -35,6 +35,7 @@ export { transactionSizeLimit, transactionWireSize } from './size.js';
 export { fromRpcTransactionConfig, getTransactionConfig, readTransactionConfig } from './config.js';
 export {
     LAMPORTS_PER_SIGNATURE,
+    SIGNATURE_SCHEME,
     V1_DEFAULT_HEAP_SIZE_BYTES,
     V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES,
 } from './constants.js';
