@@ -43,9 +43,7 @@ export function ProgramLogSection({ signature }: SignatureProps) {
     const logRows = useInstructionLogRows({ error, instructions, logs });
 
     if (!transactionWithMeta) return null;
-    // Some transactions carry no logs at all (e.g. v2 transactions, whose RPC returns none). There is
-    // nothing to toggle or show, so the whole section is hidden rather than left as an empty placeholder.
-    if (!logRows || !logMessages) return null;
+    if (!logRows || !logMessages || logMessages.length === 0) return null;
 
     const chips = (
         <>

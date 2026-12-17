@@ -1,6 +1,12 @@
 import { render, screen } from '@testing-library/react';
 
-import { DEFAULT_SIGNATURE, MOCK_NO_LOGS_TX, MOCK_PARSED_TX, MOCK_STATUS } from '../__fixtures__/transaction';
+import {
+    DEFAULT_SIGNATURE,
+    MOCK_EMPTY_LOGS_TX,
+    MOCK_NO_LOGS_TX,
+    MOCK_PARSED_TX,
+    MOCK_STATUS,
+} from '../__fixtures__/transaction';
 import { withTransactionProviders } from '../__fixtures__/withTransactionProviders';
 import { ProgramLogSection } from '../ProgramLogSection';
 
@@ -24,8 +30,11 @@ describe('ProgramLogSection', () => {
         expect(screen.getByRole('button', { name: 'RAW' })).toBeInTheDocument();
     });
 
-    it('should hide the section when the transaction has no logs', () => {
-        renderLogs(MOCK_NO_LOGS_TX);
+    it.each([
+        ['absent', MOCK_NO_LOGS_TX],
+        ['empty', MOCK_EMPTY_LOGS_TX],
+    ])('should hide the section when the transaction has %s logs', (_case, parsed) => {
+        renderLogs(parsed);
 
         expect(screen.queryByRole('heading', { name: 'Logs' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Parsed' })).not.toBeInTheDocument();

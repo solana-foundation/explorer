@@ -27,6 +27,21 @@ describe('getRequestedComputeUnits', () => {
         expect(getRequestedComputeUnits(parsedTransaction, { cluster: Cluster.Devnet, epoch }).value).toBe(expected);
     });
 
+    it.each([
+        { cluster: Cluster.Edgenet, name: 'edgenet' },
+        { cluster: Cluster.Custom, name: 'custom' },
+    ])('should fall back to the newest rules on $name regardless of epoch', ({ cluster }) => {
+        const { parsedTransaction } = makeBlockTransaction({
+            message: {
+                instructions: [{ programAddressIndex: 1 }],
+                staticAccounts: [address(gen.address(1)), SYSTEM_PROGRAM_ADDRESS],
+                version: 'legacy',
+            },
+        });
+
+        expect(getRequestedComputeUnits(parsedTransaction, { cluster, epoch: 841n }).value).toBe(3_000);
+    });
+
     it('should reserve nothing for SetComputeUnitPrice before the gate and the minimal units after it', () => {
         const { parsedTransaction } = makeBlockTransaction({
             message: {

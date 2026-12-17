@@ -114,6 +114,14 @@ export const MOCK_NO_LOGS_TX = mockParsedTransactionDetails({
     },
 });
 
+/** A transaction whose RPC returned an empty log array. The Logs section hides for it too. */
+export const MOCK_EMPTY_LOGS_TX = mockParsedTransactionDetails({
+    transactionWithMeta: {
+        ...BASE_TX,
+        meta: { ...BASE_TX.meta, logMessages: [] } as unknown as TransactionWithMeta['meta'],
+    },
+});
+
 /** The transfer with a fee above its single signer's base fee, so a priority fee derived from it is not 0. */
 export const MOCK_PARSED_PRIORITY_FEE_TX = mockParsedTransactionDetails({
     transactionWithMeta: { ...BASE_TX, meta: { ...BASE_TX.meta, fee: 15_000 } } as unknown as TransactionWithMeta,
