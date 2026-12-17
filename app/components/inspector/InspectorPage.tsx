@@ -483,7 +483,7 @@ export function PermalinkView({
 
     // The inspector decodes the message with kit, which rejects the 0x82 version byte of a v2 message.
     if (transaction.parsedTransaction.version === 2) {
-        return <ErrorCard text="The inspector does not support v2 transactions" />;
+        return <ErrorCard text="The inspector does not support v2 transactions yet" />;
     }
 
     const { messageBytes, meta, parsedTransaction } = transaction;

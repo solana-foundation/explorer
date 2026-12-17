@@ -117,7 +117,7 @@ describe('PermalinkView', () => {
 
         renderView();
 
-        expect(screen.getByText('The inspector does not support v2 transactions')).toBeInTheDocument();
+        expect(screen.getByText('The inspector does not support v2 transactions yet')).toBeInTheDocument();
     });
 
     it('should render a v1 transaction with its resource-limit rows', () => {

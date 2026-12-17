@@ -33,7 +33,7 @@
 - `@explorer/parsers/transaction` reads v2 from `json`, `jsonParsed` and wire responses. It exports `TypedSignature`, `TransactionIndexKey`, `isTransactionIndexKey`, `toRpcSignature`, `getTransactionIndexKey`, `decodeWireTransaction`, `toV1MessageBytes` and `MAX_PARSED_TRANSACTION_VERSION`.
 - Every RPC call that fetches a transaction, in the app and in the MCP `entity-inspector`, requests `maxSupportedTransactionVersion` up to `MAX_PARSED_TRANSACTION_VERSION`.
 - The transaction, block, history, search and OG routes accept a v2 key. `isTransactionIndexKey` replaces `isSignatureValid`.
-- The inspector shows "The inspector does not support v2 transactions" for a v2 transaction.
+- The inspector shows "The inspector does not support v2 transactions yet" for a v2 transaction.
 - `packages/parsers` declares `@noble/hashes` for BLAKE3, at the version the root already pins.
 
 ## Impact
