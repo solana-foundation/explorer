@@ -1,14 +1,16 @@
 /* eslint-disable no-restricted-syntax -- test assertions use RegExp for pattern matching */
+import { parseTypedSignatures, typedSignatureToBase58, V2_TRANSACTION_VERSION } from '@explorer/parsers/transaction';
 import { type AccountInfo, VersionedMessage } from '@solana/web3.js';
 import { generated, PROGRAM_ID } from '@sqds/multisig';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import useSWR, { type Key } from 'swr';
-import { describe, expect, type Mock, test, vi } from 'vitest';
+import { assert, describe, expect, type Mock, test, vi } from 'vitest';
 
 import { readCell, renderWithProviders } from '@/app/__tests__/card-harness';
 import * as stubs from '@/app/__tests__/mock-stubs';
+import { EDGENET_MIXED_V2_TRANSACTION } from '@/app/entities/transaction-data/__fixtures__/ml-dsa-44';
 import {
     createV1TransactionBytes,
     createWeb3TransactionMessage,
@@ -216,6 +218,44 @@ describe('TransactionInspectorPage with a ?message= param', () => {
         ).toBeInTheDocument();
     });
 
+    test('should drop a signatures param that does not read as v2 signature entries and refresh the URL', async () => {
+        const { messageBytes } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+        setParams({
+            message: encodeURIComponent(toBase64(messageBytes)),
+            signatures: encodeURIComponent(JSON.stringify(['abc'])),
+        });
+
+        renderPage({ transactions: false });
+
+        expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+        expect(screen.getByText('v2')).toBeInTheDocument();
+        const [refreshedUrl] = vi.mocked(useRouter().push).mock.calls[0] ?? [];
+        assert.isDefined(refreshedUrl);
+        const refreshedParams = new URL(refreshedUrl, 'http://localhost').searchParams;
+        expect(refreshedParams.has('signatures')).toBe(false);
+        expect(refreshedParams.has('message')).toBe(true);
+    });
+
+    test('should show Valid for both signers of a v2 transaction with an Ed25519 and an ML-DSA-44 signer', async () => {
+        setMixedV2TransactionParams(parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION).messageBytes);
+
+        renderPage({ transactions: false });
+
+        await waitFor(() => expect(signatureValidityTexts()).toEqual(['Valid', 'Valid']), { timeout: 5_000 });
+    });
+
+    test('should show Invalid for both signers of a v2 transaction when one message byte changes', async () => {
+        const { messageBytes } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+        const lastByte = messageBytes.at(-1);
+        assert.isDefined(lastByte);
+        messageBytes[messageBytes.length - 1] = lastByte ^ 1;
+        setMixedV2TransactionParams(messageBytes);
+
+        renderPage({ transactions: false });
+
+        await waitFor(() => expect(signatureValidityTexts()).toEqual(['Invalid', 'Invalid']), { timeout: 5_000 });
+    });
+
     test('should return a message kit cannot decode to the input', async () => {
         setParam('message', toBase64(WEB3JS_ONLY_MESSAGE));
 
@@ -258,9 +298,53 @@ describe('TransactionInspectorPage with a ?message= param', () => {
     });
 });
 
+describe('TransactionInspectorPage with a pasted transaction', () => {
+    beforeEach(() => {
+        vi.mocked(useSWR).mockReturnValue({ data: undefined } as ReturnType<typeof useSWR>);
+    });
+
+    test('should write each v2 signature entry to the URL so that the page reads the same entries back', async () => {
+        const { signatures } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+        setParams({});
+
+        renderPage({ transactions: false });
+        fireEvent.input(await screen.findByLabelText('Inspector input'), {
+            target: { value: toBase64(EDGENET_MIXED_V2_TRANSACTION) },
+        });
+
+        await waitFor(() => expect(useRouter().replace).toHaveBeenCalled());
+        const [writtenUrl] = vi.mocked(useRouter().replace).mock.calls[0] ?? [];
+        assert.isDefined(writtenUrl);
+        const signaturesParam = new URL(writtenUrl, 'http://localhost').searchParams.get('signatures');
+        assert.isNotNull(signaturesParam);
+        const writtenStrings = JSON.parse(decodeURIComponent(signaturesParam));
+        expect(parseTypedSignatures(writtenStrings, V2_TRANSACTION_VERSION)).toEqual(signatures);
+    });
+});
+
+function setMixedV2TransactionParams(messageBytes: Uint8Array) {
+    const { signatures = [] } = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+    setParams({
+        message: encodeURIComponent(toBase64(messageBytes)),
+        signatures: encodeURIComponent(JSON.stringify(signatures.map(entry => entry && typedSignatureToBase58(entry)))),
+    });
+}
+
+function signatureValidityTexts(): (string | null)[] {
+    const [signaturesTable] = screen.getAllByRole('table', { name: 'Signatures' });
+    assert.isDefined(signaturesTable);
+    return within(signaturesTable)
+        .getAllByTestId('signature-validity')
+        .map(validity => validity.textContent);
+}
+
 function setParam(name: string, value: string) {
+    setParams({ [name]: value });
+}
+
+function setParams(params: Record<string, string>) {
     vi.mocked(useSearchParams).mockReturnValue(
-        new URLSearchParams({ [name]: value }) as unknown as ReturnType<typeof useSearchParams>,
+        new URLSearchParams(params) as unknown as ReturnType<typeof useSearchParams>,
     );
 }
 

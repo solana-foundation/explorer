@@ -7,3 +7,7 @@ export {
     useResolvedSummaryNames,
     useTransactionInstructionNames,
 } from './model/use-resolved-instruction-names';
+export {
+    type TypedSignatureVerificationState,
+    useTypedSignatureVerifications,
+} from './model/use-typed-signature-verifications';

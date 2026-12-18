@@ -91,6 +91,8 @@ export default defineConfig({
                         '@codama/dynamic-instructions',
                         // Not hoisted to root; reach it via its parent workspace pkg so Vite can resolve and pre-bundle this CJS dep.
                         '@explorer/decoder-serum > @project-serum/serum',
+                        // The Signatures card loads the ML-DSA-44 verifier on demand. Lazy discovery reloads mid-run.
+                        '@explorer/parsers > @noble/post-quantum/ml-dsa.js',
                     ],
                 },
                 resolve: {

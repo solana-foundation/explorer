@@ -49,6 +49,11 @@
             "import": "./dist/transaction/index.js",
             "default": "./dist/transaction/index.js"
         },
+        "./ml-dsa-44": {
+            "types": "./dist/ml-dsa-44/index.d.ts",
+            "import": "./dist/ml-dsa-44/index.js",
+            "default": "./dist/ml-dsa-44/index.js"
+        },
         "./security-txt": {
             "types": "./dist/security-txt/index.d.ts",
             "import": "./dist/security-txt/index.js",
@@ -73,6 +78,7 @@
     },
     "dependencies": {
         "@noble/hashes": "1.5.0",
+        "@noble/post-quantum": "0.7.1",
         "@solana-program/compute-budget": "0.18.1",
         "@solana-program/system": "0.14.0",
         "@solana-program/token": "0.16.0",

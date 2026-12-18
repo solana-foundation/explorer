@@ -1,9 +1,11 @@
+import { toV1MessageBytes } from '@explorer/parsers/transaction';
 import { FetchStatus } from '@providers/cache';
 import { VersionedMessage } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 import { ClusterStatus } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { EDGENET_ML_DSA_44_TRANSACTION } from '@/app/entities/transaction-data/__fixtures__/ml-dsa-44';
 import {
     createV0LookupTableTransactionBytes,
     createV1TransactionBytes,
@@ -112,12 +114,20 @@ describe('PermalinkView', () => {
         expect(screen.getByText('Failed to fetch transaction')).toBeInTheDocument();
     });
 
-    it('should show an error card for a v2 transaction', () => {
-        cacheEntry = makeEntry({ parsedTransaction: { signatures: [], version: 2 } });
+    it('should render a v2 transaction with its version, wire size and resource limits', () => {
+        const { messageBytes } = parseTransactionBytes(EDGENET_ML_DSA_44_TRANSACTION);
+        cacheEntry = makeEntry({
+            message: VersionedMessage.deserialize(toV1MessageBytes(messageBytes)),
+            messageBytes,
+            parsedTransaction: { signatures: [], version: 2 },
+        });
 
         renderView();
 
-        expect(screen.getByText('The inspector does not support v2 transactions yet')).toBeInTheDocument();
+        expect(rowValue('Transaction Version')).toBe('v2');
+        expect(screen.getByText(`${EDGENET_ML_DSA_44_TRANSACTION.length} / 4096 bytes`)).toBeInTheDocument();
+        expect(screen.getByText('Compute unit limit')).toBeInTheDocument();
+        expect(screen.getByTestId('signatures-card')).toBeInTheDocument();
     });
 
     it('should render a v1 transaction with its resource-limit rows', () => {

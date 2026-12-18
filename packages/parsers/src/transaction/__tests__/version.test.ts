@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { MalformedTransactionError, UnsupportedTransactionVersionError } from '../errors.js';
-import { isV1MessageBytes, MAX_PARSED_TRANSACTION_VERSION, normalizeVersion, toV1MessageBytes } from '../version.js';
+import {
+    isV1MessageBytes,
+    MAX_PARSED_TRANSACTION_VERSION,
+    normalizeVersion,
+    toV1MessageBytes,
+    toV2MessageBytes,
+} from '../version.js';
 
 describe('isV1MessageBytes', () => {
     it('should report true for the v1 prefix', () => {
@@ -64,5 +70,14 @@ describe('normalizeVersion', () => {
     it('should reject a null version', () => {
         // eslint-disable-next-line unicorn/no-null -- null stands for a response with no `version` field
         expect(() => normalizeVersion(null)).toThrow(UnsupportedTransactionVersionError);
+    });
+});
+
+describe('toV2MessageBytes', () => {
+    it('should return a copy of v1 bytes with the v2 version byte', () => {
+        const v1Bytes = new Uint8Array([0x81, 0x01]);
+
+        expect(toV2MessageBytes(v1Bytes)).toEqual(new Uint8Array([0x82, 0x01]));
+        expect(v1Bytes).toEqual(new Uint8Array([0x81, 0x01]));
     });
 });

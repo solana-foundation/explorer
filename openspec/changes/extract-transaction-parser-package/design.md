@@ -107,15 +107,15 @@ limit the RPC dropped would show as the runtime default. The MCP maps the error 
 | MCP | `json` | `packages/entity-inspector/src/transactions/normalizer.ts` | `fromRpcTransaction` |
 | Transaction detail page | `base64` | `app/entities/transaction-data/api/fetch-raw-transaction.ts` | `fromRpcTransaction` |
 | Block page | `base64` | `app/entities/block-data/api/fetch-block.ts` | `fromRpcTransaction` |
-| Inspector | pasted message bytes | `app/components/inspector/` | `fromCompiledMessage`, `fromMessageBytes` |
+| Inspector | pasted message bytes | `app/components/inspector/` | `fromMessageBytes` |
 
 - **MCP.** `build-payload.ts` still maps the result into the wire shapes (`program_id`, base58 `data`,
   `inner_instructions`) that the byte-identical rule pins.
 - **Transaction detail page.** Parses the base64 response the download button and the inspector already fetch, the same encoding as the block page.
 - **Inspector.** The one caller that starts from bytes rather than a response. A v0 message that loads accounts
   from lookup tables needs them resolved first. `parseMessageWithLookupTables` reads the table addresses from the
-  message `decodeCompiledMessage` returns, fetches the tables, then passes `loadedAddresses` to
-  `fromCompiledMessage`. Without `loadedAddresses`, parsing throws. The overview reads v1 limits through
+  message `decodeTransactionMessage` returns, fetches the tables, then passes `loadedAddresses` to
+  `fromMessageBytes`. Without `loadedAddresses`, parsing throws. The overview reads v1 limits through
   `fromMessageBytes`, since v1 has no tables.
 
 ## Reading the TransactionConfig
