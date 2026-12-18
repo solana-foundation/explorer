@@ -24,15 +24,15 @@ const IDL_BY_PROGRAM: Record<string, unknown> = {
 };
 
 describe('useInstructionLogRows', () => {
-    beforeEach(() =>
+    beforeEach(() => {
         mocks.fetch.mockImplementation((u: string) => {
             const programAddress = new URL(u, 'http://localhost').searchParams.get('programAddress') ?? '';
             return Promise.resolve({
                 json: async () => ({ idls: { anchor: IDL_BY_PROGRAM[programAddress] } }),
                 ok: true,
             });
-        }),
-    );
+        });
+    });
     afterEach(() => {
         selection = { cluster: Cluster.Mainnet, url: MAINNET_BETA_URL };
         vi.clearAllMocks();
