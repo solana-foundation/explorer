@@ -86,15 +86,25 @@ describe('TransactionSignatures', () => {
         expect(within(table).getByText('N/A')).toBeInTheDocument();
     });
 
-    it('should render an ML-DSA-44 badge and Valid for both signers of an edgenet v2 transaction', async () => {
+    it('should render no scheme badge for the signer of a v0 transaction', async () => {
+        render(
+            <TransactionSignatures
+                signatures={[await signMessage(rawMessage)]}
+                message={message}
+                rawMessage={rawMessage}
+            />,
+        );
+
+        await waitFor(() => expect(validityTexts()).toEqual(['Valid']));
+        expect(within(desktopTable()).queryByText('Ed25519')).not.toBeInTheDocument();
+    });
+
+    it('should render a scheme badge and Valid for both signers of an edgenet v2 transaction', async () => {
         renderMixedV2Transaction();
 
         await waitFor(() => expect(validityTexts()).toEqual(['Valid', 'Valid']));
-        expect(
-            within(desktopTable())
-                .getAllByTestId('signature-scheme')
-                .map(badge => badge.textContent),
-        ).toEqual(['ML-DSA-44']);
+        expect(within(desktopTable()).getByText('Ed25519')).toBeInTheDocument();
+        expect(within(desktopTable()).getByText('ML-DSA-44')).toBeInTheDocument();
     });
 
     it('should render the ML-DSA-44 signature without the scheme byte, bump and public key of its entry', async () => {

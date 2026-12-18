@@ -36,7 +36,7 @@
 - `@explorer/parsers/transaction` adds `deriveTypedSignerAddress`.
 - `app/entities/transaction-data` adds `verifyTypedSignature` and `MlDsa44LoadError`. `verifyTypedSignature` checks the signer address first and loads the ML-DSA-44 verifier only when the address matches.
 - `eslint.config.mjs` restricts `@explorer/parsers/ml-dsa-44` and `@noble/post-quantum` imports in `app/**` to `load-ml-dsa-44.ts`.
-- The inspector Signatures card marks each ML-DSA-44 signer with a badge and verifies both schemes.
+- The inspector Signatures card shows the scheme of each v2 signer with the `SignatureSchemeBadge` of the transaction page, and verifies both schemes.
 
 ## Impact
 

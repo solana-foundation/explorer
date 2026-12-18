@@ -1,10 +1,16 @@
 import { Address } from '@components/common/Address';
 import { Signature } from '@components/common/Signature';
+import { type SignatureScheme, SignatureSchemeBadge } from '@entities/signature-scheme';
 import {
     type TypedSignatureVerificationState,
     useTypedSignatureVerifications,
 } from '@entities/transaction-data/client';
-import { isMlDsa44Signature, type TypedSignature, typedSignatureToBase58 } from '@explorer/parsers/transaction';
+import {
+    isV2MessageBytes,
+    SIGNATURE_SCHEME,
+    type TypedSignature,
+    typedSignatureToBase58,
+} from '@explorer/parsers/transaction';
 import { invariant } from '@shared/lib/invariant';
 import type { PublicKey, VersionedMessage } from '@solana/web3.js';
 import React from 'react';
@@ -14,7 +20,7 @@ import { GridTableCard, type GridTableColumn } from '@/app/shared/ui/grid-table'
 
 type SignatureRow = {
     index: number;
-    isMlDsa44: boolean;
+    scheme: SignatureScheme | undefined;
     signature: string | undefined;
     signer: PublicKey;
     verification: TypedSignatureVerificationState | undefined;
@@ -35,11 +41,7 @@ const COLUMNS: ReadonlyArray<GridTableColumn<SignatureRow>> = [
                 <div>{row.signature ? <Signature signature={row.signature} /> : 'Missing Signature'}</div>
                 <div className="flex flex-wrap items-center gap-1">
                     <div data-testid="signature-validity">{renderValidity(row)}</div>
-                    {row.isMlDsa44 && (
-                        <Badge ui="dashkit" variant="secondary" data-testid="signature-scheme">
-                            ML-DSA-44
-                        </Badge>
-                    )}
+                    {row.scheme && <SignatureSchemeBadge scheme={row.scheme} />}
                 </div>
             </div>
         ),
@@ -83,13 +85,14 @@ export function TransactionSignatures({
         [signatures],
     );
 
+    // The inspector stores legacy, v0 and v1 signatures as Ed25519 entries, but only a v2 signer chooses its scheme.
+    const isV2Message = isV2MessageBytes(rawMessage);
     const rows: SignatureRow[] = signatureStrings.map((signature, index) => {
         const signer = message.staticAccountKeys.at(index);
         invariant(signer, `signer index ${index} out of range`);
-        const typedSignature = signatures.at(index);
         return {
             index,
-            isMlDsa44: typedSignature !== undefined && isMlDsa44Signature(typedSignature),
+            scheme: isV2Message ? signatures.at(index)?.scheme : undefined,
             signature,
             signer,
             verification: verifications.at(index),
@@ -110,12 +113,14 @@ export function TransactionSignatures({
     );
 }
 
-function renderValidity({ isMlDsa44, verification }: SignatureRow): React.ReactNode {
+function renderValidity({ scheme, verification }: SignatureRow): React.ReactNode {
     if (!verification) return 'N/A';
     switch (verification.status) {
         case 'loading':
             // An ML-DSA-44 row can wait for the verifier chunk to load, so it says so.
-            return isMlDsa44 ? <span className="text-outer-space-300">Verifying</span> : undefined;
+            return scheme === SIGNATURE_SCHEME.mlDsa44 ? (
+                <span className="text-outer-space-300">Verifying</span>
+            ) : undefined;
         case 'failed':
             return (
                 <span className="text-outer-space-300">ML-DSA verifier failed to load. Reload the page to retry.</span>
