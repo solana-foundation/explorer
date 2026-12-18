@@ -4,6 +4,7 @@ import { stubFetch } from '@/app/__tests__/rpc-fetch';
 import { Logger } from '@/app/shared/lib/logger';
 import { getProxiedUri } from '@/app/shared/lib/metadata-proxy';
 
+import { USER_AGENT } from '../config';
 import { STATUS_MESSAGES } from '../feature';
 import { GET } from '../route';
 
@@ -327,7 +328,7 @@ describe('Metadata Proxy Route', () => {
             assert.isDefined(call);
             const headers: Headers = call[1].headers;
             expect(headers.has('content-type')).toBe(false);
-            expect(headers.get('user-agent')).toBe('Solana Explorer');
+            expect(headers.get('user-agent')).toBe(USER_AGENT);
         });
     });
 
