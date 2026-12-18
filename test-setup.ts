@@ -86,3 +86,9 @@ if (!Object.getOwnPropertyDescriptor(Uint8Array, Symbol.hasInstance)) {
         },
     });
 }
+
+
+// jsdom does not implement scrollIntoView; cmdk calls it when a result list opens.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {};
+}

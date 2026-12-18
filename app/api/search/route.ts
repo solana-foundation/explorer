@@ -4,6 +4,7 @@ import { Cluster, clusterFromSlug, clusterSlug, type ServerCluster } from '@util
 import { NextResponse } from 'next/server';
 
 import { GENESIS_HASHES } from '@/app/entities/chain-id/server';
+import { SEARCH_QUERY_PARAM } from '@/app/features/search/lib/search-query-param';
 import { resolveSearchTokens, SEARCH_CACHE_HEADERS } from '@/app/features/search/server';
 import { NO_STORE_HEADERS } from '@/app/shared/lib/http-utils';
 
@@ -35,7 +36,7 @@ function detectQueryType(query: string): 'address' | 'text' {
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q') ?? searchParams.get('query') ?? '';
+    const query = searchParams.get(SEARCH_QUERY_PARAM) ?? searchParams.get('query') ?? '';
     const clusterParam = searchParams.get('cluster');
 
     const trimmed = query.trim();

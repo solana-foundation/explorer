@@ -4,6 +4,7 @@ import { array, boolean, is, nullable, number, optional, string, type } from 'su
 import { Logger } from '@/app/shared/lib/logger';
 
 import { SearchGroup } from '../lib/filter-tabs';
+import { SEARCH_QUERY_PARAM } from '../lib/search-query-param';
 import type { SearchContext, SearchOptions } from '../lib/types';
 
 const TokenSearchResultSchema = type({
@@ -32,7 +33,7 @@ export async function fetchTokenResults(query: string, ctx: SearchContext): Prom
     try {
         const params = new URLSearchParams({
             cluster: clusterSlug(ctx.cluster),
-            q: trimmed,
+            [SEARCH_QUERY_PARAM]: trimmed,
         });
         if (ctx.genesisHash) {
             params.set('genesisHash', ctx.genesisHash);
