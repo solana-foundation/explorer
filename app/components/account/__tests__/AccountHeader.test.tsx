@@ -28,6 +28,12 @@ vi.mock('@/app/features/security-txt', async () => ({
     useSecurityTxt: vi.fn(),
 }));
 
+// The IDL request retries for seconds after a test ends; no test here names a program from its IDL.
+vi.mock('@entities/idl', async () => ({
+    ...(await vi.importActual('@entities/idl')),
+    useProgramIdls: () => ({ idls: undefined }),
+}));
+
 vi.mock('@components/account/MetaplexNFTHeader', () => ({
     MetaplexNFTHeader: () => <div data-testid="metaplex-nft-header">Metaplex NFT Header</div>,
 }));

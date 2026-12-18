@@ -76,7 +76,7 @@ describe('InstructionFields', () => {
         expect(labelCell).toHaveTextContent(['Source', ...badges].join(''));
     });
 
-    it('should link an epoch field to the page of the epoch', () => {
+    it('should link an epoch field to the page of the epoch', async () => {
         renderWithProviders(
             <InstructionSurfaceProvider surface={STUB_SURFACE}>
                 <table>
@@ -87,7 +87,7 @@ describe('InstructionFields', () => {
             </InstructionSurfaceProvider>,
         );
 
-        expect(screen.getByRole('link', { name: '300' })).toHaveAttribute(
+        expect(await screen.findByRole('link', { name: '300' })).toHaveAttribute(
             'href',
             expect.stringContaining('/epoch/300'),
         );

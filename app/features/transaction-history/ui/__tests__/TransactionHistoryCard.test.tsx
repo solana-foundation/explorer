@@ -1,6 +1,6 @@
 import { DEFAULT_ADDRESS, DEFAULT_SIGNATURE } from '@__fixtures__/gen';
 import { FetchStatus } from '@providers/cache';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ClusterProvider } from '@/app/providers/cluster';
@@ -39,11 +39,11 @@ const HISTORY_ROW: HistoryRow = {
 };
 
 describe('TransactionHistoryCard', () => {
-    it('should show one numbered Memo row per memo on the phone card', () => {
+    it('should show one numbered Memo row per memo on the phone card', async () => {
         memo = '[2] ok; [2] hi';
         renderCard();
 
-        expect(field('Memo 1', 'ok')).toBeInTheDocument();
+        await waitFor(() => expect(field('Memo 1', 'ok')).toBeInTheDocument());
         expect(field('Memo 2', 'hi')).toBeInTheDocument();
         expect(screen.queryByText(content => content.endsWith('more'))).not.toBeInTheDocument();
     });
