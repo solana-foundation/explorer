@@ -35,7 +35,6 @@ export {
 export {
     hasV1SizeLimit,
     INCREASE_TX_V1_SIZE_LIMIT_FEATURE,
-    SIMD_0742_V1_TRANSACTION_SIZE_LIMIT,
     transactionSizeLimit,
     transactionWireSize,
 } from './size.js';

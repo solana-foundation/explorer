@@ -13,7 +13,8 @@ import { fromBase64 } from '@/app/shared/lib/bytes';
 /** A feature account holds a bincode `Option<u64>`: a one-byte tag, then the activation slot. */
 const featureAccountDecoder = getOptionDecoder(getU64Decoder());
 
-type FeatureActivationSlot = bigint | null;
+/** The `activated_at` slot of a feature account. Null means the cluster has not activated the feature. */
+export type FeatureActivationSlot = bigint | null;
 
 /** The `activated_at` slot of the `feature` account, or null when the cluster has not activated it. */
 export async function fetchFeatureActivationSlot(

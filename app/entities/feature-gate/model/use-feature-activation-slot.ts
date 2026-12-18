@@ -5,7 +5,7 @@ import useSWRImmutable from 'swr/immutable';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { fetchFeatureActivationSlot } from '../api/fetch-feature-activation-slot';
+import { type FeatureActivationSlot, fetchFeatureActivationSlot } from '../api/fetch-feature-activation-slot';
 
 /**
  * The `activated_at` slot of `feature` on the active cluster, null when the cluster has not activated it.
@@ -14,11 +14,12 @@ import { fetchFeatureActivationSlot } from '../api/fetch-feature-activation-slot
 export function useFeatureActivationSlot(
     feature: Address,
     { enabled }: { enabled: boolean },
-): bigint | null | undefined {
+): FeatureActivationSlot | undefined {
     const { connectableUrl, status } = useCluster();
     const isConnected = status === ClusterStatus.Connected;
 
     // A falsy key makes SWR wait: no read before the user settles a custom URL and the cluster connects.
+    // A cluster activates features only at an epoch boundary, so a page reload is enough to see a new activation.
     const { data } = useSWRImmutable(
         enabled && isConnected && connectableUrl && (['feature-activation-slot', feature, connectableUrl] as const),
         ([, , endpoint]: readonly ['feature-activation-slot', Address, ConnectableUrl]) =>

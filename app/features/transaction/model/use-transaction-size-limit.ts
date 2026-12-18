@@ -1,6 +1,6 @@
 import 'client-only';
 
-import { isFeatureActiveAtSlot, useFeatureActivationSlot } from '@entities/feature-gate/client';
+import { isFeatureActiveAtSlot, isFeatureActiveNow, useFeatureActivationSlot } from '@entities/feature-gate/client';
 import {
     hasV1SizeLimit,
     INCREASE_TX_V1_SIZE_LIMIT_FEATURE,
@@ -9,7 +9,8 @@ import {
 } from '@explorer/parsers/transaction';
 
 /**
- * The size limit of `source` on the active cluster, or undefined until the SIMD-0742 gate is read.
+ * The size limit of `source` on the active cluster.
+ * Undefined while `source` is undefined, and for v1 or v2 until the SIMD-0742 gate read succeeds.
  * With `txSlot`, the gate state at that slot applies. Without it, the current gate state applies.
  */
 export function useTransactionSizeLimit(
@@ -25,5 +26,7 @@ export function useTransactionSizeLimit(
     if (source === undefined) return undefined;
     if (!isTxWithV1SizeLimit) return transactionSizeLimit(source, { isSimd0742Active: false });
     if (activationSlot === undefined) return undefined;
-    return transactionSizeLimit(source, { isSimd0742Active: isFeatureActiveAtSlot(activationSlot, txSlot) });
+    const isSimd0742Active =
+        txSlot === undefined ? isFeatureActiveNow(activationSlot) : isFeatureActiveAtSlot(activationSlot, txSlot);
+    return transactionSizeLimit(source, { isSimd0742Active });
 }

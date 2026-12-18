@@ -499,6 +499,7 @@ export function PermalinkView({
         signatures: parsedTransaction.signatures.map(entry =>
             entry && isEd25519Signature(entry) ? entry.signature : undefined,
         ),
+        slot: BigInt(transaction.slot),
     };
 
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
@@ -550,7 +551,7 @@ function LoadedView({
     // mirroring the TX details page's Tokens card.
     showTokenBalanceChanges: boolean;
 }) {
-    const { message, rawMessage, signatures, accountBalances, compiledInnerInstructions } = transaction;
+    const { message, rawMessage, signatures, accountBalances, compiledInnerInstructions, slot } = transaction;
     const { isXxl } = useBreakpoint();
     const decodedMessage = useDecodedMessage(message, compiledInnerInstructions);
 
@@ -604,6 +605,7 @@ function LoadedView({
                 message={message}
                 decodedMessage={decodedMessage}
                 raw={rawMessage}
+                txSlot={slot}
                 onClear={onClear}
             />
             <BaseNavigationTabs
@@ -647,12 +649,14 @@ function InspectorOverviewCard({
     message,
     decodedMessage,
     raw,
+    txSlot,
     onClear,
     signature,
 }: {
     message: VersionedMessage;
     decodedMessage: DecodedMessageResult;
     raw: Uint8Array;
+    txSlot: bigint | undefined;
     onClear: () => void;
     signature?: string;
 }) {
@@ -660,7 +664,7 @@ function InspectorOverviewCard({
     const feePayerValidator = createFeePayerValidator(fee);
 
     const size = React.useMemo(() => transactionWireSize(raw), [raw]);
-    const sizeLimit = useTransactionSizeLimit(raw);
+    const sizeLimit = useTransactionSizeLimit(raw, txSlot);
     const v1ResourceLimits = useV1ResourceLimits(raw);
 
     const intentEntries = React.useMemo(() => toIntentListEntries(message, decodedMessage), [message, decodedMessage]);
@@ -668,14 +672,7 @@ function InspectorOverviewCard({
     const rows: KeyValueRowInput[] = [
         {
             label: 'Serialized Size / Limit',
-            value:
-                sizeLimit === undefined ? (
-                    <span>{size} bytes</span>
-                ) : (
-                    <span className={size > sizeLimit ? 'text-dk-warning-on-dark' : undefined}>
-                        {size} / {sizeLimit} bytes
-                    </span>
-                ),
+            value: <SerializedSizeValue size={size} sizeLimit={sizeLimit} />,
         },
         { label: 'Fees', value: <SolBalance lamports={fee} /> },
         {
@@ -745,6 +742,15 @@ function InspectorOverviewCard({
             <KeyValueRows rows={rows} />
             <InstructionIntentList entries={intentEntries} />
         </OverviewCard>
+    );
+}
+
+function SerializedSizeValue({ size, sizeLimit }: { size: number; sizeLimit: number | undefined }) {
+    if (sizeLimit === undefined) return <span>{size} bytes</span>;
+    return (
+        <span className={size > sizeLimit ? 'text-dk-warning-on-dark' : undefined}>
+            {size} / {sizeLimit} bytes
+        </span>
     );
 }
 

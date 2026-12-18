@@ -16,6 +16,7 @@ import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes'
 import { PermalinkView } from '../InspectorPage';
 
 const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
+const TX_SLOT = 312_456_789;
 const fetchTransaction = vi.fn();
 let cacheEntry: ReturnType<typeof makeEntry> | undefined;
 let clusterStatus: ClusterStatus = ClusterStatus.Connected;
@@ -88,7 +89,7 @@ const renderView = () => render(<PermalinkView {...props} />);
 function entry(wireBytes: Uint8Array) {
     const { messageBytes } = parseTransactionBytes(wireBytes);
     const message = VersionedMessage.deserialize(messageBytes);
-    return makeEntry({ message, messageBytes, parsedTransaction: { signatures: [] } });
+    return makeEntry({ message, messageBytes, parsedTransaction: { signatures: [] }, slot: TX_SLOT });
 }
 
 function rowValue(label: string): string | null | undefined {
@@ -149,6 +150,7 @@ describe('PermalinkView', () => {
             message: VersionedMessage.deserialize(messageBytes),
             messageBytes,
             parsedTransaction: { signatures: [] },
+            slot: TX_SLOT,
         });
 
         renderView();
@@ -202,6 +204,14 @@ describe('PermalinkView', () => {
         renderView();
 
         expect(screen.getByText(`${wireBytes.length} / 8192 bytes`)).toBeInTheDocument();
+    });
+
+    it('should read the size limit at the slot that confirmed the transaction', () => {
+        cacheEntry = entry(createV1TransactionBytes({}));
+
+        renderView();
+
+        expect(useTransactionSizeLimit).toHaveBeenLastCalledWith(expect.any(Uint8Array), BigInt(TX_SLOT));
     });
 
     it('should report the wire size without a limit while the SIMD-0742 gate is unread', () => {

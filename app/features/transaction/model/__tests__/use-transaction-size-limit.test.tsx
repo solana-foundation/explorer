@@ -6,6 +6,7 @@ import { useFeatureActivationSlot } from '@/app/entities/feature-gate/model/use-
 import { useTransactionSizeLimit } from '../use-transaction-size-limit';
 
 const LEGACY_MESSAGE = new Uint8Array([0x01, 0x00]);
+const V0_MESSAGE = new Uint8Array([0x80, 0x00]);
 const V1_MESSAGE = new Uint8Array([0x81, 0x00]);
 const V2_MESSAGE = new Uint8Array([0x82, 0x00]);
 const ACTIVATION_SLOT = 447_120_000n;
@@ -24,15 +25,23 @@ describe('useTransactionSizeLimit', () => {
         vi.mocked(useFeatureActivationSlot).mockReset();
     });
 
-    it('should return the legacy limit without reading the gate', () => {
-        expect(renderSizeLimit(LEGACY_MESSAGE)).toBe(1232);
-        expect(useFeatureActivationSlot).toHaveBeenCalledWith(SIMD_0742_FEATURE, { enabled: false });
+    it.each([
+        ['skip', 'before the transaction loads', undefined, false],
+        ['skip', 'for a legacy transaction', LEGACY_MESSAGE, false],
+        ['skip', 'for a v0 transaction', V0_MESSAGE, false],
+        ['read', 'for a v1 transaction', V1_MESSAGE, true],
+        ['read', 'for a v2 transaction', V2_MESSAGE, true],
+    ])('should %s the SIMD-0742 gate %s', (_action, _case, source, enabled) => {
+        renderSizeLimit(source);
+
+        expect(useFeatureActivationSlot).toHaveBeenCalledWith(SIMD_0742_FEATURE, { enabled });
     });
 
-    it('should read the SIMD-0742 gate for a v1 transaction', () => {
-        renderSizeLimit(V1_MESSAGE);
-
-        expect(useFeatureActivationSlot).toHaveBeenCalledWith(SIMD_0742_FEATURE, { enabled: true });
+    it.each([
+        ['legacy', LEGACY_MESSAGE],
+        ['v0', V0_MESSAGE],
+    ])('should return 1232 for a %s transaction', (_version, message) => {
+        expect(renderSizeLimit(message)).toBe(1232);
     });
 
     it('should return undefined before the transaction loads', () => {
