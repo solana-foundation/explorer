@@ -32,7 +32,12 @@ export {
     MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from './errors.js';
-export { transactionSizeLimit, transactionWireSize } from './size.js';
+export {
+    hasV1SizeLimit,
+    INCREASE_TX_V1_SIZE_LIMIT_FEATURE,
+    transactionSizeLimit,
+    transactionWireSize,
+} from './size.js';
 export { fromRpcTransactionConfig, getTransactionConfig, readTransactionConfig } from './config.js';
 export {
     LAMPORTS_PER_SIGNATURE,

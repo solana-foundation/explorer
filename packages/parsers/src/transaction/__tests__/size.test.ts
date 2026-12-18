@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { fromRpcTransaction } from '../parse.js';
-import { transactionSizeLimit, transactionWireSize } from '../size.js';
+import { SIMD_0742_V1_TRANSACTION_SIZE_LIMIT, transactionSizeLimit, transactionWireSize } from '../size.js';
 import {
     base64WireResponse,
     legacyTransaction,
@@ -39,16 +39,19 @@ function encodedWireLength({ compiled, messageBytes }: MessageParts): number {
 }
 
 describe('transactionSizeLimit', () => {
+    const SIMD_0742_INACTIVE = { isSimd0742Active: false };
+    const SIMD_0742_ACTIVE = { isSimd0742Active: true };
+
     it.each([
         ['legacy', 'legacy', legacyTransaction, LEGACY_TRANSACTION_SIZE_LIMIT],
         ['legacy', 'v0', v0Transaction, LEGACY_TRANSACTION_SIZE_LIMIT],
         ['v1', 'v1', v1Transaction, V1_TRANSACTION_SIZE_LIMIT],
     ] as const)('should return the %s limit for a %s transaction', (_limit, _version, fixture, expected) => {
-        expect(transactionSizeLimit(fixture())).toBe(expected);
+        expect(transactionSizeLimit(fixture(), SIMD_0742_INACTIVE)).toBe(expected);
     });
 
     it('should return the v1 limit for a v2 transaction', () => {
-        expect(transactionSizeLimit(fromRpcTransaction(base64WireResponse(v2WireBytes())))).toBe(
+        expect(transactionSizeLimit(fromRpcTransaction(base64WireResponse(v2WireBytes())), SIMD_0742_INACTIVE)).toBe(
             V1_TRANSACTION_SIZE_LIMIT,
         );
     });
@@ -59,11 +62,36 @@ describe('transactionSizeLimit', () => {
         ['legacy', 'v0', [0x80, 0x00], LEGACY_TRANSACTION_SIZE_LIMIT],
         ['legacy', 'single-signer legacy', [0x01, 0x00], LEGACY_TRANSACTION_SIZE_LIMIT],
     ] as const)('should return the %s limit for %s message bytes', (_limit, _version, bytes, expected) => {
-        expect(transactionSizeLimit(new Uint8Array(bytes))).toBe(expected);
+        expect(transactionSizeLimit(new Uint8Array(bytes), SIMD_0742_INACTIVE)).toBe(expected);
     });
 
     it('should return the v1 limit for a v1 compiled message', () => {
-        expect(transactionSizeLimit(v1Transaction.compiled())).toBe(V1_TRANSACTION_SIZE_LIMIT);
+        expect(transactionSizeLimit(v1Transaction.compiled(), SIMD_0742_INACTIVE)).toBe(V1_TRANSACTION_SIZE_LIMIT);
+    });
+
+    it.each([
+        ['SIMD-0742', 'v1', v1Transaction, SIMD_0742_V1_TRANSACTION_SIZE_LIMIT],
+        ['legacy', 'legacy', legacyTransaction, LEGACY_TRANSACTION_SIZE_LIMIT],
+        ['legacy', 'v0', v0Transaction, LEGACY_TRANSACTION_SIZE_LIMIT],
+    ] as const)(
+        'should return the %s limit for a %s transaction when SIMD-0742 is active',
+        (_limit, _version, fixture, expected) => {
+            expect(transactionSizeLimit(fixture(), SIMD_0742_ACTIVE)).toBe(expected);
+        },
+    );
+
+    it('should return the SIMD-0742 limit for a v2 transaction', () => {
+        expect(transactionSizeLimit(fromRpcTransaction(base64WireResponse(v2WireBytes())), SIMD_0742_ACTIVE)).toBe(
+            SIMD_0742_V1_TRANSACTION_SIZE_LIMIT,
+        );
+    });
+
+    it.each([
+        ['v2', [0x82, 0x00], SIMD_0742_V1_TRANSACTION_SIZE_LIMIT],
+        ['v1', [0x81, 0x00], SIMD_0742_V1_TRANSACTION_SIZE_LIMIT],
+        ['v0', [0x80, 0x00], LEGACY_TRANSACTION_SIZE_LIMIT],
+    ] as const)('should apply SIMD-0742 to %s message bytes by version', (_version, bytes, expected) => {
+        expect(transactionSizeLimit(new Uint8Array(bytes), SIMD_0742_ACTIVE)).toBe(expected);
     });
 });
 
