@@ -155,6 +155,15 @@ describe('Transaction page InstructionsSection with a card that throws', () => {
 });
 
 describe('Transaction page InstructionsSection', () => {
+    // The file-wide card mocks throw, and React logs each caught error.
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     test('should pass the transaction signature to the instruction surface', async () => {
         renderSection([WORMHOLE_IX]);
 
