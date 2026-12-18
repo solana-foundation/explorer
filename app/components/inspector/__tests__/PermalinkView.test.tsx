@@ -214,6 +214,16 @@ describe('PermalinkView', () => {
         expect(useTransactionSizeLimit).toHaveBeenLastCalledWith(expect.any(Uint8Array), BigInt(TX_SLOT));
     });
 
+    it('should flag the wire size when it exceeds the gate size limit', () => {
+        vi.mocked(useTransactionSizeLimit).mockReturnValue(10);
+        const wireBytes = createV1TransactionBytes({});
+        cacheEntry = entry(wireBytes);
+
+        renderView();
+
+        expect(screen.getByText(`${wireBytes.length} / 10 bytes`)).toHaveClass('text-dk-warning-on-dark');
+    });
+
     it('should report the wire size without a limit while the SIMD-0742 gate is unread', () => {
         vi.mocked(useTransactionSizeLimit).mockReturnValue(undefined);
         const wireBytes = createV1TransactionBytes({});

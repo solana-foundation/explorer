@@ -6,10 +6,13 @@ import useSWRImmutable from 'swr/immutable';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { type FeatureActivationSlot, fetchFeatureActivationSlot } from '../api/fetch-feature-activation-slot';
+import { readCachedActivationSlot, writeCachedActivationSlot } from '../lib/activation-slot-cache';
 
 /**
  * The `activated_at` slot of `feature` on the active cluster, null when the cluster has not activated it.
- * Undefined until the read succeeds, so a failed read looks the same as a pending one.
+ * Undefined until the read succeeds, so a failed read looks the same as a pending one — the size limit is
+ * non-essential enrichment, so the UI omits it rather than surfacing an error; `onError` reports the failure
+ * to Sentry so a permanently broken read stays visible to operators.
  */
 export function useFeatureActivationSlot(
     feature: Address,
@@ -23,12 +26,25 @@ export function useFeatureActivationSlot(
     const { data } = useSWRImmutable(
         enabled && isConnected && connectableUrl && (['feature-activation-slot', feature, connectableUrl] as const),
         ([, , endpoint]: readonly ['feature-activation-slot', Address, ConnectableUrl]) =>
-            fetchFeatureActivationSlot(getRpc(endpoint), feature),
+            readActivationSlot(endpoint, feature),
         {
             errorRetryCount: 3,
-            onError: cause => Logger.warn('[feature-gate] Failed to read the feature account', { cause, feature }),
+            onError: cause =>
+                Logger.warn('[feature-gate] Failed to read the feature account', {
+                    sentry: 'always',
+                    sentryExtras: { cause, feature },
+                }),
         },
     );
 
     return data;
+}
+
+/** Serves a persisted answer when one is fresh, otherwise reads the account and persists the result. */
+async function readActivationSlot(endpoint: ConnectableUrl, feature: Address): Promise<FeatureActivationSlot> {
+    const cached = readCachedActivationSlot(endpoint, feature);
+    if (cached !== undefined) return cached;
+    const slot = await fetchFeatureActivationSlot(getRpc(endpoint), feature);
+    writeCachedActivationSlot(endpoint, feature, slot);
+    return slot;
 }

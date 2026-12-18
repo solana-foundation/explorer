@@ -1,3 +1,4 @@
+import { toConnectableUrl } from '@entities/cluster/lib/connectable-url';
 import { address } from '@solana/kit';
 import { renderHook } from '@testing-library/react';
 import { Cluster, ClusterStatus } from '@utils/cluster';
@@ -17,6 +18,7 @@ import {
 } from '@/app/__tests__/swr-hook';
 import { Logger } from '@/app/shared/lib/logger';
 
+import { writeCachedActivationSlot } from '../../lib/activation-slot-cache';
 import { useFeatureActivationSlot } from '../use-feature-activation-slot';
 
 const EDGENET_URL = 'https://edgenet.solana.com';
@@ -47,6 +49,7 @@ function renderActivationSlot({
 describe('useFeatureActivationSlot', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        localStorage.clear();
         mocks.cluster = connectedTo(Cluster.Edgenet, EDGENET_URL);
         mocks.getRpc.mockReturnValue(mocks.rpc);
     });
@@ -90,6 +93,28 @@ describe('useFeatureActivationSlot', () => {
         await waitForHook(() => expect(result.current).toBe(activationSlot));
     });
 
+    it('should serve a persisted answer without reading the feature account', async () => {
+        writeCachedActivationSlot(toConnectableUrl(EDGENET_URL), FEATURE, 123n);
+
+        const { result } = renderActivationSlot();
+
+        await waitForHook(() => expect(result.current).toBe(123n));
+        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
+    });
+
+    it('should persist the answer it reads so a later read skips the RPC', async () => {
+        mocks.fetchFeatureActivationSlot.mockResolvedValue(456n);
+        const { result: firstRead } = renderActivationSlot();
+        await waitForHook(() => expect(firstRead.current).toBe(456n));
+
+        vi.clearAllMocks();
+        mocks.getRpc.mockReturnValue(mocks.rpc);
+        const { result: secondRead } = renderActivationSlot();
+
+        await waitForHook(() => expect(secondRead.current).toBe(456n));
+        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
+    });
+
     it('should return undefined and log when the read fails', async () => {
         const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => {});
         const cause = new Error('node is unhealthy');
@@ -99,8 +124,8 @@ describe('useFeatureActivationSlot', () => {
 
         await waitForHook(() =>
             expect(warn).toHaveBeenCalledWith('[feature-gate] Failed to read the feature account', {
-                cause,
-                feature: FEATURE,
+                sentry: 'always',
+                sentryExtras: { cause, feature: FEATURE },
             }),
         );
         expect(result.current).toBeUndefined();
