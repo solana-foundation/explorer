@@ -1,4 +1,6 @@
 import { fileURLToPath } from 'node:url';
+
+import { reporters } from '@explorer/configs/vitest';
 import { defineConfig } from 'vitest/config';
 
 const src = (path: string): string => fileURLToPath(new URL(`src/${path}`, import.meta.url));
@@ -37,5 +39,6 @@ export default defineConfig({
                 test: { include: ['__tests__/**/*.test.ts'], name: 'integration' },
             },
         ],
+        reporters,
     },
 });

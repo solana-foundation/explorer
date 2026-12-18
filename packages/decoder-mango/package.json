@@ -27,6 +27,7 @@
         "typecheck": "tsc --noEmit"
     },
     "devDependencies": {
+        "@explorer/configs": "workspace:*",
         "@solana-program/token": "0.16.0",
         "typescript": "catalog:tooling",
         "vitest": "catalog:vitest"
