@@ -1,4 +1,4 @@
-import type { TransactionConfirmationStatus } from '@solana/web3.js';
+import type { Commitment } from '@solana/kit';
 import { array, create, type Infer, nullable, number, optional, string, type, union } from 'superstruct';
 
 import { buildRpcFilters, type HistoryFilters } from '../lib/history-filters';
@@ -33,8 +33,7 @@ const RpcResult = type({
 
 /**
  * Calls the Triton `getTransactionsForAddress` method directly (it is not part of
- * web3.js). The `signatures` detail level keeps the response shape compatible with the
- * `ConfirmedSignatureInfo`-based history table.
+ * web3.js). The `signatures` detail level keeps the response shape compatible with `HistoryRow`.
  *
  * Throws a JSON-RPC error carrying `code` when the endpoint reports one, so the caller
  * can classify it (see `isMethodNotFound`).
@@ -98,10 +97,9 @@ export async function getTransactionsForAddress({
     };
 }
 
-const CONFIRMATION_STATUSES: readonly TransactionConfirmationStatus[] = ['processed', 'confirmed', 'finalized'];
+const CONFIRMATION_STATUSES: readonly Commitment[] = ['processed', 'confirmed', 'finalized'];
 
-// web3.js types `err` and `memo` as required `T | null`, so null is the contract here,
-// not a stylistic choice.
+// `HistoryRow` types `err` as required `T | null`, so null is the contract here, not a stylistic choice.
 /* eslint-disable unicorn/no-null */
 function toHistoryRow(item: Infer<typeof RpcHistoryItem>): HistoryRow {
     const confirmationStatus = toConfirmationStatus(item.confirmationStatus);
@@ -119,6 +117,6 @@ function toHistoryRow(item: Infer<typeof RpcHistoryItem>): HistoryRow {
 
 // Drops an unrecognised status rather than rejecting the row: the field only drives a
 // badge, so a new status name upstream must not cost the user their history.
-function toConfirmationStatus(value: string | null | undefined): TransactionConfirmationStatus | undefined {
+function toConfirmationStatus(value: string | null | undefined): Commitment | undefined {
     return CONFIRMATION_STATUSES.find(status => status === value);
 }

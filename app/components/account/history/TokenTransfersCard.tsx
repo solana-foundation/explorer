@@ -5,7 +5,9 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { TokenInstructionType, Transfer, TransferChecked } from '@components/instruction/token/types';
 import { formatTokenAmount } from '@entities/token-amount';
 import { useTokenInfo } from '@entities/token-info';
-import type { TransactionWithMeta } from '@entities/transaction-data';
+import { collectTransferInstructions, type TransferCandidate } from '@entities/transfer-instruction';
+import type { RpcParsedInstruction } from '@explorer/parsers/transaction';
+import type { TokenTransferSourceData } from '@features/transaction-history';
 import { getFailedSignatures } from '@features/transaction-history/lib/listed-signatures';
 import {
     useEnableTransactionFetches,
@@ -13,18 +15,18 @@ import {
     useFetchUnfetchedTransactions,
     useRetryFailedTransactions,
 } from '@features/transaction-history/model/use-fetch-account-history';
-import { isTokenProgramData, useAccountHistory } from '@providers/accounts';
+import { useAccountHistory } from '@providers/accounts';
 import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { address as toAddress } from '@solana/kit';
-import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
-import { InstructionContainer } from '@utils/instruction';
+import { ParsedInfo } from '@validators/index';
 import React from 'react';
 import { create } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
+import { isTokenProgramAddress } from '@/app/shared/model/token-program';
 
 import { getTransactionRows } from '../HistoryCardComponents';
 import { BaseTokenTransfersCard, type TokenTransferRowView } from './BaseTokenTransfersCard';
@@ -35,7 +37,7 @@ const PAGE_SIZE = 10;
 
 type IndexedTransfer = {
     index: number;
-    childIndex?: number;
+    childIndex: number | undefined;
     transfer: Transfer | TransferChecked;
 };
 
@@ -68,39 +70,25 @@ export function TokenTransfersCard({ address }: { address: string }) {
     }, [address, filtered]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const rows = React.useMemo(() => {
-        const detailedHistoryMap = history?.data?.transactionMap || new Map<string, TransactionWithMeta>();
+        const detailedHistoryMap = history?.data?.tokenTransfersMap || new Map<string, TokenTransferSourceData>();
         const mintMap = new Map<string, MintDetails>();
         const allTransfers: TokenTransferRowView[] = [];
 
         transactionRows.forEach(({ signature, blockTime, err }) => {
-            const transactionWithMeta = detailedHistoryMap.get(signature);
-            if (!transactionWithMeta) return;
+            const source = detailedHistoryMap.get(signature);
+            if (!source) return;
 
             // Extract mint information from token deltas
             // (used to filter out non-checked tokens transfers not belonging to this mint)
-            extractMintDetails(transactionWithMeta, mintMap);
+            extractMintDetails(source, mintMap);
 
             // Extract all transfers from transaction
-            const transfers: IndexedTransfer[] = [];
-            InstructionContainer.create(transactionWithMeta).instructions.forEach(({ instruction, inner }, index) => {
-                const transfer = getTransfer(instruction, cluster, signature);
-                if (transfer) {
-                    transfers.push({
-                        index,
-                        transfer,
-                    });
-                }
-                inner.forEach((instruction, childIndex) => {
+            const transfers = collectTransferInstructions(source, isTokenProgramInstruction).flatMap(
+                ({ instruction, topLevelIndex, innerIndex }): IndexedTransfer[] => {
                     const transfer = getTransfer(instruction, cluster, signature);
-                    if (transfer) {
-                        transfers.push({
-                            childIndex,
-                            index,
-                            transfer,
-                        });
-                    }
-                });
-            });
+                    return transfer ? [{ childIndex: innerIndex, index: topLevelIndex, transfer }] : [];
+                },
+            );
 
             transfers.forEach(({ transfer, index, childIndex }) => {
                 const details = getTransferMintDetails(transfer, mintMap);
@@ -172,27 +160,29 @@ function getTransferMintDetails(
     return mintMap.get(transfer.source.toBase58()) ?? mintMap.get(transfer.destination.toBase58());
 }
 
+function isTokenProgramInstruction(instruction: TransferCandidate): instruction is RpcParsedInstruction {
+    return 'parsed' in instruction && isTokenProgramAddress(instruction.programAddress);
+}
+
 function getTransfer(
-    instruction: ParsedInstruction | PartiallyDecodedInstruction,
+    instruction: RpcParsedInstruction,
     cluster: Cluster,
     signature: string,
 ): Transfer | TransferChecked | undefined {
-    if ('parsed' in instruction && isTokenProgramData(instruction)) {
-        try {
-            const { type: rawType } = instruction.parsed;
-            const type = create(rawType, TokenInstructionType);
+    try {
+        const parsed = create(instruction.parsed, ParsedInfo);
+        const type = create(parsed.type, TokenInstructionType);
 
-            if (type === 'transferChecked') {
-                return create(instruction.parsed.info, TransferChecked);
-            } else if (type === 'transfer') {
-                return create(instruction.parsed.info, Transfer);
-            }
-        } catch (error) {
-            if (cluster === Cluster.Mainnet) {
-                Logger.error(error, {
-                    signature,
-                });
-            }
+        if (type === 'transferChecked') {
+            return create(parsed.info, TransferChecked);
+        } else if (type === 'transfer') {
+            return create(parsed.info, Transfer);
+        }
+    } catch (error) {
+        if (cluster === Cluster.Mainnet) {
+            Logger.error(error, {
+                signature,
+            });
         }
     }
     return undefined;

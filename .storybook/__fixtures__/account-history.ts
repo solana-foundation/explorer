@@ -28,7 +28,7 @@ export function mockAccountHistory(overrides: AccountHistoryOverrides = {}): Cac
             fetched: overrides.fetched ?? [],
             filtered: overrides.filtered,
             foundOldest: overrides.foundOldest ?? true,
-            transactionMap: overrides.transactionMap,
+            tokenTransfersMap: overrides.tokenTransfersMap,
         },
         status: FetchStatus.Fetched,
     };

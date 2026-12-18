@@ -1,14 +1,29 @@
-import type { TransactionWithMeta } from '@entities/transaction-data';
-import type { ConfirmedSignatureInfo } from '@solana/web3.js';
+import type { TransactionTokenBalance } from '@entities/token-amount';
+import type { TransactionInstructionSource } from '@entities/transfer-instruction';
+import type { Address, Commitment } from '@solana/kit';
 
-export type TransactionMap = Map<string, TransactionWithMeta>;
+export type TokenTransfersMap = Map<string, TokenTransferSourceData>;
 export type FailedTransactionSignatures = Set<string>;
 
-export type ParsedTransactionResult =
-    { status: 'loaded'; transaction: TransactionWithMeta } | { status: 'failed' } | { status: 'skipped' };
+/** The parts of a listed transaction that the token transfers card reads. */
+export type TokenTransferSourceData = TransactionInstructionSource & {
+    /** Indexed by `TransactionTokenBalance.accountIndex`. */
+    accountAddresses: readonly Address[];
+    preTokenBalances: readonly TransactionTokenBalance[];
+    postTokenBalances: readonly TransactionTokenBalance[];
+};
 
-export type HistoryRow = Omit<ConfirmedSignatureInfo, 'memo'> & {
+export type TokenTransferSourceResult =
+    { status: 'loaded'; source: TokenTransferSourceData } | { status: 'failed' } | { status: 'skipped' };
+
+export type HistoryRow = {
+    signature: string;
+    slot: number;
+    /** A string or an object, e.g. "InvalidProgramForExecution" or `{ InstructionError: [0, { Custom: 1 }] }`. */
+    err: string | object | null;
     memo?: string | null | undefined;
+    blockTime?: number | null | undefined;
+    confirmationStatus?: Commitment | undefined;
     // `getTransactionsForAddress` returns a transaction's position within its slot; the standard
     // `getSignaturesForAddress` does not. Optional so both sources share one row type.
     transactionIndex?: number | undefined;
@@ -16,7 +31,7 @@ export type HistoryRow = Omit<ConfirmedSignatureInfo, 'memo'> & {
 
 export type AccountHistory = {
     fetched: HistoryRow[];
-    transactionMap?: TransactionMap | undefined;
+    tokenTransfersMap?: TokenTransfersMap | undefined;
     failedTransactionSignatures?: FailedTransactionSignatures | undefined;
     filtered?: boolean | undefined;
     foundOldest: boolean;
@@ -26,4 +41,4 @@ export type AccountHistory = {
 };
 
 export type HistoryUpdate =
-    { history: AccountHistory | undefined; append: boolean } | { signature: string; result: ParsedTransactionResult };
+    { history: AccountHistory | undefined; append: boolean } | { signature: string; result: TokenTransferSourceResult };
