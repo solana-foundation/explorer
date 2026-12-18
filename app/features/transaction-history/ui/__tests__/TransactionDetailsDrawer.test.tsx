@@ -15,7 +15,7 @@ describe('TransactionDetailsDrawer', () => {
         vi.unstubAllGlobals();
     });
 
-    it('should show each memo in a numbered row and copy it as written on chain', () => {
+    it('should show each memo in a numbered row and copy it as written on chain', async () => {
         const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
         vi.stubGlobal('navigator', { clipboard: { writeText } });
         renderDrawer([
@@ -31,6 +31,7 @@ describe('TransactionDetailsDrawer', () => {
             fireEvent.click(button);
         }
         expect(writeText.mock.calls).toEqual([['\u0015PAYOUT-EX-4c3424e7'], ['CTX-3b70c2c9']]);
+        await screen.findAllByRole('button', { name: 'Copied memo' });
     });
 
     it('should show a memo that is not UTF-8 as a placeholder without a copy button', () => {

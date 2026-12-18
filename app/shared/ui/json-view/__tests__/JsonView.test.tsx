@@ -20,13 +20,14 @@ describe('JsonView', () => {
         expect(screen.getByText('null')).toBeInTheDocument();
     });
 
-    it('should copy the whole block from the root row', () => {
+    it('should copy the whole block from the root row', async () => {
         const src = { files: [{ uri: 'https://arweave.net/a' }], name: 'NFT' };
         render(<JsonView src={src} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }));
 
         expect(writeText).toHaveBeenCalledWith(JSON.stringify(src, null, 2));
+        await screen.findByRole('button', { name: 'Copied JSON' });
     });
 
     it('should drop the whole-block button when the host has its own', () => {
@@ -36,12 +37,13 @@ describe('JsonView', () => {
         expect(screen.getByRole('button', { name: 'Copy chain' })).toBeInTheDocument();
     });
 
-    it('should copy a bare string value without quotes', () => {
+    it('should copy a bare string value without quotes', async () => {
         render(<JsonView src={{ subject: 'DToHw4dE9SP67V9YPiADCein5T4HB6piE25VW6WhsxRG' }} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Copy subject' }));
 
         expect(writeText).toHaveBeenCalledWith('DToHw4dE9SP67V9YPiADCein5T4HB6piE25VW6WhsxRG');
+        await screen.findByRole('button', { name: 'Copied subject' });
     });
 
     it('should copy a row from a click on its text', async () => {
@@ -53,7 +55,7 @@ describe('JsonView', () => {
         expect(await screen.findByRole('button', { name: 'Copied subject' })).toBeInTheDocument();
     });
 
-    it('should copy a nested object as indented JSON', () => {
+    it('should copy a nested object as indented JSON', async () => {
         render(<JsonView src={{ collection: { key: 'abc', verified: true } }} />);
 
         // The first button sits on the opening bracket's row, the second on the closing one; both copy the object.
@@ -66,6 +68,7 @@ describe('JsonView', () => {
 
         expect(writeText).toHaveBeenCalledTimes(2);
         expect(writeText).toHaveBeenLastCalledWith(JSON.stringify({ key: 'abc', verified: true }, null, 2));
+        await screen.findAllByRole('button', { name: 'Copied collection' });
     });
 
     it('should render bigints as their decimal string', () => {
