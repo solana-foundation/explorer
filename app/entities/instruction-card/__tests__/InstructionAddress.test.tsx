@@ -30,14 +30,14 @@ vi.mock('next/link', () => ({
 const ACCOUNT = address('4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T');
 
 describe('InstructionAddress', () => {
-    it('should link the address to its account page', () => {
+    it('should link the address to its account page', async () => {
         render(
             <ClusterProvider>
                 <InstructionAddress address={ACCOUNT} />
             </ClusterProvider>,
         );
 
-        expect(screen.getByRole('link')).toHaveAttribute('href', `/address/${ACCOUNT}`);
+        expect(await screen.findByRole('link')).toHaveAttribute('href', `/address/${ACCOUNT}`);
     });
 
     it('should show the token name of a mint when asked for its token label', () => {

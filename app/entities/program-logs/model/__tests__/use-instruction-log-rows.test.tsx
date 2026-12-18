@@ -24,15 +24,15 @@ const IDL_BY_PROGRAM: Record<string, unknown> = {
 };
 
 describe('useInstructionLogRows', () => {
-    beforeEach(() =>
+    beforeEach(() => {
         mocks.fetch.mockImplementation((u: string) => {
             const programAddress = new URL(u, 'http://localhost').searchParams.get('programAddress') ?? '';
             return Promise.resolve({
                 json: async () => ({ idls: { anchor: IDL_BY_PROGRAM[programAddress] } }),
                 ok: true,
             });
-        }),
-    );
+        });
+    });
     afterEach(() => {
         selection = { cluster: Cluster.Mainnet, url: MAINNET_BETA_URL };
         vi.clearAllMocks();
@@ -77,7 +77,7 @@ describe('useInstructionLogRows', () => {
         await waitForHook(() => expect(invokedLines(result.current)).toEqual(['Program invoked: Marinade']));
     });
 
-    it('should show an inner program that has no IDL before any IDL loads', () => {
+    it('should show an inner program that has no IDL before any IDL loads', async () => {
         const { result } = render([
             `Program ${VOTING} invoke [1]`,
             `Program ${BISON} invoke [2]`,
@@ -86,6 +86,8 @@ describe('useInstructionLogRows', () => {
         ]);
 
         expect(invokedLines(result.current)).toEqual([`Program invoked: Unknown Program (${BISON})`]);
+        // The IDL answer lands after the assertion; waiting lets its update run inside act.
+        await waitForHook(() => expect(mocks.fetch).toHaveBeenCalled());
     });
 });
 

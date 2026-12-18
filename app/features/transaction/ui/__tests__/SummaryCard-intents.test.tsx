@@ -19,10 +19,10 @@ vi.mock('@entities/idl/@x/instruction-intent', async importOriginal => ({
 const MOCK_PARSED_TX_WITH_INNER = withInnerInstructions(MOCK_PARSED_TX);
 
 describe('SummaryCard intents', () => {
-    it('should show the intent list with the top-level instruction count', () => {
+    it('should show the intent list with the top-level instruction count', async () => {
         renderSummary({ raw: MOCK_RAW_TX });
 
-        expect(screen.getByTestId('instruction-intent-list')).toBeInTheDocument();
+        expect(await screen.findByTestId('instruction-intent-list')).toBeInTheDocument();
         expect(screen.getByTestId('instruction-intent-list-count')).toHaveTextContent('1 instruction');
     });
 

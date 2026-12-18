@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { assert, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -212,7 +212,7 @@ function findRenderedSizes() {
 }
 
 function waitForSecondBatch() {
-    return vi.waitFor(() => expect(mockGetMultipleAccounts).toHaveBeenCalledTimes(2), { timeout: 5000 });
+    return waitFor(() => expect(mockGetMultipleAccounts).toHaveBeenCalledTimes(2), { timeout: 5000 });
 }
 
 function overOneBatchOfAccounts(count: number): VersionedMessage {

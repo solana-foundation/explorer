@@ -63,6 +63,7 @@
         "@codama/dynamic-codecs": "1.1.30",
         "@codama/renderers-js": "~1.7.0",
         "@coral-xyz/anchor": "0.30.1",
+        "@explorer/configs": "workspace:*",
         "@explorer/test-idl-program-amm-v3": "workspace:*",
         "@explorer/test-idl-program-dummy-transfer-hook": "workspace:*",
         "@explorer/test-idl-program-example-native-token-transfers": "workspace:*",

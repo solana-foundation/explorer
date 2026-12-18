@@ -18,10 +18,10 @@ function desktopTable() {
 }
 
 describe('BaseTokenTransfersCard', () => {
-    it('should show the empty state once the full history holds no transfers', () => {
+    it('should show the empty state once the full history holds no transfers', async () => {
         renderCard({ foundOldest: true, rows: [] });
 
-        expect(within(desktopTable()).getByText('No transfers found')).toBeInTheDocument();
+        expect(await within(desktopTable()).findByText('No transfers found')).toBeInTheDocument();
         // No Load More / "Fetched full history" footer in the empty card.
         expect(screen.queryByText('Fetched full history')).not.toBeInTheDocument();
         expect(screen.queryByText('Load More')).not.toBeInTheDocument();

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Component, type ReactNode, Suspense } from 'react';
 import useSWR, { SWRConfig } from 'swr';
-import { assert, describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { createRootWithoutAct } from '@/app/__tests__/root-without-act';
 
@@ -24,6 +24,9 @@ describe('AddressTabError', () => {
     });
 
     it('should fetch a failed suspense request again when the user retries', async () => {
+        // React logs the error that TabBoundary catches.
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        onTestFinished(() => consoleError.mockRestore());
         const fetcher = vi.fn().mockRejectedValueOnce(new Error('HTTP error (503)')).mockResolvedValue('tab data');
         createRootWithoutAct().render(
             <Providers>

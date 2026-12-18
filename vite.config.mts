@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
+import { reporters } from '@explorer/configs/vitest';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
@@ -153,6 +154,7 @@ export default defineConfig({
                 'app/**/*.d.ts',
             ],
         },
+        reporters,
         ...specWorkspace(),
     },
 });

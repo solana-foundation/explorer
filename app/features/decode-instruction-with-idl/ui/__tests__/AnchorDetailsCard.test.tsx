@@ -49,10 +49,10 @@ describe('AnchorDetailsCard', () => {
     it.each([
         ['tx page', 0],
         ['inspector', 1],
-    ] as const)('should draw the frame of the %s', (surface, collapseButtons) => {
+    ] as const)('should draw the frame of the %s', async (surface, collapseButtons) => {
         renderCard(ammV3Instruction(UPDATE_REWARD_INFOS_DISCRIMINATOR), { surface });
 
-        expect(screen.getByText('Amm V3: Update Reward Infos')).toBeInTheDocument();
+        expect(await screen.findByText('Amm V3: Update Reward Infos')).toBeInTheDocument();
         expect(screen.queryAllByRole('button', { name: 'Collapse' })).toHaveLength(collapseButtons);
     });
 

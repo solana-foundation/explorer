@@ -21,10 +21,10 @@ vi.mock('next/link', () => ({
 const UNKNOWN_PROGRAM = new PublicKey('4Nd1mBQtrMJVYVfKf2PJy9NZUZdTAsp7D4xWLs4gDB4T');
 
 describe('ProgramField', () => {
-    it('should show the explorer label of a known program instead of the given name', () => {
+    it('should show the explorer label of a known program instead of the given name', async () => {
         renderField(StakeProgram.programId, 'Stake');
 
-        expect(screen.getByRole('link')).toHaveTextContent('Stake Program');
+        expect(await screen.findByRole('link')).toHaveTextContent('Stake Program');
     });
 
     it('should show the given name of a program without an explorer label', () => {

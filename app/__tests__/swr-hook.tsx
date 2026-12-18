@@ -30,7 +30,7 @@ export const FAST_RETRY: SWRConfiguration = { errorRetryInterval: 1 };
 export const UNTHROTTLED_FOCUS: SWRConfiguration = { dedupingInterval: 0, focusThrottleInterval: 0 };
 
 export function settleRetries(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, RETRY_SETTLE_MS));
+    return act(() => new Promise<void>(resolve => setTimeout(resolve, RETRY_SETTLE_MS)));
 }
 
 const RETRY_SETTLE_MS = 50;

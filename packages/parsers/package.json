@@ -82,6 +82,7 @@
         "superstruct": "0.15.3"
     },
     "devDependencies": {
+        "@explorer/configs": "workspace:*",
         "@explorer/utils": "workspace:*",
         "@vitest/coverage-v8": "catalog:vitest",
         "agadoo": "^3.0.0",

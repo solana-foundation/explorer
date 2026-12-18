@@ -25,10 +25,10 @@ describe('BpfUpgradeableLoaderDetailsCard', () => {
     it.each([
         { render: renderTxCard, surface: 'tx page' },
         { render: renderInspectorCard, surface: 'inspector' },
-    ])('should render the Set Authority Checked rows on the $surface surface', ({ render }) => {
+    ])('should render the Set Authority Checked rows on the $surface surface', async ({ render }) => {
         render(card('setAuthorityChecked', { account: ACCOUNT, authority: AUTHORITY, newAuthority: NEW_AUTHORITY }));
 
-        expect(screen.getByText('BPF Upgradeable Loader: Set Authority Checked')).toBeInTheDocument();
+        expect(await screen.findByText('BPF Upgradeable Loader: Set Authority Checked')).toBeInTheDocument();
         expect(readCardRows()).toEqual([
             PROGRAM_ROW,
             ['Account', ACCOUNT],

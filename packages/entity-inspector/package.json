@@ -69,6 +69,7 @@
         "zod": "4.6.6"
     },
     "devDependencies": {
+        "@explorer/configs": "workspace:*",
         "@sentry/core": "10.75.2",
         "@vitest/coverage-v8": "catalog:vitest",
         "agadoo": "^3.0.0",
