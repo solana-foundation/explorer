@@ -167,10 +167,10 @@ Before submitting a PR, run tests locally to ensure they pass:
 
 ```bash
 # Run tests in watch mode during development
-pnpm test
+pnpm test:watch
 
-# Run tests in CI mode (same as CI/CD)
-pnpm test:ci
+# Build the packages, then run the package tests and the app specs
+pnpm test
 ```
 
 ## Bug Reporting
