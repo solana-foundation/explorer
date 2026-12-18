@@ -25,6 +25,7 @@
         "dist"
     ],
     "scripts": {
+        "prebuild": "rm -rf dist",
         "build": "tsc",
         "test": "pnpm run typecheck && vitest run",
         "test:changed": "git diff --cached --name-only --diff-filter=ACMR -z --relative -- . | xargs -0 -r vitest related --run",
