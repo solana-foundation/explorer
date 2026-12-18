@@ -22,7 +22,7 @@ import {
     projectResourceAndInclusionFees,
     resolvePriorityFeeLamports,
 } from '@entities/transaction-fee';
-import { getV1ResourceLimits, toTransactionIndexKey, transactionSizeLimit } from '@explorer/parsers/transaction';
+import { getV1ResourceLimits, toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { ViewReceiptButton } from '@features/receipt';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
@@ -50,6 +50,7 @@ import { OverviewCard } from '@/app/shared/ui/OverviewCard';
 import { getEpochForSlot } from '@/app/utils/epoch-schedule';
 
 import { toIntentListEntries } from '../lib/intent-list-entries';
+import { useTransactionSizeLimit } from '../model/use-transaction-size-limit';
 import { BaseMemoCard } from './BaseMemoCard';
 import { TransactionNotFoundCard } from './TransactionNotFoundCard';
 
@@ -95,6 +96,11 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     });
 
     const rawTransaction = rawDetails?.data?.raw;
+    const txSlot = status?.data?.info?.slot;
+    const sizeLimit = useTransactionSizeLimit(
+        rawTransaction?.parsedTransaction,
+        txSlot === undefined ? undefined : BigInt(txSlot),
+    );
     const blockTime = rawTransaction?.blockTime ?? details?.data?.transactionWithMeta?.blockTime ?? undefined;
     const transactionFetchesSucceeded = isFetched(rawDetails) && isFetched(details);
 
@@ -360,9 +366,9 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
                     {rawTransaction.serializedSize.toLocaleString('en-US')} bytes
                     {/* No over-limit styling here, unlike the inspector: a transaction that landed is
                         necessarily within the limit. The cap is context for headroom. */}
-                    <span className="text-outer-space-300">
-                        Max is {transactionSizeLimit(rawTransaction.parsedTransaction).toLocaleString('en-US')} bytes
-                    </span>
+                    {sizeLimit !== undefined && (
+                        <span className="text-outer-space-300">Max is {sizeLimit.toLocaleString('en-US')} bytes</span>
+                    )}
                 </>
             ),
             valueClassName: 'flex-wrap items-baseline gap-x-2',

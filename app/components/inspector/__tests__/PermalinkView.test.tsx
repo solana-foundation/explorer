@@ -9,6 +9,7 @@ import {
     createV1TransactionBytes,
     createWeb3TransactionBytes,
 } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
+import { useTransactionSizeLimit } from '@/app/features/transaction/model/use-transaction-size-limit';
 import { Logger } from '@/app/shared/lib/logger';
 import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 
@@ -58,6 +59,12 @@ vi.mock('../AddressWithContext', () => ({
     AddressWithContext: () => <div />,
     createFeePayerValidator: () => () => undefined,
 }));
+vi.mock('@/app/features/transaction/model/use-transaction-size-limit', async () => {
+    const { transactionSizeLimit } = await import('@explorer/parsers/transaction');
+    return {
+        useTransactionSizeLimit: vi.fn((raw: Uint8Array) => transactionSizeLimit(raw, { isSimd0742Active: false })),
+    };
+});
 
 // Minimal stand-in for a decoded raw tx; only the fields PermalinkView reads.
 function makeEntry(raw: unknown, status = FetchStatus.Fetched) {
@@ -66,6 +73,7 @@ function makeEntry(raw: unknown, status = FetchStatus.Fetched) {
 
 beforeEach(() => {
     fetchTransaction.mockReset();
+    vi.mocked(useTransactionSizeLimit).mockReset();
     cacheEntry = undefined;
     clusterStatus = ClusterStatus.Connected;
 });
@@ -184,5 +192,25 @@ describe('PermalinkView', () => {
         renderView();
 
         expect(screen.getByText(`${wireBytes.length} / ${limit} bytes`)).toBeInTheDocument();
+    });
+
+    it('should report the wire size against the SIMD-0742 limit when the gate is active', () => {
+        vi.mocked(useTransactionSizeLimit).mockReturnValue(8192);
+        const wireBytes = createV1TransactionBytes({});
+        cacheEntry = entry(wireBytes);
+
+        renderView();
+
+        expect(screen.getByText(`${wireBytes.length} / 8192 bytes`)).toBeInTheDocument();
+    });
+
+    it('should report the wire size without a limit while the SIMD-0742 gate is unread', () => {
+        vi.mocked(useTransactionSizeLimit).mockReturnValue(undefined);
+        const wireBytes = createV1TransactionBytes({});
+        cacheEntry = entry(wireBytes);
+
+        renderView();
+
+        expect(rowValue('Serialized Size / Limit')).toBe(`${wireBytes.length} bytes`);
     });
 });

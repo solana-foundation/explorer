@@ -8,7 +8,6 @@ import { SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import {
     isEd25519Signature,
     LAMPORTS_PER_SIGNATURE,
-    transactionSizeLimit,
     transactionWireSize,
     type V1ResourceLimits,
 } from '@explorer/parsers/transaction';
@@ -29,7 +28,7 @@ import { Badge } from '@/app/components/shared/ui/badge';
 import { Button } from '@/app/components/shared/ui/button';
 import { formatTransactionVersion, trustedInnerInstructions } from '@/app/entities/transaction-data';
 import { useSimulation } from '@/app/features/instruction-simulation/model/use-simulation';
-import { generateTokenBalanceRows, TokenBalancesCardInner } from '@/app/features/transaction';
+import { generateTokenBalanceRows, TokenBalancesCardInner, useTransactionSizeLimit } from '@/app/features/transaction';
 import { useCluster } from '@/app/providers/cluster';
 import { DownloadDropdown } from '@/app/shared/components/DownloadDropdown';
 import { toBase64 } from '@/app/shared/lib/bytes';
@@ -661,7 +660,7 @@ function InspectorOverviewCard({
     const feePayerValidator = createFeePayerValidator(fee);
 
     const size = React.useMemo(() => transactionWireSize(raw), [raw]);
-    const sizeLimit = transactionSizeLimit(raw);
+    const sizeLimit = useTransactionSizeLimit(raw);
     const v1ResourceLimits = useV1ResourceLimits(raw);
 
     const intentEntries = React.useMemo(() => toIntentListEntries(message, decodedMessage), [message, decodedMessage]);
@@ -669,11 +668,14 @@ function InspectorOverviewCard({
     const rows: KeyValueRowInput[] = [
         {
             label: 'Serialized Size / Limit',
-            value: (
-                <span className={size > sizeLimit ? 'text-dk-warning-on-dark' : undefined}>
-                    {size} / {sizeLimit} bytes
-                </span>
-            ),
+            value:
+                sizeLimit === undefined ? (
+                    <span>{size} bytes</span>
+                ) : (
+                    <span className={size > sizeLimit ? 'text-dk-warning-on-dark' : undefined}>
+                        {size} / {sizeLimit} bytes
+                    </span>
+                ),
         },
         { label: 'Fees', value: <SolBalance lamports={fee} /> },
         {
