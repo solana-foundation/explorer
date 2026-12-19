@@ -88,16 +88,17 @@ export function percentOf(part: number, whole: number, digits = 2): string {
     return `${value.toFixed(digits)}%`;
 }
 
-// A count followed by its percentage in muted parentheses: "count (percent)". Rendered as a fragment so
-// it drops into either a mobile field or a right-aligned desktop grid cell unchanged.
 export function CountWithPercent({ count, percent }: { count: React.ReactNode; percent: string }) {
     return (
-        <>
-            {count}
-            {/* Non-breaking space, not a plain " ", so the gap survives the flex value column in the mobile
-                LabeledField (flexbox strips a whitespace-only node between children). */}
-            <span className="text-outer-space-300">&nbsp;({percent})</span>
-        </>
+        <span className="inline-flex w-28 max-w-full flex-col gap-1 text-right tabular-nums">
+            <span>
+                {count}
+                <span className="text-outer-space-300">&nbsp;({percent})</span>
+            </span>
+            <span className="h-1 overflow-hidden rounded-full bg-outer-space-800" aria-hidden>
+                <span className="block h-full rounded-full bg-dark-accent" style={{ width: percent }} />
+            </span>
+        </span>
     );
 }
 

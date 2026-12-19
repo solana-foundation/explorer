@@ -132,6 +132,17 @@ describe('clusterSlug', () => {
 });
 
 describe('serverClusterUrl', () => {
+    it('should resolve public mainnet without the upstream explorer service', () => {
+        vi.stubEnv('MAINNET_RPC_URL', undefined);
+        vi.stubEnv('NEXT_PUBLIC_MAINNET_RPC_URL', undefined);
+        expect(serverClusterUrl(Cluster.Mainnet)).toBe('https://api.mainnet.solana.com');
+        expect(clusterUrl({ cluster: Cluster.Mainnet })).toBe(
+            typeof window === 'undefined'
+                ? 'https://api.mainnet.solana.com'
+                : `${window.location.origin}/api/network-read?cluster=mainnet-beta`,
+        );
+    });
+
     it('should resolve each non-custom cluster to its own valid endpoint', () => {
         const clusters: ServerCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Edgenet];
         const urls = clusters.map(serverClusterUrl);

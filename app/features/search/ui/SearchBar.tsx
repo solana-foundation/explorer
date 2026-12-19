@@ -14,7 +14,7 @@ import { BaseSearch } from './BaseSearch';
 
 export const SEARCH_DEBOUNCE_MS = 500;
 
-export function SearchBar() {
+export function SearchBar({ overview = false }: { overview?: boolean }) {
     const [search, setSearch] = useState('');
     const [open, setOpen] = useState(false);
     const [activeFilter, setActiveFilter] = useState<FilterId>('all');
@@ -46,6 +46,7 @@ export function SearchBar() {
 
     return (
         <BaseSearch
+            overview={overview}
             {...filters}
             value={search}
             open={open}

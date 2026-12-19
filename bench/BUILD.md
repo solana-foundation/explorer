@@ -2,7 +2,7 @@
 
 | Type | Route | Size | First Load JS |
 |------|-------|------|---------------|
-| Static | `/` | 120 kB | 440 kB |
+| Static | `/` | 70 kB | 380 kB |
 | Static | `/_not-found` | 0 B | 320 kB |
 | Dynamic | `/address/[address]` | 490 kB | 800 kB |
 | Dynamic | `/address/[address]/account-data` | 500 kB | 810 kB |
@@ -35,11 +35,13 @@
 | Dynamic | `/api/idl-latest` | — | — |
 | Dynamic | `/api/log-drain` | — | — |
 | Dynamic | `/api/metadata/proxy` | — | — |
+| Dynamic | `/api/network-read` | — | — |
 | Dynamic | `/api/ping/[network]` | — | — |
 | Dynamic | `/api/search` | — | — |
 | Dynamic | `/api/security-txt` | — | — |
 | Dynamic | `/api/slot-time` | — | — |
 | Dynamic | `/api/sns-domains/[address]` | — | — |
+| Dynamic | `/api/sol-history` | — | — |
 | Dynamic | `/api/squads-vault-check/[address]` | — | — |
 | Dynamic | `/api/stake-rewards/[address]` | — | — |
 | Dynamic | `/api/supply` | — | — |

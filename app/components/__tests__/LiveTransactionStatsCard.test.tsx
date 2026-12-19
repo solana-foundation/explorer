@@ -1,72 +1,97 @@
 import { ClusterStatsStatus } from '@providers/stats/solanaClusterStats';
-import type { PerformanceInfo } from '@providers/stats/solanaPerformanceInfo';
-import { render, screen } from '@testing-library/react';
-import type { ChartOptions } from 'chart.js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PerformanceSample } from '@providers/stats/solanaPerformanceInfo';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-const { Bar, usePerformanceInfo } = vi.hoisted(() => ({
-    Bar: vi.fn((_props: unknown) => null),
-    usePerformanceInfo: vi.fn(),
+const testState = vi.hoisted(() => ({
+    performance: {
+        avgTps: 1000,
+        historyMaxTps: 2000,
+        minuteSamples: undefined as PerformanceSample[] | undefined,
+        perfHistory: {
+            long: Array<number | null>(30).fill(0),
+            medium: Array<number | null>(30).fill(0),
+            short: Array<number | null>(30).fill(1000),
+        },
+
+        transactionCount: 0n,
+    },
 }));
-vi.mock('react-chartjs-2', () => ({ Bar }));
+
 vi.mock('@providers/stats/solanaClusterStats', async importOriginal => ({
     ...(await importOriginal<typeof import('@providers/stats/solanaClusterStats')>()),
-    usePerformanceInfo,
+    usePerformanceInfo: () => ({ ...testState.performance, status: ClusterStatsStatus.Ready }),
 }));
 
 import { LiveTransactionStatsCard } from '../LiveTransactionStatsCard';
 
-const PERFORMANCE_INFO: PerformanceInfo = {
-    avgTps: 1000,
-    historyMaxTps: 2000,
-    perfHistory: { long: [], medium: [], short: [] },
-    status: ClusterStatsStatus.Ready,
-    transactionCount: 0n,
-};
-
 describe('LiveTransactionStatsCard', () => {
-    beforeEach(() => {
-        usePerformanceInfo.mockReturnValue(PERFORMANCE_INFO);
-    });
-
-    it.each([
-        ['a cluster under 1 TPS, with two decimals', 0.05, '0.05 TPS'],
-        ['mainnet-scale TPS, whole and grouped', 4123.57, '4,124 TPS'],
-    ])('should show the TPS of the hovered bar for %s', (_case, raw, expected) => {
-        render(<LiveTransactionStatsCard />);
-
-        const tooltip = showTooltip({ dataIndex: 27, raw });
-
-        expect(textOf(tooltip, '.value')).toBe(expected);
-        expect(textOf(tooltip, '.label')).toBe('3min ago');
-    });
-
-    it('should show the headline TPS of a cluster under 1 TPS', () => {
-        usePerformanceInfo.mockReturnValue({ ...PERFORMANCE_INFO, avgTps: 0.27 });
+    it('should expose an accessible TPS history and lets keyboard users inspect an earlier bar', () => {
+        testState.performance.perfHistory.short = Array<number | null>(30).fill(1000);
+        testState.performance.perfHistory.short[27] = 1234;
 
         render(<LiveTransactionStatsCard />);
 
+        const history = screen.getByRole('slider', { name: 'TPS history' });
+        expect(history).toHaveAttribute('aria-valuenow', '29');
+        expect(history).toHaveAttribute('aria-valuetext', '1,000 TPS · now');
+
+        fireEvent.keyDown(history, { key: 'ArrowLeft' });
+        fireEvent.keyDown(history, { key: 'ArrowLeft' });
+
+        expect(history).toHaveAttribute('aria-valuenow', '27');
+        expect(history).toHaveAttribute('aria-valuetext', '1,234 TPS · 3min ago');
+    });
+
+    it('should announce when the selected bar has no data', () => {
+        testState.performance.perfHistory.short = Array<number | null>(30).fill(1000);
+        testState.performance.perfHistory.short[27] = null;
+
+        render(<LiveTransactionStatsCard />);
+
+        const history = screen.getByRole('slider', { name: 'TPS history' });
+        fireEvent.keyDown(history, { key: 'ArrowLeft' });
+        fireEvent.keyDown(history, { key: 'ArrowLeft' });
+
+        expect(history).toHaveAttribute('aria-valuetext', 'No data · 3min ago');
+    });
+
+    it('should change the selected history window with range buttons', () => {
+        testState.performance.perfHistory.short = Array<number | null>(30).fill(1000);
+        testState.performance.perfHistory.medium = Array<number | null>(30).fill(2000);
+        testState.performance.perfHistory.long = Array<number | null>(30).fill(3000);
+
+        render(<LiveTransactionStatsCard />);
+
+        expect(screen.getByRole('button', { name: '1h' })).toHaveAttribute('aria-pressed', 'true');
+        fireEvent.click(screen.getByRole('button', { name: '3h' }));
+        expect(screen.getByRole('button', { name: '3h' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('slider', { name: 'TPS history' })).toHaveAttribute(
+            'aria-valuetext',
+            '2,000 TPS · now',
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: '6h' }));
+        expect(screen.getByRole('button', { name: '6h' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('slider', { name: 'TPS history' })).toHaveAttribute(
+            'aria-valuetext',
+            '3,000 TPS · now',
+        );
+    });
+
+    it('should preserve idle minutes and fractional rates on quiet clusters', () => {
+        testState.performance.avgTps = 0.27;
+        testState.performance.minuteSamples = [16n, 0n, 3n, 247414n].map(numTransactions => ({
+            numSlots: 150n,
+            numTransactions,
+            samplePeriodSecs: 60,
+        }));
+        render(<LiveTransactionStatsCard />);
         expect(screen.getByText('0.27')).toBeInTheDocument();
+        const slider = screen.getByRole('slider');
+        for (const tps of ['0.00', '0.05', '4,124']) {
+            fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+            expect(slider.getAttribute('aria-valuetext')).toContain(`${tps} TPS`);
+        }
     });
 });
-
-function showTooltip(dataPoint: { dataIndex: number; raw: number }): HTMLElement {
-    const props = Bar.mock.calls.at(-1)?.[0] as { options: ChartOptions<'bar'> } | undefined;
-    const external = props?.options.plugins?.tooltip?.external;
-    if (!external) throw new Error('LiveTransactionStatsCard rendered no chart with an external tooltip');
-
-    const invoke = external as unknown as (args: { chart: unknown; tooltip: unknown }) => void;
-    invoke({
-        chart: { canvas: { getBoundingClientRect: () => new DOMRect() } },
-        tooltip: { body: [{}], caretX: 0, caretY: 0, dataPoints: [dataPoint], opacity: 1 },
-    });
-
-    // eslint-disable-next-line testing-library/no-node-access -- imperative Chart.js DOM, not a render
-    const tooltip = document.getElementById('chartjs-tooltip');
-    if (!tooltip) throw new Error('External tooltip handler created no element');
-    return tooltip;
-}
-
-function textOf(tooltip: HTMLElement, selector: string): string | undefined {
-    return tooltip.querySelector(selector)?.textContent ?? undefined;
-}
