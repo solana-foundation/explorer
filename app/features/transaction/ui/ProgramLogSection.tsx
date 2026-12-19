@@ -10,8 +10,9 @@ import { getTransactionInstructionError } from '@utils/program-err';
 import React from 'react';
 
 import { Button } from '@/app/components/shared/ui/button';
-import { BaseCardBody } from '@/app/shared/ui/Card';
 import { BaseTable } from '@/app/shared/ui/Table';
+
+import { shouldShowProgramLogs } from '../lib/should-show-program-logs';
 
 type ChipProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean };
 export function Chip({ children, className, active, ...props }: ChipProps) {
@@ -44,6 +45,7 @@ export function ProgramLogSection({ signature }: SignatureProps) {
     const logRows = useInstructionLogRows({ error, instructions, logs });
 
     if (!transactionWithMeta) return null;
+    if (!logRows || !logMessages || !shouldShowProgramLogs(transactionWithMeta.meta)) return null;
 
     const chips = (
         <>
@@ -63,14 +65,10 @@ export function ProgramLogSection({ signature }: SignatureProps) {
             sectionClassName="xxl:!gap-0"
             titleClassName="xxl:sticky xxl:top-0 xxl:z-10 xxl:bg-[var(--background)] xxl:pb-3"
         >
-            {logRows && logMessages ? (
-                showRaw ? (
-                    <RawProgramLogs raw={logMessages} />
-                ) : (
-                    <ProgramLogs rows={logRows} instructions={instructions} />
-                )
+            {showRaw ? (
+                <RawProgramLogs raw={logMessages} />
             ) : (
-                <BaseCardBody className="text-sm text-muted">Logs not supported for this transaction</BaseCardBody>
+                <ProgramLogs rows={logRows} instructions={instructions} />
             )}
         </CollapsibleSection>
     );

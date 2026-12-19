@@ -11,11 +11,21 @@ export enum Cluster {
     Testnet,
     Devnet,
     Custom,
+    Edgenet,
 }
 
-export const CLUSTERS = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Custom];
+export const CLUSTERS = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Edgenet, Cluster.Custom];
 
-type ClusterSlug = 'mainnet-beta' | 'testnet' | 'devnet' | 'custom';
+export type EnumerableCluster = Cluster.Mainnet | Cluster.Testnet | Cluster.Devnet;
+
+/** Clusters whose feature-gate activation epochs Explorer records. Any other cluster has no history to enumerate. */
+export const ENUMERABLE_CLUSTERS: readonly EnumerableCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet];
+
+export function isEnumerableCluster(cluster: Cluster): cluster is EnumerableCluster {
+    return (ENUMERABLE_CLUSTERS as readonly Cluster[]).includes(cluster);
+}
+
+type ClusterSlug = 'mainnet-beta' | 'testnet' | 'devnet' | 'custom' | 'edgenet';
 
 export function clusterSlug(cluster: Cluster): ClusterSlug {
     switch (cluster) {
@@ -27,6 +37,8 @@ export function clusterSlug(cluster: Cluster): ClusterSlug {
             return 'devnet';
         case Cluster.Custom:
             return 'custom';
+        case Cluster.Edgenet:
+            return 'edgenet';
     }
 }
 
@@ -40,12 +52,15 @@ export function clusterName(cluster: Cluster): string {
             return 'Devnet';
         case Cluster.Custom:
             return 'Custom';
+        case Cluster.Edgenet:
+            return 'Edgenet';
     }
 }
 
 export const MAINNET_BETA_URL = 'https://api.mainnet.solana.com';
 export const TESTNET_URL = 'https://api.testnet.solana.com';
 export const DEVNET_URL = 'https://api.devnet.solana.com';
+export const EDGENET_URL = 'https://edgenet.solana.com';
 // Same public mainnet RPC as `MAINNET_BETA_URL`, under the name wallets and dApps still link with.
 export const MAINNET_BETA_ALIAS_URL = 'https://api.mainnet-beta.solana.com';
 
@@ -55,6 +70,7 @@ const PUBLIC_ENDPOINT_CLUSTERS = new Map<string, ServerCluster>([
     [MAINNET_BETA_ALIAS_URL, Cluster.Mainnet],
     [TESTNET_URL, Cluster.Testnet],
     [DEVNET_URL, Cluster.Devnet],
+    [EDGENET_URL, Cluster.Edgenet],
 ]);
 
 /** The known cluster whose public RPC `url` points at, by origin; `undefined` for any other endpoint. */
@@ -90,6 +106,8 @@ export function clusterUrl(selection: ClusterSelection): string {
             return process.env.NEXT_PUBLIC_MAINNET_RPC_URL || publicUrl(Cluster.Mainnet, MAINNET_BETA_URL);
         case Cluster.Testnet:
             return process.env.NEXT_PUBLIC_TESTNET_RPC_URL || publicUrl(Cluster.Testnet, TESTNET_URL);
+        case Cluster.Edgenet:
+            return process.env.NEXT_PUBLIC_EDGENET_RPC_URL || EDGENET_URL;
         case Cluster.Custom:
             // No fallback branch: the type guarantees an endpoint here.
             return selection.endpoint.href;
@@ -119,6 +137,8 @@ export function serverClusterUrl(cluster: ServerCluster): string {
             return process.env.MAINNET_RPC_URL ?? MAINNET_BETA_URL;
         case Cluster.Testnet:
             return process.env.TESTNET_RPC_URL ?? TESTNET_URL;
+        case Cluster.Edgenet:
+            return process.env.EDGENET_RPC_URL || EDGENET_URL;
     }
 }
 

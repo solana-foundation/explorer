@@ -1,10 +1,9 @@
 import { FEATURE_GATES, type FeatureInfoType } from '@entities/feature-gate';
 import { getOwn } from '@shared/lib/object';
 
-import { Cluster } from '@/app/utils/cluster';
+import { Cluster, type EnumerableCluster } from '@/app/utils/cluster';
 
-// Activations are only ever read for the real clusters in `OTHER_CLUSTERS`, so the cluster is never `Custom`.
-export type ClusterActivation = { cluster: Exclude<Cluster, Cluster.Custom>; epoch: number };
+export type ClusterActivation = { cluster: EnumerableCluster; epoch: number };
 export type SimdEntry = { simd: string; link: string };
 
 type EnrichedBase = Omit<FeatureInfoType, 'simds' | 'simd_link'> & {
@@ -20,7 +19,7 @@ export type FeaturePartition = {
     upcoming: UpcomingFeature[];
 };
 
-const OTHER_CLUSTERS: Partial<Record<Cluster, Exclude<Cluster, Cluster.Custom>[]>> = {
+const OTHER_CLUSTERS: Partial<Record<Cluster, EnumerableCluster[]>> = {
     [Cluster.Devnet]: [Cluster.Mainnet, Cluster.Testnet],
     [Cluster.Mainnet]: [Cluster.Devnet, Cluster.Testnet],
     [Cluster.Testnet]: [Cluster.Mainnet, Cluster.Devnet],

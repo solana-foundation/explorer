@@ -19,6 +19,7 @@ describe('buildExplorerLink', () => {
         it.each([
             { cluster: Cluster.Devnet, expectedParam: 'cluster=devnet' },
             { cluster: Cluster.Testnet, expectedParam: 'cluster=testnet' },
+            { cluster: Cluster.Edgenet, expectedParam: 'cluster=edgenet' },
         ])('should append $expectedParam for $cluster', ({ cluster, expectedParam }) => {
             const result = buildExplorerLink(clusterSelection(cluster), '/tx/abc');
             expect(result).toBe(`${BASE}/tx/abc?${expectedParam}`);

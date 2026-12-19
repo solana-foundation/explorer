@@ -8,8 +8,16 @@ import {
 } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
+import { fromRpcTransaction } from '../parse.js';
 import { transactionSizeLimit, transactionWireSize } from '../size.js';
-import { legacyTransaction, transactionWithSigners, v0Transaction, v1Transaction } from './fixtures.js';
+import {
+    base64WireResponse,
+    legacyTransaction,
+    transactionWithSigners,
+    v0Transaction,
+    v1Transaction,
+    v2WireBytes,
+} from './fixtures.js';
 
 type MessageParts = { compiled: CompiledTransactionMessage; messageBytes: Uint8Array };
 
@@ -39,7 +47,14 @@ describe('transactionSizeLimit', () => {
         expect(transactionSizeLimit(fixture())).toBe(expected);
     });
 
+    it('should return the v1 limit for a v2 transaction', () => {
+        expect(transactionSizeLimit(fromRpcTransaction(base64WireResponse(v2WireBytes())))).toBe(
+            V1_TRANSACTION_SIZE_LIMIT,
+        );
+    });
+
     it.each([
+        ['v1', 'v2', [0x82, 0x00], V1_TRANSACTION_SIZE_LIMIT],
         ['v1', 'v1', [0x81, 0x00], V1_TRANSACTION_SIZE_LIMIT],
         ['legacy', 'v0', [0x80, 0x00], LEGACY_TRANSACTION_SIZE_LIMIT],
         ['legacy', 'single-signer legacy', [0x01, 0x00], LEGACY_TRANSACTION_SIZE_LIMIT],

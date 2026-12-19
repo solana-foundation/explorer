@@ -5,7 +5,10 @@ import type {
     Signature,
 } from '@solana/kit';
 
-export type TransactionVersion = 'legacy' | 0 | 1;
+import type { SIGNATURE_SCHEME } from './constants.js';
+import type { TransactionId } from './transaction-id.js';
+
+export type TransactionVersion = 'legacy' | 0 | 1 | 2;
 
 /** A compiled message as decoded from wire bytes: the message plus its lifetime token. */
 export type CompiledMessage = CompiledTransactionMessage & CompiledTransactionMessageWithLifetime;
@@ -43,6 +46,14 @@ export type RawInstruction = {
 
 export type TransactionInstruction = RawInstruction | RpcParsedInstruction;
 
+/**
+ * A signer's signature with its SIMD-0759 scheme. Legacy, v0 and v1 signers always sign with Ed25519.
+ * An ML-DSA-44 entry carries the public key and bump that its signer address derives from.
+ */
+export type TypedSignature =
+    | { scheme: typeof SIGNATURE_SCHEME.ed25519; signature: Signature }
+    | { scheme: typeof SIGNATURE_SCHEME.mlDsa44; bump: number; mlDsaPublicKey: Uint8Array; signature: Uint8Array };
+
 /** A u64 on the wire, so bigint keeps every value exact. */
 export type PriorityFeeLamports = bigint;
 
@@ -63,10 +74,10 @@ type TransactionBase<TInstruction extends TransactionInstruction> = {
     /**
      * Depends on the source:
      * - wire bytes: `signatures[i]` maps to `accounts[i]`, `undefined` means that signer has not signed
-     * - json, jsonParsed: the RPC strings as given
+     * - json, jsonParsed: the RPC strings, in the order given
      * - message without signatures: `[]`
      */
-    signatures: readonly (Signature | undefined)[];
+    signatures: readonly (TypedSignature | undefined)[];
 };
 
 /** `TInstruction` is {@link RawInstruction} when parsed from a compiled message. */
@@ -85,6 +96,13 @@ export type ParsedTransaction<TInstruction extends TransactionInstruction = Tran
           version: 1;
           /** `{}` when the config mask declares no limits. */
           config: TransactionConfig;
+      })
+    | (TransactionBase<TInstruction> & {
+          version: 2;
+          /** `{}` when the config mask declares no limits. */
+          config: TransactionConfig;
+          /** Set when parsed from wire bytes. `json` and `jsonParsed` carry no message bytes to hash. */
+          transactionId?: TransactionId;
       });
 
 /**

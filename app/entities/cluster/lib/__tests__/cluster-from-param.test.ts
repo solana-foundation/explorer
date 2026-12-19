@@ -13,10 +13,11 @@ describe('clusterFromParam', () => {
         expect(clusterFromParam('1')).toBe(Cluster.Testnet);
         expect(clusterFromParam('2')).toBe(Cluster.Devnet);
         expect(clusterFromParam('3')).toBe(Cluster.Custom);
+        expect(clusterFromParam('4')).toBe(Cluster.Edgenet);
     });
 
     it('should return undefined for out-of-range numbers', () => {
-        expect(clusterFromParam('4')).toBeUndefined();
+        expect(clusterFromParam('5')).toBeUndefined();
         expect(clusterFromParam('-1')).toBeUndefined();
         expect(clusterFromParam('999')).toBeUndefined();
     });
@@ -34,6 +35,14 @@ describe('resolveServerClusterUrl', () => {
     it('should resolve a known cluster', () => {
         expect(resolveServerClusterUrl('0')).toEqual({
             cluster: Cluster.Mainnet,
+            kind: 'ok',
+            url: expect.any(String),
+        });
+    });
+
+    it('should resolve edgenet, which is server-resolvable', () => {
+        expect(resolveServerClusterUrl('4')).toEqual({
+            cluster: Cluster.Edgenet,
             kind: 'ok',
             url: expect.any(String),
         });

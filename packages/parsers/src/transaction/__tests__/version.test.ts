@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { UnsupportedTransactionVersionError } from '../errors.js';
-import { isV1MessageBytes, normalizeVersion } from '../version.js';
+import { MalformedTransactionError, UnsupportedTransactionVersionError } from '../errors.js';
+import { isV1MessageBytes, MAX_PARSED_TRANSACTION_VERSION, normalizeVersion, toV1MessageBytes } from '../version.js';
 
 describe('isV1MessageBytes', () => {
     it('should report true for the v1 prefix', () => {
@@ -21,18 +21,43 @@ describe('isV1MessageBytes', () => {
     });
 });
 
+describe('MAX_PARSED_TRANSACTION_VERSION', () => {
+    it('should be 2, the newest version the parser reads', () => {
+        expect(MAX_PARSED_TRANSACTION_VERSION).toBe(2);
+        expect(normalizeVersion(MAX_PARSED_TRANSACTION_VERSION)).toBe(2);
+    });
+});
+
+describe('toV1MessageBytes', () => {
+    it('should set byte 0 to 0x81 in a copy', () => {
+        const bytes = new Uint8Array([0x82, 0x01]);
+
+        expect(toV1MessageBytes(bytes)).toEqual(new Uint8Array([0x81, 0x01]));
+        expect(bytes).toEqual(new Uint8Array([0x82, 0x01]));
+    });
+
+    it.each([
+        ['v1', [0x81, 0x01]],
+        ['empty', []],
+    ])('should reject bytes that are not v2: %s', (_label, bytes) => {
+        expect(() => toV1MessageBytes(new Uint8Array(bytes))).toThrow(MalformedTransactionError);
+    });
+});
+
 describe('normalizeVersion', () => {
     it.each([
         ['legacy', 'legacy'],
         [0, 0],
         [1, 1],
+        [2, 2],
         [0n, 0],
         [1n, 1],
+        [2n, 2],
     ] as const)('should accept %s', (version, expected) => {
         expect(normalizeVersion(version)).toBe(expected);
     });
 
-    it.each([2, 2n, undefined])('should reject %s', version => {
+    it.each([3, 3n, undefined])('should reject %s', version => {
         expect(() => normalizeVersion(version)).toThrow(UnsupportedTransactionVersionError);
     });
 

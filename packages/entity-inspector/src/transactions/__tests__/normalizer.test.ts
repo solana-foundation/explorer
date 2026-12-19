@@ -347,8 +347,8 @@ describe('transaction normalizer', () => {
     });
 
     it('should throw on unsupported numeric versions', () => {
-        expect(() => normalize(makeFullEnvelope({ version: 2 }))).toThrow('Unsupported transaction version: 2');
-        expect(() => normalize(makeFullEnvelope({ version: BigInt(3) }))).toThrow('Unsupported transaction version: 3');
+        expect(() => normalize(makeFullEnvelope({ version: 3 }))).toThrow('Unsupported transaction version: 3');
+        expect(() => normalize(makeFullEnvelope({ version: BigInt(4) }))).toThrow('Unsupported transaction version: 4');
     });
 
     it('should normalize computeUnitsConsumed from bigint', () => {

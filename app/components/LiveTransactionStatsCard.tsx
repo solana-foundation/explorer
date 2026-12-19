@@ -55,8 +55,12 @@ export function LiveTransactionStatsCard() {
     );
 }
 
-const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
+const precise = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+function formatTps(value: number) {
+    return (value < 10 ? precise : whole).format(value);
+}
 const History = memo(function History({
     fallback,
     latest,
@@ -87,7 +91,7 @@ const History = memo(function History({
     const average = valid.reduce((sum, value) => sum + value, 0) / valid.length;
     const low = Math.min(...valid),
         high = Math.max(...valid),
-        unit = high - low < 200 ? 5 : 50;
+        unit = high < 1 ? 0.01 : high < 10 ? 0.1 : high - low < 200 ? 5 : 50;
     const min = Math.max(0, Math.floor(low / unit - 1) * unit);
     const step = Math.max(unit, Math.ceil((high - min + unit) / (5 * unit)) * unit);
     const max = min + step * 5,
@@ -100,7 +104,7 @@ const History = memo(function History({
         index === count - 1
             ? 'now'
             : `${Math.round(data.slice(index).reduce((sum, sample) => sum + sample.period, 0) / 60)}min ago`;
-    const label = `${value == null ? 'No data' : `${format.format(value)} TPS`} · ${age}`;
+    const label = `${value == null ? 'No data' : `${formatTps(value)} TPS`} · ${age}`;
     const time = (timeIndex: number) =>
         new Date(
             (sampledAt ?? Date.now()) - data.slice(timeIndex).reduce((sum, sample) => sum + sample.period, 0) * 1000,
@@ -119,7 +123,7 @@ const History = memo(function History({
     return (
         <>
             <div className="legend">
-                <b>{latest == null ? '—' : format.format(latest)}</b> TPS <span /> Avg. {format.format(average)}
+                <b>{latest == null ? '—' : formatTps(latest)}</b> TPS <span /> Avg. {formatTps(average)}
             </div>
             <div
                 className="plot"
@@ -156,7 +160,7 @@ const History = memo(function History({
             >
                 {[0, 1, 2, 3, 4, 5].map(tick => (
                     <div key={tick} className="gridline" style={{ top: `${tick * 20}%` }}>
-                        <label>{format.format(max - tick * step)}</label>
+                        <label>{formatTps(max - tick * step)}</label>
                     </div>
                 ))}
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
@@ -185,7 +189,7 @@ const History = memo(function History({
                 {value != null && <i style={{ left: `${x(index)}%`, top: `${y(value)}%` }} />}
                 {cursor !== null && (
                     <div className="tooltip" style={{ left: `clamp(60px, ${x(index)}%, 100% - 60px)` }}>
-                        {time(index)} · {value == null ? 'No data' : `${format.format(value)} TPS`}
+                        {time(index)} · {value == null ? 'No data' : `${formatTps(value)} TPS`}
                     </div>
                 )}
                 <div className="times">
@@ -199,6 +203,6 @@ const History = memo(function History({
 });
 
 function sampleValue(sample: PerformanceSample) {
-    if (sample.numTransactions === BigInt(0) || sample.samplePeriodSecs <= 0) return null;
+    if (sample.samplePeriodSecs <= 0) return null;
     return Number(sample.numTransactions) / sample.samplePeriodSecs;
 }

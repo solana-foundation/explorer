@@ -1,7 +1,8 @@
 'use client';
 
 import { getRpc, useBuildClusterPath, useCluster } from '@entities/cluster';
-import type { Slot } from '@solana/kit';
+import { MAX_PARSED_TRANSACTION_VERSION } from '@explorer/parsers/transaction';
+import type { MAX_SUPPORTED_TRANSACTION_VERSION, Slot } from '@solana/kit';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Activity, ArrowRight, Grid } from 'react-feather';
@@ -58,7 +59,8 @@ function Feed({ url }: { url: string }) {
                         const block = await rpc
                             .getBlock(slot as Slot, {
                                 commitment: 'finalized',
-                                maxSupportedTransactionVersion: 0,
+                                maxSupportedTransactionVersion:
+                                    MAX_PARSED_TRANSACTION_VERSION as typeof MAX_SUPPORTED_TRANSACTION_VERSION,
                                 rewards: true,
                                 transactionDetails: 'signatures',
                             })

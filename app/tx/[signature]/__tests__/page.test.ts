@@ -45,6 +45,22 @@ describe('should generate transaction page metadata', () => {
         });
     });
 
+    it('should carry edgenet into both urls on the default view', async () => {
+        const metadata = await generateMetadata({
+            params: Promise.resolve({ signature: SIGNATURE }),
+            searchParams: Promise.resolve({ cluster: 'edgenet' }),
+        });
+
+        expect(metadata.openGraph).toMatchObject({
+            images: [{ url: `${BASE_URL}/og/tx/${SIGNATURE}?cluster=edgenet` }],
+            url: `${BASE_URL}/tx/${SIGNATURE}?cluster=edgenet`,
+        });
+        expect(metadata.twitter).toMatchObject({
+            card: 'summary_large_image',
+            images: [`${BASE_URL}/og/tx/${SIGNATURE}?cluster=edgenet`],
+        });
+    });
+
     it('should keep the tags but drop the image on a custom cluster', async () => {
         const metadata = await generateMetadata({
             params: Promise.resolve({ signature: SIGNATURE }),

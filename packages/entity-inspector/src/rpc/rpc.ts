@@ -1,8 +1,7 @@
-import { UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
+import { MAX_PARSED_TRANSACTION_VERSION, UnsupportedTransactionVersionError } from '@explorer/parsers/transaction';
 import {
     createSolanaRpc,
     isSolanaError,
-    MAX_SUPPORTED_TRANSACTION_VERSION,
     SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION,
 } from '@solana/kit';
 
@@ -126,7 +125,7 @@ export function createRpcClient(rpcEndpoints: Record<SupportedCluster, string>):
                 commitment: options?.commitment ?? 'finalized',
                 encoding: options?.encoding ?? 'json',
                 maxSupportedTransactionVersion:
-                    options?.maxSupportedTransactionVersion ?? MAX_SUPPORTED_TRANSACTION_VERSION,
+                    options?.maxSupportedTransactionVersion ?? MAX_PARSED_TRANSACTION_VERSION,
             });
             return await sendWithTimeout(request, RPC_REQUEST_TIMEOUT_MS);
         } catch (error) {

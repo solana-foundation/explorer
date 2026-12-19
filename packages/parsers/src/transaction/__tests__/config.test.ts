@@ -173,6 +173,12 @@ describe('getTransactionConfig', () => {
         expect(getTransactionConfig(transaction)).toEqual({ computeUnitLimit: 19 });
     });
 
+    it('should return the config of a v2 transaction', () => {
+        const transaction: ParsedTransaction = { ...BASE, config: { computeUnitLimit: 19 }, version: 2 };
+
+        expect(getTransactionConfig(transaction)).toEqual({ computeUnitLimit: 19 });
+    });
+
     it('should return undefined for a v0 transaction', () => {
         const transaction: ParsedTransaction = { ...BASE, addressTableLookups: [], version: 0 };
 

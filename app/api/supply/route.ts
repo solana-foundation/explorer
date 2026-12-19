@@ -1,5 +1,6 @@
 import { getRpc, resolveServerClusterUrl } from '@entities/cluster/server';
 import { isRetryableError, isRpcMisconfigError } from '@shared/lib/errors';
+import { isSolanaError, SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND } from '@solana/kit';
 import { NextResponse } from 'next/server';
 
 import { toSupplyPayload } from '@/app/features/supply/server';
@@ -76,6 +77,15 @@ export async function GET(request: Request) {
                 sentryExtras: { ...context, rpcError: error instanceof Error ? error.message : String(error) },
             });
             return NextResponse.json({ error: 'Upstream RPC error' }, { headers: ERROR_CACHE_HEADERS, status: 503 });
+        }
+
+        // A node that does not serve the method is a property of the cluster, not a fault, so nobody is paged.
+        if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND)) {
+            Logger.warn('[api:supply] Cluster does not serve getSupply', context);
+            return NextResponse.json(
+                { error: 'Supply not supported by this cluster' },
+                { headers: SUPPLY_CACHE_HEADERS, status: 501 },
+            );
         }
 
         // 502 is what tells the client not to ask again: someone has to change configuration first.

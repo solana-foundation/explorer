@@ -1,3 +1,4 @@
+import { getTransactionIndexKey } from '@explorer/parsers/transaction';
 import { PublicKey, type TransactionInstruction } from '@solana/web3.js';
 
 import { Logger } from '@/app/shared/lib/logger';
@@ -36,6 +37,9 @@ export function readRawInnerInstructions(
 function browserReport(raw: RawTransaction) {
     return {
         sentry: 'always',
-        sentryExtras: { signature: raw.parsedTransaction.signatures[0], version: raw.parsedTransaction.version },
+        sentryExtras: {
+            signature: getTransactionIndexKey(raw.parsedTransaction),
+            version: raw.parsedTransaction.version,
+        },
     } as const;
 }

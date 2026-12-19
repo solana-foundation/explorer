@@ -1,6 +1,6 @@
 import { getOwn } from '@shared/lib/object';
 
-import { Cluster } from '@/app/utils/cluster';
+import { Cluster, isEnumerableCluster } from '@/app/utils/cluster';
 
 const MINIMUM_SLOT_PER_EPOCH = BigInt(32);
 
@@ -159,8 +159,8 @@ export function getMaxComputeUnitsInBlock({
     epoch?: bigint | undefined;
     cluster: Cluster;
 }): number {
-    if (cluster === Cluster.Custom) {
-        // Fallback to the most recent config w/ highest max compute units (e.g., local host should use most recent even if epoch is 0)
+    if (!isEnumerableCluster(cluster)) {
+        // Fallback to the most recent config w/ highest max compute units (e.g., local host should use most recent even if epoch is 0).
         return COMPUTE_UNIT_CONFIGS.reduce((max, config) => Math.max(max, config.maxComputeUnits), 0);
     }
 

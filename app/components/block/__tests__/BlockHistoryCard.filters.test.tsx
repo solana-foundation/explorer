@@ -2,10 +2,17 @@ import { gen } from '@__fixtures__/gen';
 import { compileV0TransactionMessage } from '@__fixtures__/transaction-message';
 import type { BlockData, BlockTransactionMeta } from '@entities/block-data';
 import { makeBlock, makeBlockTransaction } from '@entities/block-data/__fixtures__/block-builders';
-import { fromCompiledMessage } from '@explorer/parsers/transaction';
+import {
+    createV2TransactionBytes,
+    V2_INDEX_KEY,
+    V2_TRANSACTION_ID,
+} from '@entities/transaction-data/__fixtures__/wire-transactions';
+import { fromCompiledMessage, fromRpcTransaction, SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import { AccountRole, type Address, address, type Base58EncodedBytes, lamports } from '@solana/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { toBase64 } from '@/app/shared/lib/bytes';
 
 const PROGRAM_A = '11111111111111111111111111111111';
 const PROGRAM_B = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
@@ -181,6 +188,37 @@ describe('BlockHistoryCard filters', () => {
         expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0);
     });
 
+    it('should filter by version=2', () => {
+        search = 'version=2&filter=all';
+        render(
+            <BlockHistoryCard
+                block={makeBlock([makeTransaction(0, SIGNATURES.v0ProgramA, 0, PROGRAM_A), makeV2Transaction(1)])}
+                epoch={500n}
+            />,
+        );
+
+        expect(screen.getAllByText(V2_TRANSACTION_ID).length).toBeGreaterThan(0);
+        expect(screen.queryAllByText(SIGNATURES.v0ProgramA)).toHaveLength(0);
+        expect(screen.getByRole('link', { name: 'Clear version filter' })).toHaveAttribute(
+            'href',
+            '/block/123?filter=all',
+        );
+    });
+
+    it('should link a v2 row by its hex transaction ID and a v0 row by its base58 signature', () => {
+        search = 'filter=all';
+        render(
+            <BlockHistoryCard
+                block={makeBlock([makeTransaction(0, SIGNATURES.v0ProgramA, 0, PROGRAM_A), makeV2Transaction(1)])}
+                epoch={500n}
+            />,
+        );
+
+        expect(screen.getAllByText(V2_TRANSACTION_ID).length).toBeGreaterThan(0);
+        expect(screen.queryAllByText(V2_INDEX_KEY)).toHaveLength(0);
+        expect(screen.getAllByText(SIGNATURES.v0ProgramA).length).toBeGreaterThan(0);
+    });
+
     it('should hide the CUs Consumed column when no transaction has a figure', () => {
         search = 'filter=all&status=failed';
         loggedComputeUnits = undefined;
@@ -241,6 +279,17 @@ function makeTransaction(
         },
         signatures: [transactionSignature],
     });
+}
+
+function makeV2Transaction(index: number): BlockData['transactions'][number] {
+    return {
+        index,
+        meta: { costUnits: 1n, err: null, fee: lamports(5_000n), innerInstructions: [], logMessages: [] },
+        parsedTransaction: fromRpcTransaction({
+            transaction: [toBase64(createV2TransactionBytes(SIGNATURE_SCHEME.mlDsa44)), 'base64'],
+            version: 2,
+        }),
+    };
 }
 
 function makeBlockWithLookupTableProgram(): BlockData {

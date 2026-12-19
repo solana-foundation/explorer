@@ -1,4 +1,5 @@
 import { LAMPORTS_PER_SIGNATURE } from './constants.js';
+import { hasTransactionConfig } from './config.js';
 import { getV1ResourceLimits } from './resource-limits.js';
 import type { ParsedTransaction, PriorityFeeLamports } from './types.js';
 
@@ -21,7 +22,7 @@ export function derivePriorityFeeLamports({
 /**
  * The priority fee in lamports.
  *
- * - v1 declares the total on the message. An undeclared fee is 0, which is what the runtime charges.
+ * - v1 and v2 declare the total on the message. An undeclared fee is 0, which is what the runtime charges.
  * - Legacy and v0 txs price per compute unit, so their total must be derived from the fee reported by the RPC.
  *
  * `undefined` means a legacy or v0 tx whose RPC fee is unknown.
@@ -30,7 +31,7 @@ export function resolvePriorityFeeLamports(
     transaction: ParsedTransaction,
     meta: { feeLamports: bigint | undefined },
 ): PriorityFeeLamports | undefined {
-    if (transaction.version === 1) {
+    if (hasTransactionConfig(transaction)) {
         return getV1ResourceLimits(transaction).priorityFeeLamports;
     }
     if (meta.feeLamports === undefined) {

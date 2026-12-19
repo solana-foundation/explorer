@@ -4,7 +4,6 @@ import {
     DEFAULT_SIGNATURE,
     MOCK_FAILED_STATUS,
     MOCK_FAILED_TX,
-    MOCK_NO_LOGS_TX,
     MOCK_PARSED_TX,
     MOCK_STATUS,
 } from '../__fixtures__/transaction';
@@ -29,8 +28,4 @@ export const SuccessfulLogs: Story = {
 
 export const FailedLogs: Story = {
     decorators: [withTransaction({ [DEFAULT_SIGNATURE]: MOCK_FAILED_TX }, { [DEFAULT_SIGNATURE]: MOCK_FAILED_STATUS })],
-};
-
-export const NoLogs: Story = {
-    decorators: [withTransaction({ [DEFAULT_SIGNATURE]: MOCK_NO_LOGS_TX }, { [DEFAULT_SIGNATURE]: MOCK_STATUS })],
 };

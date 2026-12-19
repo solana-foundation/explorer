@@ -3,6 +3,7 @@ import { SystemProgram } from '@solana/web3.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { stubRpcFetch } from '@/app/__tests__/rpc-fetch';
+import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
 
 import { fetchTransactionDetails } from '../fetch-transaction-details';
 
@@ -55,8 +56,16 @@ describe('fetchTransactionDetails', () => {
 
         expect(requestBody().params).toEqual([
             SIGNATURE,
-            { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 },
+            { commitment: 'confirmed', encoding: 'jsonParsed', maxSupportedTransactionVersion: 2 },
         ]);
+    });
+
+    it('should send a v2 transaction ID as its index key', async () => {
+        respondWith(null);
+
+        await fetchTransactionDetails(URL, V2_TRANSACTION_ID);
+
+        expect(requestBody().params[0]).toBe(V2_INDEX_KEY);
     });
 
     it('should return null when the RPC does not hold the transaction', async () => {

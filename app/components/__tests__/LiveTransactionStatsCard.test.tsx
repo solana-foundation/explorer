@@ -1,4 +1,5 @@
 import { ClusterStatsStatus } from '@providers/stats/solanaClusterStats';
+import type { PerformanceSample } from '@providers/stats/solanaPerformanceInfo';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +7,7 @@ const testState = vi.hoisted(() => ({
     performance: {
         avgTps: 1000,
         historyMaxTps: 2000,
+        minuteSamples: undefined as PerformanceSample[] | undefined,
         perfHistory: {
             long: Array<number | null>(30).fill(0),
             medium: Array<number | null>(30).fill(0),
@@ -75,5 +77,21 @@ describe('LiveTransactionStatsCard', () => {
             'aria-valuetext',
             '3,000 TPS · now',
         );
+    });
+
+    it('should preserve idle minutes and fractional rates on quiet clusters', () => {
+        testState.performance.avgTps = 0.27;
+        testState.performance.minuteSamples = [16n, 0n, 3n, 247414n].map(numTransactions => ({
+            numSlots: 150n,
+            numTransactions,
+            samplePeriodSecs: 60,
+        }));
+        render(<LiveTransactionStatsCard />);
+        expect(screen.getByText('0.27')).toBeInTheDocument();
+        const slider = screen.getByRole('slider');
+        for (const tps of ['0.00', '0.05', '4,124']) {
+            fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+            expect(slider.getAttribute('aria-valuetext')).toContain(`${tps} TPS`);
+        }
     });
 });

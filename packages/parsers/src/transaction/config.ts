@@ -57,7 +57,14 @@ export function fromRpcTransactionConfig(config: RpcTransactionConfig | undefine
 }
 
 export function getTransactionConfig(transaction: ParsedTransaction): TransactionConfig | undefined {
-    return transaction.version === 1 ? transaction.config : undefined;
+    return hasTransactionConfig(transaction) ? transaction.config : undefined;
+}
+
+/** v1 and v2 carry a message-level config. Legacy and v0 budget through Compute Budget instructions. */
+export function hasTransactionConfig(
+    transaction: ParsedTransaction,
+): transaction is Extract<ParsedTransaction, { version: 1 | 2 }> {
+    return 'config' in transaction;
 }
 
 function decompileConfig(configMask: number, configValues: CompiledTransactionConfigValue[]): TransactionConfig {
