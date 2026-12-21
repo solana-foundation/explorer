@@ -33,7 +33,10 @@ function mockProgramIdls(overrides: Partial<ProgramIdlPair>): void {
         programMetadataIdlAddress: undefined,
         ...overrides,
     };
-    mocks.useProgramIdls.mockReturnValue({ idls: getOnChainIdls(onChain) } satisfies ProgramIdls);
+    mocks.useProgramIdls.mockReturnValue({
+        idls: getOnChainIdls(onChain),
+        retry: () => undefined,
+    } satisfies ProgramIdls);
 }
 
 function createMockAnchorIdl(address = DEFAULT_ADDRESS): Idl {

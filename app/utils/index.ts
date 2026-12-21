@@ -105,7 +105,7 @@ export function abbreviatedNumber(value: number, fixed = 1) {
     return undefined;
 }
 
-type PluralUnit = 'account' | 'hour' | 'instruction' | 'second';
+type PluralUnit = 'account' | 'day' | 'hour' | 'instruction' | 'second';
 export function pluralWord(n: number | bigint, unit: PluralUnit): string {
     const isOne = typeof n === 'bigint' ? n === 1n : n === 1;
     return isOne ? unit : `${unit}s`;

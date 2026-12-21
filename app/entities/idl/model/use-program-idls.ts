@@ -1,7 +1,7 @@
 'use client';
 
 import { shouldUseDirectRpc } from '@entities/cluster/@x/idl';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import useSWRImmutable from 'swr/immutable';
 
 import type { Cluster } from '@/app/utils/cluster';
@@ -15,6 +15,8 @@ export type ProgramIdls = {
     idls: readonly SourcedIdl[] | undefined;
     /** Stays set while SWR retries, so `idls` can be `undefined` or `[]` with it. */
     error?: unknown;
+    /** Fetches the IDLs again, for a view that offers a retry once the automatic retries gave up. */
+    retry: () => void;
 };
 
 /**
@@ -43,6 +45,7 @@ export function useProgramIdls(
         data: serverIdls,
         error: serverError,
         isLoading: serverLoading,
+        mutate: retryServer,
     } = useSWRImmutable(
         !isCustom && (['program-idls', programId, cluster] as const),
         () => fetchProgramIdls(programId, cluster),
@@ -58,6 +61,7 @@ export function useProgramIdls(
         data: customIdls,
         error: customError,
         isLoading: customLoading,
+        mutate: retryCustom,
     } = useSWRImmutable(
         isCustom && (['program-idls-custom', programId, url] as const),
         () => resolveProgramIdlsClient({ programId, url }),
@@ -75,5 +79,9 @@ export function useProgramIdls(
         return onChainIdls ? getOnChainIdls(onChainIdls) : [];
     }, [isOnChainLoading, onChainIdls]);
 
-    return { error, idls };
+    const retry = useCallback(() => {
+        void (isCustom ? retryCustom() : retryServer());
+    }, [isCustom, retryCustom, retryServer]);
+
+    return { error, idls, retry };
 }
