@@ -1,28 +1,28 @@
-import { toConnectableUrl } from '@entities/cluster/lib/connectable-url';
 import { address } from '@solana/kit';
 import { renderHook } from '@testing-library/react';
 import { Cluster, ClusterStatus } from '@utils/cluster';
 import type { SWRConfiguration } from 'swr';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { reported } from '@/app/__tests__/rpc-errors';
 import {
     type ClusterContext,
     clusterContext,
     connectedTo,
     FAST_RETRY,
-    refocusTab,
     settleRetries,
     swrWrapper,
-    UNTHROTTLED_FOCUS,
     waitForHook,
 } from '@/app/__tests__/swr-hook';
 import { Logger } from '@/app/shared/lib/logger';
+import { ROUTE_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 
-import { writeCachedActivationSlot } from '../../lib/activation-slot-cache';
-import { useFeatureActivationSlot } from '../use-feature-activation-slot';
+import { ERROR_RETRY_COUNT, useFeatureActivationSlot } from '../use-feature-activation-slot';
 
-const EDGENET_URL = 'https://edgenet.solana.com';
 const MAINNET_URL = 'https://api.mainnet-beta.solana.com';
+const TESTNET_URL = 'https://api.testnet.solana.com';
+const LOCAL_URL = 'http://localhost:8899';
+const CUSTOM_URL = 'https://my-node.test';
 const FEATURE = address('8KTXNkRZFexjDHadwxurDbhuchNWptwkzPxVTgVDCMy9');
 
 const mocks = vi.hoisted(() => ({
@@ -32,162 +32,276 @@ const mocks = vi.hoisted(() => ({
     rpc: {},
 }));
 
-vi.mock('@entities/cluster/@x/feature-gate', () => ({ getRpc: mocks.getRpc, useCluster: () => mocks.cluster }));
-vi.mock('../../api/fetch-feature-activation-slot', () => ({
-    fetchFeatureActivationSlot: mocks.fetchFeatureActivationSlot,
-}));
+// `shouldUseDirectRpc` stays real: which endpoint gets asked is the decision under test.
+vi.mock('@entities/cluster/@x/feature-gate', async () => {
+    const { shouldUseDirectRpc } = await vi.importActual<
+        typeof import('@/app/entities/cluster/lib/should-use-direct-rpc')
+    >('@/app/entities/cluster/lib/should-use-direct-rpc');
+    return { getRpc: mocks.getRpc, shouldUseDirectRpc, useCluster: () => mocks.cluster };
+});
 
-function renderActivationSlot({
-    enabled = true,
-    swrConfig = {},
-}: { enabled?: boolean; swrConfig?: SWRConfiguration } = {}) {
-    return renderHook(() => useFeatureActivationSlot(FEATURE, { enabled }), {
-        wrapper: swrWrapper({ dedupingInterval: 0, ...FAST_RETRY, ...swrConfig }),
-    });
-}
+// Only the RPC read is stubbed; the payload parse the route path depends on stays real.
+vi.mock('../../api/fetch-feature-activation-slot', async () => {
+    const actual = await vi.importActual<typeof import('../../api/fetch-feature-activation-slot')>(
+        '../../api/fetch-feature-activation-slot',
+    );
+    return { ...actual, fetchFeatureActivationSlot: mocks.fetchFeatureActivationSlot };
+});
+
+const fetchMock = vi.fn();
+vi.stubGlobal('fetch', fetchMock);
 
 describe('useFeatureActivationSlot', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        localStorage.clear();
-        mocks.cluster = connectedTo(Cluster.Edgenet, EDGENET_URL);
+        mocks.cluster = connectedTo(Cluster.Mainnet, MAINNET_URL);
+        fetchMock.mockResolvedValue(routeResponse('7'));
         mocks.getRpc.mockReturnValue(mocks.rpc);
+        mocks.fetchFeatureActivationSlot.mockResolvedValue(0n);
     });
 
-    it('should return undefined while the feature account is unread', () => {
-        mocks.fetchFeatureActivationSlot.mockReturnValue(new Promise(() => {}));
+    it('should report nothing before the request resolves', () => {
+        fetchMock.mockReturnValue(new Promise(() => {}));
 
         expect(renderActivationSlot().result.current).toBeUndefined();
     });
 
-    it('should read the feature account through the active cluster', async () => {
-        mocks.fetchFeatureActivationSlot.mockResolvedValue(0n);
+    it('should report the slot the route read', async () => {
+        const { result } = renderActivationSlot();
 
-        renderActivationSlot();
-
-        await waitForHook(() => expect(mocks.fetchFeatureActivationSlot).toHaveBeenCalledWith(mocks.rpc, FEATURE));
-        expect(mocks.getRpc).toHaveBeenCalledWith(EDGENET_URL);
+        await waitForHook(() => expect(result.current).toBe(7n));
     });
 
-    it('should drop the previous cluster answer and read again when the cluster changes', async () => {
-        mocks.fetchFeatureActivationSlot.mockResolvedValue(0n);
-        const { rerender, result } = renderActivationSlot();
-        await waitForHook(() => expect(result.current).toBe(0n));
-
-        mocks.fetchFeatureActivationSlot.mockReturnValue(new Promise(() => {}));
-        mocks.cluster = connectedTo(Cluster.Mainnet, MAINNET_URL);
-        rerender();
-
-        expect(result.current).toBeUndefined();
-        await waitForHook(() => expect(mocks.getRpc).toHaveBeenLastCalledWith(MAINNET_URL));
-    });
-
-    it.each([
-        ['the activation slot', 0n],
-        ['null for a feature that is not activated', null],
-    ])('should return %s', async (_case, activationSlot) => {
-        mocks.fetchFeatureActivationSlot.mockResolvedValue(activationSlot);
+    it('should report null when the route says the cluster has not activated the feature', async () => {
+        fetchMock.mockResolvedValue(routeResponse(null));
 
         const { result } = renderActivationSlot();
 
-        await waitForHook(() => expect(result.current).toBe(activationSlot));
+        await waitForHook(() => expect(result.current).toBeNull());
     });
 
-    it('should serve a persisted answer without reading the feature account', async () => {
-        writeCachedActivationSlot(toConnectableUrl(EDGENET_URL), FEATURE, 123n);
+    it('should ask the route for the active cluster and feature', async () => {
+        renderActivationSlot();
+
+        await waitForHook(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                `/api/feature-activation-slot?cluster=${Cluster.Mainnet}&feature=${FEATURE}`,
+                expect.objectContaining({ signal: expect.any(AbortSignal) }),
+            ),
+        );
+    });
+
+    // The value, not just the presence: this deadline has to outlast the route's own, or a cold start
+    // turns a classified answer into an abort.
+    it('should wait on the route for longer than the route waits on the node', async () => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+
+        renderActivationSlot();
+
+        await waitForHook(() => expect(timeout).toHaveBeenCalledWith(ROUTE_TIMEOUT_MS));
+    });
+
+    it.each([
+        ['a custom cluster, which the route refuses to resolve', Cluster.Custom, CUSTOM_URL],
+        ['a known cluster pointed at a local validator, which the server cannot reach', Cluster.Devnet, LOCAL_URL],
+    ])('should read the endpoint directly on %s', async (_reason, cluster, url) => {
+        mocks.cluster = connectedTo(cluster, url);
+        mocks.fetchFeatureActivationSlot.mockResolvedValue(123n);
 
         const { result } = renderActivationSlot();
 
         await waitForHook(() => expect(result.current).toBe(123n));
-        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
+        expect(mocks.getRpc).toHaveBeenCalledWith(url);
+        expect(mocks.fetchFeatureActivationSlot).toHaveBeenCalledWith(mocks.rpc, FEATURE, {
+            abortSignal: expect.any(AbortSignal),
+        });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('should persist the answer it reads so a later read skips the RPC', async () => {
-        mocks.fetchFeatureActivationSlot.mockResolvedValue(456n);
-        const { result: firstRead } = renderActivationSlot();
-        await waitForHook(() => expect(firstRead.current).toBe(456n));
-
-        vi.clearAllMocks();
-        mocks.getRpc.mockReturnValue(mocks.rpc);
-        const { result: secondRead } = renderActivationSlot();
-
-        await waitForHook(() => expect(secondRead.current).toBe(456n));
-        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
-    });
-
-    it('should return undefined and log when the read fails', async () => {
-        const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => {});
-        const cause = new Error('node is unhealthy');
-        mocks.fetchFeatureActivationSlot.mockRejectedValue(cause);
+    // A connection that is accepted and never answered would otherwise leave the size limit absent with
+    // nothing waiting on it.
+    it('should bound the wait at the visitor’s own node too', async () => {
+        mocks.cluster = connectedTo(Cluster.Custom, CUSTOM_URL);
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
 
         const { result } = renderActivationSlot();
 
+        await waitForHook(() => expect(result.current).toBe(0n));
+        expect(timeout).toHaveBeenCalledWith(UPSTREAM_TIMEOUT_MS);
+    });
+
+    // Covers a URL held for consent and one not yet judged alike: both leave `url` on the fallback, so
+    // only `connectableUrl` can gate the request.
+    it('should ask nothing until the endpoint is one the visitor agreed to', async () => {
+        mocks.cluster = { ...connectedTo(Cluster.Custom, LOCAL_URL), connectableUrl: undefined };
+
+        const { result } = renderActivationSlot();
+
+        await settleRetries();
+        expect(result.current).toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
+    });
+
+    // A caller that will not use the slot would otherwise reach the visitor's own node for nothing.
+    it('should ask nothing when the caller has deferred the read', async () => {
+        mocks.cluster = connectedTo(Cluster.Custom, CUSTOM_URL);
+
+        const { result } = renderHook(() => useFeatureActivationSlot(FEATURE, { enabled: false }), {
+            wrapper: swrWrapper(FAST_RETRY),
+        });
+
+        await settleRetries();
+        expect(result.current).toBeUndefined();
+        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('should drop the previous cluster answer when the cluster changes', async () => {
+        const { rerender, result } = renderActivationSlot();
+        await waitForHook(() => expect(result.current).toBe(7n));
+
+        fetchMock.mockReturnValue(new Promise(() => {}));
+        mocks.cluster = connectedTo(Cluster.Testnet, TESTNET_URL);
+        rerender();
+
+        expect(result.current).toBeUndefined();
         await waitForHook(() =>
-            expect(warn).toHaveBeenCalledWith('[feature-gate] Failed to read the feature account', {
-                sentry: 'always',
-                sentryExtras: { cause, feature: FEATURE },
-            }),
+            expect(fetchMock).toHaveBeenCalledWith(
+                `/api/feature-activation-slot?cluster=${Cluster.Testnet}&feature=${FEATURE}`,
+                expect.anything(),
+            ),
         );
+    });
+
+    // A known cluster repointed at a local validator keeps the same cluster, so only the endpoint in the
+    // key can tell the two requests apart.
+    it('should read again when only the endpoint changes', async () => {
+        const { rerender, result } = renderActivationSlot();
+        await waitForHook(() => expect(result.current).toBe(7n));
+
+        mocks.cluster = connectedTo(Cluster.Mainnet, LOCAL_URL);
+        rerender();
+
+        await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith(LOCAL_URL));
+    });
+
+    // The route stays quiet about a refusal, because any caller can provoke one. This client sends a
+    // single fixed request, so a refusal reaching it means our own bug or a deploy that left it behind.
+    // It will refuse the next attempt identically.
+    it('should report a refusal the route deliberately did not, once and without retrying it', async () => {
+        fetchMock.mockResolvedValue({ ok: false, status: 400 } as Response);
+
+        renderActivationSlot({ dedupingInterval: 0 });
+        await settleRetries();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(Logger.warn).toHaveBeenCalledTimes(1);
+        expect(Logger.warn).toHaveBeenCalledWith(
+            expect.any(String),
+            reported({ cluster: Cluster.Mainnet, feature: FEATURE, status: 400 }),
+        );
+        // The bot gate ahead of the route refuses visitors it misjudges, and this fires once per visitor
+        // with no CDN in front of it: one gate misfiring must not set the error rate on its own.
+        expect(Logger.error).not.toHaveBeenCalled();
+    });
+
+    // The route counted this one answered, so nothing on its side could have said otherwise. Covers a body
+    // that parses but states no slot and one that is not JSON at all: only the second rejects on the way
+    // in, and both must land the same way. Asking again cannot change a body's shape.
+    it.each([
+        ['a body that states no slot', () => Promise.resolve({ slot: 42 })],
+        ['a body that is not JSON at all', () => Promise.reject(new SyntaxError('Unexpected token <'))],
+    ])('should report nothing for %s, and report it once without retrying', async (_reason, json) => {
+        fetchMock.mockResolvedValue({ json, ok: true } as Response);
+
+        const { result } = renderActivationSlot({ dedupingInterval: 0 });
+        await settleRetries();
+
+        expect(result.current).toBeUndefined();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(Logger.warn).toHaveBeenCalledTimes(1);
+        expect(Logger.warn).toHaveBeenCalledWith(
+            expect.any(String),
+            reported({ cluster: Cluster.Mainnet, feature: FEATURE, parseError: expect.any(String) }),
+        );
+        expect(Logger.error).not.toHaveBeenCalled();
+    });
+
+    // The route recorded these itself; repeating them per visitor turns one outage into a flood.
+    it.each([
+        ['a node the route could not reach', 502],
+        ['a cluster the route has no endpoint for', 500],
+    ])('should not report %s, which the route already logged', async (_reason, status) => {
+        fetchMock.mockResolvedValue({ ok: false, status } as Response);
+
+        renderActivationSlot();
+        await settleRetries();
+
+        expect(Logger.warn).not.toHaveBeenCalled();
+        expect(Logger.error).not.toHaveBeenCalled();
+    });
+
+    // Not the route's own answer: a rate limit comes from whatever stands in front of it and clears on
+    // its own. It is nobody's bug, and one throttled region would otherwise report once per visitor.
+    it('should retry a rate limit without reporting it', async () => {
+        fetchMock.mockResolvedValueOnce({ ok: false, status: 429 } as Response);
+
+        const { result } = renderActivationSlot();
+
+        await waitForHook(() => expect(result.current).toBe(7n));
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(Logger.warn).not.toHaveBeenCalled();
+        expect(Logger.error).not.toHaveBeenCalled();
+    });
+
+    // A tab may sit open for hours; uncapped, the route is asked forever.
+    it('should stop retrying a failure that keeps repeating, and report nothing', async () => {
+        fetchMock.mockResolvedValue({ ok: false, status: 503 } as Response);
+
+        const { result } = renderActivationSlot({ dedupingInterval: 0 });
+        await settleRetries();
+
+        expect(fetchMock).toHaveBeenCalledTimes(ERROR_RETRY_COUNT + 1);
         expect(result.current).toBeUndefined();
     });
 
-    it('should stop after three retries of a failed read', async () => {
-        vi.spyOn(Logger, 'warn').mockImplementation(() => {});
-        mocks.fetchFeatureActivationSlot.mockRejectedValue(new Error('node is unhealthy'));
+    it("should not retry at the visitor's own node", async () => {
+        mocks.cluster = connectedTo(Cluster.Custom, CUSTOM_URL);
+        mocks.fetchFeatureActivationSlot.mockRejectedValue(new Error('rpc down'));
 
-        renderActivationSlot();
-        await waitForHook(() => expect(mocks.fetchFeatureActivationSlot).toHaveBeenCalledTimes(4));
+        const { result } = renderActivationSlot({ dedupingInterval: 0 });
         await settleRetries();
 
-        expect(mocks.fetchFeatureActivationSlot).toHaveBeenCalledTimes(4);
-    });
-
-    it('should not read the feature account again on refocus', async () => {
-        mocks.fetchFeatureActivationSlot.mockResolvedValue(null);
-        const { result } = renderActivationSlot({ swrConfig: UNTHROTTLED_FOCUS });
-        await waitForHook(() => expect(result.current).toBeNull());
-
-        await refocusTab();
-        await settleRetries();
-
+        expect(result.current).toBeUndefined();
         expect(mocks.fetchFeatureActivationSlot).toHaveBeenCalledTimes(1);
     });
 
-    it('should not read the feature account while disabled', () => {
-        const { result } = renderActivationSlot({ enabled: false });
-
-        expect(result.current).toBeUndefined();
-        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
-    });
-
+    // The route reaches the node through the server, so the client's own connection health does not gate
+    // the read: a cluster still settling must not blank the size limit.
     it.each([
         ['connecting', ClusterStatus.Connecting],
         ['failed', ClusterStatus.Failure],
-    ])('should not read the feature account while the cluster connection is %s', (_case, status) => {
+    ])('should still read through the route while the cluster connection is %s', async (_case, status) => {
         mocks.cluster = clusterContext({
-            cluster: Cluster.Edgenet,
-            connectableUrl: EDGENET_URL,
+            cluster: Cluster.Mainnet,
+            connectableUrl: MAINNET_URL,
             status,
-            url: EDGENET_URL,
+            url: MAINNET_URL,
         });
 
         const { result } = renderActivationSlot();
 
-        expect(result.current).toBeUndefined();
-        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
-    });
-
-    it('should not read the feature account while the custom URL is unsettled', () => {
-        mocks.cluster = clusterContext({
-            cluster: Cluster.Custom,
-            connectableUrl: undefined,
-            status: ClusterStatus.Connecting,
-            url: EDGENET_URL,
-        });
-
-        const { result } = renderActivationSlot();
-
-        expect(result.current).toBeUndefined();
-        expect(mocks.fetchFeatureActivationSlot).not.toHaveBeenCalled();
+        await waitForHook(() => expect(result.current).toBe(7n));
     });
 });
+
+function renderActivationSlot(overrides: SWRConfiguration = {}) {
+    return renderHook(() => useFeatureActivationSlot(FEATURE, { enabled: true }), {
+        wrapper: swrWrapper({ ...FAST_RETRY, ...overrides }),
+    });
+}
+
+function routeResponse(slot: string | null): Response {
+    return { json: () => Promise.resolve({ slot }), ok: true } as Response;
+}

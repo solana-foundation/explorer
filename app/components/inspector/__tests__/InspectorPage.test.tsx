@@ -13,6 +13,7 @@ import {
     createV1TransactionBytes,
     createWeb3TransactionMessage,
 } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
+import { useTransactionSizeLimit } from '@/app/features/transaction/model/use-transaction-size-limit';
 import { fromBase64, toBase64 } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
@@ -27,6 +28,12 @@ const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
 vi.mock('swr', () => ({
     __esModule: true,
     default: vi.fn(() => ({ data: undefined })),
+}));
+
+// Left to omit the limit here (its own suites drive the slot wiring), so the overview renders the size
+// row exactly as it does with the gate unread.
+vi.mock('@/app/features/transaction/model/use-transaction-size-limit', () => ({
+    useTransactionSizeLimit: vi.fn(() => undefined),
 }));
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
@@ -198,6 +205,17 @@ describe('TransactionInspectorPage with a ?message= param', () => {
         // lookup-derived account badges appear.
         expect(screen.queryByText(ADDRESS_TABLE_LOOKUPS_CARD_TITLE)).toBeNull();
         expect(screen.queryByText('Address Table Lookup')).toBeNull();
+    });
+
+    test('should read the size limit at the current gate state for a pasted message', async () => {
+        const { messageBytes } = parseTransactionBytes(createV1TransactionBytes({}));
+        setParam('message', encodeURIComponent(toBase64(messageBytes)));
+
+        renderPage({ transactions: false });
+
+        expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+        // A pasted message has no landed slot, so the limit follows the current gate state, not a slot's.
+        expect(useTransactionSizeLimit).toHaveBeenCalledWith(expect.any(Uint8Array), undefined);
     });
 
     test('should render the overview and an instructions error when the v1 header is invalid', async () => {

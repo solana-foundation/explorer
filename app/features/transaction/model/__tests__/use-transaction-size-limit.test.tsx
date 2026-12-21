@@ -69,6 +69,12 @@ describe('useTransactionSizeLimit', () => {
         expect(renderSizeLimit(V1_MESSAGE)).toBe(4096);
     });
 
+    it('should treat the gate as active now for a non-zero activation slot with no tx slot', () => {
+        vi.mocked(useFeatureActivationSlot).mockReturnValue(ACTIVATION_SLOT);
+
+        expect(renderSizeLimit(V1_MESSAGE)).toBe(8192);
+    });
+
     it.each([
         [4096, 'before the activation slot', ACTIVATION_SLOT - 1n],
         [8192, 'at the activation slot', ACTIVATION_SLOT],

@@ -1,50 +1,65 @@
-import { type ConnectableUrl, getRpc, useCluster } from '@entities/cluster/@x/feature-gate';
+import 'client-only';
+
+import { type ConnectableUrl, shouldUseDirectRpc, useCluster } from '@entities/cluster/@x/feature-gate';
 import type { Address } from '@solana/kit';
-import { ClusterStatus } from '@utils/cluster';
-import useSWRImmutable from 'swr/immutable';
+import type { Cluster } from '@utils/cluster';
+import useSWR from 'swr';
 
-import { Logger } from '@/app/shared/lib/logger';
+import {
+    fetchActivationSlotFromRoute,
+    fetchActivationSlotFromRpc,
+    isRetryableActivationSlotError,
+} from '../api/fetch-activation-slot';
+import type { FeatureActivationSlot } from '../api/fetch-feature-activation-slot';
 
-import { type FeatureActivationSlot, fetchFeatureActivationSlot } from '../api/fetch-feature-activation-slot';
-import { readCachedActivationSlot, writeCachedActivationSlot } from '../lib/activation-slot-cache';
+// Capped, because an endpoint that has failed this often will not answer on the next try either.
+export const ERROR_RETRY_COUNT = 3;
 
 /**
- * The `activated_at` slot of `feature` on the active cluster, null when the cluster has not activated it.
- * Undefined until the read succeeds, so a failed read looks the same as a pending one — the size limit is
- * non-essential enrichment, so the UI omits it rather than surfacing an error; `onError` reports the failure
- * to Sentry so a permanently broken read stays visible to operators.
+ * The `activated_at` slot of `feature` on the active cluster, null when the cluster has not activated it,
+ * or undefined until a read lands — and after a failed one, which a caller treats like pending.
+ *
+ * `enabled: false` defers the read, for a caller that already knows it will not use the slot.
+ *
+ * A known cluster reads through `/api/feature-activation-slot`, so one upstream read behind the CDN serves
+ * every visitor; a custom or local endpoint reads directly, because the server cannot reach it. A failed
+ * read on the shared path is reported by the route itself, so operators see a persistent break without the
+ * visitor's own node being reported here.
  */
 export function useFeatureActivationSlot(
     feature: Address,
     { enabled }: { enabled: boolean },
 ): FeatureActivationSlot | undefined {
-    const { connectableUrl, status } = useCluster();
-    const isConnected = status === ClusterStatus.Connected;
+    const { cluster, connectableUrl } = useCluster();
 
-    // A falsy key makes SWR wait: no read before the user settles a custom URL and the cluster connects.
-    // A cluster activates features only at an epoch boundary, so a page reload is enough to see a new activation.
-    const { data } = useSWRImmutable(
-        enabled && isConnected && connectableUrl && (['feature-activation-slot', feature, connectableUrl] as const),
-        ([, , endpoint]: readonly ['feature-activation-slot', Address, ConnectableUrl]) =>
-            readActivationSlot(endpoint, feature),
+    const direct = connectableUrl !== undefined && shouldUseDirectRpc(cluster, connectableUrl);
+
+    // A falsy key waits, which is what an unsettled custom URL should do. The endpoint belongs in the key
+    // because a known cluster can still point at a local validator. An activation moves only at an epoch
+    // boundary, so no interval refresh is needed — a cheap revalidate behind the CDN keeps the rest honest.
+    const { data } = useSWR(
+        enabled && connectableUrl && (['feature-activation-slot', cluster, connectableUrl, feature] as const),
+        ([, keyCluster, endpoint, keyFeature]: readonly [
+            'feature-activation-slot',
+            Cluster,
+            ConnectableUrl,
+            Address,
+        ]) =>
+            shouldUseDirectRpc(keyCluster, endpoint)
+                ? fetchActivationSlotFromRpc(endpoint, keyFeature)
+                : fetchActivationSlotFromRoute(keyCluster, keyFeature),
         {
-            errorRetryCount: 3,
-            onError: cause =>
-                Logger.warn('[feature-gate] Failed to read the feature account', {
-                    sentry: 'always',
-                    sentryExtras: { cause, feature },
-                }),
+            errorRetryCount: ERROR_RETRY_COUNT,
+            // Refreshing costs nothing behind the cache. A visitor's own node answers every time, and an
+            // activation it already holds does not move.
+            revalidateIfStale: !direct,
+            revalidateOnFocus: !direct,
+            revalidateOnReconnect: !direct,
+            // Never at the visitor's own node, and elsewhere only what could answer differently: a refusal
+            // repeats, and every repeat would report it again.
+            shouldRetryOnError: direct ? false : isRetryableActivationSlotError,
         },
     );
 
     return data;
-}
-
-/** Serves a persisted answer when one is fresh, otherwise reads the account and persists the result. */
-async function readActivationSlot(endpoint: ConnectableUrl, feature: Address): Promise<FeatureActivationSlot> {
-    const cached = readCachedActivationSlot(endpoint, feature);
-    if (cached !== undefined) return cached;
-    const slot = await fetchFeatureActivationSlot(getRpc(endpoint), feature);
-    writeCachedActivationSlot(endpoint, feature, slot);
-    return slot;
 }

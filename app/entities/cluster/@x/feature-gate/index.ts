@@ -2,4 +2,5 @@
 // `feature-gate` entity is allowed to consume.
 export { getRpc } from '../../api/get-rpc';
 export { type ConnectableUrl } from '../../lib/connectable-url';
+export { shouldUseDirectRpc } from '../../lib/should-use-direct-rpc';
 export { useCluster } from '../../model/use-cluster';
