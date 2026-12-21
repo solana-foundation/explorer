@@ -55,9 +55,9 @@
 
 ## CI
 
-- The CI pipeline runs `pnpm format:ci` → `pnpm lint` → `pnpm openspec:validate` → `pnpm test:ci` → `next build` → `pnpm exec tsc --noEmit`. These checks are mandatory — fix violations, never bypass them (no `--no-verify`, no skipping, no disabling rules to silence output). The local hooks below are a developer convenience to surface failures before push; the checks themselves are not optional. Enable with `git config core.hooksPath .githooks`:
+- The CI pipeline runs `pnpm format:ci` → `pnpm lint` → `pnpm knip` → `pnpm openspec:validate` → `pnpm test:ci` → `next build` → `pnpm exec tsc --noEmit`. These checks are mandatory — fix violations, never bypass them (no `--no-verify`, no skipping, no disabling rules to silence output). The local hooks below are a developer convenience to surface failures before push; the checks themselves are not optional. Enable with `git config core.hooksPath .githooks`:
   - `pre-commit` — runs `pretty:format`, `eslint:lint`, and `test:changed` scoped to staged files.
-  - `pre-push` — fails when a pushed commit has no signature, otherwise runs the full pipeline (format, lint, openspec:validate, test, build, typecheck).
+  - `pre-push` — fails when a pushed commit has no signature, otherwise runs the full pipeline (format, lint, knip, openspec:validate, test, build, typecheck).
 - Sign every commit. Never pass `--no-gpg-sign` or set `commit.gpgsign` to `false`. [`CONTRIBUTING.md`](CONTRIBUTING.md#signed-commits) states why, and shows how to sign commits that are already pushed.
 - Optionally, use [`act`](https://github.com/nektos/act) to run GitHub Actions workflows locally before pushing.
 - [`bench/BUILD.md`](bench/BUILD.md) is the committed route-size snapshot. Any PR that changes client bundle sizes must refresh it with `pnpm build:info` and commit the result — the `Build` CI job fails unless the committed file is byte-identical to the fresh build (rounding hysteresis absorbs sub-step variance).

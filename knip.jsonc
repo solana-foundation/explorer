@@ -1,0 +1,44 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+    "include": ["files"],
+    "treatConfigHintsAsErrors": true,
+    "workspaces": {
+        ".": {
+            "entry": [
+                // Loaded through `resolve.alias` in vite.config.mts, which knip does not trace.
+                ".storybook/node-fetch.browser-shim.ts",
+                // Run by hand with `pnpm exec tsx` to refresh the scrape-pipeline snapshots.
+                "scripts/feature-gates/refresh-test-fixtures.ts",
+            ],
+        },
+        "packages/idl-decode": {
+            // With dist/ built, knip resolves the subpath exports to dist/ and src/*/index.ts loses its only importer.
+            "entry": ["src/index.ts", "src/*/index.ts"],
+        },
+        "packages/parsers": {
+            // Vitest runs these through `typecheck.include`, which knip's vitest plugin does not read.
+            "entry": ["src/**/*.test-d.ts"],
+        },
+        "packages/utils": {
+            // Vitest runs these through `typecheck.include`, which knip's vitest plugin does not read.
+            "entry": ["src/**/*.test-d.ts"],
+        },
+    },
+    // Known unused, pending deletion: remove each line together with its file.
+    "ignoreFiles": [
+        "app/components/common/inspector/AddressTableLookupAddress.tsx",
+        "app/components/shared/ErrorCard.tsx",
+        "app/entities/geo-location/index.ts",
+        "app/entities/program-metadata/index.ts",
+        "app/features/decode-instruction-bpf-upgradeable-loader/index.ts",
+        "app/features/idl/interactive-idl/model/transaction/index.ts",
+        "app/features/instruction-program-mango/index.ts",
+        "app/features/instruction-program-token-swap/index.ts",
+        "app/features/instruction-program-wormhole/index.ts",
+        "app/features/transaction/ui/Section.tsx",
+        "app/shared/ui/Navbar/index.ts",
+        "app/shared/unknown-error.ts",
+        "app/utils/program-name.tsx",
+        "app/utils/program-verification.tsx",
+    ],
+}
