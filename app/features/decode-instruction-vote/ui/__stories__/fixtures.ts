@@ -1,5 +1,5 @@
-import { VOTE_PROGRAM_ADDRESS } from '@__fixtures__/addresses';
 import { gen } from '@__fixtures__/gen';
+import { VOTE_PROGRAM_ADDRESS } from '@explorer/parsers/programs/vote';
 import type { ParsedInstruction } from '@solana/web3.js';
 
 import { toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
