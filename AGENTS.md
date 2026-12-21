@@ -52,6 +52,7 @@
 **Applies to:** `app/features/**`, `app/entities/**`, `app/shared/**`
 
 - Cover features, entities, and shared modules with unit tests when adding or modifying code.
+- The shared fixture module is [`app/__fixtures__`](app/__fixtures__): `gen` is the shared generator, and `addresses` holds well-known addresses that no installed client package exports.
 
 ## CI
 
@@ -77,6 +78,8 @@ One rule holds even without that file: a reply to a person is a draft. Hand it t
 - When opening a PR via `gh pr create --body`, fill the body from [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) — the `--body` flag bypasses the template that GitHub's web UI auto-loads.
 
 ## PR Review
+
+Review against every gate in [`.agents/gates.md`](.agents/gates.md), with its weight. A violation of a gate of weight 1.0 blocks the merge.
 
 When reviewing a pull request, agents are encouraged to launch their available review tooling and surface findings to the contributor. Scope reviews to the PR's changed files unless instructed otherwise. Findings are advisory — the contributor decides whether and how to act on them. We do suggest addressing the most destructive findings (bugs, security issues, data-loss risks) before merging.
 
