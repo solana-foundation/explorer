@@ -26,19 +26,11 @@
     },
     // Known unused, pending deletion: remove each line together with its file.
     "ignoreFiles": [
-        "app/components/common/inspector/AddressTableLookupAddress.tsx",
-        "app/components/shared/ErrorCard.tsx",
         "app/entities/geo-location/index.ts",
-        "app/entities/program-metadata/index.ts",
         "app/features/decode-instruction-bpf-upgradeable-loader/index.ts",
-        "app/features/idl/interactive-idl/model/transaction/index.ts",
         "app/features/instruction-program-mango/index.ts",
         "app/features/instruction-program-token-swap/index.ts",
         "app/features/instruction-program-wormhole/index.ts",
-        "app/features/transaction/ui/Section.tsx",
         "app/shared/ui/Navbar/index.ts",
-        "app/shared/unknown-error.ts",
-        "app/utils/program-name.tsx",
-        "app/utils/program-verification.tsx",
     ],
 }
