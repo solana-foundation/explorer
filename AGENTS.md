@@ -12,6 +12,8 @@
 - Follow Feature-Sliced Design (FSD): features in `app/features/`, entities in `app/entities/`, shared code in `app/shared/`.
   - Server-only code within a slice lives in a dedicated `server.ts` file at the slice root, separate from client code.
 - Prefer functional style. Use classes only to scope domain-specific logic (e.g., IDL interpreters, program executors).
+- Use browser storage (`localStorage`, `sessionStorage`, `IndexedDB`) only for the user's own state: settings, preferences, nicknames, and other values one user creates and no other user needs.
+  - Do not persist data that is the same for every visitor, such as RPC responses or on-chain state. Serve it from an API route with CDN cache headers, as [`app/api/slot-time/route.ts`](app/api/slot-time/route.ts) does, so one upstream read serves every visitor.
 
 ## Code Style
 **Applies to:** `app/**/*.{ts,tsx,mts,mjs,cjs,js}`
