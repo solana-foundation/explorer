@@ -71,7 +71,7 @@ export async function GET(request: Request) {
     const context = { cluster: clusterProp, programAddress };
 
     try {
-        const { anchorIdl, anchorIdlAddress, programMetadataIdl, programMetadataIdlAddress } =
+        const { anchorIdl, anchorIdlAddress, programMetadataIdl, programMetadataIdlAddress, programMetadataIdlUrl } =
             await resolveProgramIdlsWithRetry(url, programId);
 
         const idls = {
@@ -79,6 +79,7 @@ export async function GET(request: Request) {
             anchorAddress: anchorIdlAddress,
             programMetadata: programMetadataIdl,
             programMetadataAddress: programMetadataIdlAddress,
+            programMetadataUrl: programMetadataIdlUrl,
         };
         return NextResponse.json({ idls }, { headers: CACHE_HEADERS, status: 200 });
     } catch (error) {

@@ -93,7 +93,7 @@
         "@solana-program/token-2022": "0.16.0",
         "@solana-program/zk-elgamal-proof": "0.4.0",
         "@solana/attestation": "2.1.0",
-        "@solana/idl": "0.2.0",
+        "@solana/idl": "0.3.1",
         "@solana/kit": "8.6.0",
         "@solana/kit-plugin-wallet": "0.23.0",
         "@solana/react": "8.6.0",

@@ -15,6 +15,11 @@ export type ProgramIdls = {
     idls: readonly SourcedIdl[] | undefined;
     /** Stays set while SWR retries, so `idls` can be `undefined` or `[]` with it. */
     error?: unknown;
+    /**
+     * The https URL a PMP IDL is hosted at, when the program stores its IDL off-chain. The Explorer
+     * doesn't fetch it; display it as text only, since the program's owner chose it.
+     */
+    externalIdlUrl?: string | undefined;
 };
 
 /**
@@ -75,5 +80,5 @@ export function useProgramIdls(
         return onChainIdls ? getOnChainIdls(onChainIdls) : [];
     }, [isOnChainLoading, onChainIdls]);
 
-    return { error, idls };
+    return { error, externalIdlUrl: onChainIdls?.programMetadataIdlUrl, idls };
 }

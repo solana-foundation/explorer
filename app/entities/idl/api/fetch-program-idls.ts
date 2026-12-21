@@ -27,6 +27,7 @@ export async function fetchProgramIdls(programId: string, cluster: Cluster): Pro
             anchorIdlAddress: idls?.anchorAddress as string | undefined,
             programMetadataIdl: idls?.programMetadata as SupportedIdl | undefined,
             programMetadataIdlAddress: idls?.programMetadataAddress as string | undefined,
+            programMetadataIdlUrl: idls?.programMetadataUrl as string | undefined,
         };
     } catch (error) {
         Logger.warn('[idl] Failed to fetch program IDLs', {

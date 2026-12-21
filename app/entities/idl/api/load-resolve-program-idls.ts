@@ -30,14 +30,13 @@ export async function resolveProgramIdlsClient({
     url,
 }: ResolveProgramIdlsClientArgs): Promise<ProgramIdlPair> {
     const { resolveProgramIdls } = await import('./resolve-program-idls');
-    const { anchorIdl, anchorIdlAddress, programMetadataIdl, programMetadataIdlAddress } = await resolveProgramIdls(
-        createSolanaRpc(url),
-        address(programId),
-    );
+    const { anchorIdl, anchorIdlAddress, programMetadataIdl, programMetadataIdlAddress, programMetadataIdlUrl } =
+        await resolveProgramIdls(createSolanaRpc(url), address(programId));
     return {
         anchorIdl: anchorIdl as SupportedIdl | undefined,
         anchorIdlAddress,
         programMetadataIdl: programMetadataIdl as SupportedIdl | undefined,
         programMetadataIdlAddress,
+        programMetadataIdlUrl,
     };
 }

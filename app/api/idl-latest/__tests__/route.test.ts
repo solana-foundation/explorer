@@ -20,7 +20,14 @@ vi.mock('@/app/entities/idl/server', async () => {
 
 function resolved(
     overrides: Partial<
-        Record<'anchorIdl' | 'anchorIdlAddress' | 'programMetadataIdl' | 'programMetadataIdlAddress', unknown>
+        Record<
+            | 'anchorIdl'
+            | 'anchorIdlAddress'
+            | 'programMetadataIdl'
+            | 'programMetadataIdlAddress'
+            | 'programMetadataIdlUrl',
+            unknown
+        >
     > = {},
 ) {
     return {
@@ -89,6 +96,18 @@ describe('GET /api/idl-latest', () => {
             },
         });
         expect(res.headers.get('Cache-Control')).toContain('max-age=');
+    });
+
+    it('should forward an externally hosted IDL URL', async () => {
+        mocks.resolveProgramIdls.mockResolvedValueOnce(
+            resolved({ programMetadataIdlUrl: 'https://example.com/idl.json' }),
+        );
+
+        const { GET } = await importRoute();
+        const res = await GET(createRequest({ cluster: String(Cluster.Mainnet), programAddress: PROGRAM_ADDRESS }));
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).idls).toEqual({ programMetadataUrl: 'https://example.com/idl.json' });
     });
 
     it('should resolve IDLs for the program (both sources, no source options)', async () => {
