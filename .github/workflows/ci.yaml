@@ -16,36 +16,7 @@ env:
   OPENSPEC_TELEMETRY: 0
 
 jobs:
-  # Job to read Node version from .nvmrc
-  read-nvmrc:
-    runs-on: ubuntu-latest
-    outputs:
-      node-version: ${{ steps.nvmrc.outputs.NODE_VERSION }}
-      shard-list: ${{ steps.shards.outputs.list }}
-      shard-total: ${{ steps.shards.outputs.total }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            .nvmrc
-          sparse-checkout-cone-mode: false
-
-      - name: Read .nvmrc
-        id: nvmrc
-        run: echo "NODE_VERSION=$(cat .nvmrc)" >> $GITHUB_OUTPUT
-
-      # One source for the shard count: `strategy.matrix` cannot read `env`, and a matrix that
-      # disagrees with the `--shard` divisor passes green while silently skipping the missing slices.
-      - name: Plan specs shards
-        id: shards
-        run: |
-          total=2
-          echo "total=$total" >> $GITHUB_OUTPUT
-          echo "list=[$(seq -s, 1 $total)]" >> $GITHUB_OUTPUT
-
   Format-And-Lint:
-    needs: read-nvmrc
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -55,8 +26,6 @@ jobs:
 
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/pnpm-setup
-        with:
-          node-version: ${{ needs.read-nvmrc.outputs.node-version }}
 
       - name: Format
         run: pnpm format:ci
@@ -68,7 +37,6 @@ jobs:
         run: pnpm openspec:validate
 
   Build:
-    needs: read-nvmrc
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -81,8 +49,6 @@ jobs:
 
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/pnpm-setup
-        with:
-          node-version: ${{ needs.read-nvmrc.outputs.node-version }}
 
       # Mandatory, and the only `next build` in CI. A production build that breaks fails here or
       # nowhere, so this step must not be weakened to typegen.
@@ -118,7 +84,6 @@ jobs:
         run: pnpm exec tsx scripts/build-info-diff.ts check bench/BUILD.md .next/BUILD.fresh.md
 
   Test-Packages:
-    needs: read-nvmrc
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -128,8 +93,6 @@ jobs:
 
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/pnpm-setup
-        with:
-          node-version: ${{ needs.read-nvmrc.outputs.node-version }}
 
       - name: Build packages
         run: pnpm build:packages
@@ -138,14 +101,14 @@ jobs:
         run: pnpm test:packages
 
   Specs-Shards:
-    needs: read-nvmrc
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     strategy:
       fail-fast: false
+      # Keep `shard` the only matrix key: the `--shard` divisor is `strategy.job-total`, which counts every matrix job.
       matrix:
-        shard: ${{ fromJSON(needs.read-nvmrc.outputs.shard-list) }}
+        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -153,16 +116,14 @@ jobs:
 
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/pnpm-setup
-        with:
-          node-version: ${{ needs.read-nvmrc.outputs.node-version }}
 
       # Specs resolve sibling packages through dist. No `next build`: nothing here reads the generated
       # route types now that the specs project no longer typechecks.
       - name: Build packages
         run: pnpm build:packages
 
-      - name: Test specs (shard ${{ matrix.shard }}/${{ needs.read-nvmrc.outputs.shard-total }})
-        run: pnpm test:ci:specs --shard=${{ matrix.shard }}/${{ needs.read-nvmrc.outputs.shard-total }}
+      - name: Test specs (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+        run: pnpm test:ci:specs --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   Security-Audit:
     # Independent of the build: the audit resolves the tree from pnpm-lock.yaml and queries
@@ -227,7 +188,6 @@ jobs:
           fi
 
   Sitemap-Check:
-    needs: read-nvmrc
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -237,8 +197,6 @@ jobs:
 
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/pnpm-setup
-        with:
-          node-version: ${{ needs.read-nvmrc.outputs.node-version }}
 
       # scripts/update-sitemap.ts imports app/utils/programs.ts, which imports the built decoder packages.
       - name: Build workspace packages
@@ -251,7 +209,6 @@ jobs:
         run: git diff --exit-code public/sitemap.xml public/default-sitemap.xml public/accounts-sitemap.xml
 
   Storybook-Smoke-Tests:
-    needs: read-nvmrc
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -284,8 +241,6 @@ jobs:
 
       - name: Setup pnpm and Node.js
         uses: ./.github/actions/pnpm-setup
-        with:
-          node-version: ${{ needs.read-nvmrc.outputs.node-version }}
 
       # No-op while setup-node restores by exact key only; kept in case the store ever regains restore-keys.
       - name: Prune pnpm store
@@ -310,7 +265,7 @@ jobs:
     # Without `always()`, GitHub skips this job when any job in `needs` fails.
     # A skipped required check does not block a merge, so the broken PR would merge.
     if: always()
-    needs: [read-nvmrc, Format-And-Lint, Build, Test-Packages, Specs-Shards, Security-Audit, Lockfile-Check, Commit-Signature-Check, Sitemap-Check]
+    needs: [Format-And-Lint, Build, Test-Packages, Specs-Shards, Security-Audit, Lockfile-Check, Commit-Signature-Check, Sitemap-Check]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

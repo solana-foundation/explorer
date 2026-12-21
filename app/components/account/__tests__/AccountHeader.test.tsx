@@ -28,6 +28,17 @@ vi.mock('@/app/features/security-txt', async () => ({
     useSecurityTxt: vi.fn(),
 }));
 
+// jsdom has no `/api/idl-latest` route; the real request fails and SWR retries it after the test ends.
+vi.mock('@/app/entities/idl/api/fetch-program-idls', async importOriginal => ({
+    ...(await importOriginal<typeof import('@/app/entities/idl/api/fetch-program-idls')>()),
+    fetchProgramIdls: vi.fn(async () => ({
+        anchorIdl: undefined,
+        anchorIdlAddress: undefined,
+        programMetadataIdl: undefined,
+        programMetadataIdlAddress: undefined,
+    })),
+}));
+
 vi.mock('@components/account/MetaplexNFTHeader', () => ({
     MetaplexNFTHeader: () => <div data-testid="metaplex-nft-header">Metaplex NFT Header</div>,
 }));
@@ -75,10 +86,10 @@ describe('AccountHeader', () => {
             vi.mocked(useSecurityTxt).mockReturnValue({ isLoading: false, securityTxt: undefined });
         });
 
-        it('should render with default values when no security.txt is available for non-trusted program', () => {
+        it('should render with default values when no security.txt is available for non-trusted program', async () => {
             renderHeader(NON_TRUSTED_ADDRESS);
 
-            expect(screen.getByText('Program account')).toBeInTheDocument();
+            expect(await screen.findByText('Program account')).toBeInTheDocument();
             expect(screen.getByText('Program Account')).toBeInTheDocument();
             // No logo: ProxiedImage shows its decorative placeholder (empty alt), not a named logo image.
             expect(screen.queryByAltText('Program logo')).not.toBeInTheDocument();
@@ -87,13 +98,13 @@ describe('AccountHeader', () => {
         it.each([
             { address: NON_TRUSTED_ADDRESS, kind: 'non-trusted', name: 'Test Program' },
             { address: TRUSTED_ADDRESS, kind: 'trusted', name: TRUSTED_NAME },
-        ])('should render PMP security.txt logo and version for $kind program', ({ address, name }) => {
+        ])('should render PMP security.txt logo and version for $kind program', async ({ address, name }) => {
             vi.stubEnv('NEXT_PUBLIC_METADATA_ENABLED', 'false');
             vi.mocked(useSecurityTxt).mockReturnValue({ isLoading: false, securityTxt: createPmpSecurityTxt() });
 
             renderHeader(address);
 
-            expect(screen.getByText(name)).toBeInTheDocument();
+            expect(await screen.findByText(name)).toBeInTheDocument();
             expect(screen.getByText('1.0.0')).toBeInTheDocument();
             expect(screen.getByAltText('Program logo')).toHaveAttribute('src', 'https://example.com/logo.png');
         });

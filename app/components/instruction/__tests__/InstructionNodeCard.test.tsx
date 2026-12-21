@@ -37,6 +37,11 @@ vi.mock('@features/decode-instruction-with-idl', async importOriginal => ({
     useIdlInstructionDecode: vi.fn(),
 }));
 
+// The intent support request settles after a synchronous test ends; intents have their own spec.
+vi.mock('@/app/entities/instruction-intent/model/use-instruction-intent', () => ({
+    useInstructionIntent: () => ({ status: 'idle' }),
+}));
+
 vi.mock('@features/decode-instruction-memo', async importOriginal => ({
     ...(await importOriginal<typeof import('@features/decode-instruction-memo')>()),
     MemoDetailsCard: () => {
@@ -65,7 +70,7 @@ describe('InstructionNodeCard', () => {
         vi.clearAllMocks();
     });
 
-    it('should route an RPC-parsed instruction by the program the RPC names', () => {
+    it('should route an RPC-parsed instruction by the program the RPC names', async () => {
         const parsed: ParsedInstruction = {
             parsed: { info: { destination: TO.toBase58(), lamports: 1, source: FROM.toBase58() }, type: 'transfer' },
             program: 'system',
@@ -74,7 +79,8 @@ describe('InstructionNodeCard', () => {
 
         renderCard(toInstructionNode({ index: 0, ix: parsed }));
 
-        expect(screen.getByText('System Program: Transfer')).toBeInTheDocument();
+        // The first ClusterProvider mount fills the shared connection cache; awaiting lets it settle inside act.
+        expect(await screen.findByText('System Program: Transfer')).toBeInTheDocument();
     });
 
     it('should route an instruction in byte form through its parser slice', () => {

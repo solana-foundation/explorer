@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { rpcValueStub } from '@/app/__tests__/mock-rpc';
@@ -67,7 +67,7 @@ function renderCard() {
 }
 
 async function sizesAnswered() {
-    await vi.waitFor(() => expect(mockGetMultipleAccounts).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockGetMultipleAccounts).toHaveBeenCalledTimes(1));
     const result = mockGetMultipleAccounts.mock.results[0];
     assert.isDefined(result);
     await act(() => Promise.allSettled([result.value]));

@@ -13,9 +13,10 @@ import { Address } from '../Address';
 const PUBKEY = gen.publicKey(1);
 
 describe('Address nickname editor', () => {
-    test('should show no dialog until the button opens it', () => {
+    test('should show no dialog until the button opens it', async () => {
         renderAddress();
 
+        await screen.findByTitle('Edit nickname');
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 

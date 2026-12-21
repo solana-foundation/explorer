@@ -1,6 +1,6 @@
 import { parsedAccount } from '@components/account/__mocks__/ParsedAccountRenderer';
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import ProgramMultisigPageClient from '../program-multisig/page-client';
 import SecurityPageClient from '../security/page-client';
@@ -60,6 +60,9 @@ describe('VerifiedBuildPageClient', () => {
     });
 
     it('should render the error fallback when the verified build card throws', () => {
+        // React logs the error that the page's ErrorBoundary catches.
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        onTestFinished(() => consoleError.mockRestore());
         mockVerifiedBuildCard.mockImplementation(() => {
             throw new Error('boom');
         });

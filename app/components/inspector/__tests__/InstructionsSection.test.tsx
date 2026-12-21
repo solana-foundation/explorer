@@ -64,6 +64,11 @@ vi.mock('@/app/providers/accounts', async importOriginal => {
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 
+// The intent hook reads `swr/immutable`, which the idle `swr` mock does not cover; intents have their own spec.
+vi.mock('@/app/entities/instruction-intent/model/use-instruction-intent', () => ({
+    useInstructionIntent: () => ({ status: 'idle' }),
+}));
+
 beforeEach(() => {
     vi.mocked(useAccountInfo).mockReset();
     vi.mocked(useAddressLookupTables).mockReturnValue([]);

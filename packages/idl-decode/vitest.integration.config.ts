@@ -1,3 +1,4 @@
+import { reporters } from '@explorer/configs/vitest';
 import { defineConfig } from 'vitest/config';
 
 // Demonstration suite: end-to-end consumer flows over the BUILT package (dist) and the generated
@@ -5,5 +6,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
     test: {
         include: ['__tests__/**/*.test.ts'],
+        reporters,
     },
 });
