@@ -1,20 +1,14 @@
+import { SYSVAR_CLOCK_ADDRESS, SYSVAR_RENT_ADDRESS, SYSVAR_SLOT_HASHES_ADDRESS } from '@__fixtures__/addresses';
+import { DEFAULT_BLOCKHASH, DEFAULT_SLOT, gen } from '@__fixtures__/gen';
 import { toInstructionNode } from '@entities/instruction-card';
 import { instructionCardDecorators } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
 import { VoteDetailsCard } from '../VoteDetailsCard';
-import {
-    BASE_SLOT,
-    CLOCK_SYSVAR_ADDRESS,
-    HASH,
-    RENT_SYSVAR_ADDRESS,
-    SLOT_HASHES_SYSVAR_ADDRESS,
-    TIMESTAMP,
-    VOTE_ACCOUNT_ADDRESS,
-    VOTE_AUTHORITY_ADDRESS,
-    voteParsedInstruction,
-} from './fixtures';
+import { VOTE_ACCOUNT_ADDRESS, VOTE_AUTHORITY_ADDRESS, voteParsedInstruction } from './fixtures';
+
+const TIMESTAMP = gen.timestamp(0);
 
 const meta = {
     component: VoteDetailsCard,
@@ -27,8 +21,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const LOCKOUTS = [
-    { confirmation_count: 31, slot: BASE_SLOT },
-    { confirmation_count: 30, slot: BASE_SLOT + 1 },
+    { confirmation_count: 31, slot: DEFAULT_SLOT },
+    { confirmation_count: 30, slot: DEFAULT_SLOT + 1 },
 ];
 
 export const Initialize: Story = {
@@ -36,10 +30,10 @@ export const Initialize: Story = {
         info: {
             authorizedVoter: VOTE_AUTHORITY_ADDRESS,
             authorizedWithdrawer: VOTE_AUTHORITY_ADDRESS,
-            clockSysvar: CLOCK_SYSVAR_ADDRESS,
+            clockSysvar: SYSVAR_CLOCK_ADDRESS,
             commission: 5,
             node: VOTE_AUTHORITY_ADDRESS,
-            rentSysvar: RENT_SYSVAR_ADDRESS,
+            rentSysvar: SYSVAR_RENT_ADDRESS,
             voteAccount: VOTE_ACCOUNT_ADDRESS,
         },
         type: 'initialize',
@@ -71,7 +65,7 @@ export const Authorize: Story = {
         info: {
             authority: VOTE_AUTHORITY_ADDRESS,
             authorityType: 'Withdrawer',
-            clockSysvar: CLOCK_SYSVAR_ADDRESS,
+            clockSysvar: SYSVAR_CLOCK_ADDRESS,
             newAuthority: VOTE_AUTHORITY_ADDRESS,
             voteAccount: VOTE_ACCOUNT_ADDRESS,
         },
@@ -90,7 +84,7 @@ export const AuthorizeCheckedWithBls: Story = {
                     bls_pubkey: new Array(48).fill(3),
                 },
             },
-            clockSysvar: CLOCK_SYSVAR_ADDRESS,
+            clockSysvar: SYSVAR_CLOCK_ADDRESS,
             newAuthority: VOTE_AUTHORITY_ADDRESS,
             voteAccount: VOTE_ACCOUNT_ADDRESS,
         },
@@ -111,7 +105,7 @@ export const AuthorizeWithSeed: Story = {
             authorityOwner: VOTE_AUTHORITY_ADDRESS,
             authoritySeed: 'vote-authority-seed',
             authorityType: 'Voter',
-            clockSysvar: CLOCK_SYSVAR_ADDRESS,
+            clockSysvar: SYSVAR_CLOCK_ADDRESS,
             newAuthority: VOTE_AUTHORITY_ADDRESS,
             voteAccount: VOTE_ACCOUNT_ADDRESS,
         },
@@ -123,9 +117,13 @@ export const AuthorizeWithSeed: Story = {
 export const LegacyVote: Story = {
     args: cardArgs({
         info: {
-            clockSysvar: CLOCK_SYSVAR_ADDRESS,
-            slotHashesSysvar: SLOT_HASHES_SYSVAR_ADDRESS,
-            vote: { hash: HASH, slots: [BASE_SLOT, BASE_SLOT + 1, BASE_SLOT + 2], timestamp: TIMESTAMP },
+            clockSysvar: SYSVAR_CLOCK_ADDRESS,
+            slotHashesSysvar: SYSVAR_SLOT_HASHES_ADDRESS,
+            vote: {
+                hash: DEFAULT_BLOCKHASH,
+                slots: [DEFAULT_SLOT, DEFAULT_SLOT + 1, DEFAULT_SLOT + 2],
+                timestamp: TIMESTAMP,
+            },
             voteAccount: VOTE_ACCOUNT_ADDRESS,
             voteAuthority: VOTE_AUTHORITY_ADDRESS,
         },
@@ -137,10 +135,10 @@ export const LegacyVote: Story = {
 export const VoteSwitch: Story = {
     args: cardArgs({
         info: {
-            clockSysvar: CLOCK_SYSVAR_ADDRESS,
-            hash: HASH,
-            slotHashesSysvar: SLOT_HASHES_SYSVAR_ADDRESS,
-            vote: { hash: HASH, slots: [BASE_SLOT], timestamp: TIMESTAMP },
+            clockSysvar: SYSVAR_CLOCK_ADDRESS,
+            hash: DEFAULT_BLOCKHASH,
+            slotHashesSysvar: SYSVAR_SLOT_HASHES_ADDRESS,
+            vote: { hash: DEFAULT_BLOCKHASH, slots: [DEFAULT_SLOT], timestamp: TIMESTAMP },
             voteAccount: VOTE_ACCOUNT_ADDRESS,
             voteAuthority: VOTE_AUTHORITY_ADDRESS,
         },
@@ -158,7 +156,12 @@ export const UpdateVoteState: Story = {
         info: {
             voteAccount: VOTE_ACCOUNT_ADDRESS,
             voteAuthority: VOTE_AUTHORITY_ADDRESS,
-            voteStateUpdate: { hash: HASH, lockouts: LOCKOUTS, root: BASE_SLOT - 1, timestamp: TIMESTAMP },
+            voteStateUpdate: {
+                hash: DEFAULT_BLOCKHASH,
+                lockouts: LOCKOUTS,
+                root: DEFAULT_SLOT - 1,
+                timestamp: TIMESTAMP,
+            },
         },
         type: 'updatevotestate',
     }),
@@ -168,10 +171,10 @@ export const UpdateVoteState: Story = {
 export const CompactUpdateVoteStateSwitch: Story = {
     args: cardArgs({
         info: {
-            hash: HASH,
+            hash: DEFAULT_BLOCKHASH,
             voteAccount: VOTE_ACCOUNT_ADDRESS,
             voteAuthority: VOTE_AUTHORITY_ADDRESS,
-            voteStateUpdate: { hash: HASH, lockouts: LOCKOUTS, root: null, timestamp: null },
+            voteStateUpdate: { hash: DEFAULT_BLOCKHASH, lockouts: LOCKOUTS, root: null, timestamp: null },
         },
         type: 'compactupdatevotestateswitch',
     }),
@@ -181,7 +184,13 @@ export const CompactUpdateVoteStateSwitch: Story = {
 export const TowerSync: Story = {
     args: cardArgs({
         info: {
-            towerSync: { blockId: HASH, hash: HASH, lockouts: LOCKOUTS, root: BASE_SLOT - 1, timestamp: TIMESTAMP },
+            towerSync: {
+                blockId: DEFAULT_BLOCKHASH,
+                hash: DEFAULT_BLOCKHASH,
+                lockouts: LOCKOUTS,
+                root: DEFAULT_SLOT - 1,
+                timestamp: TIMESTAMP,
+            },
             voteAccount: VOTE_ACCOUNT_ADDRESS,
             voteAuthority: VOTE_AUTHORITY_ADDRESS,
         },
