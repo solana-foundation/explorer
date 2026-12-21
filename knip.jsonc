@@ -12,15 +12,15 @@
             ],
         },
         "packages/idl-decode": {
-            // With dist/ built, knip resolves the subpath exports to dist/ and src/*/index.ts loses its only importer.
-            "entry": ["src/index.ts", "src/*/index.ts"],
+            // The package.json exports point at dist/, so once dist/ is built knip stops treating these export sources as entries.
+            "entry": ["src/index.ts", "src/{anchor,codama,fetch}/index.ts"],
         },
         "packages/parsers": {
-            // Vitest runs these through `typecheck.include`, which knip's vitest plugin does not read.
+            // A set `test.include` replaces knip's default `*.test-d.ts` match, and knip ignores `typecheck.include`.
             "entry": ["src/**/*.test-d.ts"],
         },
         "packages/utils": {
-            // Vitest runs these through `typecheck.include`, which knip's vitest plugin does not read.
+            // A set `test.include` replaces knip's default `*.test-d.ts` match, and knip ignores `typecheck.include`.
             "entry": ["src/**/*.test-d.ts"],
         },
     },
