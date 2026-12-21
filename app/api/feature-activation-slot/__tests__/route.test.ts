@@ -159,6 +159,21 @@ describe('GET /api/feature-activation-slot', () => {
             expect(mocks.getAccountInfo).not.toHaveBeenCalled();
         });
 
+        // A valid address Explorer never reads would otherwise reach the node and the cache, letting a
+        // caller cycle addresses to force fresh RPC reads.
+        it('should return an uncached 400 for a feature this route does not serve', async () => {
+            const response = await GET(
+                new Request(
+                    `http://localhost:3000/api/feature-activation-slot?cluster=${Cluster.Mainnet}&feature=txv1aq4pp281K9um3tnPgkfX8UqtFT6wcVW3hNezGLL`,
+                ),
+            );
+
+            expect(response.status).toBe(400);
+            expect(await response.json()).toEqual({ error: 'Unsupported feature' });
+            expect(response.headers.get('Cache-Control')).toBe(NO_STORE);
+            expect(mocks.getAccountInfo).not.toHaveBeenCalled();
+        });
+
         // The server must never resolve a custom endpoint: its URL comes from the caller. An unknown
         // cluster is the same refusal for the same reason.
         it.each([
@@ -181,6 +196,10 @@ describe('GET /api/feature-activation-slot', () => {
         it.each([
             ['a query that is not the canonical shape', `?cluster=${Cluster.Mainnet}&feature=${FEATURE}&bust=1`],
             ['a feature that is not an address', `?cluster=${Cluster.Mainnet}&feature=nope`],
+            [
+                'a feature this route does not serve',
+                `?cluster=${Cluster.Mainnet}&feature=txv1aq4pp281K9um3tnPgkfX8UqtFT6wcVW3hNezGLL`,
+            ],
             ['a cluster the server must not resolve', `?cluster=999&feature=${FEATURE}`],
         ])('should keep the refusal for %s out of Sentry', async (_reason, query) => {
             await GET(new Request(`http://localhost:3000/api/feature-activation-slot${query}`));

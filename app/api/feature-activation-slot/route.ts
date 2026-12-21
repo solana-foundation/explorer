@@ -1,5 +1,6 @@
 import { getRpc, resolveServerClusterUrl } from '@entities/cluster/server';
 import { fetchFeatureActivationSlot, toActivationSlotPayload } from '@entities/feature-gate/server';
+import { INCREASE_TX_V1_SIZE_LIMIT_FEATURE } from '@explorer/parsers/transaction';
 import { isRetryableError, isRpcMisconfigError } from '@shared/lib/errors';
 import { ERROR_CACHE_HEADERS, isTimeoutError, NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { Logger } from '@shared/lib/logger';
@@ -12,6 +13,10 @@ import { NextResponse } from 'next/server';
 const ACTIVATION_SLOT_CACHE_HEADERS = {
     'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600',
 };
+
+// Only the gates Explorer reads, so a caller cannot cycle arbitrary addresses through the server's RPC to
+// bust the shared cache. Add a key here when a new consumer reads its activation slot.
+const SERVED_FEATURES = new Set<string>([INCREASE_TX_V1_SIZE_LIMIT_FEATURE]);
 
 // Above the RPC bound this route passes to the node, so that bound is what fires and the classified
 // branches answer, rather than the platform killing the invocation with no headers on the way out.
@@ -43,6 +48,13 @@ export async function GET(request: Request) {
     } catch {
         Logger.warn('[api:feature-activation-slot] Rejected a feature that is not an address');
         return NextResponse.json({ error: 'Invalid feature address' }, { headers: NO_STORE_HEADERS, status: 400 });
+    }
+
+    if (!SERVED_FEATURES.has(featureParam)) {
+        // Caller-provokable, so kept out of Sentry like the other refusals: an address Explorer never
+        // reads should not reach the node, or the cache, at all.
+        Logger.warn('[api:feature-activation-slot] Rejected a feature this route does not serve');
+        return NextResponse.json({ error: 'Unsupported feature' }, { headers: NO_STORE_HEADERS, status: 400 });
     }
 
     const context = { cluster: clusterParam, feature: featureParam };

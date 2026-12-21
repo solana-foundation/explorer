@@ -31,6 +31,7 @@
 | Dynamic | `/address/[address]/vote-history` | 450 kB | 770 kB |
 | Dynamic | `/api/ans-domains/[address]` | — | — |
 | Dynamic | `/api/domain-info/[domain]` | — | — |
+| Dynamic | `/api/feature-activation-slot` | — | — |
 | Dynamic | `/api/geo-location` | — | — |
 | Dynamic | `/api/idl-latest` | — | — |
 | Dynamic | `/api/log-drain` | — | — |
