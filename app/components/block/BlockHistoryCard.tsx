@@ -11,6 +11,8 @@ import {
 } from '@entities/block-data';
 import { getRequestedComputeUnits } from '@entities/compute-unit';
 import { getLoggedComputeUnits, parseProgramLogs } from '@entities/program-logs';
+import { getTransactionLinkKey, type TransactionLinkKey } from '@entities/transaction-data/lib/transaction-link-key';
+import type { TransactionVersion } from '@explorer/parsers/transaction';
 import {
     type HistoryStatus,
     isHistoryStatus,
@@ -20,12 +22,7 @@ import {
 } from '@features/transaction-history/lib/history-filters';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
-import {
-    type Address as KitAddress,
-    address,
-    type Signature as KitSignature,
-    type TransactionVersion,
-} from '@solana/kit';
+import { type Address as KitAddress, address } from '@solana/kit';
 import { displayAddress } from '@utils/tx';
 import Link from 'next/link';
 import { type ReadonlyURLSearchParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -93,7 +90,7 @@ const useQuerySort = (query: ReadonlyURLSearchParams): { mode: SortMode; directi
 
 type TransactionWithInvocations = {
     index: number;
-    signature?: KitSignature | undefined;
+    linkKey?: TransactionLinkKey | undefined;
     meta: BlockTransactionMeta | null;
     invocations: Map<string, number>;
     computeUnits?: number | undefined;
@@ -151,7 +148,7 @@ export function BlockHistoryCard({ block, epoch }: { block: BlockData; epoch: bi
             }
 
             const tx = entry;
-            const signature = tx.parsedTransaction.signatures[0];
+            const linkKey = getTransactionLinkKey(tx.parsedTransaction);
 
             const { accounts, instructions } = tx.parsedTransaction;
             const invocations = new Map<string, number>();
@@ -188,9 +185,9 @@ export function BlockHistoryCard({ block, epoch }: { block: BlockData; epoch: bi
                 costUnits,
                 index: tx.index,
                 invocations,
+                linkKey,
                 meta: tx.meta,
                 reservedComputeUnits,
-                signature,
                 unavailable: false,
                 version: tx.parsedTransaction.version,
             };
@@ -362,9 +359,9 @@ const HISTORY_STATUS = {
     unavailable: { label: 'Unavailable', variant: 'warning' },
 } as const;
 
-// A transaction without a signature can't be looked up, so it's shown (and filtered) as failed.
-function isFailed(tx: Pick<TransactionWithInvocations, 'meta' | 'signature'>): boolean {
-    return Boolean(tx.meta?.err) || !tx.signature;
+// A transaction without an index key can't be looked up, so it's shown (and filtered) as failed.
+function isFailed(tx: Pick<TransactionWithInvocations, 'meta' | 'linkKey'>): boolean {
+    return Boolean(tx.meta?.err) || !tx.linkKey;
 }
 
 // One shared formatter instance — constructing `Intl.NumberFormat` per call is needlessly expensive.
@@ -446,7 +443,7 @@ function BlockHistoryGrid({
             </div>
             {rows.map(tx => (
                 <BlockHistoryGridRow
-                    key={tx.signature ?? `index-${tx.index}`}
+                    key={tx.linkKey ?? `index-${tx.index}`}
                     tx={tx}
                     showComputeUnits={showComputeUnits}
                     gridStyle={gridStyle}
@@ -480,7 +477,7 @@ function BlockHistoryGridRow({
             {BLOCK_TRANSACTION_VERSIONS.find(({ version }) => version === tx.version)?.label ?? String(tx.version)}
         </Badge>
     );
-    const signatureNode = tx.signature ? <Signature signature={tx.signature} link /> : '-';
+    const signatureNode = tx.linkKey ? <Signature signature={tx.linkKey} link /> : '-';
     const feeNode = tx.meta !== null ? <SolBalance lamports={tx.meta.fee} /> : 'Unknown';
     const reserved = tx.reservedComputeUnits !== undefined ? numberFmt(tx.reservedComputeUnits) : 'Unknown';
     const compute = `${tx.computeUnitsFromTruncatedLogs ? '>' : ''}${tx.computeUnits !== undefined ? numberFmt(tx.computeUnits) : 'Unknown'}`;

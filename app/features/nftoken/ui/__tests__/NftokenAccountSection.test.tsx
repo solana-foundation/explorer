@@ -68,7 +68,7 @@ describe('NftokenAccountSection', () => {
         expectRow('Collection', 'No Collection');
     });
 
-    it('should show the authority of a collection', () => {
+    it('should show the authority of a collection', async () => {
         mocks.fetchCollectionNfts.mockResolvedValue({
             kind: 'loaded',
             nfts: MAINNET_NFT_ACCOUNTS,
@@ -76,6 +76,7 @@ describe('NftokenAccountSection', () => {
         });
 
         renderSection(collectionAccount());
+        await screen.findByText(String(MAINNET_NFT_ACCOUNTS.length));
 
         expectRow('Address', COLLECTION);
         expectRow('Authority', MAINNET_AUTHORITY);

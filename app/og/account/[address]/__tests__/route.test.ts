@@ -82,6 +82,13 @@ describe('GET /og/account/[address]', () => {
         expect(mocks.getAccountShareData).toHaveBeenCalledWith(ADDRESS, Cluster.Devnet);
     });
 
+    it('should resolve against edgenet when the cluster param is edgenet', async () => {
+        const response = await get(`/og/account/${ADDRESS}?cluster=edgenet`);
+
+        expect(response.status).toBe(200);
+        expect(mocks.getAccountShareData).toHaveBeenCalledWith(ADDRESS, Cluster.Edgenet);
+    });
+
     it('should return 400 for an unknown cluster slug', async () => {
         const response = await get(`/og/account/${ADDRESS}?cluster=nope`);
 

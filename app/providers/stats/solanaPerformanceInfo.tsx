@@ -58,15 +58,13 @@ export function performanceInfoReducer(state: PerformanceInfo, action: Performan
                 return state;
             }
 
-            const short = action.data
-                .filter(sample => {
-                    return sample.numTransactions !== BigInt(0);
-                })
-                .map(sample => {
-                    return Number(sample.numTransactions) / sample.samplePeriodSecs;
-                });
+            // Empty samples stay in place, so each bar keeps its own minute on a quiet cluster.
+            const short = action.data.map(sample => {
+                return Number(sample.numTransactions) / sample.samplePeriodSecs;
+            });
 
-            const avgTps = short[0] || null;
+            // `??`, not `||`: an idle minute is a reading of 0 TPS, and null would hold the card on loading.
+            const avgTps = short[0] ?? null;
             const medium = downsampleByFactor(short, 4);
             const long = downsampleByFactor(medium, 3);
 
@@ -127,6 +125,7 @@ function downsampleByFactor(series: number[], factor: number) {
     );
 }
 
+// Two decimals, so a cluster under 1 TPS does not flatten to a row of zero bars.
 function round(series: number[]) {
-    return series.map(n => Math.round(n));
+    return series.map(n => Math.round(n * 100) / 100);
 }

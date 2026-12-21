@@ -95,6 +95,14 @@ describe('ClusterMenu deleting the active saved endpoint', () => {
     });
 });
 
+describe('ClusterMenu built-in clusters', () => {
+    it('should list Edgenet and link it with ?cluster=edgenet', () => {
+        renderMenu();
+
+        expect(screen.getByRole('link', { name: 'Edgenet' })).toHaveAttribute('href', '/?cluster=edgenet');
+    });
+});
+
 describe('ClusterMenu custom endpoint', () => {
     it('should enable Go and Save only once the typed URL parses as an endpoint', () => {
         renderMenu();

@@ -1,6 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import type { SolanaRpc } from '@entities/cluster';
 import { PMP_ADDRESS } from '@entities/pmp-account';
+import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { getBase58Decoder } from '@solana/kit';
 import {
     Compression,
@@ -136,6 +137,15 @@ describe('findConfigInTransactions', () => {
             dataSource: DataSource.Direct,
             kind: 'found-for-buffer-acc',
             signature: 'newest',
+        });
+    });
+
+    it('should fetch a hex v2 entry by its base58 index key and report the config under the hex ID', async () => {
+        const { rpc } = rpcWith([{ signature: V2_TRANSACTION_ID }], { [V2_INDEX_KEY]: transaction() });
+
+        await expect(findConfigInTransactions(rpc, BUFFER)).resolves.toMatchObject({
+            kind: 'found-for-buffer-acc',
+            signature: V2_TRANSACTION_ID,
         });
     });
 

@@ -1,5 +1,19 @@
-import type { TokenAmount } from '@entities/token-amount';
-import type { ParsedInstruction, PartiallyDecodedInstruction } from '@solana/web3.js';
+import type { TokenAmount, TransactionTokenBalance } from '@entities/token-amount';
+import type { MemoDisplayText } from '@entities/transaction-data';
+import type { TransactionInstructionSource, TransferCandidate } from '@entities/transfer-instruction';
+import type { RpcParsedInstruction } from '@explorer/parsers/transaction';
+import type { Address } from '@solana/kit';
+
+/** The parts of a transaction that a receipt reads. */
+export type ReceiptSourceData = TransactionInstructionSource & {
+    /** Indexed by `TransactionTokenBalance.accountIndex`. */
+    accountAddresses: readonly Address[];
+    blockTime: number | undefined;
+    /** In lamports. */
+    fee: number | undefined;
+    memo: MemoDisplayText | undefined;
+    postTokenBalances: readonly TransactionTokenBalance[];
+};
 
 export type Transfer<Total> = {
     receiver: string;
@@ -13,7 +27,7 @@ export type BaseReceipt<Total> = {
     date: number;
     fee: number;
     total: Total;
-    memo?: string | undefined;
+    memo?: MemoDisplayText | undefined;
     transfers?: Transfer<Total>[] | undefined;
 };
 
@@ -35,8 +49,6 @@ export function isTokenReceipt(receipt: Receipt): receipt is ReceiptToken {
     return receipt.type === 'token';
 }
 
-export function isParsedInstruction(
-    instruction: ParsedInstruction | PartiallyDecodedInstruction,
-): instruction is ParsedInstruction {
+export function isParsedInstruction(instruction: TransferCandidate): instruction is RpcParsedInstruction {
     return 'parsed' in instruction;
 }

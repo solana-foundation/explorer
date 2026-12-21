@@ -5,6 +5,7 @@ declare namespace NodeJS {
         CI?: string;
         COINGECKO_API_KEY?: string;
         DEVNET_RPC_URL?: string;
+        EDGENET_RPC_URL?: string;
         ENABLE_SENTRY_SOURCEMAPS_AT_PREVIEW?: string;
         FEATURE_GATE_BASE_URL?: string;
         FEATURE_GATE_OG_ENABLED?: string;
@@ -29,6 +30,7 @@ declare namespace NodeJS {
         NEXT_PUBLIC_BOTID_ENABLED?: string;
         NEXT_PUBLIC_DEVNET_RPC_URL?: string;
         NEXT_PUBLIC_DISABLE_TOKEN_SEARCH?: string;
+        NEXT_PUBLIC_EDGENET_RPC_URL?: string;
         NEXT_PUBLIC_GOOGLE_ANALYTICS_ID?: string;
         NEXT_PUBLIC_GOOGLE_TAG_ID?: string;
         NEXT_PUBLIC_IBRL_EXPLORER_URL?: string;

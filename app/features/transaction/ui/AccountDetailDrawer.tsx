@@ -1,6 +1,6 @@
 import { Button } from '@components/shared/ui/button';
 import { DialogClose, DialogTitle } from '@components/shared/ui/dialog';
-import type { ParsedMessage, ParsedMessageAccount } from '@solana/web3.js';
+import type { TransactionAccount, TypedSignature } from '@explorer/parsers/transaction';
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -12,18 +12,19 @@ import { Drawer } from '@/app/shared/ui/drawer';
 
 import { AccountBadges } from './AccountBadges';
 import { AccountExpandedContent } from './AccountExpandedContent';
+import { SignerSignatureDetails } from './SignerSignatureDetails';
 
 type Props = {
-    account: ParsedMessageAccount;
+    account: TransactionAccount;
     index: number;
-    message: ParsedMessage;
+    isProgram: boolean;
     onOpenChange: (open: boolean) => void;
     open: boolean;
+    typedSignature?: TypedSignature | undefined;
 };
 
-export function AccountDetailDrawer({ account, index, message, onOpenChange, open }: Props) {
-    const pubkey = account.pubkey;
-    const address = pubkey.toBase58();
+export function AccountDetailDrawer({ account, index, isProgram, onOpenChange, open, typedSignature }: Props) {
+    const { address } = account;
     const nickname = useNickname(address);
     const [nicknameOpen, setNicknameOpen] = useState(false);
     const addressPath = useClusterPath({ pathname: `/address/${address}` });
@@ -47,7 +48,12 @@ export function AccountDetailDrawer({ account, index, message, onOpenChange, ope
                 {nickname && <span className="break-all text-sm text-outer-space-300">{address}</span>}
             </div>
             <div className="flex flex-wrap gap-1 empty:hidden">
-                <AccountBadges index={index} account={account} message={message} pubkey={pubkey} />
+                <AccountBadges
+                    index={index}
+                    account={account}
+                    isProgram={isProgram}
+                    signatureScheme={typedSignature?.scheme}
+                />
             </div>
         </Drawer.Header>
     );
@@ -87,6 +93,7 @@ export function AccountDetailDrawer({ account, index, message, onOpenChange, ope
                 footer={footer}
             >
                 <div className="overflow-x-hidden py-2">
+                    {typedSignature && <SignerSignatureDetails typedSignature={typedSignature} />}
                     <AccountExpandedContent address={address} enabled={open} flat />
                 </div>
             </Drawer>

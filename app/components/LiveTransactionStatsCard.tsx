@@ -119,7 +119,7 @@ const TPS_CHART_OPTIONS = (historyMaxTps: number, minutesPerBar: number): ChartO
                         if (tooltipContent) {
                             const valueEl = document.createElement('div');
                             valueEl.className = 'value';
-                            valueEl.textContent = `${raw} TPS`;
+                            valueEl.textContent = `${formatTps(Number(raw))} TPS`;
                             const labelEl = document.createElement('div');
                             labelEl.className = 'label';
                             labelEl.textContent = `${(BAR_COUNT - dataIndex) * minutesPerBar}min ago`;
@@ -172,6 +172,7 @@ const TPS_CHART_OPTIONS = (historyMaxTps: number, minutesPerBar: number): ChartO
                 min: 0,
                 position: 'right',
                 suggestedMax: historyMaxTps,
+                // No fixed step or integer precision: either flattens the axis for a cluster under 1 TPS.
                 ticks: {
                     color: TICK_COLOR,
                     count: 5,
@@ -179,8 +180,6 @@ const TPS_CHART_OPTIONS = (historyMaxTps: number, minutesPerBar: number): ChartO
                     font: {
                         size: 10,
                     },
-                    precision: 0,
-                    stepSize: 500,
                     textStrokeColor: '#EEE',
                 },
             },
@@ -195,7 +194,7 @@ type TpsBarChartProps = {
 };
 function TpsBarChart({ performanceInfo, series, setSeries }: TpsBarChartProps) {
     const { perfHistory, avgTps, historyMaxTps } = performanceInfo;
-    const averageTps = Math.round(avgTps != null ? avgTps : 0.0).toLocaleString('en-US');
+    const averageTps = formatTps(avgTps != null ? avgTps : 0.0);
     const transactionCount = <AnimatedTransactionCount info={performanceInfo} />;
     const { minutesPerBar } = getOwn(SERIES_INFO, series);
     // A node with less history than the interval returns fewer bars; the empty slots in front keep the axis at the
@@ -327,6 +326,15 @@ function AnimatedTransactionCount({ info }: { info: PerformanceInfo }) {
             separator=","
         />
     );
+}
+
+// Whole numbers would read 0 on a cluster under 1 TPS, and fractions are noise once TPS is large.
+function formatTps(tps: number) {
+    const fractionDigits = tps < 10 ? 2 : 0;
+    return tps.toLocaleString('en-US', {
+        maximumFractionDigits: fractionDigits,
+        minimumFractionDigits: fractionDigits,
+    });
 }
 
 /** Missing bars, oldest first, as `undefined` so they render as empty slots rather than zero TPS. */

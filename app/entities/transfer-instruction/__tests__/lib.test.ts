@@ -1,5 +1,6 @@
-import { PublicKey, SystemProgram } from '@solana/web3.js';
-import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
+import { address } from '@solana/kit';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
+import { ASSOCIATED_TOKEN_PROGRAM_ADDRESS, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { assert, describe, expect, it } from 'vitest';
 
 import {
@@ -26,7 +27,7 @@ describe('transfer-instruction entity against surfpool multi-transfer tx', () =>
         expect(found).toHaveLength(4);
         for (const { instruction } of found) {
             expect(instruction.parsed.type).toBe('transferChecked');
-            expect(instruction.program).toBe('spl-token');
+            expect(instruction.programAddress).toBe(TOKEN_PROGRAM_ADDRESS);
         }
     });
 
@@ -48,9 +49,11 @@ describe('transfer-instruction entity against surfpool multi-transfer tx', () =>
     });
 
     it('should reject the closeAccount inner instruction even though it shares the token program id', () => {
-        const innerGroup = surfpoolMultiTransferTx.meta?.innerInstructions?.[0];
+        const innerGroup = surfpoolMultiTransferTx.innerInstructions[0];
         if (!innerGroup) throw new Error('expected at least one inner instruction group');
-        const closeAccount = innerGroup.instructions.find(ix => 'parsed' in ix && ix.parsed?.type === 'closeAccount');
+        const closeAccount = innerGroup.instructions.find(
+            ix => 'parsed' in ix && (ix.parsed as { type?: unknown }).type === 'closeAccount',
+        );
         expect(closeAccount).toBeDefined();
         if (closeAccount) {
             expect(isTokenTransferInstruction(closeAccount)).toBe(false);
@@ -58,7 +61,7 @@ describe('transfer-instruction entity against surfpool multi-transfer tx', () =>
     });
 
     it('should reject top-level wrapper instructions (custom program, not SPL/System)', () => {
-        const topLevel = surfpoolMultiTransferTx.transaction.message.instructions;
+        const topLevel = surfpoolMultiTransferTx.instructions;
         for (const ix of topLevel) {
             expect(isTokenTransferInstruction(ix)).toBe(false);
             expect(isSolTransferInstruction(ix)).toBe(false);
@@ -147,15 +150,15 @@ describe('collectTransferInstructions location metadata', () => {
 
 describe('isRentFundingProgram', () => {
     it('should recognize the Associated Token Account program', () => {
-        expect(isRentFundingProgram(new PublicKey(ASSOCIATED_TOKEN_PROGRAM_ADDRESS))).toBe(true);
+        expect(isRentFundingProgram(ASSOCIATED_TOKEN_PROGRAM_ADDRESS)).toBe(true);
     });
 
     it('should not flag the System program', () => {
-        expect(isRentFundingProgram(SystemProgram.programId)).toBe(false);
+        expect(isRentFundingProgram(SYSTEM_PROGRAM_ADDRESS)).toBe(false);
     });
 
     it('should not flag arbitrary program IDs', () => {
-        expect(isRentFundingProgram(new PublicKey('11111111111111111111111111111112'))).toBe(false);
+        expect(isRentFundingProgram(address('11111111111111111111111111111112'))).toBe(false);
     });
 });
 
@@ -173,12 +176,12 @@ describe('collectTransferInstructions against ATA rent-funding fixture', () => {
 
     it('should let the receipt layer drop the inner match by inspecting the parent program', () => {
         const sol = collectTransferInstructions(devnetSolWithAtaRentTx, isSolTransferInstruction);
-        const topLevel = devnetSolWithAtaRentTx.transaction.message.instructions;
+        const topLevel = devnetSolWithAtaRentTx.instructions;
         const filtered = sol.filter(({ innerIndex, topLevelIndex }) => {
             if (innerIndex === undefined) return true;
             const parent = topLevel[topLevelIndex];
             assert.isDefined(parent);
-            return !isRentFundingProgram(parent.programId);
+            return !isRentFundingProgram(parent.programAddress);
         });
         expect(filtered.map(({ topLevelIndex, innerIndex }) => ({ innerIndex, topLevelIndex }))).toEqual([
             { innerIndex: undefined, topLevelIndex: 0 },

@@ -7,7 +7,7 @@ import {
 } from '@solana/kit';
 
 import type { ParsedTransaction } from './types.js';
-import { isV1MessageBytes } from './version.js';
+import { isV1MessageBytes, isV2MessageBytes } from './version.js';
 
 const SIGNATURE_BYTES = 64;
 
@@ -16,7 +16,7 @@ const SIGNATURE_BYTES = 64;
  * Callers hold a parsed transaction, a compiled message or message bytes, so this function accepts all three.
  */
 export function transactionSizeLimit(source: ParsedTransaction | CompiledTransactionMessage | Uint8Array): number {
-    return isV1(source) ? V1_TRANSACTION_SIZE_LIMIT : LEGACY_TRANSACTION_SIZE_LIMIT;
+    return hasV1SizeLimit(source) ? V1_TRANSACTION_SIZE_LIMIT : LEGACY_TRANSACTION_SIZE_LIMIT;
 }
 
 /** The v1 envelope carries no signature-count prefix: the count is read from the message header instead. */
@@ -28,7 +28,8 @@ export function transactionWireSize(messageBytes: Uint8Array): number {
     return signatureCountPrefix + SIGNATURE_BYTES * numSignatures + messageBytes.length;
 }
 
-function isV1(source: ParsedTransaction | CompiledTransactionMessage | Uint8Array): boolean {
-    if (source instanceof Uint8Array) return isV1MessageBytes(source);
-    return source.version === 1;
+/** SIMD-0759 gives v2 the size limit of v1. */
+function hasV1SizeLimit(source: ParsedTransaction | CompiledTransactionMessage | Uint8Array): boolean {
+    if (source instanceof Uint8Array) return isV1MessageBytes(source) || isV2MessageBytes(source);
+    return source.version === 1 || source.version === 2;
 }

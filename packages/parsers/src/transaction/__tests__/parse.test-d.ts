@@ -2,6 +2,7 @@ import type { GetBlockApi, GetTransactionApi, Rpc, Signature } from '@solana/kit
 import { describe, expectTypeOf, it } from 'vitest';
 
 import { type fromCompiledMessage, type fromMessageBytes, fromRpcTransaction } from '../parse.js';
+import type { TransactionId } from '../transaction-id.js';
 import type {
     ParsedTransaction,
     RawInstruction,
@@ -44,10 +45,20 @@ describe('ParsedTransaction', () => {
         expectTypeOf<ParsedTransactionOf<1>>().not.toHaveProperty('unmatchedLookupTableIndexes');
     });
 
-    it('should carry a required config on the v1 arm only', () => {
+    it('should carry a required config on the v1 and v2 arms only', () => {
         expectTypeOf<ParsedTransactionOf<1>>().toHaveProperty('config').toEqualTypeOf<TransactionConfig>();
+        expectTypeOf<ParsedTransactionOf<2>>().toHaveProperty('config').toEqualTypeOf<TransactionConfig>();
         expectTypeOf<ParsedTransactionOf<0>>().not.toHaveProperty('config');
         expectTypeOf<ParsedTransactionOf<'legacy'>>().not.toHaveProperty('config');
+    });
+
+    it('should carry transactionId on the v2 arm only', () => {
+        expectTypeOf<ParsedTransactionOf<2>>()
+            .toHaveProperty('transactionId')
+            .toEqualTypeOf<TransactionId | undefined>();
+        expectTypeOf<ParsedTransactionOf<1>>().not.toHaveProperty('transactionId');
+        expectTypeOf<ParsedTransactionOf<0>>().not.toHaveProperty('transactionId');
+        expectTypeOf<ParsedTransactionOf<'legacy'>>().not.toHaveProperty('transactionId');
     });
 
     it('should accept a transaction narrowed to raw instructions where the default is expected', () => {

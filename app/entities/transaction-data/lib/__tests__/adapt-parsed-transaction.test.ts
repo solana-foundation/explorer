@@ -20,7 +20,7 @@ function createMeta(overrides: Partial<RpcMeta> = {}): RpcMeta {
         fee: 5000n,
         innerInstructions: [
             {
-                index: 0,
+                index: 1,
                 instructions: [{ accounts: [FEE_PAYER], data: '3Bxs4', programId: SYSTEM_PROGRAM }],
             },
         ],
@@ -105,9 +105,11 @@ describe('adaptParsedTransaction', () => {
     it('should adapt parsed and partially decoded instructions, including inner ones', () => {
         const result = adaptParsedTransaction(createResponse());
         const [instruction] = result.transaction.message.instructions;
-        const [innerInstruction] = result.meta?.innerInstructions?.[0]?.instructions ?? [];
+        const [innerGroup] = result.meta?.innerInstructions ?? [];
+        const [innerInstruction] = innerGroup?.instructions ?? [];
         assert.isDefined(innerInstruction);
 
+        expect(innerGroup?.index).toBe(1);
         expect(instruction).toMatchObject({ parsed: { type: 'transfer' }, program: 'system' });
         expect(instruction?.programId.toBase58()).toBe(SYSTEM_PROGRAM);
         expect(innerInstruction).toMatchObject({ data: '3Bxs4' });

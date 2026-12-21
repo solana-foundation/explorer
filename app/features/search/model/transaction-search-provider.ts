@@ -1,17 +1,15 @@
-import { getBase58Encoder } from '@solana/kit';
-import { SIGNATURE_LENGTH_IN_BYTES } from '@solana/web3.js';
+import { isTransactionIndexKey, toTransactionIndexKey } from '@explorer/parsers/transaction';
 
 import { SearchGroup } from '../lib/filter-tabs';
 import type { SearchOptions, SearchProvider } from '../lib/types';
 
-const BASE58_ENCODER = getBase58Encoder();
-
 /**
- * Fallback search provider that matches valid Solana transaction signatures.
+ * Fallback search provider that matches transaction index keys.
  *
  * When a user types a base-58 string that decodes to exactly 64 bytes (the
- * length of an Ed25519 signature), this provider offers a link to the
- * transaction detail page (`/tx/<signature>`).
+ * length of an Ed25519 signature), or a 64-char hex v2 transaction ID, this
+ * provider offers a link to the transaction detail page (`/tx/<key>`).
+ * A hex ID links by its lowercase form, as block and history links do, so one v2 transaction has one URL.
  *
  * @example
  * // Paste a transaction signature into the search bar:
@@ -22,14 +20,9 @@ export const transactionSearchProvider: SearchProvider = {
     name: 'transaction',
     priority: 20,
     search(query: string): SearchOptions[] {
-        let decoded;
-        try {
-            decoded = BASE58_ENCODER.encode(query);
-        } catch {
-            return [];
-        }
-
-        if (decoded.length !== SIGNATURE_LENGTH_IN_BYTES) return [];
+        if (!isTransactionIndexKey(query)) return [];
+        // Only a hex ID differs from its own index key.
+        const isHexTransactionId = toTransactionIndexKey(query) !== query;
 
         return [
             {
@@ -37,7 +30,7 @@ export const transactionSearchProvider: SearchProvider = {
                 options: [
                     {
                         label: query,
-                        pathname: `/tx/${query}`,
+                        pathname: `/tx/${isHexTransactionId ? query.toLowerCase() : query}`,
                         type: 'tx',
                         value: [query],
                     },

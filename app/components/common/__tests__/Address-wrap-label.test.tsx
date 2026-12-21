@@ -14,11 +14,13 @@ const PUBKEY = gen.publicKey(1);
 
 describe('Address wrapLabel', () => {
     // `noTruncate` also drops mid-truncation, so this case tells the two props apart.
-    test('should still mid-truncate a raw address', () => {
+    test('should still mid-truncate a raw address', async () => {
         const address = PUBKEY.toBase58();
         renderAddress({ pubkey: PUBKEY, wrapLabel: true });
 
-        expect(screen.getByRole('link', { name: `${address.slice(0, 5)}…${address.slice(-5)}` })).toBeInTheDocument();
+        expect(
+            await screen.findByRole('link', { name: `${address.slice(0, 5)}…${address.slice(-5)}` }),
+        ).toBeInTheDocument();
     });
 });
 

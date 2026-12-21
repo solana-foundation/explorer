@@ -161,6 +161,8 @@ describe('TransactionInspectorPage with Squads Transaction', () => {
         await waitFor(() => {
             expect(readCell('Transfer Amount (SOL)')).toMatch('0.000000001');
         });
+        // A click before the Account List's mount-time fetches settle lands their updates outside act.
+        await waitFor(() => expect(screen.queryByText('Loading')).not.toBeInTheDocument());
         await userEvent.click(screen.getByRole('button', { name: 'Raw' }));
         expect(readCell('Transfer Amount (SOL)')).toBe('');
 

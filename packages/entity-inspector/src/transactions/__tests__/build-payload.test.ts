@@ -142,29 +142,33 @@ describe('transaction payload builder', () => {
         });
     });
 
-    it('should map v1 resource limits and requested compute units to their payload keys', () => {
-        const result = buildTransactionPayload(
-            makeContext({
-                requestedComputeUnits: { source: 'declared', value: 200_000 },
-                resourceLimits: {
-                    computeUnitLimit: 200_000,
-                    heapSizeBytes: 65_536,
-                    loadedAccountsDataSizeLimitBytes: 131_072,
-                    priorityFeeLamports: '9007199254740993',
-                },
-                version: 1,
-            }),
-            [],
-        );
+    it.each([1, 2] as const)(
+        'should map v%i resource limits and requested compute units to their payload keys',
+        version => {
+            const result = buildTransactionPayload(
+                makeContext({
+                    requestedComputeUnits: { source: 'declared', value: 200_000 },
+                    resourceLimits: {
+                        computeUnitLimit: 200_000,
+                        heapSizeBytes: 65_536,
+                        loadedAccountsDataSizeLimitBytes: 131_072,
+                        priorityFeeLamports: '9007199254740993',
+                    },
+                    version,
+                }),
+                [],
+            );
 
-        expect(result.entity.resource_limits).toEqual({
-            compute_unit_limit: 200_000,
-            heap_size_bytes: 65_536,
-            loaded_accounts_data_size_limit_bytes: 131_072,
-            priority_fee_lamports: '9007199254740993',
-        });
-        expect(result.entity.requested_compute_units).toEqual({ source: 'declared', value: 200_000 });
-    });
+            expect(result.entity.transaction_version).toBe(version);
+            expect(result.entity.resource_limits).toEqual({
+                compute_unit_limit: 200_000,
+                heap_size_bytes: 65_536,
+                loaded_accounts_data_size_limit_bytes: 131_072,
+                priority_fee_lamports: '9007199254740993',
+            });
+            expect(result.entity.requested_compute_units).toEqual({ source: 'declared', value: 200_000 });
+        },
+    );
 
     it('should omit the v1 keys when the context carries none', () => {
         const { entity } = buildTransactionPayload(makeContext(), []);
@@ -206,22 +210,24 @@ describe('transaction payload builder', () => {
         expect(result.entity.block_time).toBe('9007199254740994');
     });
 
-    it('should define resource limits and requested compute units in the v1 version', () => {
+    it('should define resource limits and requested compute units in the v1 and v2 versions', () => {
         expectTypeOf<
-            Extract<TransactionPayloadContext, { version: 1 }>['resourceLimits']
+            Extract<TransactionPayloadContext, { version: 1 | 2 }>['resourceLimits']
         >().toEqualTypeOf<TransactionResourceLimits>();
-        expectTypeOf<Exclude<TransactionPayloadContext, { version: 1 }>['resourceLimits']>().toEqualTypeOf<undefined>();
         expectTypeOf<
-            Extract<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['resource_limits']
-        >().toEqualTypeOf<TransactionResourceLimitsEntry>();
-        expectTypeOf<
-            Exclude<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['resource_limits']
+            Exclude<TransactionPayloadContext, { version: 1 | 2 }>['resourceLimits']
         >().toEqualTypeOf<undefined>();
         expectTypeOf<
-            Extract<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['requested_compute_units']
+            Extract<TransactionPayloadOutput['entity'], { transaction_version: 1 | 2 }>['resource_limits']
+        >().toEqualTypeOf<TransactionResourceLimitsEntry>();
+        expectTypeOf<
+            Exclude<TransactionPayloadOutput['entity'], { transaction_version: 1 | 2 }>['resource_limits']
+        >().toEqualTypeOf<undefined>();
+        expectTypeOf<
+            Extract<TransactionPayloadOutput['entity'], { transaction_version: 1 | 2 }>['requested_compute_units']
         >().toEqualTypeOf<{ source: RequestedComputeUnits['source']; value: number }>();
         expectTypeOf<
-            Exclude<TransactionPayloadOutput['entity'], { transaction_version: 1 }>['requested_compute_units']
+            Exclude<TransactionPayloadOutput['entity'], { transaction_version: 1 | 2 }>['requested_compute_units']
         >().toEqualTypeOf<undefined>();
     });
 });

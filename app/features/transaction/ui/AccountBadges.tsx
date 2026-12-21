@@ -1,14 +1,15 @@
 import { Badge } from '@components/shared/ui/badge';
-import type { ParsedMessage, ParsedMessageAccount, PublicKey } from '@solana/web3.js';
+import { type SignatureScheme, SignatureSchemeBadge } from '@entities/signature-scheme';
+import type { TransactionAccount } from '@explorer/parsers/transaction';
 
 type Props = {
-    account: ParsedMessageAccount;
+    account: TransactionAccount;
     index: number;
-    pubkey: PublicKey;
-    message: ParsedMessage;
+    isProgram: boolean;
+    signatureScheme?: SignatureScheme | undefined; // Absent for non-signers and until the raw transaction loads.
 };
 
-export function AccountBadges({ account, index, pubkey, message }: Props) {
+export function AccountBadges({ account, index, isProgram, signatureScheme }: Props) {
     return (
         <>
             {index === 0 && (
@@ -21,12 +22,13 @@ export function AccountBadges({ account, index, pubkey, message }: Props) {
                     Signer
                 </Badge>
             )}
+            {signatureScheme && <SignatureSchemeBadge scheme={signatureScheme} />}
             {account.writable && (
                 <Badge ui="dashkit" variant="danger">
                     Writable
                 </Badge>
             )}
-            {message.instructions.find(ix => ix.programId.equals(pubkey)) && (
+            {isProgram && (
                 <Badge ui="dashkit" variant="warning">
                     Program
                 </Badge>

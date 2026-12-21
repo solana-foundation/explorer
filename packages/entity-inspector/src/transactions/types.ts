@@ -38,9 +38,9 @@ type TransactionPayloadContextBase = {
 export type ReportedTransactionVersion = TransactionVersion | null;
 
 export type TransactionVersionContext =
-    | { version: 1; requestedComputeUnits: RequestedComputeUnits; resourceLimits: TransactionResourceLimits }
+    | { version: 1 | 2; requestedComputeUnits: RequestedComputeUnits; resourceLimits: TransactionResourceLimits }
     | {
-          version: Exclude<ReportedTransactionVersion, 1>;
+          version: Exclude<ReportedTransactionVersion, 1 | 2>;
           requestedComputeUnits?: never;
           resourceLimits?: never;
       };
@@ -125,12 +125,12 @@ export type TransactionResourceLimitsEntry = {
 /** `null` means the RPC response had no `version` field. */
 export type TransactionVersionEntity =
     | {
-          transaction_version: 1;
+          transaction_version: 1 | 2;
           requested_compute_units: { source: RequestedComputeUnits['source']; value: number };
           resource_limits: TransactionResourceLimitsEntry;
       }
     | {
-          transaction_version: Exclude<ReportedTransactionVersion, 1>;
+          transaction_version: Exclude<ReportedTransactionVersion, 1 | 2>;
           requested_compute_units?: never;
           resource_limits?: never;
       };

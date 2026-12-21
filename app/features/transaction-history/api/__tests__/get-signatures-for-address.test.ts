@@ -1,4 +1,5 @@
 import type { SolanaRpc } from '@entities/cluster';
+import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import { address as toAddress } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,6 +56,14 @@ describe('fetchSignatures', () => {
 
         expect(result).toEqual([]);
         expect(getSignaturesForAddress).toHaveBeenCalledTimes(1);
+    });
+
+    it('should page past a hex v2 row with its base58 index key, which every RPC build accepts', async () => {
+        const { rpc, getSignaturesForAddress } = rpcReturning([]);
+
+        await fetchSignatures(rpc, ADDRESS, { before: V2_TRANSACTION_ID, limit: 25 });
+
+        expect(getSignaturesForAddress).toHaveBeenCalledWith(ADDRESS, { before: V2_INDEX_KEY, limit: 25 });
     });
 
     // Kit upcasts every integer outside its allow-list to a bigint — slot, blockTime, and the

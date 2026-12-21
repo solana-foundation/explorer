@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SIGNATURE } from '@/app/__fixtures__/gen';
 import { rpcStub } from '@/app/__tests__/mock-rpc';
 import { waitForHook } from '@/app/__tests__/swr-hook';
+import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
 import { Cluster } from '@/app/utils/cluster';
 
 const mockSend = vi.fn();
@@ -99,6 +100,16 @@ describe('useClusterTransactionSearch', () => {
 
         expect(vi.mocked(createSolanaRpc).mock.calls.map(([url]) => url)).not.toContain('https://attacker.example/rpc');
         expect(vi.mocked(createSolanaRpc)).toHaveBeenCalledTimes(3);
+    });
+
+    it('should probe other clusters with the index key of a v2 transaction ID', async () => {
+        mockSend.mockResolvedValueOnce(FOUND);
+        const { useClusterTransactionSearch } = await import('../use-cluster-transaction-search');
+
+        const { result } = renderHook(() => useClusterTransactionSearch(V2_TRANSACTION_ID, Cluster.Mainnet));
+
+        await waitForHook(() => expect(result.current.status).toBe('found'));
+        expect(mockSend).toHaveBeenCalledWith([V2_INDEX_KEY], { searchTransactionHistory: true });
     });
 
     it('should continue probing when a cluster errors', async () => {

@@ -1,7 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import type { RawInstruction } from '@explorer/parsers/transaction';
 import { address } from '@solana/kit';
-import { act, render, renderHook } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -134,7 +134,7 @@ describe('useRowTransaction with the rate-limited queue', () => {
             </Swr>,
         );
 
-        await vi.waitFor(() => expect(statuses.at(-1)).toBe('loaded'));
+        await waitFor(() => expect(statuses.at(-1)).toBe('loaded'));
     });
 });
 

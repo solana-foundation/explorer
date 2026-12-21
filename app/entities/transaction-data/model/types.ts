@@ -29,7 +29,9 @@ export type TransactionWithMeta = Omit<ParsedTransactionWithMeta, 'meta'> & {
 export type RawTransaction = {
     /** Unix timestamp in seconds. */
     blockTime?: number | undefined;
+    /** For a v2 transaction, web3.js decodes the v1 copy of the message, so `message.version` is 1. */
     message: VersionedMessage;
+    /** The compiled message as the network holds it. A v2 message keeps its 0x82 version byte. */
     messageBytes: Uint8Array;
     meta?:
         | {
@@ -42,12 +44,7 @@ export type RawTransaction = {
         | undefined;
     /** Parsed from the same bytes. */
     parsedTransaction: ParsedTransaction<RawInstruction>;
-    /**
-     * Wire size in bytes: signatures plus the compiled message, as the network holds it.
-     *
-     * Kit's `getTransactionSize` over the decoded transaction, so it needs no per-version knowledge
-     * of the envelope — v1 drops the signature-count byte that earlier versions carry.
-     */
+    /** Wire size in bytes: the byte length of the RPC `base64` transaction, signatures included. */
     serializedSize: number;
     /** The slot that confirmed the transaction. */
     slot: number;

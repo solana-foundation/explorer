@@ -122,11 +122,11 @@ function toVersionContext(
     reportedVersion: RpcTransactionVersion | undefined,
     transaction: ParsedTransaction,
 ): TransactionVersionContext {
-    if (transaction.version === 1) {
+    if (transaction.version === 1 || transaction.version === 2) {
         return {
             requestedComputeUnits: getV1RequestedComputeUnits(transaction),
             resourceLimits: toSafeResourceLimits(getV1ResourceLimits(transaction)),
-            version: 1,
+            version: transaction.version,
         };
     }
     // A missing reported version parses as legacy, but the payload keeps reporting null.

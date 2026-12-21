@@ -4,6 +4,7 @@ import {
     readComputeUnitLimitFromInstruction,
     type ScheduleCluster,
 } from '../programs/compute-budget/index.js';
+import { hasTransactionConfig } from './config.js';
 import { getV1ResourceLimits } from './resource-limits.js';
 import type { ParsedTransaction } from './types.js';
 
@@ -17,8 +18,8 @@ export type RequestedComputeUnits = {
     source: 'declared' | 'fallback' | 'calculated';
 };
 
-/** v1 reads the limit from the config, so it needs no reserve schedule. */
-export function getV1RequestedComputeUnits(transaction: Extract<ParsedTransaction, { version: 1 }>): {
+/** v1 and v2 read the limit from the config, so they need no reserve schedule. */
+export function getV1RequestedComputeUnits(transaction: Extract<ParsedTransaction, { version: 1 | 2 }>): {
     source: 'declared' | 'fallback';
     value: number;
 } {
@@ -32,7 +33,7 @@ export function getRequestedComputeUnits(
     transaction: ParsedTransaction,
     context: { cluster: ScheduleCluster; epoch: bigint | undefined },
 ): RequestedComputeUnits {
-    if (transaction.version === 1) return getV1RequestedComputeUnits(transaction);
+    if (hasTransactionConfig(transaction)) return getV1RequestedComputeUnits(transaction);
 
     let total = 0;
     for (const instruction of transaction.instructions) {

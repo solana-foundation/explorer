@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
 import {
     getTxShareData,
     type OgGlows,
@@ -74,6 +75,20 @@ describe('should handle GET /og/tx/[signature]', () => {
         expect(response.status).toBe(200);
         expect(response.headers.get('Content-Type')).toBe('image/png');
         expect(response.headers.get('Cache-Control')).toBe(RESOLVED_CACHE_CONTROL);
+    });
+
+    it('should accept a v2 transaction ID', async () => {
+        const response = await GET(makeRequest(V2_TRANSACTION_ID), makeProps(V2_TRANSACTION_ID));
+
+        expect(response.status).toBe(200);
+        expect(getTxShareData).toHaveBeenCalledWith(V2_TRANSACTION_ID, Cluster.Mainnet);
+    });
+
+    it('should resolve a v2 transaction against edgenet when the cluster param is edgenet', async () => {
+        const response = await GET(makeRequest(V2_TRANSACTION_ID, 'edgenet'), makeProps(V2_TRANSACTION_ID));
+
+        expect(response.status).toBe(200);
+        expect(getTxShareData).toHaveBeenCalledWith(V2_TRANSACTION_ID, Cluster.Edgenet);
     });
 
     it('should return 400 for an invalid transaction signature', async () => {

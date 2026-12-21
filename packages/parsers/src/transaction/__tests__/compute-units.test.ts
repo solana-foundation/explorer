@@ -33,6 +33,12 @@ describe('getRequestedComputeUnits', () => {
             expect(getRequestedComputeUnits(transaction, CONTEXT)).toEqual({ source: 'declared', value: 1_400_000 });
         });
 
+        it('should report the config limit of a v2 transaction as declared', () => {
+            const transaction = { ...v1TransactionWithConfig({ computeUnitLimit: 19 }), version: 2 as const };
+
+            expect(getRequestedComputeUnits(transaction, CONTEXT)).toEqual({ source: 'declared', value: 19 });
+        });
+
         it('should read the config limit and ignore SetComputeUnitLimit instructions', () => {
             const transaction = v1TransactionWithLimitAndInstructions(10_000, [setComputeUnitLimit(999_999)]);
 

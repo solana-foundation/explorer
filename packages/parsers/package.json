@@ -72,6 +72,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@noble/hashes": "1.5.0",
         "@solana-program/compute-budget": "0.18.1",
         "@solana-program/system": "0.14.0",
         "@solana-program/token": "0.16.0",
@@ -81,6 +82,7 @@
         "superstruct": "0.15.3"
     },
     "devDependencies": {
+        "@explorer/configs": "workspace:*",
         "@explorer/utils": "workspace:*",
         "@vitest/coverage-v8": "catalog:vitest",
         "agadoo": "^3.0.0",

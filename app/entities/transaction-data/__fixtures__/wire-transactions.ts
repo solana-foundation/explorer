@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import { SIGNATURE_SCHEME, type TypedSignature } from '@explorer/parsers/transaction';
 import {
     address,
     appendTransactionMessageInstruction,
@@ -24,6 +25,8 @@ import {
     TransactionMessage,
 } from '@solana/web3.js';
 
+import { concat, fromHex } from '@/app/shared/lib/bytes';
+
 export const FEE_PAYER = address(gen.address(1));
 export const RECIPIENT = address(gen.address(2));
 export const PROGRAM = address(gen.address(3));
@@ -38,6 +41,31 @@ export type V1ConfigOverrides = {
 };
 
 type Web3MessageOptions = { computeUnitLimit?: number };
+
+/** The v2 message of `test_txid_message_vectors`, blueshift-gg/solana-sdk at 8259fec, `message/src/versions/mod.rs`. */
+const V2_MESSAGE_HEX =
+    '820100010400000004040404040404040404040404040404040404040404040404040404040404040103010101010101010101' +
+    '010101010101010101010101010101010101010101010102020202020202020202020202020202020202020202020202020202' +
+    '02020202030303030303030303030303030303030303030303030303030303030303030310270000020203000001010203';
+
+export const V2_TRANSACTION_ID = 'd5fbdabcd1c7d623af43ddc21cf404e3e3ea62459c2520de5448ae318e5dac9f';
+
+/** Base58 of `V2_TRANSACTION_ID` followed by 32 bytes of 0xff, as `txid::index_key` builds it. */
+export const V2_INDEX_KEY = '5H8wPRzMihJgA75nrxRTgQrSXLYvRQF2uKCTAaF3rqSCLHyhULyskN3PQ2BRxzUdWYxvHv7TMdHBXvdBhGTjpDUz';
+
+export function createV2MessageBytes(): Uint8Array {
+    return fromHex(V2_MESSAGE_HEX);
+}
+
+/** Wire bytes of the v2 message with one synthetic signature of the given scheme. */
+export function createV2TransactionBytes(scheme: TypedSignature['scheme']): Uint8Array {
+    const entry =
+        scheme === SIGNATURE_SCHEME.ed25519
+            ? [0x00, ...new Uint8Array(64).fill(1)]
+            : [0x01, 254, ...new Uint8Array(1312).fill(7), ...new Uint8Array(2420).fill(8)];
+
+    return concat([createV2MessageBytes(), new Uint8Array(entry)]);
+}
 
 /** Wire bytes of an unsigned v1 transaction carrying whichever resource limits are passed. */
 export function createV1TransactionBytes(config: V1ConfigOverrides): Uint8Array {
