@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, text } from '@entities/instruction-card';
 
-import type { InitializeInfo } from '../../lib/instruction-types';
+import type { InitializeInfo } from '../lib/instruction-types';
 
 export const InitializeDetailsCard = defineInstructionCard<InitializeInfo>({
     fields: info => [

@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, sol } from '@entities/instruction-card';
 
-import type { DepositDelegatorRewardsInfo } from '../../lib/instruction-types';
+import type { DepositDelegatorRewardsInfo } from '../lib/instruction-types';
 
 export const DepositDelegatorRewardsDetailsCard = defineInstructionCard<DepositDelegatorRewardsInfo>({
     fields: info => [

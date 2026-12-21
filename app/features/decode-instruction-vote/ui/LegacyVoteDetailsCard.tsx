@@ -6,7 +6,7 @@ import {
     timestamp,
 } from '@entities/instruction-card';
 
-import type { VoteInfo } from '../../lib/instruction-types';
+import type { VoteInfo } from '../lib/instruction-types';
 
 // "vote" and "voteSwitch" — the pre-TowerSync vote instructions, deprecated on chain
 // but still present in historical transactions.

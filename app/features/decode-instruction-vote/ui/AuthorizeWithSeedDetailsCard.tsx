@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, type InstructionFieldList, string } from '@entities/instruction-card';
 
-import type { AuthorizeWithSeedInfo } from '../../lib/instruction-types';
+import type { AuthorizeWithSeedInfo } from '../lib/instruction-types';
 import { authorityTypeFields } from './authority-type-fields';
 
 export const AuthorizeWithSeedDetailsCard = defineInstructionCard<AuthorizeWithSeedInfo>({

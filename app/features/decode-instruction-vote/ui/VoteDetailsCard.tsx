@@ -16,7 +16,7 @@ import {
     UpdateVoteStateInfo,
     VoteInfo,
     WithdrawInfo,
-} from '../../lib/instruction-types';
+} from '../lib/instruction-types';
 import { AuthorizeCheckedDetailsCard, AuthorizeDetailsCard } from './AuthorizeDetailsCard';
 import { AuthorizeCheckedWithSeedDetailsCard, AuthorizeWithSeedDetailsCard } from './AuthorizeWithSeedDetailsCard';
 import { DepositDelegatorRewardsDetailsCard } from './DepositDelegatorRewardsDetailsCard';

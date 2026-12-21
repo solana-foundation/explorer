@@ -1,6 +1,6 @@
 import { address, defineInstructionCard } from '@entities/instruction-card';
 
-import type { UpdateValidatorIdentityInfo } from '../../lib/instruction-types';
+import type { UpdateValidatorIdentityInfo } from '../lib/instruction-types';
 
 export const UpdateValidatorIdentityDetailsCard = defineInstructionCard<UpdateValidatorIdentityInfo>({
     fields: info => [

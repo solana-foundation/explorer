@@ -1,7 +1,7 @@
 import { withViewportFromGlobal } from '@storybook-config/responsive-decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 
-import { VoteDetailsCard } from '../instructions/VoteDetailsCard';
+import { VoteDetailsCard } from '../VoteDetailsCard';
 import * as Base from './VoteDetailsCard.stories';
 
 // Known: switching between Mobile/Tablet variants has a brief lag from viewport addon iframe resize + remount.

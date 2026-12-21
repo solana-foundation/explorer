@@ -37,6 +37,7 @@ import { isProgramMetadataInstruction } from '@features/decode-instruction-pmp/d
 import { SolanaAttestationDetailsCard } from '@features/decode-instruction-sas';
 import { isStakeInstruction, RawStakeDetailsCard, StakeDetailsCard } from '@features/decode-instruction-stake';
 import { SystemDetailsCard } from '@features/decode-instruction-system';
+import { VoteDetailsCard } from '@features/decode-instruction-vote';
 import { IdlInstructionCard, useIdlInstructionDecode } from '@features/decode-instruction-with-idl';
 import { ZkElGamalProofDetailsCard } from '@features/decode-instruction-zk-elgamal-proof';
 import { PythDetailsCard } from '@features/instruction-program-pyth';
@@ -48,7 +49,6 @@ import {
     RpcParsedTokenBatchCard,
     TokenBatchCard,
 } from '@features/token-batch';
-import { VoteDetailsCard } from '@features/vote';
 import { getOwn } from '@shared/lib/object';
 import type { ParsedInstruction } from '@solana/web3.js';
 import React from 'react';

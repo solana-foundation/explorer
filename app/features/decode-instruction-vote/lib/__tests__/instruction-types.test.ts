@@ -18,7 +18,7 @@ import {
 // gen.blockhash is a deterministic 32-byte base58 string — the same shape as a vote/tower hash.
 const HASH = gen.blockhash();
 
-describe('@features/vote', () => {
+describe('@features/decode-instruction-vote', () => {
     describe('instruction-types: towerSync', () => {
         it('should validate the RPC parsed shape of towersync', () => {
             const voteAccount = randomAddress();

@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, text } from '@entities/instruction-card';
 
-import type { UpdateCommissionCollectorInfo } from '../../lib/instruction-types';
+import type { UpdateCommissionCollectorInfo } from '../lib/instruction-types';
 
 export const UpdateCommissionCollectorDetailsCard = defineInstructionCard<UpdateCommissionCollectorInfo>({
     fields: info => [

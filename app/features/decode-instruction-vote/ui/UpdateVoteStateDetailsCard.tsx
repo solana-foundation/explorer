@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, type InstructionFieldList, preformatted } from '@entities/instruction-card';
 
-import type { UpdateVoteStateInfo } from '../../lib/instruction-types';
+import type { UpdateVoteStateInfo } from '../lib/instruction-types';
 import { voteStateFields } from './vote-state-fields';
 
 export const UpdateVoteStateDetailsCard = defineInstructionCard<UpdateVoteStateInfo>({

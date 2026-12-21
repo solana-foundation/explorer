@@ -3,7 +3,7 @@ import { instructionCardDecorators } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, within } from 'storybook/test';
 
-import { VoteDetailsCard } from '../instructions/VoteDetailsCard';
+import { VoteDetailsCard } from '../VoteDetailsCard';
 import {
     BASE_SLOT,
     CLOCK_SYSVAR_ADDRESS,

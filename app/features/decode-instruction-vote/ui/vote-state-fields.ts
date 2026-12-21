@@ -1,6 +1,6 @@
 import { type InstructionFieldList, preformatted, timestamp } from '@entities/instruction-card';
 
-import type { Lockout } from '../../lib/instruction-types';
+import type { Lockout } from '../lib/instruction-types';
 
 type VoteState = {
     blockId?: string;

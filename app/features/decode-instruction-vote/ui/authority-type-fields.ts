@@ -1,6 +1,6 @@
 import { type InstructionFieldList, preformatted, text } from '@entities/instruction-card';
 
-import type { VoteAuthorityType } from '../../lib/instruction-types';
+import type { VoteAuthorityType } from '../lib/instruction-types';
 
 export function authorityTypeFields(authorityType: VoteAuthorityType): InstructionFieldList {
     if (typeof authorityType !== 'object') {

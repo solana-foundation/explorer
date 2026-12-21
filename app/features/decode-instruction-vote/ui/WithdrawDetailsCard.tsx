@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, sol } from '@entities/instruction-card';
 
-import type { WithdrawInfo } from '../../lib/instruction-types';
+import type { WithdrawInfo } from '../lib/instruction-types';
 
 export const WithdrawDetailsCard = defineInstructionCard<WithdrawInfo>({
     fields: info => [
