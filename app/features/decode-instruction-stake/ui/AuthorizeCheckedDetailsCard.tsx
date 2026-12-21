@@ -1,14 +1,15 @@
 import { address, defineInstructionCard, text } from '@entities/instruction-card';
 
-import type { AuthorizeInfo } from '../../lib/instruction-types';
+import type { AuthorizeCheckedInfo } from '../lib/instruction-types';
 
-export const AuthorizeDetailsCard = defineInstructionCard<AuthorizeInfo>({
+export const AuthorizeCheckedDetailsCard = defineInstructionCard<AuthorizeCheckedInfo>({
     fields: info => [
         address('Stake Address', info.stakeAccount),
         address('Old Authority Address', info.authority),
         address('New Authority Address', info.newAuthority),
         text('Authority Type', info.authorityType),
+        address('Clock Sysvar', info.clockSysvar),
         info.custodian && address('Lockup Custodian', info.custodian),
     ],
-    title: 'Stake Program: Authorize',
+    title: 'Stake Program: Authorize Checked',
 });

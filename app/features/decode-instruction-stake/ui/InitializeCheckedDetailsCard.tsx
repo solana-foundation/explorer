@@ -1,6 +1,6 @@
 import { address, defineInstructionCard } from '@entities/instruction-card';
 
-import type { InitializeCheckedInfo } from '../../lib/instruction-types';
+import type { InitializeCheckedInfo } from '../lib/instruction-types';
 
 export const InitializeCheckedDetailsCard = defineInstructionCard<InitializeCheckedInfo>({
     fields: info => [

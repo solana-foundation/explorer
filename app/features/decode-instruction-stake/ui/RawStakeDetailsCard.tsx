@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { classifyRawStakeInstruction } from '../../lib/classify-raw-stake-instruction';
+import { classifyRawStakeInstruction } from '../lib/classify-raw-stake-instruction';
 import { GetMinimumDelegationDetailsCard } from './GetMinimumDelegationDetailsCard';
 
 type RawStakeDetailsCardProps = {

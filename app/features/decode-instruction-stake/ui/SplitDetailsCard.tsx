@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, sol } from '@entities/instruction-card';
 
-import type { SplitInfo } from '../../lib/instruction-types';
+import type { SplitInfo } from '../lib/instruction-types';
 
 export const SplitDetailsCard = defineInstructionCard<SplitInfo>({
     fields: info => [

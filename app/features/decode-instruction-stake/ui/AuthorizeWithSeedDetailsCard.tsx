@@ -1,6 +1,6 @@
 import { address, defineInstructionCard, type InstructionFieldList, string, text } from '@entities/instruction-card';
 
-import type { AuthorizeCheckedWithSeedInfo, AuthorizeWithSeedInfo } from '../../lib/instruction-types';
+import type { AuthorizeCheckedWithSeedInfo, AuthorizeWithSeedInfo } from '../lib/instruction-types';
 
 type Info = AuthorizeWithSeedInfo | AuthorizeCheckedWithSeedInfo;
 

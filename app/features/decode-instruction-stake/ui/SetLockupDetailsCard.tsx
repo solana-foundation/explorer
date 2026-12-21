@@ -6,7 +6,7 @@ import {
     timestamp,
 } from '@entities/instruction-card';
 
-import type { SetLockupCheckedInfo, SetLockupInfo } from '../../lib/instruction-types';
+import type { SetLockupCheckedInfo, SetLockupInfo } from '../lib/instruction-types';
 
 type Info = SetLockupInfo | SetLockupCheckedInfo;
 

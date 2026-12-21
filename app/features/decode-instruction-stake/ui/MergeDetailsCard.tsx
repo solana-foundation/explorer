@@ -1,6 +1,6 @@
 import { address, defineInstructionCard } from '@entities/instruction-card';
 
-import type { MergeInfo } from '../../lib/instruction-types';
+import type { MergeInfo } from '../lib/instruction-types';
 
 export const MergeDetailsCard = defineInstructionCard<MergeInfo>({
     fields: info => [

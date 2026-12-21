@@ -1,7 +1,7 @@
 import { address, defineInstructionCard, epoch, timestamp } from '@entities/instruction-card';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 
-import type { InitializeInfo } from '../../lib/instruction-types';
+import type { InitializeInfo } from '../lib/instruction-types';
 
 export const InitializeDetailsCard = defineInstructionCard<InitializeInfo>({
     fields: info => [

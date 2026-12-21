@@ -19,7 +19,7 @@ import {
     SetLockupInfo,
     SplitInfo,
     WithdrawInfo,
-} from '../../lib/instruction-types';
+} from '../lib/instruction-types';
 import { AuthorizeCheckedDetailsCard } from './AuthorizeCheckedDetailsCard';
 import { AuthorizeDetailsCard } from './AuthorizeDetailsCard';
 import { AuthorizeCheckedWithSeedDetailsCard, AuthorizeWithSeedDetailsCard } from './AuthorizeWithSeedDetailsCard';

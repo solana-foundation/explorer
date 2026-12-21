@@ -1,6 +1,6 @@
 import { address, defineInstructionCard } from '@entities/instruction-card';
 
-import type { DelegateInfo } from '../../lib/instruction-types';
+import type { DelegateInfo } from '../lib/instruction-types';
 
 export const DelegateDetailsCard = defineInstructionCard<DelegateInfo>({
     fields: info => [
