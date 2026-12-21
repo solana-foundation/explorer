@@ -1,22 +1,24 @@
 # Gates
 
-A gate is a checkable rule. Its weight is the cost of keeping a violation: 0.2 and 0.4 are worth fixing, in this pull
-request or a follow-up; 0.6 and 0.8 are important; 1.0 blocks the merge. A violation with a concrete production
-failure is critical at any weight. A gate names no path, symbol, or tool of this repository; `AGENTS.md` maps its
-terms to them.
+A gate is a checkable rule. Weight is the cost of keeping a violation: 0.2–0.4 worth fixing, 0.6–0.8 important,
+1.0 blocks the merge. A gate names no path or symbol of this repository; `AGENTS.md` maps its terms.
+
+## architecture/program-address-has-one-owner
+
+weight: 0.6 · test: a count of a program address literal outside its owner
+
+A program's address comes from its published client, or else from its decoder, whose test matches it against the
+address string.
+
+Fails: a feature constants file and a fixture each define the vote program address.
+Passes: both import it from the vote decoder, whose test compares it with the address string.
 
 ## tests/fixture-values-have-one-source
 
 weight: 0.6 · test: judgement
 
-A test or story takes a well-known address from the client package that exports it, or from the shared fixture module
-when no installed client exports it. Any other value comes from the shared generator, a vanity address whose prefix
-names its role, or a local literal that only this case uses; the generator is preferred, because a copied literal
-drifts from its source and hides which values the case depends on.
+A test takes an address from its owner, or from the shared fixture module when nothing owns it, and every other value
+from the shared generator or a literal only this case uses.
 
-Fails: `` const CLOCK = 'SysvarC1ock11111111111111111111111111111111' `` in a story fixture, while a test in another
-module types the same string.
-Passes: the story imports the clock sysvar address from the shared fixture module, and makes its own account a vanity
-address with the prefix `VoteAccount`.
-Fix: Import the address from the client package or the shared fixture module, or generate the value with the shared
-generator.
+Fails: two stories each define the clock sysvar address.
+Passes: the story imports the clock sysvar from the shared fixture module and generates its own accounts.

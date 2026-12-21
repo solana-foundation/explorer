@@ -52,7 +52,7 @@
 **Applies to:** `app/features/**`, `app/entities/**`, `app/shared/**`
 
 - Cover features, entities, and shared modules with unit tests when adding or modifying code.
-- The shared fixture module is [`app/__fixtures__`](app/__fixtures__): `gen` is the shared generator, and `addresses` holds well-known addresses that no installed client package exports.
+- The shared fixture module is [`app/__fixtures__`](app/__fixtures__): `gen` is the shared generator, and `addresses` holds addresses that no client package or decoder exports. A program's decoder is its slice in [`packages/parsers/src/programs`](packages/parsers/src/programs).
 
 ## CI
 
