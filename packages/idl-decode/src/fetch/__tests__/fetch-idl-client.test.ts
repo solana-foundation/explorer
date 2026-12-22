@@ -443,29 +443,31 @@ describe('on-chain resolution', () => {
         const [error, client] = await fetchIdlClient(program, { rpc });
 
         expect(client).toBeUndefined();
-        // upstream's `payload` covers a failed read/download too, so it cannot be asserted as a data verdict
+        // upstream's `payload` covers a failed read too, so it cannot be asserted as a data verdict
         expect(isIdlError(error, IDL_ERROR__IDL_FETCH_FAILED)).toBe(true);
         expect(error?.cause).toBeDefined();
     });
 
-    it('should surface a url-sourced PMP payload failure as the typed fetch error', async () => {
-        const tokenkeg = loadTokenkegIdl();
-        const program = address(tokenkeg.program.publicKey);
-        const rpc = mockRpc({ [await pmpIdlAddress(program)]: pmpUrlIdlAccount(program, 'https://idl.invalid/x') });
-        vi.stubGlobal(
-            'fetch',
-            vi.fn(() => Promise.reject(new Error('network down'))),
-        );
-        try {
-            const [error, client] = await fetchIdlClient(program, { rpc });
+    it.each(['https://idl.invalid/x', 'http://idl.invalid/x'])(
+        'should surface a url-sourced PMP IDL as the typed fetch error without fetching it: %s',
+        async url => {
+            const tokenkeg = loadTokenkegIdl();
+            const program = address(tokenkeg.program.publicKey);
+            const rpc = mockRpc({ [await pmpIdlAddress(program)]: pmpUrlIdlAccount(program, url) });
+            const fetchSpy = vi.fn();
+            vi.stubGlobal('fetch', fetchSpy);
+            try {
+                const [error, client] = await fetchIdlClient(program, { rpc });
 
-            expect(client).toBeUndefined();
-            // the download upstream owns is unreachable — a blip, not a program that publishes bad bytes
-            expect(isIdlError(error, IDL_ERROR__IDL_FETCH_FAILED)).toBe(true);
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
+                expect(client).toBeUndefined();
+                // the owner chose the URL, so the server never requests it: the IDL is unavailable, not invalid
+                expect(isIdlError(error, IDL_ERROR__IDL_FETCH_FAILED)).toBe(true);
+                expect(fetchSpy).not.toHaveBeenCalled();
+            } finally {
+                vi.unstubAllGlobals();
+            }
+        },
+    );
 
     it('should thread the abort signal into the rpc reads of both legs', async () => {
         const seen: (AbortSignal | undefined)[] = [];

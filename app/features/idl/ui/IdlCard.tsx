@@ -38,7 +38,7 @@ import { IdlSection } from './IdlSection';
 export function IdlCard({ programId }: { programId: string }) {
     const { url, cluster } = useCluster();
     const network = clusterSlug(cluster);
-    const { idls } = useProgramIdls(programId, url, cluster);
+    const { idls, externalIdlUrl } = useProgramIdls(programId, url, cluster);
     const [searchStr, setSearchStr] = useState<string>('');
     const [isOrquestraDialogOpen, setIsOrquestraDialogOpen] = useState(false);
 
@@ -138,6 +138,16 @@ export function IdlCard({ programId }: { programId: string }) {
                             instructions below.
                         </span>
                     </div>
+
+                    {externalIdlUrl && (
+                        <div className="mb-6 space-y-1 text-sm">
+                            <p>
+                                This program points to an IDL hosted outside the chain. Explorer doesn&apos;t load IDLs
+                                from external URLs; store the IDL on-chain to show it here.
+                            </p>
+                            <p className="break-all font-mono text-xs text-neutral-400">{externalIdlUrl}</p>
+                        </div>
+                    )}
 
                     <div className="space-y-6">
                         <IdlInstructionSection

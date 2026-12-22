@@ -33,7 +33,10 @@ function mockProgramIdls(overrides: Partial<ProgramIdlPair>): void {
         programMetadataIdlAddress: undefined,
         ...overrides,
     };
-    mocks.useProgramIdls.mockReturnValue({ idls: getOnChainIdls(onChain) } satisfies ProgramIdls);
+    mocks.useProgramIdls.mockReturnValue({
+        externalIdlUrl: onChain.programMetadataIdlUrl,
+        idls: getOnChainIdls(onChain),
+    } satisfies ProgramIdls);
 }
 
 function createMockAnchorIdl(address = DEFAULT_ADDRESS): Idl {
@@ -275,6 +278,19 @@ describe('IdlCard', () => {
         // The IDL history link lives in the header, so it's offered even when the card has no IDL.
         expect(screen.getByRole('link', { name: /IDL history/i })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: /MCP & API/i })).toBeInTheDocument();
+    });
+
+    test('should show an externally hosted IDL URL as text, not a link', async () => {
+        const externalUrl = 'https://example.com/idl.json';
+        mockProgramIdls({ programMetadataIdlUrl: externalUrl });
+
+        renderCard();
+
+        await waitFor(() => {
+            expect(screen.getByText(externalUrl)).toBeInTheDocument();
+        });
+        expect(screen.getByText(/doesn't load IDLs from external URLs/)).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: externalUrl })).not.toBeInTheDocument();
     });
 
     test('should link to the idl.solana.com history view for the program', async () => {

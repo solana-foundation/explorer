@@ -15,6 +15,11 @@ export type ProgramIdlSources<IdlContent> = {
     programMetadataIdl: IdlContent;
     /** On-chain account the PMP IDL was read from (the PMP metadata account), when present. */
     programMetadataIdlAddress: string | undefined;
+    /**
+     * Set when the PMP IDL is hosted at an https URL, which the Explorer does not fetch. Chosen by the
+     * program's owner: display it as text, never as a link.
+     */
+    programMetadataIdlUrl?: string | undefined;
 };
 
 /** A program's resolved IDLs side by side, narrowed to the supported standards (Anchor / Codama). */

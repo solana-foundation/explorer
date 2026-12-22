@@ -287,8 +287,8 @@ importers:
         specifier: 2.1.0
         version: 2.1.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
       '@solana/idl':
-        specifier: 0.2.0
-        version: 0.2.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
+        specifier: 0.4.0
+        version: 0.4.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
       '@solana/kit':
         specifier: 8.6.0
         version: 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
@@ -891,8 +891,8 @@ importers:
         specifier: workspace:*
         version: link:../utils
       '@solana/idl':
-        specifier: 0.2.0
-        version: 0.2.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
+        specifier: 0.4.0
+        version: 0.4.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
       '@solana/kit':
         specifier: ^8.6.0
         version: 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
@@ -4488,6 +4488,12 @@ packages:
     peerDependencies:
       '@solana/kit': ^8.0.0
 
+  '@solana-program/program-metadata@0.11.0':
+    resolution: {integrity: sha512-0iK5yRqGP+IeJPrSBceB4sGNPD/sUiG8vj9C3qLZJO7jCx/1p0aFvEwrekwa3bTrhQGB1NCmq2UrlUMg/G2NPQ==}
+    hasBin: true
+    peerDependencies:
+      '@solana/kit': ^8.5.0
+
   '@solana-program/program-metadata@0.7.0':
     resolution: {integrity: sha512-/rR/cq0O9UYyZlrUHQ+ZSNa4zMj/Fab+hCHJ2RPR20gh9ZNmj94hPWWFRs5bo+QQnu2i2QZTyD3lWtBU93gDHw==}
     hasBin: true
@@ -4532,6 +4538,11 @@ packages:
     resolution: {integrity: sha512-Pjs2RINZHYmk/pqWNBCuQmfNjZT9woPJ/w7QkzzCSwcqcokbARtxsnIdgj4lJVxvr1DuxG8JGIbKnq6z1QRY6Q==}
     peerDependencies:
       '@solana/kit': ^8.0.0
+
+  '@solana-program/system@0.16.0':
+    resolution: {integrity: sha512-/RG6q2E2vG/XpdOt8Jj/kbQktPlL5JyJuNGAeN9wDcxKDKQtrGTJpDrJgQUxiEy23fsPNXQbLN8XeCtYoMof3Q==}
+    peerDependencies:
+      '@solana/kit': ^8.5.0
 
   '@solana-program/token-2022@0.14.0':
     resolution: {integrity: sha512-SXZ3EcYC7DV/TLg0SEfCW/MoDkNzdazSzf4EBAQ1BOMMEhF/BXusbsTpgIXPlgGst+EMR9BH9tHGU37RAVJ8uQ==}
@@ -4912,12 +4923,12 @@ packages:
       typescript:
         optional: true
 
-  '@solana/idl@0.2.0':
-    resolution: {integrity: sha512-k9Nd1iGx2sEnF0Of70hCxbkemJLzeBlyhy21m+PmS3jsGOm/4MfTrXG2BT7nPyDvAXd9Y6cnrqptwmvlQyigVQ==}
+  '@solana/idl@0.4.0':
+    resolution: {integrity: sha512-r3ribsnvR43J+dWRAxYayCcheFLYDp9Yp6VdBm2g+/4g50/sgBUQdoaGFBd4vkqGFSOO5JZ92SpMjurdqXFloA==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
-      '@solana/kit': ^6.4.0
+      '@solana/kit': ^8.5.0
 
   '@solana/instruction-plans@7.0.0':
     resolution: {integrity: sha512-uzXHztc8hLoT5TNWFsBX2DIETyp/Lr2l36O330s3YCgpRmfI4IRbBrjjq7TxDYFm/QY8+DD4CRG8p7wZSqG8dQ==}
@@ -9141,6 +9152,9 @@ packages:
 
   pako@2.1.0:
     resolution: {integrity: sha512-w+eufiZ1WuJYgPXbV/PO3NCMEc3xqylkKHzp8bxp1uW4qaSNQUkwmLLEc3kKsfz8lpV1F8Ht3U1Cm+9Srog2ug==}
+
+  pako@2.2.0:
+    resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
 
   parent-module@1.0.1:
     resolution: {integrity: sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==}
@@ -13977,6 +13991,16 @@ snapshots:
     dependencies:
       '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
 
+  '@solana-program/program-metadata@0.11.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
+    dependencies:
+      '@solana-program/system': 0.16.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
+      '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
+      commander: 13.1.0
+      pako: 2.1.0
+      picocolors: 1.1.1
+      smol-toml: 1.9.0
+      yaml: 2.9.0
+
   '@solana-program/program-metadata@0.7.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
     dependencies:
       '@solana-program/compute-budget': 0.15.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
@@ -14020,6 +14044,10 @@ snapshots:
       '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
 
   '@solana-program/system@0.14.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
+    dependencies:
+      '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
+
+  '@solana-program/system@0.16.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
     dependencies:
       '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
 
@@ -14350,11 +14378,12 @@ snapshots:
     optionalDependencies:
       typescript: 5.7.3
 
-  '@solana/idl@0.2.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
+  '@solana/idl@0.4.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
     dependencies:
-      '@solana-program/program-metadata': 0.7.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
+      '@solana-program/program-metadata': 0.11.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
       '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
       commander: 13.1.0
+      pako: 2.2.0
 
   '@solana/instruction-plans@7.0.0(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)':
     dependencies:
@@ -19950,6 +19979,8 @@ snapshots:
   pako@1.0.11: {}
 
   pako@2.1.0: {}
+
+  pako@2.2.0: {}
 
   parent-module@1.0.1:
     dependencies:

@@ -45,7 +45,9 @@ export function toPublishedIdl(
 ): PublishedIdl | undefined {
     if (result.status === 'absent') return undefined;
     if (result.status === 'corrupt') {
-        if (retryablePayload && result.reason === 'payload') {
+        // `url`: the IDL is hosted at a URL this package never follows (see fetchPmpIdl), so its bytes
+        // were not read — unavailable, not invalid.
+        if ((retryablePayload && result.reason === 'payload') || result.reason === 'url') {
             throw new IdlError(IDL_ERROR__IDL_FETCH_FAILED, { cause: result.cause });
         }
         throw new IdlError(IDL_ERROR__IDL_PARSE_FAILED, {
