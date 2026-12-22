@@ -185,14 +185,12 @@ describe('instruction-name-table', () => {
         });
 
         it('should keep the legacy form of an Anchor IDL that the converter rejects', () => {
+            // An instruction arg of an unknown type the Codama converter can't resolve, so conversion
+            // fails and the raw IDL is kept: its metadata still names the program, but with no
+            // discriminators there is no instruction table.
             const rejectedIdl = {
                 ...ammV3Legacy,
-                types: [
-                    {
-                        name: 'Pair',
-                        type: { fields: [{ name: 'pair', type: { tuple: ['u8', 'string'] } }], kind: 'struct' },
-                    },
-                ],
+                instructions: [{ accounts: [], args: [{ name: 'x', type: 'not-a-real-type' }], name: 'boom' }],
             } as unknown as SupportedIdl;
             expect(buildProgramIdlNames([rejectedIdl], ammV3Modern.address)).toEqual({
                 programName: 'Amm V3',
