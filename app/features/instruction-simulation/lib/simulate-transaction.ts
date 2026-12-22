@@ -1,23 +1,16 @@
 import type { SolanaRpc } from '@entities/cluster';
 import type { TransactionOutcome } from '@entities/compute-unit';
 import { type ParsedProgramLogs, parseProgramLogs } from '@entities/program-logs';
-import { type ParsedMessage, parseMessageWithLookupTables } from '@entities/transaction-data';
+import { parseMessageWithLookupTables } from '@entities/transaction-data';
 import {
-    type CompiledMessage,
+    encodeUnsignedWireTransaction,
     getTransactionConfig,
     type ParsedTransaction,
     type RawInstruction,
     type TransactionVersion,
     V1_DEFAULT_LOADED_ACCOUNTS_DATA_SIZE_LIMIT_BYTES,
 } from '@explorer/parsers/transaction';
-import {
-    type Address,
-    type Base64EncodedWireTransaction,
-    getBase64EncodedWireTransaction,
-    getCompiledTransactionMessageEncoder,
-    type SignaturesMap,
-    type TransactionMessageBytes,
-} from '@solana/kit';
+import type { Address, Base64EncodedWireTransaction } from '@solana/kit';
 import type {
     AccountInfo,
     ParsedAccountData,
@@ -28,6 +21,7 @@ import { PublicKey } from '@solana/web3.js';
 import { getTransactionInstructionError, type ProgramError } from '@utils/program-err';
 
 import { withNumbersInsteadOfBigInts } from '@/app/shared/lib/bigint-to-number';
+import { toBase64 } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
 import { toKitAddress, toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 
@@ -64,11 +58,11 @@ export async function simulateTransaction({
     messageBytes,
     accountBalances,
 }: SimulateOptions): Promise<SimulationResult> {
-    const { compiled, transaction } = await parseMessageWithLookupTables(rpc, messageBytes);
+    const { transaction } = await parseMessageWithLookupTables(rpc, messageBytes);
 
     let raw;
     try {
-        raw = await runSimulation(rpc, { compiled, transaction });
+        raw = await runSimulation(rpc, { messageBytes, transaction });
     } catch (cause) {
         throw (await inactiveV1GateError(rpc, transaction.version, cause)) ?? cause;
     }
@@ -151,14 +145,17 @@ type RawSimulation = {
  * Execute the RPC calls: fetch pre-simulation account state and run the simulation.
  * Returns raw data for interpretation.
  */
-async function runSimulation(rpc: SolanaRpc, { compiled, transaction }: ParsedMessage): Promise<RawSimulation> {
+async function runSimulation(
+    rpc: SolanaRpc,
+    { messageBytes, transaction }: { messageBytes: Uint8Array; transaction: ParsedTransaction<RawInstruction> },
+): Promise<RawSimulation> {
     const addresses = transaction.accounts.map(account => account.address);
     const accountKeys = addresses.map(address => toLegacyPublicKey(address));
 
     const parsedAccountsPre = await getMultipleParsedAccounts(rpc, addresses);
 
     const { value: simResult } = await rpc
-        .simulateTransaction(encodeUnsignedTransaction(compiled), {
+        .simulateTransaction(encodeUnsignedTransaction(messageBytes), {
             accounts: {
                 addresses,
                 encoding: 'base64',
@@ -196,20 +193,9 @@ async function runSimulation(rpc: SolanaRpc, { compiled, transaction }: ParsedMe
     };
 }
 
-/**
- * Needs no branch per version: the wire envelope must follow the version byte of the encoded message.
- * `simulate-transaction.test.ts` sends legacy, v0 and v1 messages through it.
- */
-function encodeUnsignedTransaction(compiled: CompiledMessage): Base64EncodedWireTransaction {
-    // Re-encode, as `decodeCompiledMessage` asks before sending, so trailing bytes never reach the node.
-    const messageBytes = getCompiledTransactionMessageEncoder().encode(compiled) as TransactionMessageBytes;
-    const signers = compiled.staticAccounts.slice(0, compiled.header.numSignerAccounts);
-    const signatures: SignaturesMap = Object.fromEntries(
-        // eslint-disable-next-line unicorn/no-null -- kit encodes a null signature as a zero-filled slot
-        signers.map(signer => [signer, null]),
-    );
-
-    return getBase64EncodedWireTransaction({ messageBytes, signatures });
+function encodeUnsignedTransaction(messageBytes: Uint8Array): Base64EncodedWireTransaction {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- base64 of whole wire transaction bytes
+    return toBase64(encodeUnsignedWireTransaction(messageBytes)) as Base64EncodedWireTransaction;
 }
 
 type KitParsedAccount = {

@@ -1,6 +1,9 @@
+import { getBase58Encoder } from '@solana/kit';
 import { Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 
+import { EDGENET_MIXED_V2_TRANSACTION } from '@/app/entities/transaction-data/__fixtures__/ml-dsa-44';
+import { toBase64 } from '@/app/shared/lib/bytes';
 import { invariant } from '@/app/shared/lib/invariant';
 
 import { base64TxSearchProvider } from '../base64-tx-search-provider';
@@ -48,6 +51,19 @@ describe('base64TxSearchProvider', () => {
         expect(Array.isArray(signatures)).toBe(true);
         expect(signatures).toHaveLength(1);
         expect(typeof signatures[0]).toBe('string');
+    });
+
+    it('should write a v2 Ed25519 signature as its base58 and an ML-DSA-44 signature as base58 of the whole entry', async () => {
+        const results = await base64TxSearchProvider.search(toBase64(EDGENET_MIXED_V2_TRANSACTION), ctx);
+        const raw = extractParams(results[0]?.options[0]?.pathname).get('signatures');
+        invariant(raw, 'expected signatures param in inspector URL');
+        const [ed25519Value, mlDsa44Value]: string[] = JSON.parse(raw);
+        invariant(ed25519Value && mlDsa44Value, 'expected two signature strings');
+        const mlDsa44Entry = getBase58Encoder().encode(mlDsa44Value);
+
+        expect(getBase58Encoder().encode(ed25519Value)).toHaveLength(64);
+        expect(mlDsa44Entry).toHaveLength(3734);
+        expect(mlDsa44Entry[0]).toBe(0x01);
     });
 
     it('should omit signatures param for unsigned transactions', async () => {

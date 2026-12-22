@@ -6,11 +6,14 @@ import { SolBalance } from '@components/common/SolBalance';
 import { InstructionIntentList } from '@entities/instruction-intent';
 import { SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import {
-    isEd25519Signature,
+    isV2MessageBytes,
     LAMPORTS_PER_SIGNATURE,
     transactionSizeLimit,
     transactionWireSize,
+    type TypedSignature,
+    typedSignatureToBase58,
     type V1ResourceLimits,
+    V2_TRANSACTION_VERSION,
 } from '@explorer/parsers/transaction';
 import { usePrevious } from '@mantine/hooks';
 import { useFetchAccountInfo } from '@providers/accounts';
@@ -47,6 +50,7 @@ import { AddressWithContext, createFeePayerValidator } from './AddressWithContex
 import {
     decodeInspectorMessage,
     type InspectorData,
+    readUrlSignatures,
     readV1ResourceLimits,
     type SquadsProposalAccountData,
     type TransactionData,
@@ -174,10 +178,10 @@ function decodeUrlParams(
         return ['', params, refreshUrl];
     }
 
-    let signatures: (string | undefined)[] | undefined = undefined;
+    let signatureStrings: (string | undefined)[] | undefined = undefined;
     if (typeof signaturesParam === 'string') {
         try {
-            signatures = decodeSignatures(signaturesParam);
+            signatureStrings = decodeSignatures(signaturesParam);
         } catch (_err) {
             params.delete('signatures');
             refreshUrl = true;
@@ -189,6 +193,18 @@ function decodeUrlParams(
 
         if (buffer.length < MIN_MESSAGE_LENGTH) {
             throw new Error('message buffer is too short');
+        }
+
+        // The message bytes tell how to read each string: in a v2 message, a string can be an ML-DSA-44 entry.
+        // A bad v2 `signatures` param drops only that param, so the message still renders.
+        let signatures: (TypedSignature | undefined)[] | undefined = undefined;
+        if (signatureStrings) {
+            try {
+                signatures = readUrlSignatures(signatureStrings, buffer);
+            } catch (_err) {
+                params.delete('signatures');
+                refreshUrl = true;
+            }
         }
 
         return [decodeInspectorMessage(buffer, signatures), params, refreshUrl];
@@ -369,7 +385,8 @@ export function TransactionInspectorPage({
             let nextQueryParams;
 
             if (inspectorData.signatures !== undefined) {
-                const signaturesParam = encodeURIComponent(JSON.stringify(inspectorData.signatures));
+                const signatureStrings = inspectorData.signatures.map(entry => entry && typedSignatureToBase58(entry));
+                const signaturesParam = encodeURIComponent(JSON.stringify(signatureStrings));
                 if (currentSearchParams.get('signatures') !== signaturesParam) {
                     nextQueryParams ||= new URLSearchParams(currentSearchParams?.toString());
                     nextQueryParams.set('signatures', signaturesParam);
@@ -482,11 +499,6 @@ export function PermalinkView({
         return <ErrorCard text="Transaction was not found" retry={reset} retryText="Reset" />;
     }
 
-    // The inspector decodes the message with kit, which rejects the 0x82 version byte of a v2 message.
-    if (transaction.parsedTransaction.version === 2) {
-        return <ErrorCard text="The inspector does not support v2 transactions yet" />;
-    }
-
     const { messageBytes, meta, parsedTransaction } = transaction;
     const tx: TransactionData = {
         accountBalances: meta,
@@ -496,10 +508,7 @@ export function PermalinkView({
         }),
         message: transaction.message,
         rawMessage: messageBytes,
-        // The inspector verifies Ed25519 signatures only, so a slot of any other scheme shows as unsigned.
-        signatures: parsedTransaction.signatures.map(entry =>
-            entry && isEd25519Signature(entry) ? entry.signature : undefined,
-        ),
+        signatures: parsedTransaction.signatures,
     };
 
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
@@ -661,6 +670,8 @@ function InspectorOverviewCard({
     const feePayerValidator = createFeePayerValidator(fee);
 
     const size = React.useMemo(() => transactionWireSize(raw), [raw]);
+    // The web3.js message of a v2 transaction comes from its 0x81 copy, so the version comes from the 0x82 bytes.
+    const version = isV2MessageBytes(raw) ? V2_TRANSACTION_VERSION : message.version;
     const sizeLimit = transactionSizeLimit(raw);
     const v1ResourceLimits = useV1ResourceLimits(raw);
 
@@ -678,7 +689,7 @@ function InspectorOverviewCard({
         { label: 'Fees', value: <SolBalance lamports={fee} /> },
         {
             label: 'Transaction Version',
-            value: formatTransactionVersion(message.version),
+            value: formatTransactionVersion(version),
             valueClassName: 'uppercase',
         },
         ...(v1ResourceLimits

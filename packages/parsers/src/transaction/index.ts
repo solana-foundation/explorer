@@ -15,9 +15,27 @@ export type {
     TransactionVersion,
     TypedSignature,
 } from './types.js';
-export { isV1MessageBytes, MAX_PARSED_TRANSACTION_VERSION, normalizeVersion, toV1MessageBytes } from './version.js';
-export { type DecodedWireTransaction, decodeWireTransaction } from './wire.js';
-export { isEd25519Signature, isMlDsa44Signature } from './typed-signature.js';
+export {
+    isV1MessageBytes,
+    isV2MessageBytes,
+    MAX_PARSED_TRANSACTION_VERSION,
+    normalizeVersion,
+    toV1MessageBytes,
+    V2_TRANSACTION_VERSION,
+} from './version.js';
+export {
+    decodeTransactionMessage,
+    type DecodedWireTransaction,
+    decodeWireTransaction,
+    encodeUnsignedWireTransaction,
+} from './wire.js';
+export {
+    isEd25519Signature,
+    isMlDsa44Signature,
+    parseTypedSignatures,
+    typedSignatureToBase58,
+} from './typed-signature.js';
+export { deriveTypedSignerAddress } from './typed-signer-address.js';
 export {
     getTransactionIndexKey,
     isTransactionIndexKey,
@@ -42,7 +60,6 @@ export {
 } from './constants.js';
 export { derivePriorityFeeLamports, resolvePriorityFeeLamports } from './fees.js';
 export {
-    decodeCompiledMessage,
     fromCompiledMessage,
     fromMessageBytes,
     fromRpcTransaction,

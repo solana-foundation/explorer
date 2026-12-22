@@ -1,3 +1,4 @@
+import { isEd25519Signature, SIGNATURE_SCHEME } from '@explorer/parsers/transaction';
 import {
     bytesEqual,
     getBase58Encoder,
@@ -6,8 +7,9 @@ import {
     getTransactionDecoder,
 } from '@solana/kit';
 import { PublicKey, SystemProgram, TransactionMessage, VersionedMessage, VersionedTransaction } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
+import { EDGENET_MIXED_V2_TRANSACTION } from '@/app/entities/transaction-data/__fixtures__/ml-dsa-44';
 import {
     createWeb3TransactionMessage,
     FEE_PAYER,
@@ -19,6 +21,22 @@ import { parseTransactionBytes } from '../parse-transaction-bytes';
 const BASE58_ENCODER = getBase58Encoder();
 
 describe('parseTransactionBytes', () => {
+    it('should return the 0x82 message bytes and the typed entries of a v2 transaction', () => {
+        const result = parseTransactionBytes(EDGENET_MIXED_V2_TRANSACTION);
+
+        expect(result.messageBytes).toEqual(EDGENET_MIXED_V2_TRANSACTION.slice(0, 196));
+        expect(result.signatures?.map(entry => entry?.scheme)).toEqual([
+            SIGNATURE_SCHEME.ed25519,
+            SIGNATURE_SCHEME.mlDsa44,
+        ]);
+    });
+
+    it('should treat a bare v2 message as message-only', () => {
+        const messageBytes = EDGENET_MIXED_V2_TRANSACTION.slice(0, 196);
+
+        expect(parseTransactionBytes(messageBytes)).toEqual({ messageBytes });
+    });
+
     it.each([
         ['legacy', createLegacyMessageBytes],
         ['v0', createV0MessageBytes],
@@ -40,11 +58,9 @@ describe('parseTransactionBytes', () => {
         const result = parseTransactionBytes(txBytes);
 
         expect(result.signatures).toHaveLength(1);
-        if (!result.signatures?.[0]) {
-            throw new Error('Expected at least one signature');
-        }
-        // 64-byte ed25519 signature roundtrips through base58
-        expect(BASE58_ENCODER.encode(result.signatures[0])).toHaveLength(64);
+        const firstSignature = result.signatures?.[0];
+        assert(firstSignature && isEd25519Signature(firstSignature));
+        expect(BASE58_ENCODER.encode(firstSignature.signature)).toHaveLength(64);
         expect(VersionedMessage.deserialize(result.messageBytes).header.numRequiredSignatures).toBe(1);
     });
 
@@ -93,8 +109,8 @@ describe('parseTransactionBytes', () => {
         const result = parseTransactionBytes(tx);
 
         const firstSig = result.signatures?.[0];
-        if (!firstSig) throw new Error('Expected first signature to be defined');
-        expect(new Uint8Array(BASE58_ENCODER.encode(firstSig))).toEqual(knownSigBytes);
+        assert(firstSig && isEd25519Signature(firstSig));
+        expect(new Uint8Array(BASE58_ENCODER.encode(firstSig.signature))).toEqual(knownSigBytes);
     });
 
     it('should fall back when bytes after signatures fail to deserialize', () => {

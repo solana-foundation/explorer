@@ -1,7 +1,6 @@
 import {
     blockhash,
     type CompiledTransactionMessageWithLifetime,
-    getCompiledTransactionMessageEncoder,
     type LegacyCompiledTransactionMessage,
     SolanaError,
     TRANSACTION_CONFIG_COMPUTE_UNIT_LIMIT_BIT_MASK,
@@ -17,7 +16,6 @@ import {
     UnsupportedTransactionVersionError,
 } from '../errors.js';
 import {
-    decodeCompiledMessage,
     fromCompiledMessage,
     fromMessageBytes,
     fromRpcTransaction,
@@ -32,6 +30,9 @@ import {
     base64WireResponse,
     compiledWithDuplicateFeePayer,
     ED25519_SIGNATURE,
+    EDGENET_ED25519_SIGNER,
+    EDGENET_ML_DSA_44_SIGNER,
+    edgenetMixedV2Message,
     INSTRUCTION_DATA,
     jsonParsedResponse,
     jsonResponse,
@@ -257,45 +258,6 @@ describe('fromCompiledMessage', () => {
     });
 });
 
-describe('decodeCompiledMessage', () => {
-    it.each([
-        ['legacy', legacyTransaction],
-        ['v0', v0Transaction],
-        ['v1', v1Transaction],
-    ] as const)('should decode %s message bytes into a message that encodes back to them', (_label, fixture) => {
-        const messageBytes = fixture.messageBytes();
-
-        expect(getCompiledTransactionMessageEncoder().encode(decodeCompiledMessage(messageBytes))).toEqual(
-            messageBytes,
-        );
-    });
-
-    it('should ignore bytes past the end of the message', () => {
-        const messageBytes = v1Transaction.messageBytes();
-
-        expect(decodeCompiledMessage(new Uint8Array([...messageBytes, 0x00]))).toEqual(
-            decodeCompiledMessage(messageBytes),
-        );
-    });
-
-    it('should reject message bytes of an unknown version', () => {
-        const bytes = v1Transaction.messageBytes();
-        bytes[0] = 0x82;
-
-        expect(() => decodeCompiledMessage(bytes)).toThrow(UnsupportedTransactionVersionError);
-    });
-
-    it('should reject v1 message bytes that set only one of the two priority fee mask bits', () => {
-        expect(() => decodeCompiledMessage(v1MessageBytesWithHalfSetPriorityFeeMask())).toThrow(
-            InvalidTransactionConfigError,
-        );
-    });
-
-    it('should reject bytes that do not decode', () => {
-        expect(() => decodeCompiledMessage(new Uint8Array([]))).toThrow(MalformedTransactionError);
-    });
-});
-
 describe('fromMessageBytes', () => {
     it.each([
         ['legacy', legacyTransaction],
@@ -327,10 +289,34 @@ describe('fromMessageBytes', () => {
 
     it('should reject message bytes of an unknown version', () => {
         const bytes = v1Transaction.messageBytes();
-        bytes[0] = 0x82;
+        bytes[0] = 0x83;
 
         expect(() => fromMessageBytes(bytes)).toThrow(UnsupportedTransactionVersionError);
-        expect(() => fromMessageBytes(bytes)).toThrow('Unsupported transaction version: 2');
+        expect(() => fromMessageBytes(bytes)).toThrow('Unsupported transaction version: 3');
+    });
+
+    it('should parse v2 message bytes as version 2 with the signers of the message', () => {
+        const transaction = fromMessageBytes(edgenetMixedV2Message());
+
+        expect(transaction.version).toBe(2);
+        expect(transaction.accounts.filter(account => account.signer).map(account => account.address)).toEqual([
+            EDGENET_ED25519_SIGNER,
+            EDGENET_ML_DSA_44_SIGNER,
+        ]);
+    });
+
+    it('should parse the signature strings of v2 message bytes as typed signatures', () => {
+        const transaction = fromMessageBytes(edgenetMixedV2Message(), {
+            signatures: [gen.signature(1), mlDsa44EntryBase58()],
+        });
+
+        expect(transaction.signatures).toEqual([ED25519_SIGNATURE, ML_DSA_44_SIGNATURE]);
+    });
+
+    it('should reject v2 message bytes that carry more than the message', () => {
+        expect(() => fromMessageBytes(new Uint8Array([...edgenetMixedV2Message(), 0x00]))).toThrow(
+            'trailing data or a non-canonical encoding',
+        );
     });
 
     it('should reject v1 message bytes that set only one of the two priority fee mask bits', () => {

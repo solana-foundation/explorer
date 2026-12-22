@@ -1,3 +1,5 @@
+import type { ReadonlyUint8Array } from '@solana/kit';
+
 import { MalformedTransactionError, UnsupportedTransactionVersionError } from './errors.js';
 import type { RpcTransactionVersion, TransactionVersion } from './types.js';
 
@@ -12,6 +14,8 @@ const V1_MESSAGE_PREFIX = 0x81;
 /** The v2 wire prefix: the version flag bit (0x80) with version number 2. */
 const V2_MESSAGE_PREFIX = 0x82;
 
+export const V2_TRANSACTION_VERSION = 2;
+
 /** The newest version the parser reads, sent as the RPC `maxSupportedTransactionVersion`. */
 export const MAX_PARSED_TRANSACTION_VERSION = 2;
 
@@ -19,7 +23,6 @@ export function isV1MessageBytes(bytes: Uint8Array): boolean {
     return bytes.length > 0 && bytes[0] === V1_MESSAGE_PREFIX;
 }
 
-/** Exported for module use, not from index.ts. */
 export function isV2MessageBytes(bytes: Uint8Array): boolean {
     return bytes[0] === V2_MESSAGE_PREFIX;
 }
@@ -35,6 +38,17 @@ export function toV1MessageBytes(bytes: Uint8Array): Uint8Array {
     const v1Bytes = bytes.slice();
     v1Bytes[0] = V1_MESSAGE_PREFIX;
     return v1Bytes;
+}
+
+/**
+ * Exported for module use, not from index.ts.
+ * A copy of v1 bytes with the v2 version byte, the inverse of {@link toV1MessageBytes}.
+ * kit re-encodes a v2 message as v1, and the signers signed byte 0x82, so the copy gets 0x82 back.
+ */
+export function toV2MessageBytes(v1Bytes: ReadonlyUint8Array): Uint8Array {
+    const v2Bytes = new Uint8Array(v1Bytes);
+    v2Bytes[0] = V2_MESSAGE_PREFIX;
+    return v2Bytes;
 }
 
 /**

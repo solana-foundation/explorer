@@ -1,4 +1,4 @@
-import type { TransactionVersion } from '@solana/kit';
+import type { TransactionVersion } from '@explorer/parsers/transaction';
 
 /**
  * A transaction version as the UI writes it: `legacy` bare, every numbered version `v`-prefixed.

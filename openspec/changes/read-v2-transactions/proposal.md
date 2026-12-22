@@ -28,7 +28,11 @@
 
 **Apply the v1 rules to v2.** SIMD-0759 counts each typed signature as one signature for fees and gives v2 the v1 size limit. PR #131 applies the v1 signature, account and size limits to v2 in `runtime-transaction/src/transaction_limits.rs`. The Blueshift reference reads a v2 config with the v1 `from_v1_config`.
 
-**Show an error card for v2 in the inspector.** The inspector decodes through kit and web3.js, which reject `0x82`. Inspector v2 decoding and ML-DSA-44 verification are a separate change, because verification needs a crypto dependency Explorer does not have.
+**Decode v2 in the inspector the same way.** The inspector decodes through kit and web3.js, which reject `0x82`, so both read a `0x81` copy. Signature checks, the wire size and simulation use the `0x82` bytes. ML-DSA-44 verification is the separate change `verify-ml-dsa-44-in-inspector`, which adds `@noble/post-quantum`.
+
+**Simulate v2 with one Ed25519 entry of zeros per signer.** Simulation does not check signatures, and an Ed25519 entry is 65 bytes against 3,734 for ML-DSA-44. On edgenet, `simulateTransaction` accepts this envelope with `sigVerify: false` and with `sigVerify` unset.
+
+- Rejected: name the v2 feature gate when a simulation fails, as the inspector does for v1. The only gate seen is `TxV2Dev111111111111111111111111111111111111` on edgenet, where it is active. Devnet and mainnet-beta have no such account and answer a v2 simulation with `-32602 failed to deserialize transaction`.
 
 ## What Changes
 
@@ -37,7 +41,7 @@
 - The transaction, block, history, search and OG routes accept a v2 key. `isTransactionIndexKey` replaces `isSignatureValid`.
 - The block table, address history, and search link a v2 transaction by its hex ID.
 - The transaction page shows the hex ID of a v2 transaction in a "Transaction ID" row in place of the "Signature" row.
-- The inspector shows "The inspector does not support v2 transactions yet" for a v2 transaction.
+- The inspector decodes, shows and simulates a v2 transaction, and its Signatures card verifies Ed25519 signers. `@explorer/parsers/transaction` adds `decodeTransactionMessage`, `encodeUnsignedWireTransaction`, `isV2MessageBytes`, `parseTypedSignatures` and `typedSignatureToBase58`, and `decodeCompiledMessage` leaves its exports.
 - `packages/parsers` declares `@noble/hashes` for BLAKE3, at the version the root already pins.
 
 ## Impact

@@ -7,7 +7,7 @@
 | Dynamic | `/address/[address]` | 490 kB | 800 kB |
 | Dynamic | `/address/[address]/account-data` | 500 kB | 810 kB |
 | Dynamic | `/address/[address]/anchor-account` | 460 kB | 770 kB |
-| Dynamic | `/address/[address]/attestation` | 450 kB | 770 kB |
+| Dynamic | `/address/[address]/attestation` | 460 kB | 770 kB |
 | Dynamic | `/address/[address]/attributes` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/blockhashes` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/compression` | 460 kB | 770 kB |
@@ -24,7 +24,7 @@
 | Dynamic | `/address/[address]/slot-hashes` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/stake-history` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/subscriptions` | 450 kB | 770 kB |
-| Dynamic | `/address/[address]/token-extensions` | 460 kB | 770 kB |
+| Dynamic | `/address/[address]/token-extensions` | 460 kB | 780 kB |
 | Dynamic | `/address/[address]/tokens` | 470 kB | 780 kB |
 | Dynamic | `/address/[address]/transfers` | 460 kB | 780 kB |
 | Dynamic | `/address/[address]/verified-build` | 460 kB | 770 kB |
@@ -53,7 +53,7 @@
 | Dynamic | `/api/verification/rugcheck/[mintAddress]` | — | — |
 | Dynamic | `/block/[slot]` | 270 kB | 580 kB |
 | Dynamic | `/block/[slot]/accounts` | 250 kB | 560 kB |
-| Dynamic | `/block/[slot]/programs` | 250 kB | 560 kB |
+| Dynamic | `/block/[slot]/programs` | 250 kB | 570 kB |
 | Dynamic | `/block/[slot]/rewards` | 260 kB | 570 kB |
 | Dynamic | `/epoch/[epoch]` | 20 kB | 340 kB |
 | Static | `/feature-gates` | 50 kB | 370 kB |
@@ -67,5 +67,5 @@
 | Dynamic | `/robots.txt` | — | — |
 | Static | `/tos` | 10 kB | 330 kB |
 | Dynamic | `/tx/[signature]` | 570 kB | 890 kB |
-| Dynamic | `/tx/[signature]/inspect` | 530 kB | 850 kB |
-| Static | `/tx/inspector` | 530 kB | 850 kB |
+| Dynamic | `/tx/[signature]/inspect` | 540 kB | 850 kB |
+| Static | `/tx/inspector` | 540 kB | 850 kB |
