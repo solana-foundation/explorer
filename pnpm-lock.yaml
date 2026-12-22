@@ -853,8 +853,8 @@ importers:
         specifier: workspace:*
         version: link:../utils
       '@solana/idl':
-        specifier: 0.2.0
-        version: 0.2.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
+        specifier: 0.4.0
+        version: 0.4.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
       '@solana/kit':
         specifier: ^8.6.0
         version: 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
@@ -4883,13 +4883,6 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
-
-  '@solana/idl@0.2.0':
-    resolution: {integrity: sha512-k9Nd1iGx2sEnF0Of70hCxbkemJLzeBlyhy21m+PmS3jsGOm/4MfTrXG2BT7nPyDvAXd9Y6cnrqptwmvlQyigVQ==}
-    engines: {node: '>=20'}
-    hasBin: true
-    peerDependencies:
-      '@solana/kit': ^6.4.0
 
   '@solana/idl@0.4.0':
     resolution: {integrity: sha512-r3ribsnvR43J+dWRAxYayCcheFLYDp9Yp6VdBm2g+/4g50/sgBUQdoaGFBd4vkqGFSOO5JZ92SpMjurdqXFloA==}
@@ -14358,12 +14351,6 @@ snapshots:
   '@solana/functional@8.6.0(typescript@5.7.3)':
     optionalDependencies:
       typescript: 5.7.3
-
-  '@solana/idl@0.2.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
-    dependencies:
-      '@solana-program/program-metadata': 0.7.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))
-      '@solana/kit': 8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10)
-      commander: 13.1.0
 
   '@solana/idl@0.4.0(@solana/kit@8.6.0(bufferutil@4.0.7)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.7.3)(utf-8-validate@5.0.10))':
     dependencies:

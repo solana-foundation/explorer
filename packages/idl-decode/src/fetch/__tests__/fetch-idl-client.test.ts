@@ -443,7 +443,7 @@ describe('on-chain resolution', () => {
         const [error, client] = await fetchIdlClient(program, { rpc });
 
         expect(client).toBeUndefined();
-        // upstream's `payload` covers a failed read/download too, so it cannot be asserted as a data verdict
+        // upstream's `payload` covers a failed read too, so it cannot be asserted as a data verdict
         expect(isIdlError(error, IDL_ERROR__IDL_FETCH_FAILED)).toBe(true);
         expect(error?.cause).toBeDefined();
     });
@@ -462,6 +462,24 @@ describe('on-chain resolution', () => {
             expect(client).toBeUndefined();
             // the download upstream owns is unreachable — a blip, not a program that publishes bad bytes
             expect(isIdlError(error, IDL_ERROR__IDL_FETCH_FAILED)).toBe(true);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('should surface a non-https url-sourced PMP IDL as a parse failure without fetching it', async () => {
+        const tokenkeg = loadTokenkegIdl();
+        const program = address(tokenkeg.program.publicKey);
+        const rpc = mockRpc({ [await pmpIdlAddress(program)]: pmpUrlIdlAccount(program, 'http://idl.invalid/x') });
+        const fetchSpy = vi.fn();
+        vi.stubGlobal('fetch', fetchSpy);
+        try {
+            const [error, client] = await fetchIdlClient(program, { rpc });
+
+            expect(client).toBeUndefined();
+            // a refused URL fails the same way on every retry — a fact about the account, not a blip
+            expect(isIdlError(error, IDL_ERROR__IDL_PARSE_FAILED)).toBe(true);
+            expect(fetchSpy).not.toHaveBeenCalled();
         } finally {
             vi.unstubAllGlobals();
         }

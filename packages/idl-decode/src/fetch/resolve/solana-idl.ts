@@ -1,6 +1,13 @@
 // The single place @solana/idl's conventions are flipped to ours: it types the whole rpc client and
 // threads no abort signal, and it reports data outcomes as values while we throw coded IdlErrors.
-import { type IdlResult, parseIdl, type PmpIdlResult, type SolanaRpcClient } from '@solana/idl';
+import {
+    type IdlResult,
+    parseIdl,
+    type PmpIdlResult,
+    PmpUrlSourceError,
+    type PmpUrlSourceErrorKind,
+    type SolanaRpcClient,
+} from '@solana/idl';
 import type { Address } from '@solana/kit';
 
 import { IDL_ERROR__IDL_FETCH_FAILED, IDL_ERROR__IDL_PARSE_FAILED, IdlError } from '../../errors.js';
@@ -18,6 +25,10 @@ export type PublishedIdl = {
     idl: unknown;
     source: IdlSource;
 };
+
+// A URL-hosted IDL whose download failed in transit may succeed on retry; every other kind (bad URL,
+// non-https, oversized, empty, disabled) fails the same way each time, so it is a data verdict.
+const RETRYABLE_URL_KINDS: ReadonlySet<PmpUrlSourceErrorKind> = new Set(['http-status', 'network', 'timeout']);
 
 /** Binds the caller's abort signal to the account reads, which upstream never threads itself. */
 export function toIdlRpc(rpc: IdlFetcherRpc, abortSignal: AbortSignal | undefined): SolanaRpcClient {
@@ -45,7 +56,10 @@ export function toPublishedIdl(
 ): PublishedIdl | undefined {
     if (result.status === 'absent') return undefined;
     if (result.status === 'corrupt') {
-        if (retryablePayload && result.reason === 'payload') {
+        if (
+            (retryablePayload && result.reason === 'payload') ||
+            (result.cause instanceof PmpUrlSourceError && RETRYABLE_URL_KINDS.has(result.cause.kind))
+        ) {
             throw new IdlError(IDL_ERROR__IDL_FETCH_FAILED, { cause: result.cause });
         }
         throw new IdlError(IDL_ERROR__IDL_PARSE_FAILED, {
