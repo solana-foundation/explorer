@@ -36,6 +36,11 @@ ignoreScripts: true
 
 minimumReleaseAge: 20160
 
+minimumReleaseAgeExclude:
+  # 0.4.0 (2026-12-22) adds `followUrlSources: false`, which the Explorer needs so it never
+  # fetches owner-chosen IDL URLs. Clears the quarantine window on 2027-01-05; remove then.
+  - '@solana/idl'
+
 # Pin resolution to the public npm registry so it can't silently inherit a
 # global/org .npmrc mirror. Scoped keys (e.g. '@my-org') can be added here.
 registries:

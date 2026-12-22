@@ -126,8 +126,12 @@ describe('resolveProgramIdls', () => {
         mocks.fetchPmpIdl.mockResolvedValueOnce({
             address: PMP_PDA,
             authority: null,
-            cause: new PmpUrlSourceError('https://example.com/native.json', 'following URL data sources is disabled'),
-            reason: 'payload',
+            cause: new PmpUrlSourceError(
+                'https://example.com/native.json',
+                'disabled',
+                'following URL data sources is disabled',
+            ),
+            reason: 'url',
             source: 'pmp',
             status: 'corrupt',
         } as never);
