@@ -26,6 +26,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Box, ChevronDown, Layers, Menu, Moon, Sun } from 'react-feather';
 import useSWR from 'swr';
 
+import { ROUTE_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
+
 const inter = localFont({
     src: './styles/inter/inter-latin-wght-normal.woff2',
     variable: '--overview-font',
@@ -141,7 +143,7 @@ function Header({ light, theme }: { light: boolean; theme: (value: boolean) => v
     );
 }
 async function loadPrices(url: string): Promise<number[]> {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
     if (!response.ok) throw new Error('Price unavailable');
     return response.json();
 }

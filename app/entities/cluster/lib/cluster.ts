@@ -87,6 +87,13 @@ function publicUrl(cluster: ServerCluster, endpoint: string) {
         : new URL(`/api/network-read?cluster=${clusterSlug(cluster)}`, window.location.origin).href;
 }
 
+// The public nodes serve the deployed Explorer from their `explorer-api` hosts.
+function browserPublicUrl(endpoint: string) {
+    return typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? endpoint
+        : endpoint.replace('//api.', '//explorer-api.');
+}
+
 // Custom is the only cluster whose URL is not derivable; every other one resolves to a fixed configured
 // URL and ignores a custom endpoint. Keeping the endpoint inside the Custom arm makes that the shape of
 // the data, so no consumer has to re-derive "is this endpoint relevant?" for itself.
@@ -111,6 +118,24 @@ export function clusterUrl(selection: ClusterSelection): string {
         case Cluster.Custom:
             // No fallback branch: the type guarantees an endpoint here.
             return selection.endpoint.href;
+    }
+}
+
+/**
+ * The endpoint for sending and confirming transactions. The read route rejects writes and cannot carry the
+ * websocket that web3.js derives from the RPC URL, so the built-in clusters connect to their public nodes directly.
+ */
+export function transactionClusterUrl(selection: ClusterSelection): string {
+    switch (selection.cluster) {
+        case Cluster.Devnet:
+            return process.env.NEXT_PUBLIC_DEVNET_RPC_URL || browserPublicUrl(DEVNET_URL);
+        case Cluster.Mainnet:
+            return process.env.NEXT_PUBLIC_MAINNET_RPC_URL || browserPublicUrl(MAINNET_BETA_URL);
+        case Cluster.Testnet:
+            return process.env.NEXT_PUBLIC_TESTNET_RPC_URL || browserPublicUrl(TESTNET_URL);
+        case Cluster.Edgenet:
+        case Cluster.Custom:
+            return clusterUrl(selection);
     }
 }
 

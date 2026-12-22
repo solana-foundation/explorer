@@ -95,4 +95,28 @@ describe('NetworkActivity', () => {
         expect(await screen.findByRole('status')).toHaveTextContent('Showing previous results. Retrying shortly.');
         expect(screen.getByRole('link', { name: 'Latest block' })).toBeInTheDocument();
     });
+
+    it.each([null, undefined])('should keep a block row when its rewards are %s', async rewards => {
+        mocks.getBlock.mockReturnValue({
+            send: vi.fn().mockResolvedValue({ rewards, signatures: [VALID_SIGNATURE] }),
+        });
+        render(<NetworkActivity />);
+
+        expect(await screen.findByRole('link', { name: 'Latest block' })).toHaveAttribute(
+            'href',
+            '/block/100?cluster=devnet',
+        );
+        expect(screen.getAllByText('—')).toHaveLength(5);
+    });
+
+    it('should report an idle cluster once its blocks load without transactions', async () => {
+        mocks.getBlock.mockReturnValue({
+            send: vi.fn().mockResolvedValue({ rewards: [], signatures: [] }),
+        });
+        render(<NetworkActivity />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('Loading network activity…');
+        expect(await screen.findByText('No transactions in recent blocks.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '100' })).toBeInTheDocument();
+    });
 });

@@ -5,6 +5,7 @@ export {
     ENUMERABLE_CLUSTERS,
     type EnumerableCluster,
     isEnumerableCluster,
+    transactionClusterUrl,
 } from './lib/cluster';
 export { type ConnectableUrl, toConnectableUrl } from './lib/connectable-url';
 export type { ClusterInfo } from './lib/types';

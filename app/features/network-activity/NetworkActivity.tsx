@@ -35,6 +35,7 @@ function Feed({ url }: { url: string }) {
     const buildClusterPath = useBuildClusterPath();
     const [blocks, setBlocks] = useState<BlockRow[]>([]);
     const [failed, setFailed] = useState(false);
+    const [loaded, setLoaded] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -71,7 +72,7 @@ function Feed({ url }: { url: string }) {
 
                         return {
                             count: block.signatures.length,
-                            leader: block.rewards.find(reward => reward.rewardType === 'Fee')?.pubkey,
+                            leader: block.rewards?.find(reward => reward.rewardType === 'Fee')?.pubkey,
                             signatures: block.signatures.slice(0, SIGNATURE_COUNT),
                             slot,
                         };
@@ -85,6 +86,7 @@ function Feed({ url }: { url: string }) {
                     }
 
                     initialized = true;
+                    setLoaded(true);
                     const rows = values.filter((value): value is BlockRow => value !== undefined);
                     setBlocks(previous =>
                         [...rows, ...previous.filter(row => row.slot < latest)].slice(0, BLOCK_COUNT),
@@ -151,7 +153,12 @@ function Feed({ url }: { url: string }) {
                     }
                     title="Latest transactions"
                 />
-                <TransactionsTable buildClusterPath={buildClusterPath} failed={failed} transactions={transactions} />
+                <TransactionsTable
+                    buildClusterPath={buildClusterPath}
+                    failed={failed}
+                    loaded={loaded}
+                    transactions={transactions}
+                />
             </section>
         </div>
     );
@@ -213,16 +220,19 @@ function BlocksTable({
 function TransactionsTable({
     buildClusterPath,
     failed,
+    loaded,
     transactions,
 }: {
     buildClusterPath: (path: string) => string;
     failed: boolean;
+    loaded: boolean;
     transactions: readonly TransactionRow[];
 }) {
     if (!transactions.length) {
+        const emptyMessage = failed ? 'Unable to load network activity.' : 'Loading network activity…';
         return (
             <p className="activity-state" role="status">
-                {failed ? 'Unable to load network activity.' : 'Loading network activity…'}
+                {loaded ? 'No transactions in recent blocks.' : emptyMessage}
             </p>
         );
     }

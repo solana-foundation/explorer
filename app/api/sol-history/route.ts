@@ -1,6 +1,8 @@
 import { NO_STORE_HEADERS } from '@shared/lib/http-utils';
 import { NextResponse } from 'next/server';
 
+import { UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
+
 const COINBASE_CANDLES_URL = 'https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=3600';
 const PRICE_HISTORY_LENGTH = 25;
 
@@ -22,7 +24,10 @@ function isCandle(value: unknown): value is Candle {
 
 export async function GET() {
     try {
-        const response = await fetch(COINBASE_CANDLES_URL, { next: { revalidate: 120 } });
+        const response = await fetch(COINBASE_CANDLES_URL, {
+            next: { revalidate: 120 },
+            signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        });
         if (!response.ok) throw new Error(`Coinbase returned ${response.status}`);
 
         const payload: unknown = await response.json();
