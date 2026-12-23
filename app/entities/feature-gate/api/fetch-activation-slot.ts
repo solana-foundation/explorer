@@ -41,7 +41,9 @@ export async function fetchActivationSlotFromRoute(cluster: Cluster, feature: Ad
         // the route refuses visitors it misjudges.
         if (response.status < 500 && !retryable) {
             Logger.warn('[feature-gate] /api/feature-activation-slot refused the request', {
-                sentry: true,
+                // `'always'`, not `true`: this runs in the browser, and only the client sees the route
+                // refuse the one fixed request it sends. `true` would never leave the console here.
+                sentry: 'always',
                 sentryExtras: { cluster, feature, status: response.status },
             });
         }
@@ -58,7 +60,8 @@ export async function fetchActivationSlotFromRoute(cluster: Cluster, feature: Ad
         return parseActivationSlotPayload(await response.json());
     } catch (error) {
         Logger.warn(UNREADABLE_BODY, {
-            sentry: true,
+            // `'always'`: the unreadable body is seen only here, in the browser, so `true` would report nothing.
+            sentry: 'always',
             sentryExtras: { cluster, feature, parseError: error instanceof Error ? error.message : String(error) },
         });
         throw new ActivationSlotFetchError(UNREADABLE_BODY, { retryable: false });
@@ -70,9 +73,11 @@ export function fetchActivationSlotFromRpc(url: ConnectableUrl, feature: Address
     return fetchFeatureActivationSlot(getRpc(url), feature, { abortSignal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
 }
 
-// Asking again can only answer differently for these: the route's transient upstream error and its
-// deadline, plus a rate limit from anything standing in front of it. Its other answers wait on someone
-// changing configuration, and a rate limit is nobody's bug, so it is not reported either.
+// Asking again can only answer differently for these: the route's transient upstream error (503) and its
+// deadline (504), plus a rate limit from anything standing in front of it (429). Its other answers wait on
+// someone changing configuration — a 502 means the node refuses, so it is settled, not retried — and a rate
+// limit is nobody's bug, so it is not reported either. The 503-transient / 502-settled split is this route's
+// contract; a route that uses the opposite convention (e.g. /api/stake-rewards) needs its own set.
 const RETRYABLE_STATUSES = new Set([429, 503, 504]);
 
 // One sentence for the report and the throw: Sentry groups on the message, and a second wording would

@@ -7,7 +7,7 @@ import {
     unwrapOption,
 } from '@solana/kit';
 import { FEATURE_PROGRAM_ID } from '@utils/parseFeatureAccount';
-import { assert, nullable, string, type } from 'superstruct';
+import { assert, nullable, refine, string, type } from 'superstruct';
 
 import { fromBase64 } from '@/app/shared/lib/bytes';
 
@@ -41,7 +41,10 @@ export function toActivationSlotPayload(slot: FeatureActivationSlot): Activation
     return { slot: typeof slot === 'bigint' ? slot.toString() : slot };
 }
 
-const ActivationSlotPayloadStruct = type({ slot: nullable(string()) });
+// A slot is an unsigned integer. `BigInt('')` is `0n` and `BigInt(' 7 ')` is `7n`, so an empty or padded
+// string would read as a real slot; only a non-empty run of ASCII digits passes.
+const isUnsignedInt = (value: string) => value.length > 0 && [...value].every(char => char >= '0' && char <= '9');
+const ActivationSlotPayloadStruct = type({ slot: nullable(refine(string(), 'unsignedInt', isUnsignedInt)) });
 
 /** Throws rather than handing back a slot it cannot vouch for, which the size limit would then present as read. */
 export function parseActivationSlotPayload(body: unknown): FeatureActivationSlot {

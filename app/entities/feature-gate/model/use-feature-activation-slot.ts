@@ -22,8 +22,9 @@ export const ERROR_RETRY_COUNT = 3;
  * `enabled: false` defers the read, for a caller that already knows it will not use the slot.
  *
  * A known cluster reads through `/api/feature-activation-slot`, so one upstream read behind the CDN serves
- * every visitor; a custom or local endpoint reads directly, because the server cannot reach it. A failed
- * read on the shared path is reported by the route itself, so operators see a persistent break without the
+ * every visitor; a custom or local endpoint reads directly, because the server cannot reach it. On the shared
+ * path the route reports its own upstream failures, and the fetcher reports the two only it can see — a
+ * refusal of its fixed request, and a body it cannot read — so operators see a persistent break without the
  * visitor's own node being reported here.
  */
 export function useFeatureActivationSlot(

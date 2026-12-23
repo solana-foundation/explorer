@@ -66,8 +66,9 @@ export async function GET(request: Request) {
     }
 
     if (resolved.kind === 'unconfigured') {
-        // Ours, and no caller can provoke it: the size limit on this cluster omits the gate until someone
-        // sets an endpoint for it, and nothing else would say so.
+        // Ours, and no caller can provoke it: without an endpoint the gate cannot be read, so v1 and v2
+        // transactions on this cluster show no size limit at all until someone sets one, and nothing else
+        // would say so.
         Logger.error(new Error('[api:feature-activation-slot] No endpoint configured for cluster'), {
             sentry: true,
             sentryExtras: context,
@@ -105,8 +106,10 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: 'Upstream RPC error' }, { headers: ERROR_CACHE_HEADERS, status: 502 });
         }
 
-        // The connection failures nothing above recognises land here. They are worth looking at, and none
-        // says the next attempt fails the same way, so 502 stays reserved for a node that refuses.
+        // The connection failures nothing above recognises land here, and they are worth another go. A
+        // malformed account that fails to decode lands here too and would repeat, but a fixed-format feature
+        // account decoding wrong is pathological, so the few wasted retries are cheaper than a branch for it.
+        // 502 stays reserved for a node that refuses.
         Logger.error(new Error('[api:feature-activation-slot] Request failed', { cause: error }), {
             sentry: true,
             sentryExtras: {

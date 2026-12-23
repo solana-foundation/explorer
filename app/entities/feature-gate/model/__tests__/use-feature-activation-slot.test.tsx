@@ -199,7 +199,7 @@ describe('useFeatureActivationSlot', () => {
         expect(Logger.warn).toHaveBeenCalledTimes(1);
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            reported({ cluster: Cluster.Mainnet, feature: FEATURE, status: 400 }),
+            reported({ cluster: Cluster.Mainnet, feature: FEATURE, status: 400 }, 'always'),
         );
         // The bot gate ahead of the route refuses visitors it misjudges, and this fires once per visitor
         // with no CDN in front of it: one gate misfiring must not set the error rate on its own.
@@ -223,7 +223,7 @@ describe('useFeatureActivationSlot', () => {
         expect(Logger.warn).toHaveBeenCalledTimes(1);
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            reported({ cluster: Cluster.Mainnet, feature: FEATURE, parseError: expect.any(String) }),
+            reported({ cluster: Cluster.Mainnet, feature: FEATURE, parseError: expect.any(String) }, 'always'),
         );
         expect(Logger.error).not.toHaveBeenCalled();
     });
@@ -232,14 +232,36 @@ describe('useFeatureActivationSlot', () => {
     it.each([
         ['a node the route could not reach', 502],
         ['a cluster the route has no endpoint for', 500],
-    ])('should not report %s, which the route already logged', async (_reason, status) => {
+    ])('should not report or retry %s, which the route settled and already logged', async (_reason, status) => {
         fetchMock.mockResolvedValue({ ok: false, status } as Response);
 
-        renderActivationSlot();
+        renderActivationSlot({ dedupingInterval: 0 });
         await settleRetries();
 
+        // Called once: a 502 or 500 waits on configuration, so asking again cannot change it.
+        expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(Logger.warn).not.toHaveBeenCalled();
         expect(Logger.error).not.toHaveBeenCalled();
+    });
+
+    // Pins the two retryable 5xx apart from the settled ones above, and the deadline apart from a plain 500.
+    it('should retry the route deadline until it answers', async () => {
+        fetchMock.mockResolvedValueOnce({ ok: false, status: 504 } as Response);
+
+        const { result } = renderActivationSlot();
+
+        await waitForHook(() => expect(result.current).toBe(7n));
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    // A rejected fetch is no route answer at all — most likely the connection — so it is worth another go.
+    it('should retry a rejected fetch until it answers', async () => {
+        fetchMock.mockRejectedValueOnce(new TypeError('network error'));
+
+        const { result } = renderActivationSlot();
+
+        await waitForHook(() => expect(result.current).toBe(7n));
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     // Not the route's own answer: a rate limit comes from whatever stands in front of it and clears on
