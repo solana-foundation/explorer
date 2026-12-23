@@ -1,7 +1,8 @@
 import { gen } from '@__fixtures__/gen';
+import type { CompactVoteStateUpdate, TowerSync } from '@explorer/parsers/programs/vote';
 import { Keypair } from '@solana/web3.js';
 import { create } from 'superstruct';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import {
     AuthorizeInfo,
@@ -243,6 +244,17 @@ describe('@features/decode-instruction-vote', () => {
             );
 
             expect(parsed.deposit).toBe(1000000);
+        });
+    });
+
+    // tsc enforces these; the app's vitest runs no typecheck.
+    describe('instruction-types: @explorer/parsers vote codecs', () => {
+        it('should accept a decoded compact vote-state update as voteStateUpdate', () => {
+            expectTypeOf<CompactVoteStateUpdate>().toExtend<UpdateVoteStateInfo['voteStateUpdate']>();
+        });
+
+        it('should accept a decoded tower sync as towerSync', () => {
+            expectTypeOf<TowerSync>().toExtend<TowerSyncInfo['towerSync']>();
         });
     });
 });
