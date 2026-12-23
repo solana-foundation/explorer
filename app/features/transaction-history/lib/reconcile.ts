@@ -1,6 +1,4 @@
-import { mergeTransactionMap } from '@/app/entities/transaction-data';
-
-import type { AccountHistory, HistoryRow, HistoryUpdate, ParsedTransactionResult } from './types';
+import type { AccountHistory, HistoryRow, HistoryUpdate, TokenTransferSourceResult } from './types';
 
 // Merges one update into the cached history for an address. Pure: the cache
 // reducer in `@providers/cache` owns storage, this owns the merge rules.
@@ -36,7 +34,7 @@ export function reconcile(
         filtered: update.history.filtered,
         foundOldest: tailFromUpdate ? update.history.foundOldest : (history?.foundOldest ?? false),
         paginationToken: tailFromUpdate ? update.history.paginationToken : history?.paginationToken,
-        transactionMap: history?.transactionMap,
+        tokenTransfersMap: history?.tokenTransfersMap,
     };
 }
 
@@ -47,7 +45,7 @@ function withTransactionResult({
 }: {
     history: AccountHistory;
     signature: string;
-    result: ParsedTransactionResult;
+    result: TokenTransferSourceResult;
 }): AccountHistory {
     if (result.status === 'skipped') return history;
     const failedTransactionSignatures = new Set(history.failedTransactionSignatures);
@@ -56,8 +54,8 @@ function withTransactionResult({
         return { ...history, failedTransactionSignatures };
     }
     failedTransactionSignatures.delete(signature);
-    const transactionMap = mergeTransactionMap(history.transactionMap, new Map([[signature, result.transaction]]));
-    return { ...history, failedTransactionSignatures, transactionMap };
+    const tokenTransfersMap = new Map([...(history.tokenTransfersMap ?? []), [signature, result.source]]);
+    return { ...history, failedTransactionSignatures, tokenTransfersMap };
 }
 
 function combineFetched(

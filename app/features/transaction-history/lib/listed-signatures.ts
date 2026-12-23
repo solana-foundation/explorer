@@ -5,7 +5,7 @@ export function getUnfetchedSignatures(history: AccountHistory): string[] {
         .map(({ signature }) => signature)
         .filter(
             signature =>
-                !history.transactionMap?.has(signature) && !history.failedTransactionSignatures?.has(signature),
+                !history.tokenTransfersMap?.has(signature) && !history.failedTransactionSignatures?.has(signature),
         );
 }
 

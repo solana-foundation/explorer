@@ -14,7 +14,6 @@ export {
     type RpcMemo,
     toMemoDisplayText,
 } from './lib/memo-text';
-export { mergeTransactionMap } from './lib/merge-transaction-map';
 export { resolveInnerInstructions } from './lib/resolve-inner-instructions';
 export { toRpcTransactionKey } from './lib/rpc-transaction-key';
 export { getTransactionLinkKey, type TransactionLinkKey } from './lib/transaction-link-key';
