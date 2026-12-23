@@ -16,14 +16,13 @@ import {
     type TokenProgram,
     VOTE_PROGRAM_LABEL,
 } from '@explorer/parsers';
-// deep imports on purpose: the barrel also re-exports the stake instruction cards, which import the
-// instruction-card entity — and that reaches back here, closing an import cycle
+// deep imports on purpose: the barrel re-exports StakeAccountSection, which reaches this provider through @entities/account, closing an import cycle
 import { getStakeActivation } from '@features/stake/api/stake-activation';
 import { StakeAccount } from '@features/stake/lib/validators';
 // deep imports on purpose: this provider only needs the history provider and read hook,
 // not the transaction-history UI that the feature barrel re-exports
 import { HistoryProvider } from '@features/transaction-history/model/history-provider';
-import { VoteAccount } from '@features/vote/lib/validators'; // deep import on purpose: this provider only needs the account schema, not the vote UI the barrel re-exports
+import { VoteAccount } from '@features/vote/lib/validators'; // deep import on purpose: the barrel re-exports VoteAccountSection, which reaches this provider through @entities/account, closing an import cycle
 import * as Cache from '@providers/cache';
 import { ActionType, FetchStatus } from '@providers/cache';
 import { useCacheEntries, useCacheEntry } from '@providers/cache-entry';

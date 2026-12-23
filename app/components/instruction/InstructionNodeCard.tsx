@@ -35,20 +35,20 @@ import { LighthouseDetailsCard } from '@features/decode-instruction-lighthouse';
 import { MemoDetailsCard } from '@features/decode-instruction-memo';
 import { isProgramMetadataInstruction } from '@features/decode-instruction-pmp/detection';
 import { SolanaAttestationDetailsCard } from '@features/decode-instruction-sas';
+import { isStakeInstruction, RawStakeDetailsCard, StakeDetailsCard } from '@features/decode-instruction-stake';
 import { SystemDetailsCard } from '@features/decode-instruction-system';
+import { VoteDetailsCard } from '@features/decode-instruction-vote';
 import { IdlInstructionCard, useIdlInstructionDecode } from '@features/decode-instruction-with-idl';
 import { ZkElGamalProofDetailsCard } from '@features/decode-instruction-zk-elgamal-proof';
 import { PythDetailsCard } from '@features/instruction-program-pyth';
 import { SerumDetailsCard } from '@features/instruction-program-serum';
 import { MetaplexTokenMetadataDetailsCard } from '@features/mpl-token-metadata';
-import { isStakeInstruction, RawStakeDetailsCard, StakeDetailsCard } from '@features/stake';
 import {
     isRpcParsedBatchInstruction,
     isTokenBatchInstruction,
     RpcParsedTokenBatchCard,
     TokenBatchCard,
 } from '@features/token-batch';
-import { VoteDetailsCard } from '@features/vote';
 import { getOwn } from '@shared/lib/object';
 import type { ParsedInstruction } from '@solana/web3.js';
 import React from 'react';

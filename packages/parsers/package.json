@@ -34,6 +34,11 @@
             "import": "./dist/programs/compute-budget/index.js",
             "default": "./dist/programs/compute-budget/index.js"
         },
+        "./programs/vote": {
+            "types": "./dist/programs/vote/index.d.ts",
+            "import": "./dist/programs/vote/index.js",
+            "default": "./dist/programs/vote/index.js"
+        },
         "./programs/zk-elgamal-proof": {
             "types": "./dist/programs/zk-elgamal-proof/index.d.ts",
             "import": "./dist/programs/zk-elgamal-proof/index.js",

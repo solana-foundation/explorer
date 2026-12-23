@@ -3,7 +3,7 @@
 import { Button } from '@components/shared/ui/button';
 import { CollapsibleSection } from '@components/shared/ui/collapsible-section';
 import { useSupply } from '@features/supply';
-import { useVoteAccounts, type VoteAccountsState } from '@features/vote/model/vote-accounts'; // deep import on purpose: the barrel pulls the vote instruction cards into the home bundle for one hook
+import { useVoteAccounts, type VoteAccountsState } from '@features/vote/model/vote-accounts'; // deep import on purpose: the barrel pulls the vote UI into the home bundle for one hook
 import { abbreviatedNumber, lamportsToSol } from '@utils/index';
 import { percentage } from '@utils/math';
 import React from 'react';
