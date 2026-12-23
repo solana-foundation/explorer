@@ -1,0 +1,36 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+    "include": ["files"],
+    "treatConfigHintsAsErrors": true,
+    "workspaces": {
+        ".": {
+            "entry": [
+                // Loaded through `resolve.alias` in vite.config.mts, which knip does not trace.
+                ".storybook/node-fetch.browser-shim.ts",
+                // Run by hand with `pnpm exec tsx` to refresh the scrape-pipeline snapshots.
+                "scripts/feature-gates/refresh-test-fixtures.ts",
+            ],
+        },
+        "packages/idl-decode": {
+            // The package.json exports point at dist/, so once dist/ is built knip stops treating these export sources as entries.
+            "entry": ["src/index.ts", "src/{anchor,codama,fetch}/index.ts"],
+        },
+        "packages/parsers": {
+            // A set `test.include` replaces knip's default `*.test-d.ts` match, and knip ignores `typecheck.include`.
+            "entry": ["src/**/*.test-d.ts"],
+        },
+        "packages/utils": {
+            // A set `test.include` replaces knip's default `*.test-d.ts` match, and knip ignores `typecheck.include`.
+            "entry": ["src/**/*.test-d.ts"],
+        },
+    },
+    // Known unused, pending deletion: remove each line together with its file.
+    "ignoreFiles": [
+        "app/entities/geo-location/index.ts",
+        "app/features/decode-instruction-bpf-upgradeable-loader/index.ts",
+        "app/features/instruction-program-mango/index.ts",
+        "app/features/instruction-program-token-swap/index.ts",
+        "app/features/instruction-program-wormhole/index.ts",
+        "app/shared/ui/Navbar/index.ts",
+    ],
+}
