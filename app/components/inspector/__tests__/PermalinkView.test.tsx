@@ -9,12 +9,14 @@ import {
     createV1TransactionBytes,
     createWeb3TransactionBytes,
 } from '@/app/entities/transaction-data/__fixtures__/wire-transactions';
+import { useTransactionSizeLimit } from '@/app/features/transaction/model/use-transaction-size-limit';
 import { Logger } from '@/app/shared/lib/logger';
 import { parseTransactionBytes } from '@/app/shared/lib/parse-transaction-bytes';
 
 import { PermalinkView } from '../InspectorPage';
 
 const V1_READONLY_SIGNER_COUNT_OFFSET = 2;
+const TX_SLOT = 312_456_789;
 const fetchTransaction = vi.fn();
 let cacheEntry: ReturnType<typeof makeEntry> | undefined;
 let clusterStatus: ClusterStatus = ClusterStatus.Connected;
@@ -58,6 +60,12 @@ vi.mock('../AddressWithContext', () => ({
     AddressWithContext: () => <div />,
     createFeePayerValidator: () => () => undefined,
 }));
+vi.mock('@/app/features/transaction/model/use-transaction-size-limit', async () => {
+    const { transactionSizeLimit } = await import('@explorer/parsers/transaction');
+    return {
+        useTransactionSizeLimit: vi.fn((raw: Uint8Array) => transactionSizeLimit(raw, { isSimd0742Active: false })),
+    };
+});
 
 // Minimal stand-in for a decoded raw tx; only the fields PermalinkView reads.
 function makeEntry(raw: unknown, status = FetchStatus.Fetched) {
@@ -66,6 +74,7 @@ function makeEntry(raw: unknown, status = FetchStatus.Fetched) {
 
 beforeEach(() => {
     fetchTransaction.mockReset();
+    vi.mocked(useTransactionSizeLimit).mockReset();
     cacheEntry = undefined;
     clusterStatus = ClusterStatus.Connected;
 });
@@ -80,7 +89,7 @@ const renderView = () => render(<PermalinkView {...props} />);
 function entry(wireBytes: Uint8Array) {
     const { messageBytes } = parseTransactionBytes(wireBytes);
     const message = VersionedMessage.deserialize(messageBytes);
-    return makeEntry({ message, messageBytes, parsedTransaction: { signatures: [] } });
+    return makeEntry({ message, messageBytes, parsedTransaction: { signatures: [] }, slot: TX_SLOT });
 }
 
 function rowValue(label: string): string | null | undefined {
@@ -141,6 +150,7 @@ describe('PermalinkView', () => {
             message: VersionedMessage.deserialize(messageBytes),
             messageBytes,
             parsedTransaction: { signatures: [] },
+            slot: TX_SLOT,
         });
 
         renderView();
@@ -184,5 +194,43 @@ describe('PermalinkView', () => {
         renderView();
 
         expect(screen.getByText(`${wireBytes.length} / ${limit} bytes`)).toBeInTheDocument();
+    });
+
+    it('should report the wire size against the SIMD-0742 limit when the gate is active', () => {
+        vi.mocked(useTransactionSizeLimit).mockReturnValue(8192);
+        const wireBytes = createV1TransactionBytes({});
+        cacheEntry = entry(wireBytes);
+
+        renderView();
+
+        expect(screen.getByText(`${wireBytes.length} / 8192 bytes`)).toBeInTheDocument();
+    });
+
+    it('should read the size limit at the slot that confirmed the transaction', () => {
+        cacheEntry = entry(createV1TransactionBytes({}));
+
+        renderView();
+
+        expect(useTransactionSizeLimit).toHaveBeenLastCalledWith(expect.any(Uint8Array), BigInt(TX_SLOT));
+    });
+
+    it('should flag the wire size when it exceeds the gate size limit', () => {
+        vi.mocked(useTransactionSizeLimit).mockReturnValue(10);
+        const wireBytes = createV1TransactionBytes({});
+        cacheEntry = entry(wireBytes);
+
+        renderView();
+
+        expect(screen.getByText(`${wireBytes.length} / 10 bytes`)).toHaveClass('text-dk-warning-on-dark');
+    });
+
+    it('should report the wire size without a limit while the SIMD-0742 gate is unread', () => {
+        vi.mocked(useTransactionSizeLimit).mockReturnValue(undefined);
+        const wireBytes = createV1TransactionBytes({});
+        cacheEntry = entry(wireBytes);
+
+        renderView();
+
+        expect(rowValue('Serialized Size / Limit')).toBe(`${wireBytes.length} bytes`);
     });
 });

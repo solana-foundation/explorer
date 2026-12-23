@@ -9,6 +9,7 @@ import type { FeatureGate } from './lib/feature-gates-schema';
 // rather than at every consumer.
 export const FEATURE_GATES = featureGatesJson as unknown as FeatureGate[];
 
+export { fetchFeatureActivationSlot, toActivationSlotPayload } from './api/fetch-feature-activation-slot';
 export { getFeatureInfo } from './lib/get-feature-info';
 export { FeatureGatesArraySchema } from './lib/feature-gates-schema';
 export type { FeatureGate, FeatureGateDraft } from './lib/feature-gates-schema';

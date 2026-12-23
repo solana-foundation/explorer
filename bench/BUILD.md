@@ -24,13 +24,14 @@
 | Dynamic | `/address/[address]/slot-hashes` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/stake-history` | 450 kB | 770 kB |
 | Dynamic | `/address/[address]/subscriptions` | 450 kB | 770 kB |
-| Dynamic | `/address/[address]/token-extensions` | 460 kB | 770 kB |
+| Dynamic | `/address/[address]/token-extensions` | 460 kB | 780 kB |
 | Dynamic | `/address/[address]/tokens` | 470 kB | 780 kB |
 | Dynamic | `/address/[address]/transfers` | 460 kB | 780 kB |
 | Dynamic | `/address/[address]/verified-build` | 460 kB | 770 kB |
 | Dynamic | `/address/[address]/vote-history` | 450 kB | 770 kB |
 | Dynamic | `/api/ans-domains/[address]` | — | — |
 | Dynamic | `/api/domain-info/[domain]` | — | — |
+| Dynamic | `/api/feature-activation-slot` | — | — |
 | Dynamic | `/api/geo-location` | — | — |
 | Dynamic | `/api/idl-latest` | — | — |
 | Dynamic | `/api/log-drain` | — | — |
@@ -53,7 +54,7 @@
 | Dynamic | `/api/verification/rugcheck/[mintAddress]` | — | — |
 | Dynamic | `/block/[slot]` | 270 kB | 580 kB |
 | Dynamic | `/block/[slot]/accounts` | 250 kB | 560 kB |
-| Dynamic | `/block/[slot]/programs` | 250 kB | 560 kB |
+| Dynamic | `/block/[slot]/programs` | 250 kB | 570 kB |
 | Dynamic | `/block/[slot]/rewards` | 260 kB | 570 kB |
 | Dynamic | `/epoch/[epoch]` | 20 kB | 340 kB |
 | Static | `/feature-gates` | 50 kB | 370 kB |

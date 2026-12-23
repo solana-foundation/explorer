@@ -27,6 +27,8 @@ export type TransactionData = {
           }
         | undefined;
     compiledInnerInstructions?: CompiledInnerInstruction[] | undefined;
+    /** The slot that confirmed the transaction. Absent for a message that has not landed. */
+    slot?: bigint | undefined;
 };
 
 export type SquadsProposalAccountData = {

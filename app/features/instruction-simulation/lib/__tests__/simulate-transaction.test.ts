@@ -9,6 +9,7 @@ import { AccountRole, getCompiledTransactionMessageEncoder } from '@solana/kit';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
+import { FEATURE_PROGRAM_ID } from '@utils/parseFeatureAccount';
 import BN from 'bn.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -481,6 +482,7 @@ describe('v1 transactions', () => {
                         toBase64(activated ? new Uint8Array([1, 42, 0, 0, 0, 0, 0, 0, 0]) : new Uint8Array(9)),
                         'base64',
                     ],
+                    owner: FEATURE_PROGRAM_ID,
                 },
             }),
             ...overrides,

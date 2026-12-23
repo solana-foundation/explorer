@@ -8,7 +8,6 @@ import { SQUADS_V4_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import {
     isEd25519Signature,
     LAMPORTS_PER_SIGNATURE,
-    transactionSizeLimit,
     transactionWireSize,
     type V1ResourceLimits,
 } from '@explorer/parsers/transaction';
@@ -29,7 +28,7 @@ import { Badge } from '@/app/components/shared/ui/badge';
 import { Button } from '@/app/components/shared/ui/button';
 import { formatTransactionVersion, trustedInnerInstructions } from '@/app/entities/transaction-data';
 import { useSimulation } from '@/app/features/instruction-simulation/model/use-simulation';
-import { generateTokenBalanceRows, TokenBalancesCardInner } from '@/app/features/transaction';
+import { generateTokenBalanceRows, TokenBalancesCardInner, useTransactionSizeLimit } from '@/app/features/transaction';
 import { useCluster } from '@/app/providers/cluster';
 import { DownloadDropdown } from '@/app/shared/components/DownloadDropdown';
 import { toBase64 } from '@/app/shared/lib/bytes';
@@ -500,6 +499,7 @@ export function PermalinkView({
         signatures: parsedTransaction.signatures.map(entry =>
             entry && isEd25519Signature(entry) ? entry.signature : undefined,
         ),
+        slot: BigInt(transaction.slot),
     };
 
     return <LoadedView transaction={tx} onClear={reset} showTokenBalanceChanges={showTokenBalanceChanges} />;
@@ -551,7 +551,7 @@ function LoadedView({
     // mirroring the TX details page's Tokens card.
     showTokenBalanceChanges: boolean;
 }) {
-    const { message, rawMessage, signatures, accountBalances, compiledInnerInstructions } = transaction;
+    const { message, rawMessage, signatures, accountBalances, compiledInnerInstructions, slot } = transaction;
     const { isXxl } = useBreakpoint();
     const decodedMessage = useDecodedMessage(message, compiledInnerInstructions);
 
@@ -605,6 +605,7 @@ function LoadedView({
                 message={message}
                 decodedMessage={decodedMessage}
                 raw={rawMessage}
+                txSlot={slot}
                 onClear={onClear}
             />
             <BaseNavigationTabs
@@ -648,12 +649,14 @@ function InspectorOverviewCard({
     message,
     decodedMessage,
     raw,
+    txSlot,
     onClear,
     signature,
 }: {
     message: VersionedMessage;
     decodedMessage: DecodedMessageResult;
     raw: Uint8Array;
+    txSlot: bigint | undefined;
     onClear: () => void;
     signature?: string;
 }) {
@@ -661,7 +664,7 @@ function InspectorOverviewCard({
     const feePayerValidator = createFeePayerValidator(fee);
 
     const size = React.useMemo(() => transactionWireSize(raw), [raw]);
-    const sizeLimit = transactionSizeLimit(raw);
+    const sizeLimit = useTransactionSizeLimit(raw, txSlot);
     const v1ResourceLimits = useV1ResourceLimits(raw);
 
     const intentEntries = React.useMemo(() => toIntentListEntries(message, decodedMessage), [message, decodedMessage]);
@@ -669,11 +672,7 @@ function InspectorOverviewCard({
     const rows: KeyValueRowInput[] = [
         {
             label: 'Serialized Size / Limit',
-            value: (
-                <span className={size > sizeLimit ? 'text-dk-warning-on-dark' : undefined}>
-                    {size} / {sizeLimit} bytes
-                </span>
-            ),
+            value: <SerializedSizeValue size={size} sizeLimit={sizeLimit} />,
         },
         { label: 'Fees', value: <SolBalance lamports={fee} /> },
         {
@@ -743,6 +742,15 @@ function InspectorOverviewCard({
             <KeyValueRows rows={rows} />
             <InstructionIntentList entries={intentEntries} />
         </OverviewCard>
+    );
+}
+
+function SerializedSizeValue({ size, sizeLimit }: { size: number; sizeLimit: number | undefined }) {
+    if (sizeLimit === undefined) return <span>{size} bytes</span>;
+    return (
+        <span className={size > sizeLimit ? 'text-dk-warning-on-dark' : undefined}>
+            {size} / {sizeLimit} bytes
+        </span>
     );
 }
 
