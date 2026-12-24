@@ -12,7 +12,7 @@ const inspectTransaction = vi.fn();
 
 vi.mock('server-only', () => ({}));
 vi.mock('botid/server', () => ({ checkBotId: vi.fn() }));
-vi.mock('@/app/mcp/dependencies', () => ({ getTransactionInspector: async () => inspectTransaction }));
+vi.mock('@/app/entity-inspector/server', () => ({ getTransactionInspector: async () => inspectTransaction }));
 vi.mock('@/app/shared/lib/logger', () => ({ Logger: { panic: vi.fn(), warn: vi.fn() } }));
 vi.mock('@features/transaction-explanation/server', async importOriginal => ({
     ...(await importOriginal<typeof import('@features/transaction-explanation/server')>()),

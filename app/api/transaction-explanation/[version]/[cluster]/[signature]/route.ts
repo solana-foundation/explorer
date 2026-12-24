@@ -12,7 +12,7 @@ import { checkBotId } from 'botid/server';
 import { NextResponse } from 'next/server';
 import { is, literal, type } from 'superstruct';
 
-import { getTransactionInspector } from '@/app/mcp/dependencies';
+import { getTransactionInspector } from '@/app/entity-inspector/server';
 import { NO_STORE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
