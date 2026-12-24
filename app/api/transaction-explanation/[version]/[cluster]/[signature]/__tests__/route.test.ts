@@ -51,6 +51,7 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         vi.mocked(checkBotId).mockResolvedValue(HUMAN);
         inspectTransaction.mockResolvedValue({ balanceChanges: [], payload: {} });
         vi.mocked(explainTransaction).mockResolvedValue({
+            isDegraded: false,
             kind: 'response',
             response: { explanation: EXPLANATION, status: 'ok' },
         });
@@ -132,24 +133,47 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(explainTransaction).not.toHaveBeenCalled();
     });
 
-    it('should keep a rejected answer in the shared cache for one hour', async () => {
-        vi.mocked(explainTransaction).mockResolvedValue({ kind: 'response', response: { status: 'rejected' } });
+    it('should keep a rejected answer in the shared cache for 15 minutes', async () => {
+        vi.mocked(explainTransaction).mockResolvedValue({
+            isDegraded: false,
+            kind: 'response',
+            response: { status: 'rejected' },
+        });
 
         const response = await get();
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ status: 'rejected' });
-        expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=3600');
+        expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=900');
     });
 
     it('should keep a too-large answer in the shared cache for one year', async () => {
-        vi.mocked(explainTransaction).mockResolvedValue({ kind: 'response', response: { status: 'too-large' } });
+        vi.mocked(explainTransaction).mockResolvedValue({
+            isDegraded: false,
+            kind: 'response',
+            response: { status: 'too-large' },
+        });
 
         expect((await get()).headers.get('Cache-Control')).toBe('public, s-maxage=31536000');
     });
 
+    it('should keep a valid answer built from degraded input in the shared cache for 15 minutes', async () => {
+        const body = { explanation: EXPLANATION, status: 'ok' as const };
+        vi.mocked(explainTransaction).mockResolvedValue({ isDegraded: true, kind: 'response', response: body });
+
+        const response = await get();
+
+        expect(await response.json()).toEqual(body);
+        expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=900');
+    });
+
     it.each([
-        ['200 paused for a reached spend limit', { kind: 'response', response: { status: 'paused' } }, 200],
+        [
+            '200 paused for a reached spend limit',
+            { isDegraded: true, kind: 'response', response: { status: 'paused' } },
+            200,
+        ],
+        ['502 for a transaction without metadata', { kind: 'metadata-unavailable' }, 502],
         ['502 for a failed IDL fetch', { kind: 'idl-unavailable' }, 502],
         ['503 for an overloaded provider', { kind: 'overloaded' }, 503],
         ['504 for a timeout', { kind: 'timeout' }, 504],

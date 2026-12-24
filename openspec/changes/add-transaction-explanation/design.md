@@ -86,15 +86,18 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     7. the response, by outcome:
 
     valid answer                            200 { status: 'ok', explanation }   s-maxage of one year
+    any 200 response built after a failed   the same body                       s-maxage of 15 minutes
+      IDL or token lookup, except 'paused'
     input over MAX_INPUT_BYTES              200 { status: 'too-large' }         s-maxage of one year
-    output fails the struct or a reject     200 { status: 'rejected' }          s-maxage of one hour
+    output fails the struct or a reject     200 { status: 'rejected' }          s-maxage of 15 minutes
       rule, is cut at MAX_OUTPUT_TOKENS,
       or the model refuses
     provider spend limit reached            200 { status: 'paused' }            no-store
     not finalized or not found              404                                 no-store
     the RPC fails, or the inspector         502                                 no-store
       cannot read the transaction, or the
-      IDL fetch for the error name fails
+      IDL fetch for the error name fails,
+      or the transaction has no metadata
     no answer within MODEL_TIMEOUT_MS       504                                 no-store
     provider rate limit or overload         503                                 no-store
     provider rejects the key or the         500, and Logger.panic with Sentry   no-store
@@ -212,7 +215,9 @@ type ExplanationResponse =
     | { status: "paused" };
 ```
 
-The CDN holds a rejected answer for one hour, so repeated clicks on one transaction make one model call per hour. The hour ends because a second model call can return a valid answer.
+The CDN holds a rejected answer for 15 minutes, so repeated clicks on one transaction in that time make one model call. The time is short because a second model call can return a valid answer.
+
+The CDN holds a response built after a failed IDL or token lookup for the same 15 minutes. Some lookups fail on every call, such as for an IDL hosted at a URL, so `no-store` would let repeated requests for one transaction pay for a model call each time. After an outage, a reader can get the weaker answer until the 15 minutes end.
 
 ## Schema
 

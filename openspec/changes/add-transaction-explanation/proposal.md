@@ -107,10 +107,11 @@ Reach:
 - The explanation names no action for a transaction whose programs have no decoder. The headline then states that the signer called a program.
 - A token that Jupiter does not list as verified has no name in the model input, so the model writes "a token" for it.
 - A reader waits for the model after the click: 7.0 s at the median in the spike.
-- `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for one hour.
+- `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for 15 minutes.
 
 Cost:
 
+- An answer built after a failed IDL or token lookup is cached for 15 minutes, so a reader can get the weaker answer for that time after an outage ends. Without `JUPITER_API_KEY` every token lookup fails.
 - One uncached explanation with `claude-haiku-5-5` cost $0.00138 in the spike, or about $14 per 10,000. No other model was measured.
 - At an example rate limit of 10 requests per 60 s, one IP address can start 14,400 model calls per day, about $20 with `claude-haiku-5-5`.
 - A visitor who passes BotID can reach the spend limit alone. Past the limit the card is paused for every reader until the limit resets.

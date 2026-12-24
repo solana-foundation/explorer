@@ -110,6 +110,7 @@ describe('explainTransaction', () => {
         const result = await explainTransaction(inspected(), MODEL);
 
         expect(result).toEqual({
+            isDegraded: false,
             kind: 'response',
             response: {
                 explanation: {
@@ -183,6 +184,7 @@ describe('explainTransaction', () => {
         fetchMock.mockResolvedValue(response);
 
         expect(await explainTransaction(inspected(), MODEL)).toEqual({
+            isDegraded: false,
             kind: 'response',
             response: { status: 'rejected' },
         });
@@ -206,6 +208,7 @@ describe('explainTransaction', () => {
         fetchMock.mockResolvedValue(completion('', 402));
 
         expect(await explainTransaction(inspected(), MODEL)).toEqual({
+            isDegraded: false,
             kind: 'response',
             response: { status: 'paused' },
         });
@@ -255,6 +258,38 @@ describe('explainTransaction', () => {
         const input = JSON.parse(JSON.parse(fetchMock.mock.calls[0]?.[1].body).messages[1].content);
         expect(Object.values(input.labels)).toEqual(['USDC']);
         expect(vi.mocked(lookupTokenInfos).mock.calls[0]?.[0]).not.toHaveProperty('includeOnChainFallback');
+    });
+
+    it.each([
+        ['an IDL fetch failed', (transaction: InspectedTransaction) => void (transaction.hasIdlFailure = true)],
+        [
+            'the token lookup is unavailable',
+            () => void vi.mocked(lookupTokenInfos).mockResolvedValueOnce({ kind: 'unavailable' }),
+        ],
+        [
+            'the token lookup throws',
+            () => void vi.mocked(lookupTokenInfos).mockRejectedValueOnce(new Error('fetch failed')),
+        ],
+    ])('should mark an answer as degraded when %s', async (_name, arrange) => {
+        const transaction = inspected();
+        transaction.balanceChanges = [
+            { account: PAYER, asset: 'token', delta: '1', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
+        ];
+        arrange(transaction);
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        expect(await explainTransaction(transaction, MODEL)).toMatchObject({
+            isDegraded: true,
+            response: { status: 'ok' },
+        });
+    });
+
+    it('should make no model call for a transaction without metadata', async () => {
+        const transaction = inspected();
+        transaction.payload.entity = { ...transaction.payload.entity, error: null, status: 'unknown' };
+
+        expect(await explainTransaction(transaction, MODEL)).toEqual({ kind: 'metadata-unavailable' });
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('should give the model the IDL name of the custom error of the failed program', async () => {
@@ -316,6 +351,7 @@ describe('explainTransaction', () => {
         );
 
         expect(await explainTransaction(transaction, MODEL)).toEqual({
+            isDegraded: false,
             kind: 'response',
             response: { status: 'too-large' },
         });

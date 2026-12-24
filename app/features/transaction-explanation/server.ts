@@ -72,7 +72,9 @@ Rules:
 - Write plain text: no markdown and no HTML.`;
 
 export type ExplainTransactionResult =
-    | { kind: 'response'; response: ExplanationResponse }
+    /** `isDegraded` marks a response built after a failed lookup. A later request can give a better one. */
+    | { kind: 'response'; response: ExplanationResponse; isDegraded: boolean }
+    | { kind: 'metadata-unavailable' }
     | { kind: 'idl-unavailable' }
     | { kind: 'overloaded' }
     | { kind: 'timeout' }
@@ -82,12 +84,15 @@ export async function explainTransaction(
     inspected: InspectedTransaction,
     model: string,
 ): Promise<ExplainTransactionResult> {
+    if (inspected.payload.entity.status === 'unknown') return { kind: 'metadata-unavailable' };
+
     const customError = findCustomError(inspected);
-    const [symbols, errorName] = await Promise.all([
+    const [{ symbols, isUnavailable }, errorName] = await Promise.all([
         lookupSymbols(getMints(inspected)),
         customError && lookupErrorName(customError),
     ]);
     if (errorName?.kind === 'unavailable') return { kind: 'idl-unavailable' };
+    const isDegraded = inspected.hasIdlFailure || isUnavailable;
     const { context, input } = buildModelInput(inspected, {
         errorName: errorName?.name,
         getLabel: (address, decodedProgramName) =>
@@ -95,13 +100,13 @@ export async function explainTransaction(
             symbols.get(address),
         maxBytes: MAX_INPUT_BYTES,
     });
-    if (input === undefined) return { kind: 'response', response: { status: 'too-large' } };
+    if (input === undefined) return { isDegraded, kind: 'response', response: { status: 'too-large' } };
 
     const result: ModelCallResult =
         model === STUB_MODEL
             ? { kind: 'answer', output: buildStubAnswer(context) }
             : await generateExplanation(input, model);
-    if (result.kind === 'paused') return { kind: 'response', response: { status: 'paused' } };
+    if (result.kind === 'paused') return { isDegraded, kind: 'response', response: { status: 'paused' } };
     if (result.kind !== 'answer') return result;
 
     const parsed = parseExplanation(result.output, context);
@@ -115,9 +120,9 @@ export async function explainTransaction(
                 signature: inspected.payload.entity.signature,
             },
         });
-        return { kind: 'response', response: { status: 'rejected' } };
+        return { isDegraded, kind: 'response', response: { status: 'rejected' } };
     }
-    return { kind: 'response', response: parsed };
+    return { isDegraded, kind: 'response', response: parsed };
 }
 
 type ModelCallResult =
@@ -182,17 +187,20 @@ const ChatCompletionStruct = type({
     choices: nonempty(array(type({ message: type({ content: nullable(string()) }) }))),
 });
 
-async function lookupSymbols(mints: string[]): Promise<Map<string, string>> {
+async function lookupSymbols(mints: string[]): Promise<{ symbols: Map<string, string>; isUnavailable: boolean }> {
     const addresses = mints.filter(mint => isAddress(mint));
-    if (addresses.length === 0) return new Map();
+    if (addresses.length === 0) return { isUnavailable: false, symbols: new Map() };
     try {
         const lookup = await lookupTokenInfos({ addresses, cluster: Cluster.Mainnet, genesisHash: undefined });
-        const tokens = lookup.kind === 'resolved' ? lookup.tokens : [];
+        if (lookup.kind !== 'resolved') return { isUnavailable: true, symbols: new Map() };
         // The creator of an unverified token chooses its symbol, so it can copy the symbol of another token.
-        const verified = tokens.filter(token => token.verified);
-        return new Map(verified.flatMap(({ address, symbol }) => (symbol ? [[address, symbol] as const] : [])));
+        const verified = lookup.tokens.filter(token => token.verified);
+        return {
+            isUnavailable: false,
+            symbols: new Map(verified.flatMap(({ address, symbol }) => (symbol ? [[address, symbol] as const] : []))),
+        };
     } catch {
-        return new Map();
+        return { isUnavailable: true, symbols: new Map() };
     }
 }
 

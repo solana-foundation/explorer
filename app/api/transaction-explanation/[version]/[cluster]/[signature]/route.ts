@@ -17,7 +17,7 @@ import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
 const CLUSTER: SupportedCluster = 'mainnet-beta';
 const ONE_YEAR_SECONDS = 31_536_000;
-const ONE_HOUR_SECONDS = 3600;
+const FIFTEEN_MINUTES_SECONDS = 900;
 
 const RequestStruct = type({
     cluster: literal(CLUSTER),
@@ -54,11 +54,13 @@ function toResponse(result: ExplainTransactionResult, signature: string): NextRe
         case 'response': {
             const { response } = result;
             if (response.status === 'paused') return respond(response, 200);
-            const maxAge = response.status === 'rejected' ? ONE_HOUR_SECONDS : ONE_YEAR_SECONDS;
+            const maxAge = getMaxAge(result);
             return NextResponse.json(response, {
                 headers: { 'Cache-Control': `public, s-maxage=${maxAge}`, 'Vercel-Cache-Tag': signature },
             });
         }
+        case 'metadata-unavailable':
+            return respond({ error: 'Transaction metadata is not available' }, 502);
         case 'idl-unavailable':
             return respond({ error: 'IDL fetch failed' }, 502);
         case 'timeout':
@@ -71,6 +73,11 @@ function toResponse(result: ExplainTransactionResult, signature: string): NextRe
             });
             return respond({ error: 'Explanation failed' }, 500);
     }
+}
+
+function getMaxAge({ isDegraded, response }: Extract<ExplainTransactionResult, { kind: 'response' }>): number {
+    // A later call can give a better answer, but some failures repeat on every call, and each uncached call pays for the model.
+    return isDegraded || response.status === 'rejected' ? FIFTEEN_MINUTES_SECONDS : ONE_YEAR_SECONDS;
 }
 
 function respond(body: unknown, status: number): NextResponse {
