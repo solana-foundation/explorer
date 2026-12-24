@@ -144,7 +144,7 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 
 - The server replaces every account address in the model input with `@a<index>`, the index into `Accounts`. The model input holds no account address.
 - The SOL change of the fee payer excludes the fee, as in the Outcome row, so the card and the row state one amount. The model input holds no fee.
-- The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
+- The server marks each balance change, each token amount that the inspector formats as a UI amount, and the SOL amount of each decoded System Program transfer, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
 - An amount in the response has no scaled UI amount multiplier. The card applies the current multiplier of the mint when it renders the amount, with `toUiAmount`, as the Outcome row does. A multiplier applied on the server would stay in the cached answer after it changes. The Outcome row scales the two balances and not their difference, so the last digit can differ by one.
 - The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder or its on-chain IDL gives. Each label holds its source: the explorer, the token list, or the program. An author chooses the names of a program and of its errors, so those names have the source `program`. The model cannot read a name from an address it does not see.
 - An instruction that did not decode gets the names that `resolveNamesFromData` and `applyNameSources` of `@entities/transaction-data` give. They read the IDLs that the inspector already fetched, so naming makes no RPC request. Without a known instruction name, the model input holds only the program.
@@ -176,7 +176,7 @@ other         claude-haiku-5-5     https://api.anthropic.com/v1
 // The lists the server puts in the prompt, next to the inspector payload.
 type Accounts = string[]; // every account key of the transaction, lookup-table accounts included, then each other address that a decoded instruction, a balance change or the error holds
 type Amount = { asset: "sol"; amount: string } | { asset: "token"; amount: string; mint: string }; // a UI amount
-type Amounts = Amount[]; // each balance change, and each token amount the inspector formats as a UI amount
+type Amounts = Amount[]; // each balance change, each token amount the inspector formats as a UI amount, and each SOL transfer
 
 // The model returns an explanation of ModelSegment.
 type ModelSegment =

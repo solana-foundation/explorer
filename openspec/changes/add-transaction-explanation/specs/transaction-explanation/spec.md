@@ -155,12 +155,17 @@ The card SHALL multiply a token amount by the scaled UI amount multiplier in eff
 
 ### Requirement: The model input SHALL hold references in place of addresses and amounts
 
-The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change and each UI amount with a reference that holds its index into the amounts list. The SOL change of the fee payer SHALL exclude the fee, as in the Outcome row.
+The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change, each UI amount, and the SOL amount of each decoded System Program transfer with a reference that holds its index into the amounts list. The SOL change of the fee payer SHALL exclude the fee, as in the Outcome row.
 
 #### Scenario: SOL transfer of the fee payer
 
 - **WHEN** the fee payer sends 1 SOL and pays a fee of 0.000005 SOL
 - **THEN** the amounts list SHALL hold 1 SOL as the change of the fee payer
+
+#### Scenario: Failed SOL transfer
+
+- **WHEN** a transaction with a System Program transfer of 1.5 SOL fails
+- **THEN** the transfer in the model input SHALL reference an amount of 1.5 SOL
 
 #### Scenario: Model input of a swap
 

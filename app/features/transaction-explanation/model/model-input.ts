@@ -8,10 +8,18 @@ import {
     parseName,
 } from '@entities/untrusted-text/server';
 import type { BalanceChange, InspectedTransaction, TransactionInstructionEntry } from '@explorer/entity-inspector';
+import { formatDecimal } from '@explorer/utils';
 import { toLegacyPublicKey } from '@shared/lib/web3js-compat';
-import { address, getBase58Encoder } from '@solana/kit';
+import { address, getBase58Encoder, getU32Decoder, type ReadonlyUint8Array } from '@solana/kit';
 import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
+import {
+    getTransferSolInstructionDataDecoder,
+    getTransferSolWithSeedInstructionDataDecoder,
+    SYSTEM_PROGRAM_ADDRESS,
+    SystemInstruction,
+} from '@solana-program/system';
 import type { Cluster } from '@utils/cluster';
+import { SOL_DECIMALS } from '@utils/index';
 import { parseInstructionError } from '@utils/program-err';
 
 import { SOL_SYMBOL } from '@/app/shared/lib/sol-symbol';
@@ -114,16 +122,14 @@ export function buildModelInput(
         }
         const type = toName(names.name);
         if (!instruction.decoded) return { ...base, ...(type === undefined ? {} : { type }) };
-        const { accounts: roles, ui_amount: uiAmount, info } = instruction.decoded;
-        const mint = roles?.['mint'];
+        const { accounts: roles, info } = instruction.decoded;
+        const amount = getInstructionAmount(instruction);
         return {
             ...base,
             info: toModelArgument(parseArgument(info), source),
             type: type ?? OMITTED_TEXT,
             ...(roles ? { roles: toModelArgument(parseArgument(roles), source) } : {}),
-            ...(uiAmount !== undefined && mint
-                ? { amount: toAmountReference({ amount: uiAmount, asset: 'token', mint }) }
-                : {}),
+            ...(amount ? { amount: toAmountReference(amount) } : {}),
         };
     };
 
@@ -206,6 +212,28 @@ function resolveUndecodedNames(
             programId: toLegacyPublicKey(address(programAddress)),
         }),
     });
+}
+
+function getInstructionAmount({ data, decoded, program_id: programAddress }: InstructionEntry): Amount | undefined {
+    if (programAddress === SYSTEM_PROGRAM_ADDRESS) return getSolTransferAmount(getBase58Encoder().encode(data));
+    const mint = decoded?.accounts?.['mint'];
+    return decoded?.ui_amount !== undefined && mint ? { amount: decoded.ui_amount, asset: 'token', mint } : undefined;
+}
+
+// Read from the data, because the IDL and the bundled decoder give the lamports different field names.
+function getSolTransferAmount(data: ReadonlyUint8Array): Amount | undefined {
+    switch (getU32Decoder().decode(data)) {
+        case SystemInstruction.TransferSol:
+            return toSolAmount(getTransferSolInstructionDataDecoder().decode(data).amount);
+        case SystemInstruction.TransferSolWithSeed:
+            return toSolAmount(getTransferSolWithSeedInstructionDataDecoder().decode(data).amount);
+        default:
+            return undefined;
+    }
+}
+
+function toSolAmount(lamports: bigint): Amount {
+    return { amount: formatDecimal(lamports, SOL_DECIMALS), asset: 'sol' };
 }
 
 function toAmount(change: BalanceChange): Amount {

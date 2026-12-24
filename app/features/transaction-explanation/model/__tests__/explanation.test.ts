@@ -36,7 +36,7 @@ describe('ExplanationResponseStruct', () => {
     it('should accept each body that caches hold for PROMPT_VERSION', () => {
         const refused = CACHED_BODIES.filter(body => !is(body, ExplanationResponseStruct));
 
-        expect({ refused, version: PROMPT_VERSION }).toEqual({ refused: [], version: '11' });
+        expect({ refused, version: PROMPT_VERSION }).toEqual({ refused: [], version: '12' });
     });
 
     it.each([
