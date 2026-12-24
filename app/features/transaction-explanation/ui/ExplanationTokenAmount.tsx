@@ -4,8 +4,13 @@ import { useMintAccountInfo } from '@providers/accounts';
 import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { PublicKey } from '@solana/web3.js';
 import { BigNumber } from 'bignumber.js';
+import type { ComponentProps } from 'react';
 
-export function ExplanationTokenAmount({ amount, mint }: { amount: string; mint: string }) {
+export type SentenceAddressProps = Pick<ComponentProps<typeof InlineAddress>, 'noNicknameEditing' | 'tone'>;
+
+type Props = { amount: string; mint: string; addressProps: SentenceAddressProps };
+
+export function ExplanationTokenAmount({ amount, mint, addressProps }: Props) {
     const multiplier = getAmountMultiplier(useScaledUiAmountMultiplier(mint));
     const decimals = useMintAccountInfo(mint)?.decimals;
 
@@ -14,7 +19,7 @@ export function ExplanationTokenAmount({ amount, mint }: { amount: string; mint:
             <strong className="font-semibold text-white">
                 {formatUiAmount(scale({ amount, decimals, multiplier }))}
             </strong>{' '}
-            <InlineAddress pubkey={new PublicKey(mint)} link fetchTokenLabelInfo />
+            <InlineAddress pubkey={new PublicKey(mint)} link fetchTokenLabelInfo {...addressProps} />
         </>
     );
 }
