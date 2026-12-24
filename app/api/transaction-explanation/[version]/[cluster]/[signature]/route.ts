@@ -59,7 +59,11 @@ function toResponse(result: ExplainTransactionResult, signature: string): NextRe
             if (response.status === 'paused') return respond(response, 200);
             const maxAge = getMaxAge(result);
             return NextResponse.json(response, {
-                headers: { 'Cache-Control': `public, s-maxage=${maxAge}`, 'Vercel-Cache-Tag': signature },
+                headers: {
+                    // The browser counts the age an answer already has in the CDN, so a shorter `max-age` would often arrive expired.
+                    'Cache-Control': `public, max-age=${maxAge}, s-maxage=${maxAge}`,
+                    'Vercel-Cache-Tag': signature,
+                },
             });
         }
         case 'metadata-unavailable':

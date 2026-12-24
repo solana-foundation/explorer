@@ -62,12 +62,12 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         vi.clearAllMocks();
     });
 
-    it('should answer a valid explanation with a one-year shared cache, the signature tag and no CORS header', async () => {
+    it('should answer a valid explanation with a one-year browser and shared cache, the signature tag and no CORS header', async () => {
         const response = await get();
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ explanation: EXPLANATION, status: 'ok' });
-        expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=31536000');
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=31536000, s-maxage=31536000');
         expect(response.headers.get('Vercel-Cache-Tag')).toBe(SIGNATURE);
         expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false);
         expect(explainTransaction).toHaveBeenCalledWith(expect.anything(), MODEL);
@@ -150,7 +150,7 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(explainTransaction).not.toHaveBeenCalled();
     });
 
-    it('should keep a rejected answer in the shared cache for 15 minutes', async () => {
+    it('should keep a rejected answer in the browser and shared caches for 15 minutes', async () => {
         vi.mocked(explainTransaction).mockResolvedValue({
             isDegraded: false,
             kind: 'response',
@@ -161,27 +161,27 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ status: 'rejected' });
-        expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=900');
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=900, s-maxage=900');
     });
 
-    it('should keep a too-large answer in the shared cache for one year', async () => {
+    it('should keep a too-large answer in the browser and shared caches for one year', async () => {
         vi.mocked(explainTransaction).mockResolvedValue({
             isDegraded: false,
             kind: 'response',
             response: { status: 'too-large' },
         });
 
-        expect((await get()).headers.get('Cache-Control')).toBe('public, s-maxage=31536000');
+        expect((await get()).headers.get('Cache-Control')).toBe('public, max-age=31536000, s-maxage=31536000');
     });
 
-    it('should keep a valid answer built from degraded input in the shared cache for 15 minutes', async () => {
+    it('should keep a valid answer built from degraded input in the browser and shared caches for 15 minutes', async () => {
         const body = { explanation: EXPLANATION, status: 'ok' as const };
         vi.mocked(explainTransaction).mockResolvedValue({ isDegraded: true, kind: 'response', response: body });
 
         const response = await get();
 
         expect(await response.json()).toEqual(body);
-        expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=900');
+        expect(response.headers.get('Cache-Control')).toBe('public, max-age=900, s-maxage=900');
     });
 
     it.each([

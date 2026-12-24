@@ -173,11 +173,11 @@ The route SHALL answer a rejected model output with status `200` and `status: 'r
 #### Scenario: Model output is rejected or the model refuses
 
 - **WHEN** `parseExplanation` rejects the model output, or the model returns a refusal and no object
-- **THEN** the route SHALL respond `200` with `status: 'rejected'` and an `s-maxage` of 15 minutes
+- **THEN** the route SHALL respond `200` with `status: 'rejected'` and a `max-age` and an `s-maxage` of 15 minutes
 
 ### Requirement: The CDN cache key SHALL change with the prompt and the model
 
-The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
 
 #### Scenario: Prompt change
 
@@ -217,7 +217,7 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 #### Scenario: Lookup fails before the model call
 
 - **WHEN** an IDL fetch of a called program fails, or the token lookup is unavailable, and the model gives a valid answer
-- **THEN** the route SHALL respond `200` with the explanation and an `s-maxage` of 15 minutes
+- **THEN** the route SHALL respond `200` with the explanation and a `max-age` and an `s-maxage` of 15 minutes
 
 #### Scenario: Transaction without metadata
 

@@ -86,11 +86,11 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     6. parseExplanation()                       replaces each index with its value, returns Explanation<Segment>
     7. the response, by outcome:
 
-    valid answer                            200 { status: 'ok', explanation }   s-maxage of one year
-    any 200 response built after a failed   the same body                       s-maxage of 15 minutes
+    valid answer                            200 { status: 'ok', explanation }   cached for one year
+    any 200 response built after a failed   the same body                       cached for 15 minutes
       IDL or token lookup, except 'paused'
-    input over MAX_INPUT_BYTES              200 { status: 'too-large' }         s-maxage of one year
-    output fails the struct or a reject     200 { status: 'rejected' }          s-maxage of 15 minutes
+    input over MAX_INPUT_BYTES              200 { status: 'too-large' }         cached for one year
+    output fails the struct or a reject     200 { status: 'rejected' }          cached for 15 minutes
       rule, is cut at MAX_OUTPUT_TOKENS,
       or the model refuses
     provider spend limit reached            200 { status: 'paused' }            no-store
@@ -108,7 +108,8 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 - `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
 - A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test.
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `?v=<value>` to the request. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string for the browser code and for the route. The route refuses any other one, so a caller cannot open a second cache entry for a transaction.
-- Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`.
+- A cacheable response sets `max-age` for the browser and `s-maxage` for the CDN to the same value. The browser counts the age that a response already has in the CDN, so a shorter `max-age` would often arrive expired.
+- Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`. That command does not reach a copy in a browser. A new cache version does.
 
 ## Sender text
 
