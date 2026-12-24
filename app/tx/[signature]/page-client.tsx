@@ -16,8 +16,8 @@ import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { generateTokenBalanceRows } from '@/app/features/transaction';
 import { shouldShowProgramLogs } from '@/app/features/transaction/lib/should-show-program-logs';
-import { generateTokenBalanceRows } from '@/app/features/transaction/lib/token-balance-rows';
 import { AccountsCard } from '@/app/features/transaction/ui/AccountsCard';
 import { InstructionsSection } from '@/app/features/transaction/ui/InstructionsSection';
 import { ProgramLogSection } from '@/app/features/transaction/ui/ProgramLogSection';
