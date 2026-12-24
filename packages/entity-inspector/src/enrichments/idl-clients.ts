@@ -96,10 +96,14 @@ function toErrorDiscovery(error: IdlError): IdlDiscoveryResult {
     }
 }
 
-/** Resolver for the decode cascade — every failure resolves `null`, never rejects. */
+/**
+ * Resolver for the decode cascade — every failure resolves `null`, never rejects. `onUnavailable` runs for a failure
+ * that a later fetch can fix, so a caller can tell it from a program without a usable IDL.
+ */
 export function createIdlClientResolver(
     rpcEndpoints: Record<SupportedCluster, string>,
     logger: InspectorLogger,
+    onUnavailable?: () => void,
 ): ResolveIdlClient {
     return async (programAddress, cluster) => {
         const outcome = await fetchOnChain(programAddress, createIdlRpc(cluster, rpcEndpoints));
@@ -108,7 +112,11 @@ export function createIdlClientResolver(
         }
         if ('rejected' in outcome) {
             logger.warn(ns('idl client resolution timed out'), { cluster, programAddress });
+            onUnavailable?.();
             return null;
+        }
+        if (outcome.error.code === IDL_ERROR__IDL_FETCH_FAILED) {
+            onUnavailable?.();
         }
         // the cascade falls back to raw decoding either way, so only "no IDL published" is unremarkable
         if (outcome.error.code !== IDL_ERROR__IDL_NOT_FOUND) {

@@ -27,6 +27,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
             { account: PAYER, asset: 'sol', delta: '-0.000005' },
             { account: TOKEN_ACCOUNT, asset: 'token', delta: '-270.363287', mint: MINT, owner: PAYER },
         ],
+        hasIdlFailure: false,
         hasSignatureStatus: true,
         payload: {
             entity: {

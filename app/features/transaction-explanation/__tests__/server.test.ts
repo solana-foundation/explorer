@@ -36,6 +36,7 @@ const fetchMock = vi.fn();
 function inspected(logMessages: string[] = []): InspectedTransaction {
     return {
         balanceChanges: [{ account: PAYER, asset: 'sol', delta: '-0.000005' }],
+        hasIdlFailure: false,
         hasSignatureStatus: true,
         payload: {
             entity: {

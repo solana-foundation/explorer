@@ -3,9 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTransactionInspector } from '../inspect-transaction.js';
 
 const rpc = vi.hoisted(() => ({ fetchSignatureStatus: vi.fn(), fetchTransaction: vi.fn() }));
+const idl = vi.hoisted(() => ({ isUnavailable: false }));
 
 vi.mock('../../rpc/rpc.js', () => ({ createRpcClient: () => rpc }));
-vi.mock('../../enrichments/idl-clients.js', () => ({ createIdlClientResolver: () => async () => undefined }));
+vi.mock('../../enrichments/idl-clients.js', () => ({
+    createIdlClientResolver: (_endpoints: unknown, _logger: unknown, onUnavailable: () => void) => async () => {
+        if (idl.isUnavailable) onUnavailable();
+        return null;
+    },
+}));
 
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
 const SIGNER = '9noXzpXnkyEcKF3AeXqUHTdR59V5uvrRBUZ9bwfQwxNq';
@@ -29,6 +35,7 @@ const PROBE = {
 
 describe('createTransactionInspector', () => {
     beforeEach(() => {
+        idl.isUnavailable = false;
         rpc.fetchTransaction.mockResolvedValue(PROBE);
         rpc.fetchSignatureStatus.mockResolvedValue({ value: { confirmationStatus: 'finalized', confirmations: null } });
     });
@@ -55,6 +62,16 @@ describe('createTransactionInspector', () => {
 
         expect(inspected).toMatchObject({ hasSignatureStatus: false });
         expect(logger.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('should report a failed IDL fetch for the transaction that needed it only', async () => {
+        const inspectTransaction = createTransactionInspector({ rpcEndpoints: ENDPOINTS });
+
+        idl.isUnavailable = true;
+        expect(await inspectTransaction(SIGNATURE, 'mainnet-beta')).toMatchObject({ hasIdlFailure: true });
+
+        idl.isUnavailable = false;
+        expect(await inspectTransaction(SIGNATURE, 'mainnet-beta')).toMatchObject({ hasIdlFailure: false });
     });
 
     it('should reject with the cluster for an endpoint of that cluster that is not a URL', async () => {

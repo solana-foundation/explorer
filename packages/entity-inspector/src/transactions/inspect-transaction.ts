@@ -23,6 +23,8 @@ export type TransactionInspectorDependencies = {
 export type InspectedTransaction = {
     payload: TransactionPayloadOutput;
     balanceChanges: BalanceChange[];
+    /** Whether an IDL fetch failed, so an instruction can lack a decode that a later call gives. */
+    hasIdlFailure: boolean;
     hasSignatureStatus: boolean;
 };
 
@@ -32,7 +34,7 @@ export async function inspectTransaction(
     signature: string,
     cluster: SupportedCluster,
     dependencies: TransactionInspectorDependencies,
-): Promise<InspectedTransaction | null> {
+): Promise<Omit<InspectedTransaction, 'hasIdlFailure'> | null> {
     const logger = dependencies.logger ?? consoleLogger;
     const [transactionProbe, signatureStatus] = await Promise.all([
         dependencies.fetchTransaction(signature, cluster),
@@ -78,11 +80,15 @@ export function createTransactionInspector(
         fetchSignatureStatus,
         fetchTransaction,
         logger,
-        resolveIdlClient: createIdlClientResolver(config.rpcEndpoints, logger),
         ...(config.decodeInstructionFallback ? { decodeInstructionFallback: config.decodeInstructionFallback } : {}),
     };
     return async (signature, cluster) => {
         assertValidRpcEndpoint(cluster, config.rpcEndpoints[cluster]);
-        return inspectTransaction(signature, cluster, dependencies);
+        let hasIdlFailure = false;
+        const resolveIdlClient = createIdlClientResolver(config.rpcEndpoints, logger, () => {
+            hasIdlFailure = true;
+        });
+        const inspected = await inspectTransaction(signature, cluster, { ...dependencies, resolveIdlClient });
+        return inspected && { ...inspected, hasIdlFailure };
     };
 }
