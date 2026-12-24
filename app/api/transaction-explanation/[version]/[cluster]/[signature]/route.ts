@@ -23,11 +23,12 @@ export const maxDuration = 60;
 
 const ONE_YEAR_SECONDS = 31_536_000;
 const FIFTEEN_MINUTES_SECONDS = 900;
-// A second model call can give a valid answer, but each uncached call pays for the model.
+// A second model call can give a valid answer, but each uncached call pays for the model. `too-large` calls no model, so
+// a repeat costs only the reads, and a new input limit applies without a new version.
 const MAX_AGE_SECONDS: Record<CacheableResponse['status'], number> = {
     ok: ONE_YEAR_SECONDS,
     rejected: FIFTEEN_MINUTES_SECONDS,
-    'too-large': ONE_YEAR_SECONDS,
+    'too-large': FIFTEEN_MINUTES_SECONDS,
 };
 
 const RequestStruct = type({
