@@ -104,7 +104,7 @@ unknown           nothing                                 no row
 - Each instruction of a `calls` outcome holds the name that `useTransactionInstructionNames` returns, or the address of its program when no name source resolves a name.
 - The subject is the first signer whose balance changed. The fee payer is the first signer, so the subject is the fee payer for 398 of the 404 sampled transactions with a balance change. The sentence names the subject when the subject is not the fee payer.
 - A `balance-change` outcome also lists the instructions, so the program states the action: `Paid ◎0.000042665, received 270.363287 ANSEM. Pump.fun AMM: Buy`. The sentence shows `ANSEM` when the token list holds the mint, and the address of the mint when it does not.
-- `program-error-named` takes the name and the message from the AnchorError log line. Without that line the cause takes the name from the IDL of the failed program.
+- `program-error-named` takes the name and the message from the AnchorError log line of the failed program. Without that line the cause takes the name from the IDL of the failed program.
 - The failed program is the program of the first `Program <address> failed` log line: the invocation of `parseProgramLogs` that holds the first `failed` entry. Without that line the row states no name from an IDL. The top-level program was not the failed program for 9 of 159 sampled custom codes.
 - Every sentence holds only values from the transaction, the IDL, the token list and `instructionErrorMessage`.
 - The GA4 event holds one class per outcome, derived from the kind: the four causes, `paid-and-received`, `paid`, `received`, `calls-named` when at least one instruction holds a name, `calls-unnamed`, and `unknown`.

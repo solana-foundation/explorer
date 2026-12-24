@@ -57,7 +57,7 @@ The failed program SHALL be the program of the first `Program <address> failed` 
 
 #### Scenario: Custom code with an AnchorError log line
 
-- **WHEN** `meta.err` holds `Custom: 6040` and a log line holds `Error Code: BuySlippageBelowMinBaseAmountOut. Error Number: 6040. Error Message: buy: slippage - would buy less tokens than expected min_base_amount_out.`
+- **WHEN** `meta.err` holds `Custom: 6040` and a log line of the failed program holds `Error Code: BuySlippageBelowMinBaseAmountOut. Error Number: 6040. Error Message: buy: slippage - would buy less tokens than expected min_base_amount_out.`
 - **THEN** the cause SHALL be `program-error-named`, and the row SHALL state that name and that message
 
 #### Scenario: Custom code that only the IDL names
@@ -85,6 +85,11 @@ The failed program SHALL be the program of the first `Program <address> failed` 
 - **WHEN** `meta.err` holds `Custom: 7` and the only AnchorError log line holds `Error Number: 6040`
 - **THEN** the row SHALL NOT state the name of error 6040
 
+#### Scenario: AnchorError line of a program that did not fail
+
+- **WHEN** `meta.err` holds `Custom: 6040`, and the only AnchorError log line with `Error Number: 6040` comes from a program that succeeded, or no `Program <address> failed` line shows which program failed
+- **THEN** the row SHALL NOT state the name in that line
+
 ### Requirement: A balance-change outcome SHALL state the net change of the first signer whose balance changed
 
 The subject SHALL be the first signer, in signer order, with a net change that is not zero. The SOL change of the fee payer SHALL exclude the fee. The token change SHALL be the sum per mint of the `generateTokenBalanceRows` rows that the subject owns, so the row and the Tokens card state the same deltas. A token account that the transaction closes SHALL count for the owner of its pre balance entry. A token account whose owner changes SHALL count its pre amount for the owner of its pre balance entry and its post amount for the owner of its post balance entry, so the row and the Tokens card can state different deltas for that account. The outcome SHALL hold a paid list and a received list, and the row SHALL name no receiver.
@@ -103,6 +108,11 @@ The subject SHALL be the first signer, in signer order, with a net change that i
 
 - **WHEN** the fee payer's SOL balance falls by 1.000005 SOL, the fee is 0.000005 SOL, and the balance of exactly one other account rises, by 1 SOL
 - **THEN** the row SHALL show 1 SOL as paid, an empty received list, and no receiver
+
+#### Scenario: Transaction without a token balance list
+
+- **WHEN** the RPC returns a `meta` without the pre or the post token balance list, and the fee payer's SOL balance falls
+- **THEN** the kind SHALL be `calls`
 
 #### Scenario: Two token accounts of one mint
 

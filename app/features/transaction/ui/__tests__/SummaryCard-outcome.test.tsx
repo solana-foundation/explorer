@@ -137,7 +137,9 @@ describe('SummaryCard outcome row', () => {
             parsed: transaction({
                 err,
                 logMessages: [
+                    `Program ${PublicKey.default.toBase58()} invoke [1]`,
                     'Program log: AnchorError occurred. Error Code: Slippage. Error Number: 6040. Error Message: <a href="https://example.com">claim</a>.',
+                    `Program ${PublicKey.default.toBase58()} failed: custom program error: 0x1798`,
                 ],
             }),
             status: mockTransactionStatus({ err }),

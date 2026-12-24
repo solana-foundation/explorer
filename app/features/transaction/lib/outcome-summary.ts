@@ -1,5 +1,5 @@
 import type { ProgramIdlNames } from '@entities/idl';
-import { findFailedProgramAddress, parseAnchorErrorLog, parseProgramLogs } from '@entities/program-logs';
+import { findFailedAnchorError, findFailedProgramAddress, parseProgramLogs } from '@entities/program-logs';
 import type { NamedInstruction, TransactionWithMeta } from '@entities/transaction-data';
 import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-budget';
 import { getLamportChangeExcludingFee, splitAmountsByOwner } from '@explorer/utils';
@@ -13,15 +13,15 @@ import { generateTokenBalanceRows, type TokenBalanceRow } from './token-balance-
 
 export type OutcomeSummary =
     | { kind: 'failed'; cause: FailureCause }
-    | {
-          kind: 'balance-change';
-          subject: PublicKey;
-          paid: OutcomeChange[];
-          received: OutcomeChange[];
-          instructions: NamedInstruction[];
-      }
+    | ({ kind: 'balance-change'; instructions: NamedInstruction[] } & SubjectBalanceChange)
     | { kind: 'calls'; instructions: NamedInstruction[] }
     | { kind: 'unknown' };
+
+type SubjectBalanceChange = { subject: PublicKey } & (
+    { paid: NonEmpty<OutcomeChange>; received: OutcomeChange[] } | { paid: []; received: NonEmpty<OutcomeChange> }
+);
+
+type NonEmpty<T> = [T, ...T[]];
 
 export type FailureCause =
     | { kind: 'transaction-error'; name: string; account: ErrorAccount | undefined }
@@ -107,9 +107,10 @@ function getFailureCause({
     const failed: FailedInstruction = { index, instruction: instructions.at(index) };
     if (cause.kind === 'builtin') return { ...failed, kind: 'builtin-instruction-error', message: cause.message };
 
-    const anchorError = (transactionWithMeta?.meta?.logMessages ?? [])
-        .map(parseAnchorErrorLog)
-        .find(log => log?.code === cause.code);
+    const anchorError = findFailedAnchorError(
+        parseProgramLogs(transactionWithMeta?.meta?.logMessages ?? []),
+        cause.code,
+    );
     if (anchorError) {
         return { ...failed, kind: 'program-error-named', message: anchorError.message, name: anchorError.name };
     }
@@ -156,14 +157,12 @@ function getErrorAccount(
     return address ? { address, kind: 'address' } : { index, kind: 'index' };
 }
 
-function getSubjectBalanceChange({
-    meta,
-    transaction,
-}: TransactionWithMeta): { subject: PublicKey; paid: OutcomeChange[]; received: OutcomeChange[] } | undefined {
-    if (!meta) return undefined;
+function getSubjectBalanceChange({ meta, transaction }: TransactionWithMeta): SubjectBalanceChange | undefined {
+    // Without a token balance list, a swap reads as a SOL payment.
+    if (!meta?.preTokenBalances || !meta.postTokenBalances) return undefined;
 
     const { accountKeys } = transaction.message;
-    const tokenDeltas = getTokenDeltas(meta, accountKeys);
+    const tokenDeltas = getTokenDeltas(meta.preTokenBalances, meta.postTokenBalances, accountKeys);
 
     for (const [index, { pubkey, signer }] of accountKeys.entries()) {
         if (!signer) continue;
@@ -172,18 +171,20 @@ function getSubjectBalanceChange({
             ...getSolChange(meta, index),
             ...sumByMint(tokenDeltas.filter(({ owner }) => owner === pubkey.toBase58())),
         ];
-        if (changes.length === 0) continue;
-
-        return {
-            paid: changes.filter(change => getRawDelta(change) < 0n),
-            received: changes.filter(change => getRawDelta(change) > 0n),
-            subject: pubkey,
-        };
+        const paid = changes.filter(change => getRawDelta(change) < 0n);
+        const received = changes.filter(change => getRawDelta(change) > 0n);
+        if (isNonEmpty(paid)) return { paid, received, subject: pubkey };
+        if (isNonEmpty(received)) return { paid: [], received, subject: pubkey };
     }
     return undefined;
 }
 
+function isNonEmpty<T>(items: T[]): items is NonEmpty<T> {
+    return items.length > 0;
+}
+
 type Meta = NonNullable<TransactionWithMeta['meta']>;
+type TokenBalances = NonNullable<Meta['preTokenBalances']>;
 
 function getSolChange(meta: Meta, index: number): OutcomeChange[] {
     const delta = getLamportChangeExcludingFee(meta, index);
@@ -193,11 +194,10 @@ function getSolChange(meta: Meta, index: number): OutcomeChange[] {
 type TokenDelta = TokenAmounts & { owner: string | undefined; mint: string; decimals: number };
 
 function getTokenDeltas(
-    { postTokenBalances, preTokenBalances }: Meta,
+    preTokenBalances: TokenBalances,
+    postTokenBalances: TokenBalances,
     accountKeys: TransactionWithMeta['transaction']['message']['accountKeys'],
 ): TokenDelta[] {
-    if (!preTokenBalances || !postTokenBalances) return [];
-
     return generateTokenBalanceRows(preTokenBalances, postTokenBalances, accountKeys).flatMap(
         ({ decimals, mint, owner: postOwner, postAmount, preAmount, preOwner }) =>
             splitAmountsByOwner({ postAmount, postOwner, preAmount, preOwner }).map(amounts => ({

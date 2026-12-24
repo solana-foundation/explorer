@@ -4,7 +4,7 @@ import type { NamedInstruction, TransactionWithMeta } from '@entities/transactio
 import { ComputeBudgetProgram, PublicKey, SystemProgram } from '@solana/web3.js';
 import { describe, expect, it } from 'vitest';
 
-import { getOutcomeSummary, type OutcomeSummary, toOutcomeClass } from '../outcome-summary';
+import { getOutcomeSummary, type OutcomeChange, type OutcomeSummary, toOutcomeClass } from '../outcome-summary';
 
 const PAYER = gen.publicKey(1);
 const SECOND_SIGNER = gen.publicKey(2);
@@ -123,7 +123,7 @@ describe('getOutcomeSummary', () => {
         it('should take the name and the message from the AnchorError line of the same code', () => {
             const cause = causeOf({
                 err: { InstructionError: [0, { Custom: 6040 }] },
-                transactionWithMeta: transaction({ logs: [ANCHOR_ERROR_6040] }),
+                transactionWithMeta: transaction({ logs: failedLogs(ANCHOR_ERROR_6040) }),
             });
 
             expect(cause).toEqual({
@@ -138,10 +138,24 @@ describe('getOutcomeSummary', () => {
         it('should ignore an AnchorError line of another code', () => {
             const cause = causeOf({
                 err: { InstructionError: [0, { Custom: 7 }] },
-                transactionWithMeta: transaction({ logs: [ANCHOR_ERROR_6040] }),
+                transactionWithMeta: transaction({ logs: failedLogs(ANCHOR_ERROR_6040) }),
             });
 
             expect(cause).toMatchObject({ code: 7, kind: 'program-error-code' });
+        });
+
+        it.each([
+            ['a program that succeeded', [`Program ${CALLED.toBase58()} success`, ...failedLogs()]],
+            ['a program that truncated logs do not show as failed', ['Log truncated']],
+        ])('should ignore an AnchorError line of %s', (_case, lines) => {
+            const cause = causeOf({
+                err: { InstructionError: [0, { Custom: 6040 }] },
+                transactionWithMeta: transaction({
+                    logs: [`Program ${CALLED.toBase58()} invoke [1]`, ANCHOR_ERROR_6040, ...lines],
+                }),
+            });
+
+            expect(cause).toMatchObject({ code: 6040, kind: 'program-error-code' });
         });
 
         it('should name a custom code from the IDL of the failed program, not of the top-level program', () => {
@@ -201,6 +215,16 @@ describe('getOutcomeSummary', () => {
                     ],
                     subject: PAYER,
                 });
+            },
+        );
+
+        it.each(['preTokenBalances', 'postTokenBalances'] as const)(
+            'should be calls when the RPC gives no %s, which could hide what the payer received',
+            list => {
+                const transactionWithMeta = transaction({ lamports: [{ post: 1, pre: 1_000_000_000 }] });
+                delete transactionWithMeta.meta?.[list];
+
+                expect(outcomeOf({ transactionWithMeta })).toEqual({ instructions: [BUY], kind: 'calls' });
             },
         );
 
@@ -340,8 +364,8 @@ describe('getOutcomeSummary', () => {
 });
 
 describe('toOutcomeClass', () => {
-    const paid = [{ delta: -1n, kind: 'sol' as const }];
-    const received = [{ delta: 1n, kind: 'sol' as const }];
+    const paid: [OutcomeChange] = [{ delta: -1n, kind: 'sol' }];
+    const received: [OutcomeChange] = [{ delta: 1n, kind: 'sol' }];
 
     it.each<[string, OutcomeSummary]>([
         [
@@ -365,6 +389,11 @@ describe('toOutcomeClass', () => {
 
 const ANCHOR_ERROR_6040 =
     'Program log: AnchorError thrown in programs/pump-amm/src/instructions/buy.rs:258. Error Code: BuySlippageBelowMinBaseAmountOut. Error Number: 6040. Error Message: buy: slippage - would buy less tokens than expected min_base_amount_out.';
+
+function failedLogs(...lines: string[]): string[] {
+    const program = AMM.toBase58();
+    return [`Program ${program} invoke [1]`, ...lines, `Program ${program} failed: custom program error: 0x1798`];
+}
 
 function outcomeOf(input: Partial<Parameters<typeof getOutcomeSummary>[0]>): OutcomeSummary {
     return getOutcomeSummary({

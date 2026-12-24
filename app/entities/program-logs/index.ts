@@ -1,5 +1,5 @@
 export { extractEventsFromLogs, type ProgramEventPayload } from './model/extract-events';
-export { findFailedProgramAddress } from './model/find-failed-program-address';
+export { findFailedAnchorError, findFailedProgramAddress } from './model/find-failed-program-address';
 export { parseAnchorErrorLog } from './model/parse-anchor-error-log';
 export {
     getLoggedComputeUnits,
