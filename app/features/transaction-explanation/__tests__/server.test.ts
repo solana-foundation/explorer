@@ -231,11 +231,11 @@ describe('explainTransaction', () => {
         expect(await explainTransaction(inspected(), MODEL)).toMatchObject({ kind: 'error' });
     });
 
-    it('should label a mint with the symbol of the token list only, without the on-chain fallback', async () => {
-        const listed = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-        const unlisted = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+    it('should label a mint with the symbol of a verified token only, without the on-chain fallback', async () => {
+        const verified = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+        const unverified = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
         const transaction = inspected();
-        transaction.balanceChanges = [listed, unlisted].map(mint => ({
+        transaction.balanceChanges = [verified, unverified].map(mint => ({
             account: PAYER,
             asset: 'token',
             delta: '1',
@@ -243,8 +243,11 @@ describe('explainTransaction', () => {
         }));
         vi.mocked(lookupTokenInfos).mockResolvedValueOnce({
             kind: 'resolved',
-            tokens: [{ address: listed, symbol: 'USDC' }],
-        } as Awaited<ReturnType<typeof lookupTokenInfos>>);
+            tokens: [
+                { address: verified, decimals: 6, symbol: 'USDC', verified: true },
+                { address: unverified, decimals: 6, symbol: 'USDT', verified: false },
+            ],
+        });
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
         await explainTransaction(transaction, MODEL);

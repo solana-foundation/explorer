@@ -188,7 +188,9 @@ async function lookupSymbols(mints: string[]): Promise<Map<string, string>> {
     try {
         const lookup = await lookupTokenInfos({ addresses, cluster: Cluster.Mainnet, genesisHash: undefined });
         const tokens = lookup.kind === 'resolved' ? lookup.tokens : [];
-        return new Map(tokens.flatMap(token => (token.symbol ? [[token.address, token.symbol] as const] : [])));
+        // The creator of an unverified token chooses its symbol, so it can copy the symbol of another token.
+        const verified = tokens.filter(token => token.verified);
+        return new Map(verified.flatMap(({ address, symbol }) => (symbol ? [[address, symbol] as const] : [])));
     } catch {
         return new Map();
     }

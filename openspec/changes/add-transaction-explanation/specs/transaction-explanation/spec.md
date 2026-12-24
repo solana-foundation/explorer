@@ -125,7 +125,7 @@ The server SHALL replace every account address with a reference that holds its i
 
 `@entities/untrusted-text` SHALL parse the program logs, the decoded arguments, and the names of programs, instructions, and errors into typed values. The model input SHALL be built from those values only. The model input SHALL hold a marker in place of free text in an argument.
 
-The model input SHALL hold the byte length of a memo and not its text. Token symbols SHALL come from `lookupTokenInfos` only, without the on-chain fallback. The model input SHALL hold no raw log line.
+The model input SHALL hold the byte length of a memo and not its text. Token symbols SHALL come from `lookupTokenInfos` only, without the on-chain fallback, and SHALL be those of `verified` tokens only. The model input SHALL hold no raw log line.
 
 #### Scenario: Transaction with a memo
 
@@ -135,6 +135,11 @@ The model input SHALL hold the byte length of a memo and not its text. Token sym
 #### Scenario: Token outside the token list
 
 - **WHEN** `lookupTokenInfos` returns no token for a mint and its Metaplex metadata has the symbol `USDC`
+- **THEN** the model input SHALL hold no symbol for that mint
+
+#### Scenario: Unverified token with a copied symbol
+
+- **WHEN** `lookupTokenInfos` returns the symbol `USDC` with `verified: false` for a mint
 - **THEN** the model input SHALL hold no symbol for that mint
 
 #### Scenario: Instruction to the model in a log line

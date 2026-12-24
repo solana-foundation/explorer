@@ -110,7 +110,7 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 The sender of a transaction writes its memos, its program logs and the on-chain metadata of its tokens.
 
 - The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data and from its decode.
-- Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback. A mint that the token list does not carry has no symbol in the model input.
+- Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback, and for a `verified` token only. The creator of an unverified token chooses its symbol, so the symbol can copy that of another token. Any other mint has no symbol in the model input.
 - `@entities/untrusted-text` parses each text whose author is unknown into a closed list of variants. The model input is built from the fields of those variants, never from the raw text.
 - `parseLogEvents` gives the events of failed invocations: the cause that the runtime states, the name and number of an Anchor error, and a known message of a token program or of the runtime. Any other line is `unrecognised`, and no code forwards it. In four mainnet blocks, 609 of 706 failed transactions had no free text or an Anchor error. The rest can lose a message that only free text holds.
 - `parseArgument` gives an address, a number, a boolean, or the variant of an enum. It marks any other text, and a list of bytes, as text and does not hold it.
@@ -136,7 +136,7 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 - The server replaces every account address in the model input with `@a<index>`, the index into `Accounts`. The model input holds no account address.
 - The SOL change of the fee payer excludes the fee, as in the Outcome row, so the card and the row state one amount. The model input holds no fee.
 - The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
-- The model input has one label list: the explorer's program name on mainnet or the UTL symbol of each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder gives, such as the name in its on-chain IDL. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
+- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder gives, such as the name in its on-chain IDL. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
 
 ## Model and keys
 

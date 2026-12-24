@@ -9,7 +9,7 @@ Code facts were read at `fc1390db9`.
 - `@explorer/entity-inspector` fetches and decodes a transaction on the server for `/mcp`. Its payload has no balance changes and no token symbols.
 - `/mcp` returns the whole inspector payload to its clients, so a field added to the payload is a change for every MCP client.
 - The inspector reads a finalized transaction of the legacy version, version 0 and version 1. The transaction page reads the same versions.
-- The sender of a transaction writes its memos, its program logs and the Metaplex metadata of its tokens. `lookupTokenInfos` reads token symbols from the UTL list only.
+- The sender of a transaction writes its memos, its program logs and the Metaplex metadata of its tokens. `lookupTokenInfos` reads token symbols from Jupiter, which also lists unverified tokens.
 - `generateTokenBalanceRows` pairs the pre and post token balances for the Token Balances card inside `app/`. A package cannot import from `app/`.
 - `AGENTS.md` requires `superstruct` for runtime validation. `superstruct` produces no JSON Schema.
 - `botIdMiddleware` passes a request that has no `x-is-human` header, so a script that calls an `/api/*` route directly is not checked. Bot Filter is active at `challenge`. No route in `app/api` checks which site a request comes from.
@@ -105,7 +105,7 @@ Reach:
 
 - The spike held no version 1 transaction, and version 1 is 54% of the random sample. The answer rates above are not measured for version 1.
 - The explanation names no action for a transaction whose programs have no decoder. The headline then states that the signer called a program.
-- A token outside the UTL list has no name in the model input, so the model writes "a token" for it.
+- A token that Jupiter does not list as verified has no name in the model input, so the model writes "a token" for it.
 - A reader waits for the model after the click: 7.0 s at the median in the spike.
 - `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for one hour.
 
