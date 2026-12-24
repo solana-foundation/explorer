@@ -259,7 +259,7 @@ The route SHALL answer a rejected model output with status `200` and `status: 'r
 
 ### Requirement: The CDN cache key SHALL change with the prompt and the model
 
-The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation and a `too-large` response SHALL be cacheable for one year. A response built after a failed IDL or token lookup, from an IDL that cannot be read, or without the logs of a failed transaction SHALL be cacheable for 15 minutes. A `paused` response SHALL NOT be cacheable. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A `rejected` and a `too-large` response SHALL be cacheable for 15 minutes. A response built after a failed IDL or token lookup, from an IDL that cannot be read, or without the logs of a failed transaction SHALL be cacheable for 15 minutes. A `paused` response SHALL NOT be cacheable. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
 
 #### Scenario: Prompt change
 
@@ -351,7 +351,7 @@ The model call SHALL carry `MAX_OUTPUT_TOKENS`, SHALL abort after `MODEL_TIMEOUT
 #### Scenario: Input over the cap
 
 - **WHEN** the model input is over `MAX_INPUT_BYTES`
-- **THEN** the route SHALL respond `200` with `status: 'too-large'` and SHALL make no model call
+- **THEN** the route SHALL respond `200` with `status: 'too-large'` and a `max-age` and an `s-maxage` of 15 minutes, and SHALL make no model call
 
 #### Scenario: Model call exceeds the timeout
 
@@ -440,7 +440,7 @@ The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` 
 
 ### Requirement: The environment SHALL choose the model and the provider
 
-The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. An unset model id or URL SHALL take its default from `env.ts` of the feature. The key SHALL have no default.
+The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. An unset model id or URL SHALL take the default of the feature. The key SHALL have no default.
 
 The model id `stub` SHALL answer with sample text and SHALL call no provider. The feature SHALL be off when `NEXT_PUBLIC_VERCEL_ENV` is `production` and the model id is `stub`.
 

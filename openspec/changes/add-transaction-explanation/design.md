@@ -35,7 +35,7 @@ Ready: the Solscan example; each #n is its real instruction number
 Failed transaction: a failure line, in the error colour, sits between the headline and the steps
 ```
 
-- Each address renders as `<Address link fetchTokenLabelInfo />`, so program names, token labels, nicknames and copy behave as elsewhere on the page.
+- Each address renders through `InlineAddress` with `link` and `fetchTokenLabelInfo`, so program names, token labels, nicknames and copy behave as elsewhere on the page, and the address stays in the line of the sentence. In the failure line it renders through `FailedSentenceAddress`, which takes the colour of the sentence and has no nickname button.
 - Each `#n` scrolls to its instruction card through the anchor that `InstructionCardFrame` already sets, by `getInstructionCardScrollAnchorId`.
 - The card has five states. Each failure the browser can see maps to one `reason`, and the same `reason` goes to GA4.
 
@@ -88,7 +88,7 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     any 200 response built after a failed   the same body                       cached for 15 minutes
       IDL or token lookup, or without the
       logs of a failed transaction
-    input over MAX_INPUT_BYTES              200 { status: 'too-large' }         cached for one year
+    input over MAX_INPUT_BYTES              200 { status: 'too-large' }         cached for 15 minutes
     output fails the struct or a reject     200 { status: 'rejected' }          cached for 15 minutes
       rule, is cut at MAX_OUTPUT_TOKENS,
       or the model refuses
@@ -237,6 +237,8 @@ The CDN holds a response built after a failed IDL or token lookup, from an IDL t
 
 ## Limits
 
+`config.ts` holds the values. The limits of an answer, `MAX_STEPS` and `MAX_TEXT_LENGTH`, are in `answer-contract.ts`, because the prompt states them.
+
 ```
 MAX_INPUT_BYTES      24,000. The model input as compact JSON. Over it the route makes no model call and returns status 'too-large'.
 MAX_OUTPUT_TOKENS    4,096. Passed to the model call. A truncated output fails the struct and is a rejected answer.
@@ -244,16 +246,18 @@ MODEL_TIMEOUT_MS     30,000. Aborts the model call. The route returns 504 with n
 no retry             the route makes one `fetch` call and never repeats it
 ```
 
-`too-large` has the cache time of a valid answer. The names from the IDL and token lookups count towards the size, so a failed lookup shortens it too.
+`too-large` is cached for 15 minutes. It makes no model call, so a repeat costs only the reads. A new `MAX_INPUT_BYTES` then applies without a new `PROMPT_VERSION`.
 
 ## Failure reports
 
-- The server sends one Sentry event for each failure, with its kind and the signature. A transaction that is not found and a transaction without metadata count as failures. Each kind has its own message, because Sentry groups events by message.
+- The server sends one Sentry event for each failure, with the signature. A transaction that is not found and a transaction without metadata count as failures. Each kind of failure has its own message, because Sentry groups events by message.
+- A failure that needs an operator, such as a rejected key or an unset one, goes through `Logger.panic`. Any other failure is a warning that holds its `kind`. A rejected answer is a warning that holds its `rejectCase`.
+- A refused request sends no event: a `400`, a `401`, a `410`, and the `404` of a feature that is off.
 - `lookupTokenInfos` reports its own failed requests, without the signature, so the feature reports only a lookup that throws.
-- `toLoggedError` reduces an upstream error to its name, message, and code. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.
+- `toLoggedError` reduces an upstream error to its name, its message without hosts, and the first code along its `cause` chain. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.
 - A provider reports a spent limit in more than one form. The route reads status `402`, and the two forms that Anthropic documents at https://platform.claude.com/docs/en/api/rate-limits#spend-limits: a `400` whose message starts with a fixed text, and a `429` with the code `enforced_spend_limit_reached`.
 - Each provider failure is reported with the status and the first `MAX_ERROR_BODY_LENGTH` characters of the body when the provider answered, with the API key removed.
-- Only a failed RPC request has the kind `transaction-fetch`. Any other error of the inspector has the kind `transaction-read` and the call sites of its stack, without its message, which can hold a host.
+- Only a failed RPC request has the kind `transaction-fetch`. Any other error of the inspector has the kind `transaction-read`, and its report also holds the call sites of the stack.
 
 ## Analytics
 
@@ -292,7 +296,7 @@ On a cache miss, in the route
 The eval is not built. It needs provider keys as secrets of `solana-foundation/explorer`.
 
 ```
-ci.yaml                    unit tests stub the model, read no key, and run in every repository
+ci.yaml                    unit tests replace `fetch`, read no key, and run in every repository
 explanation-eval.yml       calls the real model on the eval transactions
     on: workflow_dispatch (input: model), and push to master on server.ts, api/model-provider.ts, model/, and eval/
     if: github.repository == 'solana-foundation/explorer'
@@ -312,38 +316,35 @@ tokens and latency     the input and output tokens from the provider's usage, an
 
 ## Code layout
 
+The list holds only the files that draw a boundary.
+
 ```
 packages/utils/src/token-balance-pairs.ts                       the pre and post balances of each token account; moved
                                                                 out of generateTokenBalanceRows, which now calls it;
                                                                 splitAmountsByOwner for an account that changes its owner
-packages/utils/src/decimal.ts                                   formatDecimal for UI amounts
 packages/utils/src/logged-error.ts                              toLoggedError: an error without its cause, hosts and URLs
 packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
 packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
                                                                 the payload next to the balance changes and the IDL names;
                                                                 /mcp serializes payload only
 app/features/transaction-explanation/
-    env.ts                                  the flag and the model id, with its default
-    model/explanation.ts                    EXPLANATION_CLUSTER, PROMPT_VERSION, getExplanationVersion, Explanation,
+    config.ts                               EXPLANATION_CLUSTER and the limits that an operator can tune; no secret and no
+                                            server-only import, because the card imports it
+    env.ts                                  the only reader of the flag and the model id, for the browser and the route
+    model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation,
                                             Segment, ExplanationResponse, the structs of the response
     model/answer-contract.ts                the prompt, the struct of the model output and its limits; server-only
     model/parse-explanation.ts              parseExplanation; server-only
     model/stub-answer.ts                    buildStubAnswer: the sample answer of the model id "stub"
     model/model-input.ts                    buildModelInput: the model input with its references
-    lib/report-failure.ts                   reportFailure: the Sentry event of a failure
-    server.ts                               explainTransaction() and MAX_INPUT_BYTES
+    server.ts                               explainTransaction(), the entry for the route
     api/model-provider.ts                   generateExplanation(), the provider URL and errors; server-only
     api/lookup-names.ts                     the token symbols and the error name; server-only
     api/fetch-explanation.ts                the browser request; maps each response to a card state
-    ui/BaseTransactionExplanation.tsx       the five states, with a story
-    ui/TransactionExplanation.tsx           fetches on click, sends the GA4 events
 app/entities/untrusted-text/                                    the parsers of text whose author is unknown; server-only
-app/shared/lib/analytics/transaction-explanation.ts             the three GA4 events
 app/api/transaction-explanation/[version]/[cluster]/[signature]/route.ts
-app/features/transaction/lib/token-balance-rows.ts              generateTokenBalanceRows calls @explorer/utils
-app/tx/[signature]/page-client.tsx         renders the card above SummaryCard
+                                           the HTTP boundary: the request checks, the status codes and the cache times
 config/bot-response.mjs                    BOT_RESPONSE, read by the middleware, the route and the browser
 app/entity-inspector/server.ts             getTransactionInspector(), and the inspector set-up that /mcp shares
-.env.example                               the TRANSACTION_EXPLANATION variables
-docs/firewall.md                           the deny rule on Sec-Fetch-Site and the rate-limit rule
+docs/firewall.md                           the rules that live in the dashboard: the deny rule and the rate limit
 ```

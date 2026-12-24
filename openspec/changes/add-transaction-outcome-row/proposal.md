@@ -23,7 +23,7 @@ Code facts were read at `fc1390db9`.
 - `Address` with `fetchTokenLabelInfo` reads the name of a mint through `useTokenInfo`, which requests the token list with `includeOnChainFallback: false`. `useTokenInfos` of the Tokens card requests `includeOnChainFallback: true`, so the unit after a balance in that card can come from Metaplex metadata, which the update authority of the mint writes.
 - The receipt feature, which `SummaryCard` links through `ViewReceiptButton`, states the sender, the receiver and the amount of a transfer from the parsed instructions. `isJitoTransfer` removes a Jito tip from the transfers.
 - `app/@analytics/default.tsx` calls `gtag('config', id)`. GA4 then sends a `page_view` with the page URL, and the URL of a transaction page holds the signature.
-- `SummaryCard` renders for every transaction version. `@explorer/entity-inspector`, which fetches and decodes the transaction for the model card, reads the legacy version, version 0 and version 1.
+- `SummaryCard` renders for every transaction version. `@explorer/entity-inspector`, which fetches and decodes the transaction for the model card, reads the legacy version, version 0 and version 1 at that commit. `baee7bb59` added version 2.
 
 ### Measured
 
@@ -169,7 +169,7 @@ Wrong or partial output that remains possible:
 
 Code:
 
-- `generateTokenBalanceRows` moves from `TokenBalancesCard.tsx` to `app/features/transaction/lib`, so the pure function of this change does not import a component file. Its four callers, in `TokenBalancesCard.tsx`, `page-client.tsx`, `SimulationCard.tsx` and `InspectorPage.tsx`, keep their behavior.
+- `generateTokenBalanceRows` moves from `TokenBalancesCard.tsx` to `app/features/transaction/lib`, so the pure function of this change does not import a component file. Its callers in `TokenBalancesCard.tsx`, `page-client.tsx` and `InspectorPage.tsx` keep their behavior.
 - A mint with a scaled UI amount needs the multiplier of `useScaledUiAmountMultiplier` on the row's amount, as `TokenBalanceRow` applies it.
 - `getTransactionErrorReason` in `SummaryCard.tsx` is deleted. Its `InsufficientFundsForRent` link moves to the `transaction-error` sentence.
 - The IDL of the failed program is fetched through `useProgramIdlNames`. `useTransactionInstructionNames` calls it only for a program that no other name source names, so a failed program with another name source costs one more IDL fetch. A failed program that is not a top-level program costs one more.

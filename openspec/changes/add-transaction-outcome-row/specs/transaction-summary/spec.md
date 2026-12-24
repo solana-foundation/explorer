@@ -92,7 +92,7 @@ The failed program SHALL be the program of the first `Program <address> failed` 
 
 ### Requirement: A balance-change outcome SHALL state the net change of the first signer whose balance changed
 
-The subject SHALL be the first signer, in signer order, with a net change that is not zero. The SOL change of the fee payer SHALL exclude the fee. The token change SHALL be the sum per mint of the `generateTokenBalanceRows` rows that the subject owns, so the row and the Tokens card state the same deltas. A token account that the transaction closes SHALL count for the owner of its pre balance entry. A token account whose owner changes SHALL count its pre amount for the owner of its pre balance entry and its post amount for the owner of its post balance entry, so the row and the Tokens card can state different deltas for that account. The outcome SHALL hold a paid list and a received list, and the row SHALL name no receiver.
+The subject SHALL be the first signer, in signer order, with a net change that is not zero. The SOL change of the fee payer SHALL exclude the fee. The token change SHALL be the sum per mint of the `generateTokenBalanceRows` rows that the subject owns. A token account that the transaction closes SHALL count for the owner of its pre balance entry. A token account whose owner changes SHALL count its pre amount for the owner of its pre balance entry and its post amount for the owner of its post balance entry. The row and the Tokens card SHALL state the same deltas, except for an account whose owner changes. The outcome SHALL hold a paid list and a received list, and the row SHALL name no receiver.
 
 #### Scenario: Subject pays one asset and receives another
 

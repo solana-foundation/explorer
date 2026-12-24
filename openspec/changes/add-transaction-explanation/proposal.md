@@ -2,13 +2,13 @@
 
 ## Context
 
-Code facts were read at `fc1390db9`.
+Code facts were read at `fc1390db9`, except where a line names another commit.
 
 - The transaction page shows decoded instructions, balances and logs. A reader who does not know the programs must read every instruction card to learn what the transaction did.
 - Solscan shows an "AI Explanation" on its transaction page, behind a login. The Explorer has no login, so something other than an account must bound the cost of a model call.
 - `@explorer/entity-inspector` fetches and decodes a transaction on the server for `/mcp`. Its payload has no balance changes and no token symbols.
 - `/mcp` returns the whole inspector payload to its clients, so a field added to the payload is a change for every MCP client.
-- The inspector reads a finalized transaction of the legacy version, version 0, version 1 and version 2. The transaction page reads the same versions.
+- The inspector reads a finalized transaction of the legacy version, version 0, version 1 and version 2. The transaction page reads the same versions. Version 2 was read at `baee7bb59`, which added it to both.
 - The sender of a transaction writes its memos, its program logs and the Metaplex metadata of its tokens. `lookupTokenInfos` reads token symbols from Jupiter, which also lists unverified tokens.
 - `generateTokenBalanceRows` pairs the pre and post token balances for the Token Balances card inside `app/`. A package cannot import from `app/`.
 - `AGENTS.md` requires `superstruct` for runtime validation. `superstruct` produces no JSON Schema.
@@ -20,6 +20,12 @@ Code facts were read at `fc1390db9`.
 ### Measured
 
 Two scripts outside the repository produced these numbers. The first ran the model input, the model call and `parseExplanation` of [`design.md`](design.md). The second classified random transactions and called no model.
+
+The spike figures are not values of the shipped feature:
+
+- The repository holds them since `3cf60b77c`, whose `PROMPT_VERSION` is `4`. No record names the prompt that the spike ran, so it can differ from the prompt of that commit.
+- The model input of the spike held program log lines. The model input of the feature holds none.
+- No later prompt version was measured, and neither was the default model.
 
 ```
 Spike: 20 mainnet transactions, 5 calls each, claude-haiku-5-5 through Claude Code print mode
@@ -47,7 +53,7 @@ Random sample: 200 transactions from four mainnet blocks, slots 478,673,331 to 4
                                                              30 are version 1
 ```
 
-- The calls went through Claude Code, not through the AI SDK. The token counts, the time and the cost of a direct API call were not measured.
+- The calls went through Claude Code, not through the chat completions API that the route calls. The token counts, the time and the cost of a direct API call were not measured.
 - The 200 transactions are a sample of the chain. The transactions that readers open were not sampled, because the analytics of the Explorer were not read.
 - The UTL list returned no symbol for the token of each of the three swaps.
 
@@ -76,7 +82,7 @@ Alternatives considered:
 - **Add balance changes to the inspector payload.** Rejected: every MCP client would receive a payload change that this feature does not need.
 - **A second token balance pairing in the inspector.** Rejected: the Token Balances card and the explanation card could disagree on one page. The inspector computes each change from the raw `amount` and `decimals`, which hold no multiplier of a scaled UI amount. The explanation card applies the current multiplier, as the Token Balances card does.
 - **One `zod` schema for the provider and for the parse.** Rejected: `AGENTS.md` requires `superstruct`. The cost is two definitions of one shape.
-- **Explain a confirmed transaction.** Rejected: a dropped fork would leave a wrong explanation in the cache, or the route would need a second cache duration for a window of about 32 slots.
+- **Explain a confirmed transaction.** Rejected: a dropped fork would leave a wrong explanation in the cache, or the route would need a cache duration of its own for a window of about 32 slots.
 - **Devnet and testnet at launch.** Rejected: a transaction on those clusters costs nothing to send, so sender-written logs and uncached requests are free to produce.
 - **Memo text in the model input.** Rejected: spam transactions carry memos with a domain to visit, and the model can repeat the domain on the card.
 - **Accept any number in a `text` segment.** Rejected: most program arguments are raw integers in the model input, so the model can write `270363287` for an amount of 270.363287. The rule allows up to three digits, so "2 of 3 signers" passes.
@@ -100,6 +106,8 @@ Alternatives considered:
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` turns the feature on. The feature also needs `NEXT_PUBLIC_BOTID_ENABLED` and a provider key in `TRANSACTION_EXPLANATION_API_KEY`. The model id and the provider URL have defaults: GLM 5.3 Flash at Nous. `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is optional, and a new value stops the use of every cached answer. The card renders on mainnet only.
 
 ## Impact
+
+Each figure of the spike comes from an earlier prompt and another model input, as "Measured" states. The shipped prompt version is unmeasured.
 
 Reach:
 

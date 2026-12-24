@@ -334,6 +334,10 @@ and blocks bots; it grants nothing. The WAF runs at the edge, so a challenged re
 `botIdMiddleware` returns early without an `x-is-human` header — which no non-browser client sends. `/mcp` sits
 outside `/api/*` to stay out of that matcher.
 
+`botIdMiddleware` also passes a request when the check throws. The [transaction explanation route](#transaction-explanation-route)
+is the exception to both: each request can pay for a model call, so the route runs its own check. It refuses a request
+without the header, and it answers `503` when the check throws.
+
 ## Blocking crawlers
 
 ### robots.txt versus WAF

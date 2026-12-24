@@ -51,8 +51,13 @@ Stages 2 and 3 are wrapped together by the hooks the barrel exports, so a consum
 Those five are the only consumers. For a `TransactionWithMeta`, `getInstructionSummaries` calls
 `resolveInstructionNames` per instruction and adds the sentinels. For the instructions of a `ParsedTransaction`
 decoded from wire bytes, it does the same with `resolveNamesFromData`, so every history-row name comes from a
-name source. The CU chart and the Logs card call `useTransactionInstructionNames`, which runs
+name source. The CU chart, the Logs card, and the Outcome row call `useTransactionInstructionNames`, which runs
 `toNamedInstruction` on each instruction, so they keep the `undefined` and show their own fallback.
+
+The Outcome row of a failed transaction reads one more IDL, with its own `useProgramIdlNames` call: the IDL of the
+program that the logs report as failed. That fetch names the error and not an instruction, so it is not a stage of
+this pipeline. The failed program can be one that a top-level instruction called, or one that another name source
+already names, and stage 2 fetches neither.
 
 The OG image and the transaction explanation run **server side**. Every other consumer reaches stages 2 and 3
 through a hook, which a route handler cannot call, so the OG image runs both itself: stage 2 through `getIdlNames`
