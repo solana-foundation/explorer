@@ -115,7 +115,7 @@ export function createIdlClientResolver(
             onUnavailable?.();
             return null;
         }
-        if (outcome.error.code === IDL_ERROR__IDL_FETCH_FAILED) {
+        if (outcome.error.code === IDL_ERROR__IDL_FETCH_FAILED && !isUrlHosted(outcome.error)) {
             onUnavailable?.();
         }
         // the cascade falls back to raw decoding either way, so only "no IDL published" is unremarkable
@@ -128,6 +128,11 @@ export function createIdlClientResolver(
         }
         return null;
     };
+}
+
+// `PmpUrlSourceError` of `@solana/idl`, matched by name because this package has no dependency on it
+function isUrlHosted({ cause }: IdlError): boolean {
+    return cause instanceof Error && cause.name === 'PmpUrlSourceError';
 }
 
 /** Discovery for the program-IDL enrichment — the same fetch, mapped to the wire vocabulary. */
