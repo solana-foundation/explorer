@@ -21,6 +21,8 @@ const MIN_HANDLE_LENGTH = 3;
 // A browser drops each of these characters from a host, so `evil.com` can hide behind one.
 const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 const OUTSIDE_HOST = /[^\p{L}\p{M}\p{N}\p{S}._-]+/u;
+// Each of these can be part of a host, as in `💩.la`, and can also wrap one, as in `<evil.com>`.
+const HOST_WRAPPER = /[\p{S}_-]+/u;
 /* eslint-enable no-restricted-syntax */
 
 function hasLink(allowedNames: readonly string[], text: string): boolean {
@@ -29,7 +31,10 @@ function hasLink(allowedNames: readonly string[], text: string): boolean {
     if (visible.includes('://') || visible.split(' ').some(hasHandle)) return true;
 
     const allowed = new Set(allowedNames.flatMap(name => name.toLowerCase().split(' ')));
-    return visible.split(OUTSIDE_HOST).some(host => !allowed.has(host) && isDomain(host));
+    const isForbidden = (host: string) => !allowed.has(host) && isDomain(host);
+    return visible
+        .split(OUTSIDE_HOST)
+        .some(host => !allowed.has(host) && [host, ...host.split(HOST_WRAPPER)].some(isForbidden));
 }
 
 function hasHandle(word: string): boolean {

@@ -59,7 +59,7 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 
 #### Scenario: Link written as text
 
-- **WHEN** a `text` segment contains `evil.xyz`, `evil.sol`, `https://evil.xyz`, or `@evil_support`, and no label holds it
+- **WHEN** a `text` segment contains `evil.xyz`, `<evil.xyz>`, `evil.sol`, `https://evil.xyz`, or `@evil_support`, and no label holds it
 - **THEN** `parseExplanation` SHALL reject the whole answer
 
 #### Scenario: Answer over the size limits
