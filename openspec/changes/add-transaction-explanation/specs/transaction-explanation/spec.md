@@ -6,6 +6,40 @@ The route SHALL take the version, the cluster and the signature from its path, a
 
 The server SHALL read the transaction through the server RPC, and SHALL NOT use the RPC endpoints of `/mcp`.
 
+A request SHALL pass these steps in this order:
+
+```mermaid
+flowchart TD
+    Click[Reader presses Explain] --> Firewall{Firewall passes the request?}
+    Firewall -- no --> Denied[/Firewall response, no route call/]
+    Firewall -- yes --> Cdn{Answer in the CDN cache?}
+    Cdn -- yes --> Card[Card shows one state]
+    Cdn -- no --> Path{Path and query accepted?}
+
+    subgraph route [Route handler]
+        Path -- yes --> Bot{checkBotId reports a human?}
+        Bot -- yes --> Fetch[Fetch and decode the transaction<br/>through the server RPC]
+        Fetch -- finalized, with metadata --> Names[Look up token symbols<br/>and the error name]
+        Names --> Input[buildModelInput<br/>references replace addresses and amounts]
+        Input -- within MAX_INPUT_BYTES --> Model[generateExplanation<br/>one model call]
+        Model -- answer --> Parse[parseExplanation<br/>values replace indexes]
+    end
+
+    Path -- no --> Refused[/"400 or 410, no-store"/]
+    Bot -- no --> BotRefused[/"BOT_RESPONSE, or 503 when the check throws, no-store"/]
+    Fetch -- not finalized or not found --> NotFound[/"404, no-store"/]
+    Fetch -- RPC failure or no metadata --> FetchFailed[/"502, no-store"/]
+    Names -- IDL fetch for the error name fails --> FetchFailed
+    Input -- over MAX_INPUT_BYTES --> TooLarge[/"200 too-large, cached for 15 minutes"/]
+    Model -- spend limit --> Paused[/"200 paused, no-store"/]
+    Model -- any other failure --> ModelFailed[/"500, 503 or 504, no-store"/]
+    Parse -- rejected --> Rejected[/"200 rejected, cached for 15 minutes"/]
+    Parse -- valid --> Ok[/"200 ok, cached for one year,<br/>or for 15 minutes after a failed lookup"/]
+
+    Denied & Refused & BotRefused & NotFound & FetchFailed --> Card
+    TooLarge & Paused & ModelFailed & Rejected & Ok --> Card
+```
+
 #### Scenario: Environment with an RPC for /mcp
 
 - **WHEN** an environment sets `MCP_SOLANA_RPC_URL_MAINNET_BETA`
