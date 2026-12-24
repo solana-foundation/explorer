@@ -81,7 +81,8 @@ function StatusRow({ text, children }: { text: string; children?: ReactNode }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-white">
-                <Zap size={14} aria-hidden />
+                {/* Centred on the line box, the icon hangs below the baseline; the margin moves it up by half a pixel. */}
+                <Zap size={14} className="-mt-px" aria-hidden />
                 {text}
             </span>
             {children}
