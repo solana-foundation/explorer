@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { mintFromSeed } from '../testing/index.js';
 import { pairTokenBalances } from '../token-balance-pairs.js';
 
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const OTHER_MINT = 'So11111111111111111111111111111111111111112';
+const MINT = mintFromSeed(1);
+const OTHER_MINT = mintFromSeed(2);
 
 const SAME_OWNER = { postOwner: 'owner', preOwner: 'owner' };
 

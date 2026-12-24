@@ -1,4 +1,4 @@
-import { addressFromSeed, blockhashFromSeed, signatureFromSeed } from '@explorer/utils/testing';
+import { addressFromSeed, blockhashFromSeed, signatureFromSeed, transactionIdFromSeed } from '@explorer/utils/testing';
 import { type Address, address } from '@solana/kit';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
@@ -9,6 +9,7 @@ export const gen: {
     address: typeof addressFromSeed;
     blockhash: typeof blockhashFromSeed;
     signature: typeof signatureFromSeed;
+    transactionId: typeof transactionIdFromSeed;
 } & Record<
     | 'addressLookupTableProgram'
     | 'configProgram'
@@ -31,6 +32,7 @@ export const gen: {
     sysvarRent: address('SysvarRent111111111111111111111111111111111'),
     systemProgram: SYSTEM_PROGRAM_ADDRESS,
     tokenProgram: TOKEN_PROGRAM_ADDRESS,
+    transactionId: transactionIdFromSeed,
     voteProgram: address('Vote111111111111111111111111111111111111111'),
     wrappedSol: address('So11111111111111111111111111111111111111112'),
 };

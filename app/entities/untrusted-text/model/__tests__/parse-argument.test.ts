@@ -1,8 +1,9 @@
+import { gen } from '@__fixtures__/gen';
 import { describe, expect, it } from 'vitest';
 
 import { parseArgument } from '../parse-argument';
 
-const ADDRESS = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin';
+const ADDRESS = gen.address(1);
 
 describe('parseArgument', () => {
     it.each([

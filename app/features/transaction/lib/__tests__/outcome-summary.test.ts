@@ -1,3 +1,4 @@
+import { gen } from '@__fixtures__/gen';
 import type { ProgramIdlNames } from '@entities/idl';
 import type { NamedInstruction, TransactionWithMeta } from '@entities/transaction-data';
 import { ComputeBudgetProgram, PublicKey, SystemProgram } from '@solana/web3.js';
@@ -5,14 +6,14 @@ import { describe, expect, it } from 'vitest';
 
 import { getOutcomeSummary, type OutcomeSummary, toOutcomeClass } from '../outcome-summary';
 
-const PAYER = new PublicKey('9noXzpXnkyEcKF3AeXqUHTdR59V5uvrRBUZ9bwfQwxNq');
-const SECOND_SIGNER = new PublicKey('GsbwXfJraMomNxBcpR3DBr9yoWR2PmN93PEaYJz7MSTN');
-const OTHER = new PublicKey('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU');
-const TOKEN_ACCOUNT_A = new PublicKey('4fYNw3dojWmQ4dXtSGE9epjRGy9pFSx62YypT7avPYvA');
-const TOKEN_ACCOUNT_B = new PublicKey('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1');
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const AMM = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
-const CALLED = new PublicKey('whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc');
+const PAYER = gen.publicKey(1);
+const SECOND_SIGNER = gen.publicKey(2);
+const OTHER = gen.publicKey(3);
+const TOKEN_ACCOUNT_A = gen.publicKey(4);
+const TOKEN_ACCOUNT_B = gen.publicKey(5);
+const MINT = gen.mint(1);
+const AMM = gen.publicKey(7);
+const CALLED = gen.publicKey(8);
 const FEE = 5000;
 
 const BUY: NamedInstruction = { data: undefined, name: 'Buy', programId: AMM, programName: 'Pump.fun AMM' };
@@ -443,7 +444,7 @@ function transaction({
                     })),
                 ],
                 instructions: [{ accounts: [], data: '', programId: SystemProgram.programId }],
-                recentBlockhash: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+                recentBlockhash: gen.blockhash(),
             },
             signatures: ['sig'],
         },

@@ -1,3 +1,4 @@
+import { gen } from '@__fixtures__/gen';
 import type { TransactionWithMeta } from '@entities/transaction-data';
 import { FetchStatus } from '@providers/cache';
 import { PublicKey } from '@solana/web3.js';
@@ -26,8 +27,8 @@ vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), gtag: vi.fn() }));
 
-const UNNAMED_PROGRAM = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
-const CALLED_PROGRAM = 'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc';
+const UNNAMED_PROGRAM = gen.publicKey(1);
+const CALLED_PROGRAM = gen.address(2);
 const BASE_TX = MOCK_PARSED_TX.data?.transactionWithMeta as TransactionWithMeta;
 const TRANSFER = BASE_TX.transaction.message.instructions[0];
 const UNNAMED_INSTRUCTION = { accounts: [], data: '3Bxs4h24hBtQy9rw', programId: UNNAMED_PROGRAM };

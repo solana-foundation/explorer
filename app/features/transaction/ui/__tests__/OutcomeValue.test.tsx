@@ -1,10 +1,10 @@
-import { PublicKey } from '@solana/web3.js';
+import { gen } from '@__fixtures__/gen';
 import { render, screen } from '@testing-library/react';
 
 import { OutcomeValue } from '../OutcomeValue';
 
-const PAYER = new PublicKey('9noXzpXnkyEcKF3AeXqUHTdR59V5uvrRBUZ9bwfQwxNq');
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const PAYER = gen.publicKey(1);
+const MINT = gen.mint(1);
 
 const mocks = vi.hoisted(() => ({ multiplier: '2' }));
 

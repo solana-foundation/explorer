@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { gen } from '../../__tests__/gen.js';
 import { handleInspectEntity } from '../../mcp/tools/inspect-entity.js';
 import { inspectTransaction, type TransactionInspectorDependencies } from '../inspect-transaction.js';
 
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
-const SIGNER = '9noXzpXnkyEcKF3AeXqUHTdR59V5uvrRBUZ9bwfQwxNq';
-const PROGRAM = 'GsbwXfJraMomNxBcpR3DBr9yoWR2PmN93PEaYJz7MSTN';
+const SIGNER = gen.address(1);
+const PROGRAM = gen.address(2);
 
 const PROBE = {
     blockTime: 456,

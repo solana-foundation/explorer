@@ -1,5 +1,4 @@
 import { Compression, DataSource, Encoding, Format, getMetadataEncoder } from '@solana-program/program-metadata';
-import { address } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { gen } from '../../__tests__/gen.js';
@@ -10,7 +9,7 @@ const RPC_ENDPOINTS = {
     'mainnet-beta': 'https://mainnet-beta.rpc.address',
     testnet: 'https://testnet.rpc.address',
 };
-const PROGRAM = address('GsbwXfJraMomNxBcpR3DBr9yoWR2PmN93PEaYJz7MSTN');
+const PROGRAM = gen.address(1);
 
 describe('createIdlClientResolver — real IDL resolution over a stubbed RPC transport', () => {
     beforeEach(() => {

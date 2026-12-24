@@ -1,10 +1,11 @@
+import { gen } from '@__fixtures__/gen';
 import { describe, expect, it } from 'vitest';
 
 import { findFailedProgramAddress } from '../find-failed-program-address';
 import { parseProgramLogs } from '../parse-program-logs';
 
-const OUTER = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
-const CALLED = 'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc';
+const OUTER = gen.address(1);
+const CALLED = gen.address(2);
 
 describe('findFailedProgramAddress', () => {
     it('should return the called program when its failed line is the first one', () => {

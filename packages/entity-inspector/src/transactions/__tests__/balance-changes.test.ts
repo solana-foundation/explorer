@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { gen } from '../../__tests__/gen.js';
 import { getBalanceChanges } from '../balance-changes.js';
 
 const KEYS = ['payer', 'receiver', 'tokenAccount', 'program'];
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const MINT = gen.mint(1);
 
 // Some providers scale `uiAmountString`, so every balance holds one that disagrees with its raw amount
 function tokenBalance(accountIndex: number, amount: string | undefined, decimals = 6) {

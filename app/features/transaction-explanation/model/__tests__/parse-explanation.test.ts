@@ -1,9 +1,10 @@
+import { gen } from '@__fixtures__/gen';
 import { describe, expect, it } from 'vitest';
 
 import { MAX_STEPS, MAX_TEXT_LENGTH, type ParseContext, parseExplanation } from '../parse-explanation';
 
-const PAYER = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const PAYER = gen.address(1);
+const MINT = gen.mint(1);
 
 const CONTEXT: ParseContext = {
     accounts: [PAYER, MINT],

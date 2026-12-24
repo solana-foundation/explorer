@@ -1,10 +1,11 @@
+import { gen } from '@__fixtures__/gen';
 import type { TransactionTokenBalance } from '@entities/token-amount';
 import { PublicKey } from '@solana/web3.js';
 
 import { generateTokenBalanceRows } from '../token-balance-rows';
 
-const MINT = 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W';
-const OTHER_MINT = 'So11111111111111111111111111111111111111112';
+const MINT = gen.mint(1);
+const OTHER_MINT = gen.mint(2);
 const ACCOUNTS = [PublicKey.default, new PublicKey(MINT)].map(pubkey => ({ pubkey, signer: false, writable: true }));
 
 describe('generateTokenBalanceRows', () => {
