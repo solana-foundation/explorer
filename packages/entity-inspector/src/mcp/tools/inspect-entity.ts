@@ -3,7 +3,7 @@ import {
     MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from '@explorer/parsers/transaction';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ReadonlyUint8Array } from '@solana/kit';
 
@@ -147,7 +147,7 @@ async function resolveAccount(
             try {
                 dasOutcome = normalizeDasOutcome(await dependencies.fetchAsset(identifier, cluster));
             } catch (error) {
-                logger.warn(ns('inspect_entity DAS lookup failed'), { error: toLoggedError(error), identifier });
+                logger.warn(ns('inspect_entity DAS lookup failed'), { error: toSafeError(error), identifier });
                 dasOutcome = null;
             }
         }
@@ -177,7 +177,7 @@ async function resolveAccount(
         const { errors, payload } = splitBuilderErrors(routedPayload);
         return toToolResult({ errors, payload });
     } catch (error) {
-        logger.error(ns('inspect_entity account resolution failed'), { error: toLoggedError(error), identifier });
+        logger.error(ns('inspect_entity account resolution failed'), { error: toSafeError(error), identifier });
 
         if (isSourceUnavailableError(error)) {
             return toToolResult({
@@ -206,7 +206,7 @@ function catchEnrichment<T>(
     logger: InspectorLogger,
 ): Promise<T | { status: 'unknown'; reason: 'source_unavailable' }> {
     return promise.catch(error => {
-        logger.warn(ns(`${label} enrichment failed`), { error: toLoggedError(error), identifier });
+        logger.warn(ns(`${label} enrichment failed`), { error: toSafeError(error), identifier });
         return { reason: 'source_unavailable', status: 'unknown' } as const;
     });
 }
@@ -257,7 +257,7 @@ async function resolveProgramEnrichments(
 ): Promise<ProgramEnrichments> {
     const { authority, stateError, verificationData } = resolveProgramAuthorityContext(kind, account);
     if (stateError) {
-        logger.warn(ns('loader-v4 state undecoded'), { error: toLoggedError(stateError), identifier });
+        logger.warn(ns('loader-v4 state undecoded'), { error: toSafeError(stateError), identifier });
     }
     const stateUndecoded = Boolean(stateError);
     const securityDataBase64 = account.programDataRawBase64 ?? account.rawDataBase64 ?? null;
@@ -372,7 +372,7 @@ async function resolveTransaction(
             payload: inspected.payload,
         });
     } catch (error) {
-        logger.error(ns('inspect_entity transaction resolution failed'), { error: toLoggedError(error), identifier });
+        logger.error(ns('inspect_entity transaction resolution failed'), { error: toSafeError(error), identifier });
 
         if (isSourceUnavailableError(error)) {
             return toToolResult({

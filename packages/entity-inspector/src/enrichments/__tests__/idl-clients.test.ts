@@ -51,7 +51,7 @@ function fakeClient(idl: unknown, programName?: string): IdlClient {
 }
 
 function idlError(code: number): IdlError {
-    // A real Error (the log path reduces errors through `toLoggedError`), built by hand because
+    // A real Error (the log path reduces errors through `toSafeError`), built by hand because
     // `new IdlError(code)` needs a per-code context to render its message.
     return Object.assign(new Error(`idl error ${code}`), { code, name: 'IdlError' }) as unknown as IdlError;
 }

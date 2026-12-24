@@ -1,6 +1,6 @@
 // Ported from explorer-mcp's otter-verify-pda; anchor account.fetch replaced by the IDL-client
 // seam (the verify program's on-chain IDL) + a base64 account probe decoded with idl-decode.
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 import { address, getAddressEncoder, getProgramDerivedAddress } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
@@ -78,7 +78,7 @@ export async function fetchOtterVerifyBuildParams(
 
         return toBuildParams(decoded);
     } catch (error) {
-        logger.warn(ns('otter verify fetch failed'), { error: toLoggedError(error), programAddress });
+        logger.warn(ns('otter verify fetch failed'), { error: toSafeError(error), programAddress });
         return null;
     }
 }

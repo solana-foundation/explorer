@@ -1,7 +1,7 @@
 // The per-instruction decode cascade: in-package token batch → on-chain IDL → bundled
 // @explorer/parsers decoders → injected host-app fallback → raw, with source attribution.
 import { type IdlClient, IdlStandard } from '@explorer/idl-decode';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 
 import { type InspectorLogger, ns } from '../logger.js';
 import type { CompiledInstruction } from '../rpc/types.js';
@@ -83,7 +83,7 @@ function runDecodeCascade(
         }
     } catch (error) {
         dependencies.logger.warn(ns('token batch instruction decode failed'), {
-            error: toLoggedError(error),
+            error: toSafeError(error),
             programId: instruction.programId,
         });
     }
@@ -97,7 +97,7 @@ function runDecodeCascade(
             }
         } catch (error) {
             dependencies.logger.warn(ns('idl instruction decode failed'), {
-                error: toLoggedError(error),
+                error: toSafeError(error),
                 programId: instruction.programId,
             });
         }
@@ -110,7 +110,7 @@ function runDecodeCascade(
         }
     } catch (error) {
         dependencies.logger.warn(ns('bundled instruction decode failed'), {
-            error: toLoggedError(error),
+            error: toSafeError(error),
             programId: instruction.programId,
         });
     }
@@ -123,7 +123,7 @@ function runDecodeCascade(
             }
         } catch (error) {
             dependencies.logger.warn(ns('fallback instruction decode failed'), {
-                error: toLoggedError(error),
+                error: toSafeError(error),
                 programId: instruction.programId,
             });
         }

@@ -3,7 +3,7 @@ import 'server-only';
 import { type ProgramIdlNames, resolveProgramIdlNames } from '@entities/idl/server';
 import { lookupTokenInfos } from '@entities/token-info/server';
 import { parseSymbol } from '@entities/untrusted-text/server';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 import { isAddress } from '@solana/kit';
 import { type ServerCluster, serverClusterUrl } from '@utils/cluster';
 
@@ -36,7 +36,7 @@ export async function lookupSymbols(
             ),
         };
     } catch (error) {
-        reportFailure('token-lookup', { error: toLoggedError(error), signature });
+        reportFailure('token-lookup', { error: toSafeError(error), signature });
         return { isUnavailable: true, symbols: new Map() };
     }
 }
@@ -62,7 +62,7 @@ export async function lookupErrorName(
     } catch (error) {
         const isUnavailable = hasFetchFailed || abortSignal.aborted;
         reportFailure(isUnavailable ? 'idl-unavailable' : 'idl-build', {
-            error: toLoggedError(error),
+            error: toSafeError(error),
             programAddress,
             signature,
         });

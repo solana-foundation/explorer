@@ -1,5 +1,5 @@
 import type { IdlClient } from '@explorer/idl-decode';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 
 import type { SupportedCluster } from '../config.js';
 import { consoleLogger, type InspectorLogger, ns } from '../logger.js';
@@ -49,7 +49,7 @@ export async function inspectTransaction(
         // Confirmation detail is best-effort — its outage must not take down the whole lookup.
         dependencies.fetchSignatureStatus(signature, cluster).catch(error => {
             logger.warn(ns('signature status fetch failed'), {
-                error: toLoggedError(error),
+                error: toSafeError(error),
                 identifier: signature,
             });
             return null;

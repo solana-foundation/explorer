@@ -1,6 +1,6 @@
 import { isSolanaError } from '@solana/kit';
 
-export type LoggedError = { name: string; message: string; code?: number | string };
+export type SafeError = { name: string; message: string; code?: number | string };
 
 // A cause chain can hold a cycle.
 const MAX_CAUSE_DEPTH = 5;
@@ -11,10 +11,10 @@ const MAX_CAUSE_DEPTH = 5;
  *
  * @example Every logger call sanitises the error it carries
  * ```ts
- * logger.warn('idl client resolution failed', { error: toLoggedError(error), programAddress });
+ * logger.warn('idl client resolution failed', { error: toSafeError(error), programAddress });
  * ```
  */
-export function toLoggedError(error: unknown): LoggedError {
+export function toSafeError(error: unknown): SafeError {
     if (!(error instanceof Error)) return { message: omitHosts(String(error)), name: 'NonError' };
     const code = findCode(error);
     return { message: omitHosts(error.message), name: error.name, ...(code === undefined ? {} : { code }) };

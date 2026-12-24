@@ -1,5 +1,5 @@
 import { parseSecurityTxt } from '@explorer/parsers/security-txt';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
@@ -64,7 +64,7 @@ async function tryPmpSource(
     try {
         content = await fetchPmpSecurityMetadata(programAddress, cluster, rpcEndpoints);
     } catch (error) {
-        logger.warn(ns('security pmp fetch failed'), { error: toLoggedError(error), programAddress });
+        logger.warn(ns('security pmp fetch failed'), { error: toSafeError(error), programAddress });
         return { reason: 'source_unavailable', status: 'unknown' };
     }
 
@@ -74,7 +74,7 @@ async function tryPmpSource(
     try {
         raw = JSON.parse(content);
     } catch (error) {
-        logger.error(ns('security pmp parse failed'), { error: toLoggedError(error), programAddress });
+        logger.error(ns('security pmp parse failed'), { error: toSafeError(error), programAddress });
         return { reason: 'security_invalid', status: 'unknown' };
     }
 

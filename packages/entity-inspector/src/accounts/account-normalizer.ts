@@ -1,5 +1,5 @@
 import { BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL } from '@explorer/parsers';
-import { err, ok, type Result, toError, toLoggedError } from '@explorer/utils';
+import { err, ok, type Result, toError, toSafeError } from '@explorer/utils';
 import type { ReadonlyUint8Array } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
@@ -150,14 +150,14 @@ export async function enrichUpgradeableProgramData(
     } catch (error) {
         if (isSourceUnavailableError(error)) {
             logger.warn(ns('program data enrichment source unavailable'), {
-                error: toLoggedError(error),
+                error: toSafeError(error),
                 programAddress: account.address,
             });
             return { ...account, programDataStatus: 'source_unavailable' };
         }
 
         logger.warn(ns('program data enrichment failed'), {
-            error: toLoggedError(error),
+            error: toSafeError(error),
             programAddress: account.address,
         });
         return { ...account, programDataStatus: 'source_unavailable' };

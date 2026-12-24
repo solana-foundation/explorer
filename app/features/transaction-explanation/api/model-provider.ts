@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { type LoggedError, toLoggedError } from '@explorer/utils';
+import { type SafeError, toSafeError } from '@explorer/utils';
 import { array, type Infer, is, nonempty, nullable, optional, string, type } from 'superstruct';
 
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
@@ -13,10 +13,10 @@ type ModelCallResult =
     | ({ kind: 'paused' | 'overloaded' | 'timeout' } & FailureDetails)
     | ModelCallError;
 
-export type ModelCallError = { kind: 'error'; error: LoggedError; providerAnswer?: ProviderAnswer };
+export type ModelCallError = { kind: 'error'; error: SafeError; providerAnswer?: ProviderAnswer };
 
 /** What a report holds. Neither field holds the API key. */
-type FailureDetails = { error?: LoggedError; providerAnswer?: ProviderAnswer };
+type FailureDetails = { error?: SafeError; providerAnswer?: ProviderAnswer };
 
 /** The status and the start of the body of a provider response. */
 type ProviderAnswer = { status: number; body: string };
@@ -80,7 +80,7 @@ const UNREADABLE_BODY = '<unreadable body>';
 const DROPPED_CONNECTION_CODES: readonly unknown[] = ['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'];
 
 function toRequestFailure(error: unknown, apiKey: string): Exclude<ModelCallResult, { kind: 'answer' }> {
-    const logged = toLoggedError(error);
+    const logged = toSafeError(error);
     // A key that is not a valid header value is in the message of the error.
     const redacted = { ...logged, message: logged.message.replaceAll(apiKey, '<key>') };
     if (isTimeoutError(error)) return { error: redacted, kind: 'timeout' };
@@ -95,7 +95,7 @@ function toProviderFailure(body: string, providerAnswer: ProviderAnswer): ModelC
 }
 
 function toError(message: string): ModelCallError {
-    return { error: toLoggedError(new Error(message)), kind: 'error' };
+    return { error: toSafeError(new Error(message)), kind: 'error' };
 }
 
 // Anthropic documents both forms: https://platform.claude.com/docs/en/api/rate-limits#spend-limits

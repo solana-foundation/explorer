@@ -1,5 +1,5 @@
 // Usage-event fan-out over pluggable providers — kept import-free from the MCP core; hosts adapt `track` into `EntityInspectorConfig.track` themselves (supplying the context).
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 
 import { consoleLogger, type InspectorLogger, ns } from '../logger.js';
 
@@ -34,7 +34,7 @@ export function createTelemetry(providers: readonly TelemetryProvider[], options
                         .catch((error: unknown) => {
                             // warn, not debug: this line is the only signal for a persistently broken provider (e.g. a bad GA secret).
                             logger.warn(ns(`telemetry provider ${provider.name} failed`), {
-                                error: toLoggedError(error),
+                                error: toSafeError(error),
                                 event: event.name,
                             });
                         }),

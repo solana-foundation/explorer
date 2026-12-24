@@ -1,5 +1,5 @@
 import { SignatureFromString } from '@explorer/parsers';
-import { getStackFrames, toLoggedError } from '@explorer/utils';
+import { getStackFrames, toSafeError } from '@explorer/utils';
 import {
     type CacheableResponse,
     explainTransaction,
@@ -60,13 +60,13 @@ export async function GET(request: Request, props: Params): Promise<NextResponse
         if (isSourceUnavailable(error)) {
             Logger.warn('[api:transaction-explanation] Transaction fetch failed', {
                 sentry: true,
-                sentryExtras: { error: toLoggedError(error), kind: 'transaction-fetch', signature },
+                sentryExtras: { error: toSafeError(error), kind: 'transaction-fetch', signature },
             });
         } else {
             Logger.warn('[api:transaction-explanation] Transaction could not be read', {
                 sentry: true,
                 sentryExtras: {
-                    error: toLoggedError(error),
+                    error: toSafeError(error),
                     kind: 'transaction-read',
                     signature,
                     stack: getStackFrames(error),
@@ -140,7 +140,7 @@ async function verifyCaller(request: Request, signature: string): Promise<'human
     } catch (error) {
         Logger.warn('[api:transaction-explanation] BotID check failed', {
             sentry: true,
-            sentryExtras: { error: toLoggedError(error), kind: 'bot-check', signature },
+            sentryExtras: { error: toSafeError(error), kind: 'bot-check', signature },
         });
         // `botIdMiddleware` passes a request when the check throws, but here an unverified request can cost a model call.
         return 'unverified';

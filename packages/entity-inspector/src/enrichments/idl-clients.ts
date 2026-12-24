@@ -14,7 +14,7 @@ import {
     type IdlFetcherRpc,
     IdlSource,
 } from '@explorer/idl-decode/fetch';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 import { createSolanaRpc } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
@@ -113,7 +113,7 @@ export function createIdlClientResolver(
         if ('rejected' in outcome) {
             logger.warn(ns(`idl client resolution ${describeRejection(outcome.rejected)}`), {
                 cluster,
-                error: toLoggedError(outcome.rejected),
+                error: toSafeError(outcome.rejected),
                 programAddress,
             });
             onUnavailable?.();
@@ -126,7 +126,7 @@ export function createIdlClientResolver(
         if (outcome.error.code !== IDL_ERROR__IDL_NOT_FOUND) {
             logger.warn(ns('idl client resolution failed'), {
                 cluster,
-                error: toLoggedError(outcome.error),
+                error: toSafeError(outcome.error),
                 programAddress,
             });
         }
@@ -157,7 +157,7 @@ export function createProgramIdlDiscovery(
         if ('rejected' in outcome) {
             logger.warn(ns(`program idl discovery ${describeRejection(outcome.rejected)}`), {
                 cluster,
-                error: toLoggedError(outcome.rejected),
+                error: toSafeError(outcome.rejected),
                 programAddress,
             });
             return { client: null, discovery: { reason: 'source_unavailable', status: 'unknown' } };

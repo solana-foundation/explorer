@@ -1,4 +1,4 @@
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 
 import { SUPPORTED_CLUSTERS } from '../config.js';
@@ -67,16 +67,14 @@ export function createMcpRequestHandler(config: EntityInspectorConfig): McpReque
             // Set after connect, so this handler replaces the onerror that connect and wrapServer set.
             // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the MCP transport has no addEventListener
             transport.onerror = error => {
-                logger.info(ns('client request rejected'), { error: toLoggedError(error) });
+                logger.info(ns('client request rejected'), { error: toSafeError(error) });
             };
             return await transport.handleRequest(request);
         } finally {
             await transport
                 .close()
-                .catch(error => logger.warn(ns('transport close failed'), { error: toLoggedError(error) }));
-            await server
-                .close()
-                .catch(error => logger.warn(ns('server close failed'), { error: toLoggedError(error) }));
+                .catch(error => logger.warn(ns('transport close failed'), { error: toSafeError(error) }));
+            await server.close().catch(error => logger.warn(ns('server close failed'), { error: toSafeError(error) }));
         }
     };
 }

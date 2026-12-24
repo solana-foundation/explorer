@@ -254,7 +254,7 @@ no retry             the route makes one `fetch` call and never repeats it
 - A failure that needs an operator, such as a rejected key or an unset one, goes through `Logger.panic`. Any other failure is a warning that holds its `kind`. A rejected answer is a warning that holds its `rejectCase`.
 - A refused request sends no event: a `400`, a `401`, a `410`, and the `404` of a feature that is off.
 - `lookupTokenInfos` reports its own failed requests, without the signature, so the feature reports only a lookup that throws.
-- `toLoggedError` reduces an upstream error to its name, its message without hosts, and the first code along its `cause` chain. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.
+- `toSafeError` reduces an upstream error to its name, its message without hosts, and the first code along its `cause` chain. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.
 - A provider reports a spent limit in more than one form. The route reads status `402`, and the two forms that Anthropic documents at https://platform.claude.com/docs/en/api/rate-limits#spend-limits: a `400` whose message starts with a fixed text, and a `429` with the code `enforced_spend_limit_reached`.
 - Each provider failure is reported with the status and the first `MAX_ERROR_BODY_LENGTH` characters of the body when the provider answered, with the API key removed.
 - Only a failed RPC request has the kind `transaction-fetch`. Any other error of the inspector has the kind `transaction-read`, and its report also holds the call sites of the stack.
@@ -322,7 +322,7 @@ The list holds only the files that draw a boundary.
 packages/utils/src/token-balance-pairs.ts                       the pre and post balances of each token account; moved
                                                                 out of generateTokenBalanceRows, which now calls it;
                                                                 splitAmountsByOwner for an account that changes its owner
-packages/utils/src/logged-error.ts                              toLoggedError: an error without its cause, hosts and URLs
+packages/utils/src/safe-error.ts                              toSafeError: an error without its cause, hosts and URLs
 packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
 packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
                                                                 the payload next to the balance changes and the IDL names;

@@ -1,5 +1,5 @@
 import { isTokenProgram } from '@explorer/parsers';
-import { toLoggedError } from '@explorer/utils';
+import { toSafeError } from '@explorer/utils';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
@@ -55,7 +55,7 @@ export async function resolveSplMultisigReference(
             version: parsedProgram,
         };
     } catch (error) {
-        logger.warn(ns('spl multisig resolve failed'), { address, error: toLoggedError(error) });
+        logger.warn(ns('spl multisig resolve failed'), { address, error: toSafeError(error) });
         return { reason: 'source_unavailable', status: 'unknown' };
     }
 }
