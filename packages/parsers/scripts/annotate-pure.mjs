@@ -1,4 +1,5 @@
-// Marks module-scope Struct factory calls pure in dist so bundlers can tree-shake unused Structs (agadoo gate).
+// Marks module-scope Struct factory calls pure in dist, because `tsc` does not, and `agadoo` (`test:treeshakability`)
+// fails on an unmarked call. Only that check needs the marks: remove this script together with it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
