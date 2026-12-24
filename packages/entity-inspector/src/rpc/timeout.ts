@@ -7,10 +7,7 @@
 export async function raceWithTimeout<T>(promise: Promise<T>, ms: number, label = 'Operation'): Promise<T> {
     let timeoutId: ReturnType<typeof setTimeout>;
     const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(
-            () => reject(new DOMException(`${label} timed out after ${ms}ms`, 'TimeoutError')),
-            ms,
-        );
+        timeoutId = setTimeout(() => reject(new DOMException(`${label} timed out after ${ms}ms`, 'TimeoutError')), ms);
     });
     return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutId));
 }
