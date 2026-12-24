@@ -2,7 +2,8 @@ import { gen } from '@__fixtures__/gen';
 import { is } from 'superstruct';
 import { describe, expect, it } from 'vitest';
 
-import { ExplanationResponseStruct, PROMPT_VERSION } from '../explanation';
+import { PROMPT_VERSION } from '../../config';
+import { ExplanationResponseStruct } from '../explanation';
 
 const ADDRESS = gen.address(1);
 
@@ -36,7 +37,7 @@ describe('ExplanationResponseStruct', () => {
     it('should accept each body that caches hold for PROMPT_VERSION', () => {
         const refused = CACHED_BODIES.filter(body => !is(body, ExplanationResponseStruct));
 
-        expect({ refused, version: PROMPT_VERSION }).toEqual({ refused: [], version: '12' });
+        expect({ refused, version: PROMPT_VERSION }).toEqual({ refused: [], version: '1' });
     });
 
     it.each([

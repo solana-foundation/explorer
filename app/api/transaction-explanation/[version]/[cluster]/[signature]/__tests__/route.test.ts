@@ -116,7 +116,7 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     });
 
     it.each([
-        ['prompt', `1-${MODEL}`],
+        ['prompt', `0-${MODEL}`],
         ['model', getExplanationVersion('z-ai/glm-5.4')],
     ])('should answer 410 for the version of another %s', async (_name, version) => {
         expect((await get({ version })).status).toBe(410);

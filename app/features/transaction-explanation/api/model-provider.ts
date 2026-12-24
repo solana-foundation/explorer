@@ -5,10 +5,8 @@ import { array, type Infer, is, nonempty, nullable, optional, string, type } fro
 
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
 
-import { MAX_OUTPUT_TOKENS, MODEL_TIMEOUT_MS, REASONING_EFFORT } from '../config';
+import { DEFAULT_API_URL, MAX_OUTPUT_TOKENS, MODEL_TIMEOUT_MS, REASONING_EFFORT } from '../config';
 import { PROMPT } from '../model/answer-contract';
-
-const DEFAULT_API_URL = 'https://inference-api.nousresearch.com/v1';
 
 type ModelCallResult =
     | { kind: 'answer'; output: unknown; finishReason: string | undefined }

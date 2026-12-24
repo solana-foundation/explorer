@@ -328,10 +328,11 @@ packages/entity-inspector/src/index.ts                          exports createTr
                                                                 the payload next to the balance changes and the IDL names;
                                                                 /mcp serializes payload only
 app/features/transaction-explanation/
-    config.ts                               EXPLANATION_CLUSTER and the limits that an operator can tune; no secret and no
-                                            server-only import, because the card imports it
+    config.ts                               EXPLANATION_CLUSTER, PROMPT_VERSION, the default model and API URL, and the
+                                            limits that an operator can tune; no secret and no server-only import, because
+                                            the card imports it
     env.ts                                  the only reader of the flag and the model id, for the browser and the route
-    model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation,
+    model/explanation.ts                    getExplanationVersion, Explanation,
                                             Segment, ExplanationResponse, the structs of the response
     model/answer-contract.ts                the prompt, the struct of the model output and its limits; server-only
     model/parse-explanation.ts              parseExplanation; server-only

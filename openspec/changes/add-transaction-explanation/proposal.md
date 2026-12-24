@@ -23,9 +23,9 @@ Two scripts outside the repository produced these numbers. The first ran the mod
 
 The spike figures are not values of the shipped feature:
 
-- The repository holds them since `3cf60b77c`, whose `PROMPT_VERSION` is `4`. No record names the prompt that the spike ran, so it can differ from the prompt of that commit.
+- The repository holds them since `3cf60b77c`. No record names the prompt that the spike ran, so it can differ from the prompt of that commit.
 - The model input of the spike held program log lines. The model input of the feature holds none.
-- No later prompt version was measured, and neither was the default model.
+- No later prompt was measured, and neither was the default model.
 
 ```
 Spike: 20 mainnet transactions, 5 calls each, claude-haiku-5-5 through Claude Code print mode
@@ -107,7 +107,7 @@ Alternatives considered:
 
 ## Impact
 
-Each figure of the spike comes from an earlier prompt and another model input, as "Measured" states. The shipped prompt version is unmeasured.
+Each figure of the spike comes from an earlier prompt and another model input, as "Measured" states. The shipped prompt is unmeasured.
 
 Reach:
 

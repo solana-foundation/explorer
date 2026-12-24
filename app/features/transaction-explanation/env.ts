@@ -1,6 +1,6 @@
 import { isEnvEnabled } from '@utils/env';
 
-const DEFAULT_MODEL = 'z-ai/glm-5.3-flash';
+import { DEFAULT_MODEL } from './config';
 
 /**
  * Returns the model id while the feature is on, else `undefined`. The card and the route both read the feature's
