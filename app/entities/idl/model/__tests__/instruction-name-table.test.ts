@@ -133,6 +133,12 @@ describe('instruction-name-table', () => {
             expect(buildProgramName([unnamed, anchorIdl])).toBe('Voting');
         });
 
+        it('should pass over an IDL whose name is not a string', () => {
+            const malformed = { ...anchorIdl, metadata: { name: 5, spec: '0.1.0' } } as unknown as SupportedIdl;
+
+            expect(buildProgramName([malformed])).toBeUndefined();
+        });
+
         it('should return undefined when no IDL names the program', () => {
             const unnamed = { instructions: [], metadata: { spec: '0.1.0' } } as unknown as SupportedIdl;
             expect(buildProgramName([unnamed, undefined])).toBeUndefined();

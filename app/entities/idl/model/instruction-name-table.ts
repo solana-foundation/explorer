@@ -102,12 +102,13 @@ function convertIfLegacy(idl: SupportedIdl, programAddress: string): SupportedId
 export function buildProgramName(idls: readonly (SupportedIdl | undefined)[]): string | undefined {
     for (const idl of idls) {
         const name = idl && idlProgramName(idl);
-        if (name) return titleCase(name);
+        if (typeof name === 'string' && name) return titleCase(name);
     }
     return undefined;
 }
 
-function idlProgramName(idl: SupportedIdl): string | undefined {
+// The author of a program writes its IDL, so the name can be of any type.
+function idlProgramName(idl: SupportedIdl): unknown {
     return getIdlStandard(idl) === 'Codama' ? (idl as CodamaIdl).program?.name : (idl as AnchorIdl).metadata?.name;
 }
 
