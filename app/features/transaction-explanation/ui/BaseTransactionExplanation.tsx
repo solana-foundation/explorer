@@ -79,7 +79,8 @@ function Content({ state, instructionCount, onExplain }: Props) {
 
 function StatusRow({ text, children }: { text: string; children?: ReactNode }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        // The height of a `sm` button, so the text does not move when the button disappears
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-white">
                 {/* Centred on the line box, the icon hangs below the baseline; the margin moves it up by half a pixel. */}
                 <Zap size={14} className="-mt-px" aria-hidden />
