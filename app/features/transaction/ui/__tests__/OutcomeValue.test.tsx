@@ -13,6 +13,11 @@ vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
     ...(await importOriginal<typeof import('@/app/providers/accounts/tokens')>()),
     useScaledUiAmountMultiplier: () => ({ multiplier: mocks.multiplier, status: 'known' }),
 }));
+vi.mock('@providers/cluster', () => ({ useCluster: () => ({}) }));
+vi.mock('@entities/token-info', async importOriginal => ({
+    ...(await importOriginal<typeof import('@entities/token-info')>()),
+    useTokenInfo: () => ({ tokenInfo: undefined }),
+}));
 vi.mock('@components/common/Address', () => ({
     Address: ({ pubkey, fetchTokenLabelInfo }: { pubkey: PublicKey; fetchTokenLabelInfo?: boolean }) => (
         <span>{fetchTokenLabelInfo ? `token label of ${pubkey.toBase58()}` : pubkey.toBase58()}</span>

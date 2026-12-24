@@ -21,6 +21,10 @@ vi.mock('@providers/accounts/tokens', async importOriginal => ({
     ...(await importOriginal<typeof import('@providers/accounts/tokens')>()),
     useScaledUiAmountMultiplier: vi.fn(),
 }));
+vi.mock('@entities/token-info', async importOriginal => ({
+    ...(await importOriginal<typeof import('@entities/token-info')>()),
+    useTokenInfo: () => ({ tokenInfo: undefined }),
+}));
 vi.mock('@providers/transactions', () => ({ useTransactionDetails: vi.fn(), useTransactionStatus: vi.fn() }));
 vi.mock('@components/common/Address', () => ({
     Address: ({ pubkey, fetchTokenLabelInfo }: { pubkey: PublicKey; fetchTokenLabelInfo?: boolean }) => (

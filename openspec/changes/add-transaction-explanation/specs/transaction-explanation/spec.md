@@ -167,6 +167,15 @@ The card SHALL show `“` before each amount and `”` after its unit or token.
 - **WHEN** a sentence holds the text `Received 2x`, then an amount of 5 SOL
 - **THEN** the card SHALL show `Received 2x“5 SOL”`
 
+### Requirement: The card and the Outcome row SHALL mark an unverified token
+
+The card and the Outcome row SHALL show the token of an amount in the warning colour, with an info icon and the tooltip `Unverified` after it, when `useTokenInfo` returns that token with `verified: false`.
+
+#### Scenario: Unverified token with a copied name
+
+- **WHEN** the card or the Outcome row shows an amount of a token that `useTokenInfo` returns with the symbol `USDC` and `verified: false`
+- **THEN** the token SHALL have the warning colour, and the info icon with the tooltip `Unverified` SHALL follow `USDC`
+
 ### Requirement: The model input SHALL hold references in place of addresses and amounts
 
 The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change, each UI amount, and the SOL amount of each decoded System Program transfer with a reference that holds its index into the amounts list. The SOL change of the fee payer SHALL exclude the fee, as in the Outcome row.

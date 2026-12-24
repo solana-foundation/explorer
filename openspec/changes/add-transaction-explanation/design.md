@@ -37,6 +37,7 @@ Failed transaction: a failure line, in the error colour, sits between the headli
 
 - Each address renders through `InlineAddress` with `link` and `fetchTokenLabelInfo`, so program names, token labels, nicknames and copy behave as elsewhere on the page, and the address stays in the line of the sentence. In the failure line it renders through `FailedSentenceAddress`, which takes the colour of the sentence and has no nickname button.
 - Each amount is in curly quotes. The model writes the text before an amount, so without quotes `2x` before `5 SOL` reads as a part of the amount. A background behind the amount was rejected, because copied text loses it.
+- `InlineTokenAmount` marks an unverified token on the card and in the Outcome row. The creator of a token chooses its name, so the name can copy that of another token. A token that `useTokenInfo` does not return shows its address, so it needs no mark.
 - Each `#n` scrolls to its instruction card through the anchor that `InstructionCardFrame` already sets, by `getInstructionCardScrollAnchorId`.
 - The card has five states. Each failure the browser can see maps to one `reason`, and the same `reason` goes to GA4.
 

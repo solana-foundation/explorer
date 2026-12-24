@@ -21,12 +21,15 @@ import { useMidTruncation } from './useMidTruncation';
 const rowVariants = cva('relative flex w-full min-w-0 items-baseline overflow-x-clip px-px', {
     defaultVariants: {
         alignRight: false,
+        tone: 'link',
     },
     variants: {
         alignRight: {
             false: '',
             true: 'md:justify-end',
         },
+        // Set on the row, so the copy icon takes the colour too.
+        tone: { inherit: '', link: '', warning: 'text-yellow-500' },
     },
 });
 
@@ -34,14 +37,18 @@ const textVariants = cva('relative min-w-0 overflow-hidden font-mono', {
     defaultVariants: { tone: 'link' },
     variants: {
         // Colours the outline that `address-highlight` adds on hover.
-        tone: { inherit: 'outline-current', link: '' },
+        tone: { inherit: 'outline-current', link: '', warning: 'outline-current' },
     },
 });
 
 const linkVariants = cva('', {
     defaultVariants: { tone: 'link' },
     variants: {
-        tone: { inherit: 'text-inherit hover:text-inherit', link: '' },
+        tone: {
+            inherit: 'text-inherit hover:text-inherit',
+            link: '',
+            warning: 'text-inherit hover:text-inherit',
+        },
     },
 });
 
@@ -65,7 +72,7 @@ type Props = {
     noNicknameEditing?: boolean;
     /** Keeps the address on one line of a sentence: a nickname then replaces the address, which moves to the tooltip. */
     inline?: boolean;
-    /** `inherit` takes the colour of the text around the address, such as a sentence that states a failure. */
+    /** `inherit` takes the colour of the text around the address, such as a sentence that states a failure. `warning` marks an unverified token. */
     tone?: VariantProps<typeof linkVariants>['tone'];
 } & ({ address: Address; pubkey?: PublicKey } | { address?: Address; pubkey: PublicKey });
 
@@ -201,7 +208,7 @@ export function Address({
 
     return (
         <span ref={visibilityRef} className="block w-full min-w-0">
-            <div ref={rowRef} className={rowVariants({ alignRight: Boolean(alignRight) })} aria-label={ariaLabel}>
+            <div ref={rowRef} className={rowVariants({ alignRight: Boolean(alignRight), tone })} aria-label={ariaLabel}>
                 {/* Hidden span for measuring the natural text width — absolutely positioned so it doesn't affect layout */}
                 {isMidTruncateCandidate && (
                     <span
