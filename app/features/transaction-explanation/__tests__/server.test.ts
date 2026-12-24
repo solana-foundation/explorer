@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Logger } from '@/app/shared/lib/logger';
 
+import { STUB_MODEL } from '../env';
 import { PROMPT_VERSION } from '../model/explanation';
 import { explainTransaction, MAX_OUTPUT_TOKENS, PROMPT } from '../server';
 
@@ -130,10 +131,28 @@ describe('explainTransaction', () => {
         const body = JSON.parse(init.body);
         expect(String(url)).toBe('https://api.anthropic.com/v1/chat/completions');
         expect(init.headers.Authorization).toBe('Bearer key');
-        expect(body).toMatchObject({ max_tokens: MAX_OUTPUT_TOKENS, model: MODEL });
+        expect(body).toMatchObject({ max_tokens: MAX_OUTPUT_TOKENS, model: MODEL, reasoning_effort: 'low' });
         expect(body.messages[1].content).not.toContain(PAYER);
         expect(init.signal).toBeInstanceOf(AbortSignal);
     });
+
+    it.each([
+        ['successful', inspected, null],
+        ['failed', failedWithCustomError, [{ text: 'Sample failure text.', type: 'text' }]],
+    ])(
+        'should answer sample text for a %s transaction with the stub, without a key or a request',
+        async (_name, build, failure) => {
+            vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', '');
+
+            const result = await explainTransaction(build(), STUB_MODEL);
+
+            expect(result).toMatchObject({
+                kind: 'response',
+                response: { explanation: { failure, steps: [{ instructions: [1] }] }, status: 'ok' },
+            });
+            expect(fetchMock).not.toHaveBeenCalled();
+        },
+    );
 
     it('should join the chat completions path to a base URL that ends in a slash', async () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', 'https://api.anthropic.com/v1/');
@@ -142,6 +161,15 @@ describe('explainTransaction', () => {
         await explainTransaction(inspected(), MODEL);
 
         expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.anthropic.com/v1/chat/completions');
+    });
+
+    it('should call the default provider when no URL is set', async () => {
+        vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', '');
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        await explainTransaction(inspected(), MODEL);
+
+        expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://inference-api.nousresearch.com/v1/chat/completions');
     });
 
     it.each([
@@ -263,7 +291,7 @@ describe('explainTransaction', () => {
         expect(await explainTransaction(inspected(), MODEL)).toMatchObject({ kind: 'error' });
     });
 
-    it('should report an error and make no call when the provider URL or the key is not set', async () => {
+    it('should report an error and make no call when the key is not set', async () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', '');
 
         expect(await explainTransaction(inspected(), MODEL)).toMatchObject({ kind: 'error' });

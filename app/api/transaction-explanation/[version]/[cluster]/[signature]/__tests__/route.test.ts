@@ -45,6 +45,8 @@ function get({
 
 describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () => {
     beforeEach(() => {
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'true');
+        vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', MODEL);
         vi.mocked(checkBotId).mockResolvedValue(HUMAN);
         inspectTransaction.mockResolvedValue({ balanceChanges: [], payload: {} });
@@ -70,8 +72,8 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(explainTransaction).toHaveBeenCalledWith(expect.anything(), MODEL);
     });
 
-    it('should answer 404 and report nothing when no model is configured', async () => {
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', '');
+    it('should answer 404 and report nothing when the feature is off', async () => {
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'false');
 
         expect((await get()).status).toBe(404);
         expect(checkBotId).not.toHaveBeenCalled();

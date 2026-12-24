@@ -94,7 +94,7 @@ Alternatives considered:
 - The firewall denies a request that is not same-origin, limits requests per IP, and keeps Bot Filter on the route. The route refuses a request that BotID does not verify.
 - Each provider key has a spend limit. Past it the card shows that explanations are paused.
 - The card sends three GA4 events: requested, shown and failed.
-- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` holds the model id and turns the feature on. The card renders on mainnet only, and only when `NEXT_PUBLIC_BOTID_ENABLED` is on.
+- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` turns the feature on. The feature also needs `NEXT_PUBLIC_BOTID_ENABLED` and a provider key in `TRANSACTION_EXPLANATION_API_KEY`. The model id and the provider URL have defaults: GLM 5.3 Flash at Nous. The card renders on mainnet only.
 
 ## Impact
 
@@ -133,7 +133,7 @@ Code and platform:
 Open questions:
 
 - **Model or template:** whether a model is needed for the headline. A template can build the headline of a swap or a transfer from the signer's balance changes, with no model call. The share of each kind among the transactions that readers open settles it.
-- **Model:** which model ships as `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`, and the reject rate that the eval must reach. The spike gives one value: `claude-haiku-5-5` at 3 rejected answers of 100.
+- **Model:** whether the default model `z-ai/glm-5.3-flash` reaches the reject rate that the eval must set. No answer of it was measured. It always reasons, and its reasoning counts towards `MAX_OUTPUT_TOKENS` and `MODEL_TIMEOUT_MS`. The spike gives one value: `claude-haiku-5-5` at 3 rejected answers of 100.
 - **Eval:** an eval workflow that calls the real model on a fixed set of transactions, in `solana-foundation/explorer` only, is not built in this change. It needs provider keys as secrets of that repository.
 - **Limits:** the values of `MAX_INPUT_BYTES`, `MAX_OUTPUT_TOKENS` and `MODEL_TIMEOUT_MS`. The spike's largest values are 10,167 bytes, 3,573 tokens and 16.5 s. A sample of large transactions was not measured.
 - **Rate limit and spend ceiling:** the firewall rule's count and window, and the monthly limit at each provider.

@@ -189,7 +189,7 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 
 ### Requirement: The route SHALL make a model call only for a request verified as human
 
-The route SHALL call `checkBotId()` before it fetches the transaction. The card SHALL NOT render when `NEXT_PUBLIC_BOTID_ENABLED` is off.
+The route SHALL call `checkBotId()` before it fetches the transaction.
 
 #### Scenario: Request that BotID does not verify
 
@@ -281,24 +281,45 @@ The card SHALL send `txexp_requested` on a press of Explain, `txexp_shown` with 
 - **WHEN** the CDN returns a cached `status: 'rejected'`
 - **THEN** the card SHALL send `txexp_failed` with `reason: 'rejected'` and the signature
 
+### Requirement: One flag SHALL turn the feature on
+
+The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` and `NEXT_PUBLIC_BOTID_ENABLED` are `true`. The card and the route SHALL read that state from `getExplanationModel()` only.
+
+#### Scenario: Feature off
+
+- **WHEN** either variable is not `true`
+- **THEN** the card SHALL NOT render, and a direct request to the route SHALL get `404` with no model call and no Sentry error
+
 ### Requirement: The environment SHALL choose the model and the provider
 
-The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. The card SHALL NOT render and the route SHALL respond `404` unless the model id is set.
+The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. An unset model id or URL SHALL take its default from `env.ts` of the feature. The key SHALL have no default.
+
+The model id `stub` SHALL answer with sample text and SHALL call no provider. The feature SHALL be off when `NEXT_PUBLIC_VERCEL_ENV` is `production` and the model id is `stub`.
+
+#### Scenario: Flag and key only
+
+- **WHEN** an environment sets the flag and the key, and leaves the model id and the URL unset
+- **THEN** the route SHALL call the default model at the default URL
 
 #### Scenario: Two environments with two providers
 
 - **WHEN** production sets a Claude model with the Anthropic URL and key, and development sets a DeepSeek model with the DeepSeek URL and key
 - **THEN** each environment SHALL call its own provider with its own model, with no code change
 
-#### Scenario: Model set without a provider
+#### Scenario: Key unset
 
-- **WHEN** the model id is set and the URL or the key is unset
+- **WHEN** the model id is not `stub` and the key is unset
 - **THEN** the route SHALL respond `500` with `no-store`, SHALL make no model call and SHALL report an error to Sentry
 
-#### Scenario: Model unset
+#### Scenario: Stub outside production
 
-- **WHEN** `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` is unset
-- **THEN** the card SHALL NOT render, and a direct request to the route SHALL get `404` with no model call and no Sentry error
+- **WHEN** the model id is `stub`, the key is unset, and a reader presses Explain on a preview deployment
+- **THEN** the card SHALL show the sample text, which says that no model wrote it
+
+#### Scenario: Stub in production
+
+- **WHEN** a production deployment sets the model id to `stub`
+- **THEN** the card SHALL NOT render, and the route SHALL respond `404`
 
 ### Requirement: The `/mcp` transaction payload SHALL NOT change
 

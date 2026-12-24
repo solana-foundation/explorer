@@ -6,7 +6,7 @@
 
 A card above the Summary card shows one button. The card renders only when all of these hold:
 
-- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` holds a model id
+- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` is on
 - `NEXT_PUBLIC_BOTID_ENABLED` is on, because the route refuses a request without a BotID challenge result
 - the cluster is mainnet
 - the transaction status holds the transaction
@@ -69,7 +69,7 @@ The browser reads the status code first. It parses a `200` body with a `superstr
                                                                   │ hit: cached JSON, no model call
                                                                   ▼ miss
   Route handler (Node runtime)
-    0. answer 404 when NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL is unset
+    0. answer 404 when getExplanationModel() returns undefined
     1. refuse a query string, a cluster other than mainnet-beta,           400, no model call
        or a signature that is not valid
        refuse a version that is not the prompt version and the model id    410, no model call
@@ -98,7 +98,7 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     no answer within MODEL_TIMEOUT_MS       504                                 no-store
     provider rate limit or overload         503                                 no-store
     provider rejects the key or the         500, and Logger.panic with Sentry   no-store
-      request, or the URL or key is unset
+      request, or the key is unset
 ```
 
 - `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
@@ -138,15 +138,18 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 ## Model and keys
 
 ```
-NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL   the model id; unset turns the feature off
-TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API
+NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED the flag; the feature is off unless it is "true"
+NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL   the model id; optional
+TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API; optional
 TRANSACTION_EXPLANATION_API_KEY             the key of that provider
 
-production    claude-haiku-5-5   https://api.anthropic.com/v1
-development   deepseek-chat      https://api.deepseek.com
+default       z-ai/glm-5.3-flash   https://inference-api.nousresearch.com/v1
+other         claude-haiku-5-5     https://api.anthropic.com/v1
+no key        stub                 none; sample text, never in production
 ```
 
 - `generateExplanation()` sends one `POST <url>/chat/completions` with `fetch`. Anthropic and DeepSeek both serve this wire format, so an environment changes provider with three variables and no code change.
+- The request sets `reasoning_effort` to `low`, because the default model always reasons and its reasoning counts towards `MAX_OUTPUT_TOKENS`. Anthropic ignores the field: https://platform.claude.com/docs/en/api/openai-sdk.
 - The request sets no `response_format`. Anthropic accepts only `json_schema` there and DeepSeek accepts only `json_object`. The prompt states the output shape, and the struct decides what the route accepts.
 - The model id is public because the browser builds the route path from it.
 - Anthropic documents its OpenAI-compatible endpoint as a way to test and compare models, not as its production API. A native call per provider is the alternative, at the cost of one code path per provider.
@@ -287,6 +290,7 @@ packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and 
 packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
                                                                 { payload, balanceChanges }; /mcp serializes payload only
 app/features/transaction-explanation/
+    env.ts                                  the flag, the model id and the provider URL, with their defaults
     model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation, Segment,
                                             ExplanationResponse, the structs, parseExplanation
     model/model-input.ts                    buildModelInput: the model input with its references
@@ -300,6 +304,6 @@ app/features/transaction/lib/token-balance-rows.ts              generateTokenBal
 app/tx/[signature]/page-client.tsx         renders the card above SummaryCard
 config/bot-response.mjs                    BOT_RESPONSE, read by the middleware, the route and the browser
 app/mcp/dependencies.ts                    getTransactionInspector()
-.env.example                               the three TRANSACTION_EXPLANATION variables
+.env.example                               the four TRANSACTION_EXPLANATION variables
 docs/firewall.md                           the deny rule on Sec-Fetch-Site and the rate-limit rule
 ```

@@ -46,6 +46,7 @@ describe('TransactionExplanation', () => {
     beforeEach(() => {
         vi.stubGlobal('fetch', mocks.fetch);
         vi.stubGlobal('gtag', mocks.gtag);
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'true');
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', 'deepseek-chat');
         vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
         vi.stubEnv('NEXT_PUBLIC_GOOGLE_ANALYTICS_ID', 'G-TEST');
@@ -169,8 +170,10 @@ describe('TransactionExplanation', () => {
 
     it.each([
         ['a devnet cluster', () => arrange({ cluster: Cluster.Devnet })],
-        ['no configured model', () => (vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', ''), arrange())],
-        ['BotID turned off', () => (vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'false'), arrange())],
+        [
+            'the feature turned off',
+            () => (vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'false'), arrange()),
+        ],
         ['a signature that the cluster does not have', () => arrange({ found: false })],
     ])('should render nothing for %s', (_name, renderCard) => {
         expect(renderCard().container).toBeEmptyDOMElement();

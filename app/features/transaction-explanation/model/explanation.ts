@@ -16,10 +16,6 @@ import {
 /** Changes with every edit of the prompt or of the parse, so the CDN serves no answer of an earlier version. */
 export const PROMPT_VERSION = '7';
 
-export function getExplanationModel(): string | undefined {
-    return process.env.NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL || undefined;
-}
-
 export function getExplanationVersion(model: string): string {
     return `${PROMPT_VERSION}-${model}`;
 }

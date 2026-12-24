@@ -12,14 +12,19 @@ import { Logger } from '@/app/shared/lib/logger';
 import { Cluster, serverClusterUrl } from '@/app/utils/cluster';
 import { programLabelOrIdlName } from '@/app/utils/tx';
 
+import { getExplanationApiUrl, STUB_MODEL } from './env';
 import { type ExplanationResponse, parseExplanation } from './model/explanation';
 import { buildModelInput, findCustomError, getMints } from './model/model-input';
+import { buildStubAnswer } from './model/stub-answer';
 
-export { getExplanationModel, getExplanationVersion } from './model/explanation';
+export { getExplanationModel } from './env';
+export { getExplanationVersion } from './model/explanation';
 
 export const MAX_INPUT_BYTES = 24_000;
 export const MAX_OUTPUT_TOKENS = 4096;
 export const MODEL_TIMEOUT_MS = 30_000;
+// Reasoning tokens count towards MAX_OUTPUT_TOKENS, so a high effort can cut the answer off.
+const REASONING_EFFORT = 'low';
 const ERROR_NAME_TIMEOUT_MS = 3000;
 
 export const PROMPT = `You explain one Solana transaction to a reader who does not know the programs it calls.
@@ -89,7 +94,10 @@ export async function explainTransaction(
     });
     if (input === undefined) return { kind: 'response', response: { status: 'too-large' } };
 
-    const result = await generateExplanation(input, model);
+    const result: ModelCallResult =
+        model === STUB_MODEL
+            ? { kind: 'answer', output: buildStubAnswer(context) }
+            : await generateExplanation(input, model);
     if (result.kind === 'paused') return { kind: 'response', response: { status: 'paused' } };
     if (result.kind !== 'answer') return result;
 
@@ -112,14 +120,9 @@ type ModelCallResult =
     | { kind: 'error'; error: Error };
 
 export async function generateExplanation(input: string, model: string): Promise<ModelCallResult> {
-    const baseUrl = process.env.TRANSACTION_EXPLANATION_API_URL;
+    const baseUrl = getExplanationApiUrl();
     const apiKey = process.env.TRANSACTION_EXPLANATION_API_KEY;
-    if (!baseUrl || !apiKey) {
-        return {
-            error: new Error('TRANSACTION_EXPLANATION_API_URL or TRANSACTION_EXPLANATION_API_KEY is not set'),
-            kind: 'error',
-        };
-    }
+    if (!apiKey) return { error: new Error('TRANSACTION_EXPLANATION_API_KEY is not set'), kind: 'error' };
 
     let response: Response;
     try {
@@ -131,6 +134,7 @@ export async function generateExplanation(input: string, model: string): Promise
                     { content: input, role: 'user' },
                 ],
                 model,
+                reasoning_effort: REASONING_EFFORT,
             }),
             headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
             method: 'POST',
