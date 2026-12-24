@@ -95,8 +95,11 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(inspectTransaction).not.toHaveBeenCalled();
     });
 
-    it('should answer 410 for the version of another prompt or another model', async () => {
-        expect((await get({ version: '1-deepseek-chat' })).status).toBe(410);
+    it.each([
+        ['prompt', `1-${MODEL}`],
+        ['model', getExplanationVersion('deepseek-chat')],
+    ])('should answer 410 for the version of another %s', async (_name, version) => {
+        expect((await get({ version })).status).toBe(410);
         expect(inspectTransaction).not.toHaveBeenCalled();
     });
 

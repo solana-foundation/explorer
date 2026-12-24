@@ -83,6 +83,11 @@ describe('parseExplanation', () => {
         ['an account index', { headline: [{ index: 2, type: 'account' }] }, 'index'],
         ['an amount index', { headline: [{ index: -1, type: 'amount' }] }, 'index'],
         ['an instruction number', { steps: [{ instructions: [4], segments: [] }] }, 'instruction'],
+        [
+            'an account index in a step',
+            { steps: [{ instructions: [1], segments: [{ index: 2, type: 'account' }] }] },
+            'index',
+        ],
         ['the instruction number zero', { steps: [{ instructions: [0], segments: [] }] }, 'instruction'],
     ])('should reject %s outside the transaction', (_name, overrides, rejectCase) => {
         expect(parseExplanation(output(overrides), CONTEXT)).toMatchObject({ rejectCase, status: 'rejected' });
@@ -99,6 +104,11 @@ describe('parseExplanation', () => {
 
     it.each([
         ['a link', { headline: [{ text: 'Claim at evil.xyz', type: 'text' }] }, 'link'],
+        [
+            'a link in a step',
+            { steps: [{ instructions: [1], segments: [{ text: 'Claim at evil.xyz', type: 'text' }] }] },
+            'link',
+        ],
         [
             'a sentence over the length limit',
             { headline: [{ text: 'a '.repeat(MAX_TEXT_LENGTH), type: 'text' }] },
@@ -154,6 +164,16 @@ describe('parseExplanation', () => {
     it('should reject an amount written with grouped digits or with digits outside ASCII', () => {
         expect(withText('Sent 1 000 000 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
         expect(withText('Sent １２３４５ units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
+    });
+
+    it('should reject two digits that a comma joins, with the digits of the custom code among them', () => {
+        const failure = [{ text: 'Tried to send 5,000 tokens', type: 'text' }];
+
+        expect(withText('Sold 3,4 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
+        expect(parseExplanation(output({ failure }), { ...CONTEXT, customErrorCode: 5, failed: true })).toMatchObject({
+            rejectCase: 'number',
+            status: 'rejected',
+        });
     });
 
     it('should reject an answer with no headline, or with an empty failure for a failed transaction', () => {

@@ -100,6 +100,35 @@ describe('TransactionExplanation', () => {
         ]);
     });
 
+    it('should show the failure and the note of an explanation', async () => {
+        respondWith({
+            explanation: {
+                failure: [{ text: 'The price moved', type: 'text' }],
+                headline: [{ text: 'Tried a swap', type: 'text' }],
+                kind: 'swap',
+                note: [{ text: 'Advanced a nonce', type: 'text' }],
+                steps: [],
+            },
+            status: 'ok',
+        });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText('The price moved')).toBeInTheDocument();
+        expect(screen.getByText('Advanced a nonce')).toBeInTheDocument();
+    });
+
+    it('should show the instruction count and no button while the request is open', async () => {
+        mocks.fetch.mockReturnValue(new Promise(() => undefined));
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(screen.getByText('Reading 2 instructions…')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
     it('should show the SOL unit after an amount of native SOL', async () => {
         respondWith({
             explanation: {
@@ -193,13 +222,26 @@ describe('TransactionExplanation', () => {
         });
     });
 
-    it('should offer a retry only for a failure that a second request can pass', async () => {
-        mocks.fetch.mockResolvedValue(new Response('', { status: 503 }));
+    it('should send a second request on Retry after a failure that it can pass', async () => {
+        mocks.fetch.mockResolvedValueOnce(new Response('', { status: 503 }));
+        arrange();
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+        respondWith({ status: 'too-large' });
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+        expect(await screen.findByText('This transaction is too large to explain.')).toBeInTheDocument();
+        expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('should offer no retry when the feature is paused', async () => {
+        respondWith({ status: 'paused' });
         arrange();
 
         await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
-        expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+        expect(await screen.findByText('Explanations are paused. Try again later.')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
     });
 
     it('should offer Explain for a version 1 transaction', () => {

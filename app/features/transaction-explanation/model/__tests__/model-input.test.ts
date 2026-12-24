@@ -245,6 +245,15 @@ describe('buildModelInput', () => {
         expect(JSON.parse(buildModelInput(failed(), OPTIONS).input ?? '')).not.toHaveProperty('error_name');
     });
 
+    it('should omit text that is not a name from the error', () => {
+        const transaction = failed();
+        Object.assign(transaction.payload.entity, { error: { InstructionError: [0n, { BorshIoError: MEMO_TEXT }] } });
+
+        expect(JSON.parse(buildModelInput(transaction, OPTIONS).input ?? '').error).toEqual({
+            InstructionError: ['0', { BorshIoError: '<text omitted>' }],
+        });
+    });
+
     it('should hold the name of a built-in error', () => {
         const transaction = failed();
         transaction.payload.entity.error = { InstructionError: [0n, 'InvalidAccountData'] };

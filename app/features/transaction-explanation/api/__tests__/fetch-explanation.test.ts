@@ -31,12 +31,12 @@ describe('fetchExplanation', () => {
     it('should request the route of the prompt version and the model, and return a valid explanation', async () => {
         fetchMock.mockResolvedValue(Response.json({ explanation: EXPLANATION, status: 'ok' }));
 
-        expect(await fetchExplanation(SIGNATURE, 'deepseek-chat')).toEqual({
+        expect(await fetchExplanation(SIGNATURE, 'z-ai/glm-5.3-flash')).toEqual({
             explanation: EXPLANATION,
             status: 'ready',
         });
         expect(fetchMock).toHaveBeenCalledWith(
-            `/api/transaction-explanation/${PROMPT_VERSION}-deepseek-chat/mainnet-beta/${SIGNATURE}`,
+            `/api/transaction-explanation/${PROMPT_VERSION}-z-ai%2Fglm-5.3-flash/mainnet-beta/${SIGNATURE}`,
         );
     });
 
