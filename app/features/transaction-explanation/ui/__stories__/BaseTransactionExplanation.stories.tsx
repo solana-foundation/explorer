@@ -1,4 +1,4 @@
-import { withCluster } from '@storybook-config/decorators';
+import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
 import { expect, fn, within } from 'storybook/test';
 
@@ -9,7 +9,7 @@ import { BaseTransactionExplanation } from '../BaseTransactionExplanation';
 const meta: Meta<typeof BaseTransactionExplanation> = {
     args: { instructionCount: 7, onExplain: fn() },
     component: BaseTransactionExplanation,
-    decorators: [withCluster],
+    decorators: [withClusterAndAccounts],
     tags: ['autodocs', 'test'],
     title: 'Features/TransactionExplanation/BaseTransactionExplanation',
 };

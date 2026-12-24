@@ -11,6 +11,7 @@ import getInstructionCardScrollAnchorId from '@/app/utils/get-instruction-card-s
 
 import type { ExplanationResult, UnavailableReason } from '../api/fetch-explanation';
 import { type Explanation, type Segment, SOL_UNIT } from '../model/explanation';
+import { ExplanationTokenAmount } from './ExplanationTokenAmount';
 
 export type ExplanationCardState =
     { status: 'idle' } | { status: 'waiting' } | { status: 'loading' } | ExplanationResult;
@@ -166,11 +167,12 @@ function Segments({ segments }: { segments: Segment[] }) {
         const { amount } = segment;
         return (
             <span key={index}>
-                <strong className="font-semibold text-white">{formatUiAmount(amount.amount)}</strong>{' '}
                 {amount.asset === 'sol' ? (
-                    SOL_UNIT
+                    <>
+                        <strong className="font-semibold text-white">{formatUiAmount(amount.amount)}</strong> {SOL_UNIT}
+                    </>
                 ) : (
-                    <InlineAddress pubkey={new PublicKey(amount.mint)} link fetchTokenLabelInfo />
+                    <ExplanationTokenAmount amount={amount.amount} mint={amount.mint} />
                 )}
             </span>
         );

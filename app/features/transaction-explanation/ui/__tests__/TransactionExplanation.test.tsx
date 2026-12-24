@@ -1,3 +1,5 @@
+import { useMintAccountInfo } from '@providers/accounts';
+import { useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
 import { PublicKey } from '@solana/web3.js';
@@ -11,6 +13,14 @@ import { NATIVE_MINT_ADDRESS } from '@/app/shared/model/token-program';
 import { TransactionExplanation } from '../TransactionExplanation';
 
 vi.mock('@providers/cluster', () => ({ useCluster: vi.fn() }));
+vi.mock('@providers/accounts', async importOriginal => ({
+    ...(await importOriginal<typeof import('@providers/accounts')>()),
+    useMintAccountInfo: vi.fn(),
+}));
+vi.mock('@providers/accounts/tokens', async importOriginal => ({
+    ...(await importOriginal<typeof import('@providers/accounts/tokens')>()),
+    useScaledUiAmountMultiplier: vi.fn(),
+}));
 vi.mock('@providers/transactions', () => ({ useTransactionDetails: vi.fn(), useTransactionStatus: vi.fn() }));
 vi.mock('@components/common/Address', () => ({
     Address: ({ pubkey, fetchTokenLabelInfo }: { pubkey: PublicKey; fetchTokenLabelInfo?: boolean }) => (
@@ -50,6 +60,7 @@ describe('TransactionExplanation', () => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', 'deepseek-chat');
         vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
         vi.stubEnv('NEXT_PUBLIC_GOOGLE_ANALYTICS_ID', 'G-TEST');
+        vi.mocked(useScaledUiAmountMultiplier).mockReturnValue({ multiplier: undefined, status: 'known' });
     });
 
     afterEach(() => {
@@ -108,6 +119,41 @@ describe('TransactionExplanation', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
         expect(await screen.findByText((_, element) => element?.textContent === '0.5 SOL')).toBeInTheDocument();
+    });
+
+    it.each([
+        // 1.5 has fewer digits than the mint has decimals, so it catches a scale at the digits of the text.
+        [
+            'scale a token amount by the multiplier of its mint',
+            '1.5',
+            { multiplier: '1.0098', status: 'known' },
+            '1.5147',
+        ],
+        [
+            'cut a scaled amount at the decimals of the mint',
+            '1.47199898',
+            { multiplier: '1.0098', status: 'known' },
+            '1.48642457',
+        ],
+        ['show the amount as it is while the multiplier is not known', '1.5', { status: 'loading' }, '1.5'],
+    ] as const)('should %s', async (_name, amount, multiplier, shown) => {
+        vi.mocked(useScaledUiAmountMultiplier).mockReturnValue(multiplier);
+        vi.mocked(useMintAccountInfo).mockReturnValue({ decimals: 8 } as ReturnType<typeof useMintAccountInfo>);
+        respondWith({
+            explanation: {
+                failure: null,
+                headline: [{ amount: { amount, asset: 'token', mint: NATIVE_MINT_ADDRESS }, type: 'amount' }],
+                kind: 'transfer',
+                note: null,
+                steps: [],
+            },
+            status: 'ok',
+        });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText(shown, { selector: 'strong' })).toBeInTheDocument();
     });
 
     it('should fetch the token label of every address on the card', async () => {

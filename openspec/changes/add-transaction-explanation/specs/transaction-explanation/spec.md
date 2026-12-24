@@ -102,6 +102,15 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 - **WHEN** every index and instruction number is valid
 - **THEN** each `address` and `amount` in the response SHALL equal the list entry at its index, and an amount of native SOL SHALL have `asset: 'sol'` and no mint
 
+### Requirement: The card SHALL scale a token amount by the multiplier of its mint
+
+The card SHALL multiply a token amount by the scaled UI amount multiplier in effect for its mint when it renders the amount. The card SHALL show the amount as the response holds it while the multiplier is not known.
+
+#### Scenario: Token with a scaled UI amount
+
+- **WHEN** the response holds a token amount of `1.5`, and its mint has 8 decimals and the multiplier `1.0098`
+- **THEN** the card SHALL show `1.5147`
+
 ### Requirement: The model input SHALL hold references in place of addresses and amounts
 
 The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change and each UI amount with a reference that holds its index into the amounts list. The SOL change of the fee payer SHALL exclude the fee, as in the Outcome row.
