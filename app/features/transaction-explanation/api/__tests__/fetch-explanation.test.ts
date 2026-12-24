@@ -1,6 +1,9 @@
 import { getBase58Decoder } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { reported } from '@/app/__tests__/rpc-errors';
+import { Logger } from '@/app/shared/lib/logger';
+
 import { PROMPT_VERSION } from '../../model/explanation';
 import { fetchExplanation } from '../fetch-explanation';
 
@@ -14,12 +17,15 @@ const EXPLANATION = {
 };
 const fetchMock = vi.fn();
 
+vi.mock('@/app/shared/lib/logger', () => ({ Logger: { warn: vi.fn() } }));
+
 describe('fetchExplanation', () => {
     beforeEach(() => vi.stubGlobal('fetch', fetchMock));
     afterEach(() => {
         vi.unstubAllGlobals();
         vi.unstubAllEnvs();
         fetchMock.mockReset();
+        vi.mocked(Logger.warn).mockClear();
     });
 
     it('should request the route of the prompt version and the model, and return a valid explanation', async () => {
@@ -88,6 +94,17 @@ describe('fetchExplanation', () => {
         fetchMock.mockResolvedValue(respond());
 
         expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason, status: 'unavailable' });
+    });
+
+    it('should report a body that fails the struct from the browser', async () => {
+        fetchMock.mockResolvedValue(Response.json({ explanation: { kind: 'swap' }, status: 'ok' }));
+
+        await fetchExplanation(SIGNATURE, 'm');
+
+        expect(Logger.warn).toHaveBeenCalledWith(
+            expect.any(String),
+            reported({ signature: SIGNATURE, version: `${PROMPT_VERSION}-m` }, 'always'),
+        );
     });
 
     it('should give the reason error when the request fails on the network', async () => {

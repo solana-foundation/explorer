@@ -6,20 +6,23 @@ import { parseSymbol } from '@entities/untrusted-text/server';
 import type { InspectedTransaction } from '@explorer/entity-inspector';
 import { toError } from '@explorer/utils';
 import { isAddress } from '@solana/kit';
-import { array, is, nonempty, nullable, string, type } from 'superstruct';
+import { array, type Infer, is, nonempty, nullable, optional, string, type } from 'superstruct';
 
+import { isRetryableError } from '@/app/shared/lib/errors';
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 import { Cluster, serverClusterUrl } from '@/app/utils/cluster';
 import { programLabelOrIdlName } from '@/app/utils/tx';
 
 import { getExplanationApiUrl, STUB_MODEL } from './env';
+import { toLoggedError } from './lib/logged-error';
 import type { ExplanationResponse } from './model/explanation';
 import { buildModelInput, findCustomError, getMints } from './model/model-input';
 import { parseExplanation } from './model/parse-explanation';
 import { buildStubAnswer } from './model/stub-answer';
 
 export { getExplanationModel, getExplanationQuery } from './env';
+export { toLoggedError } from './lib/logged-error';
 export { getExplanationVersion } from './model/explanation';
 
 export const MAX_INPUT_BYTES = 24_000;
@@ -80,20 +83,25 @@ export type ExplainTransactionResult =
     | { kind: 'idl-unavailable' }
     | { kind: 'overloaded' }
     | { kind: 'timeout' }
-    | { kind: 'error'; error: Error };
+    | ModelCallError;
+
+type ModelCallError = { kind: 'error'; error: Error; providerAnswer?: ProviderAnswer };
+
+/** The status and the start of the body of a provider error. */
+type ProviderAnswer = { status: number; body: string };
 
 export async function explainTransaction(
     inspected: InspectedTransaction,
     model: string,
 ): Promise<ExplainTransactionResult> {
-    const { status } = inspected.payload.entity;
+    const { signature, status } = inspected.payload.entity;
     // Without the token balances, a swap reads as a SOL payment, and that answer would be cached for a year.
     if (status === 'unknown' || !inspected.hasTokenBalances) return { kind: 'metadata-unavailable' };
 
     const customError = findCustomError(inspected);
     const [{ symbols, isUnavailable }, errorName] = await Promise.all([
-        lookupSymbols(getMints(inspected)),
-        customError && lookupErrorName(customError),
+        lookupSymbols(getMints(inspected), signature),
+        customError && lookupErrorName(customError, signature),
     ]);
     if (errorName?.kind === 'unavailable') return { kind: 'idl-unavailable' };
     const isDegraded = inspected.hasIdlFailure || isUnavailable;
@@ -110,8 +118,13 @@ export async function explainTransaction(
         model === STUB_MODEL
             ? { kind: 'answer', output: buildStubAnswer(context) }
             : await generateExplanation(input, model);
-    if (result.kind === 'paused') return { isDegraded, kind: 'response', response: { status: 'paused' } };
-    if (result.kind !== 'answer') return result;
+    if (result.kind === 'error') return result;
+    if (result.kind !== 'answer') {
+        reportFailure(result.kind, { providerStatus: result.providerStatus, signature });
+        return result.kind === 'paused'
+            ? { isDegraded, kind: 'response', response: { status: 'paused' } }
+            : { kind: result.kind };
+    }
 
     const parsed = parseExplanation(result.output, context);
     if (parsed.status === 'rejected') {
@@ -121,7 +134,7 @@ export async function explainTransaction(
                 model,
                 raw: parsed.raw,
                 rejectCase: parsed.rejectCase,
-                signature: inspected.payload.entity.signature,
+                signature,
             },
         });
         return { isDegraded, kind: 'response', response: { status: 'rejected' } };
@@ -129,12 +142,22 @@ export async function explainTransaction(
     return { isDegraded, kind: 'response', response: parsed };
 }
 
+function reportFailure(
+    kind: 'idl-build' | 'idl-unavailable' | 'overloaded' | 'paused' | 'timeout' | 'token-lookup',
+    extras: { signature: string } & Record<string, unknown>,
+): void {
+    // Sentry groups events by message, so the message holds the kind.
+    Logger.warn(`[transaction-explanation] Explanation failure: ${kind}`, {
+        sentry: true,
+        sentryExtras: { ...extras, kind },
+    });
+}
+
 type ModelCallResult =
     | { kind: 'answer'; output: unknown }
-    | { kind: 'paused' }
-    | { kind: 'overloaded' }
-    | { kind: 'timeout' }
-    | { kind: 'error'; error: Error };
+    | { kind: 'paused' | 'overloaded'; providerStatus: number }
+    | { kind: 'timeout'; providerStatus?: number }
+    | ModelCallError;
 
 export async function generateExplanation(input: string, model: string): Promise<ModelCallResult> {
     const baseUrl = getExplanationApiUrl();
@@ -161,21 +184,66 @@ export async function generateExplanation(input: string, model: string): Promise
         return isTimeoutError(error) ? { kind: 'timeout' } : { error: toError(error), kind: 'error' };
     }
 
-    if (response.status === 402) return { kind: 'paused' };
-    if (response.status === 429 || response.status >= 500) return { kind: 'overloaded' };
-    if (!response.ok) return { error: new Error(`The model provider answered ${response.status}`), kind: 'error' };
+    if (!response.ok) return toProviderFailure(response.status, await readErrorBody(response, apiKey));
 
     let body: unknown;
     try {
         body = await response.json();
     } catch (error) {
-        return isTimeoutError(error) ? { kind: 'timeout' } : { error: toError(error), kind: 'error' };
+        return isTimeoutError(error)
+            ? { kind: 'timeout', providerStatus: response.status }
+            : { error: toError(error), kind: 'error' };
     }
     if (!is(body, ChatCompletionStruct)) {
         return { error: new Error('The model provider answered a body that is not a chat completion'), kind: 'error' };
     }
     return { kind: 'answer', output: readAnswer(body.choices[0]?.message.content) };
 }
+
+const MAX_ERROR_BODY_LENGTH = 1000;
+
+async function readErrorBody(response: Response, apiKey: string): Promise<string> {
+    const body = await response.text().catch(() => '');
+    // A provider can repeat the key in the error for a rejected key.
+    return body.replaceAll(apiKey, '<key>');
+}
+
+function toProviderFailure(status: number, body: string): ModelCallResult {
+    if (status === 402 || isSpendLimit(status, body)) return { kind: 'paused', providerStatus: status };
+    if (status === 429 || status >= 500) return { kind: 'overloaded', providerStatus: status };
+    return {
+        error: new Error(`The model provider answered ${status}`),
+        kind: 'error',
+        providerAnswer: { body: body.slice(0, MAX_ERROR_BODY_LENGTH), status },
+    };
+}
+
+// Anthropic documents both forms: https://platform.claude.com/docs/en/api/rate-limits#spend-limits
+const SPEND_CAP_CODE = 'enforced_spend_limit_reached';
+const SPEND_LIMIT_MESSAGES = [
+    'You have reached your specified API usage limits',
+    'You have reached your specified workspace API usage limits',
+];
+
+function isSpendLimit(status: number, body: string): boolean {
+    const error = parseProviderError(body);
+    if (status === 429) return error?.details?.error_code === SPEND_CAP_CODE;
+    return status === 400 && SPEND_LIMIT_MESSAGES.some(start => error?.message.startsWith(start));
+}
+
+function parseProviderError(body: string): ProviderError | undefined {
+    try {
+        const parsed: unknown = JSON.parse(body);
+        return is(parsed, ProviderErrorStruct) ? parsed.error : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+const ProviderErrorStruct = type({
+    error: type({ details: optional(nullable(type({ error_code: optional(string()) }))), message: string() }),
+});
+type ProviderError = Infer<typeof ProviderErrorStruct>['error'];
 
 function readAnswer(content: string | null | undefined): unknown {
     if (!content) return undefined;
@@ -191,11 +259,15 @@ const ChatCompletionStruct = type({
     choices: nonempty(array(type({ message: type({ content: nullable(string()) }) }))),
 });
 
-async function lookupSymbols(mints: string[]): Promise<{ symbols: Map<string, string>; isUnavailable: boolean }> {
+async function lookupSymbols(
+    mints: string[],
+    signature: string,
+): Promise<{ symbols: Map<string, string>; isUnavailable: boolean }> {
     const addresses = mints.filter(mint => isAddress(mint));
     if (addresses.length === 0) return { isUnavailable: false, symbols: new Map() };
     try {
         const lookup = await lookupTokenInfos({ addresses, cluster: Cluster.Mainnet, genesisHash: undefined });
+        // `lookupTokenInfos` reports a failure that it returns, so only a thrown one is reported here.
         if (lookup.kind !== 'resolved') return { isUnavailable: true, symbols: new Map() };
         // The creator of an unverified token chooses its symbol, so it can copy the symbol of another token.
         const verified = lookup.tokens.filter(token => token.verified);
@@ -208,27 +280,38 @@ async function lookupSymbols(mints: string[]): Promise<{ symbols: Map<string, st
                 }),
             ),
         };
-    } catch {
+    } catch (error) {
+        reportFailure('token-lookup', { error: toLoggedError(error), signature });
         return { isUnavailable: true, symbols: new Map() };
     }
 }
 
-async function lookupErrorName({
-    code,
-    programAddress,
-}: {
-    code: number;
-    programAddress: string;
-}): Promise<{ kind: 'resolved'; name: string | undefined } | { kind: 'unavailable' }> {
+async function lookupErrorName(
+    { code, programAddress }: { code: number; programAddress: string },
+    signature: string,
+): Promise<{ kind: 'resolved'; name: string | undefined } | { kind: 'unavailable' }> {
+    const abortSignal = AbortSignal.timeout(ERROR_NAME_TIMEOUT_MS);
+    let hasFetchFailed = false;
     let names: ProgramIdlNames | undefined;
     try {
         names = await resolveProgramIdlNames(serverClusterUrl(Cluster.Mainnet), programAddress, {
-            abortSignal: AbortSignal.timeout(ERROR_NAME_TIMEOUT_MS),
+            abortSignal,
             initialDelay: 200,
             maxRetries: 1,
+            // Called for a failed fetch only, so it tells an outage from an IDL that the name builder cannot read.
+            shouldRetry: error => {
+                hasFetchFailed = true;
+                return isRetryableError(error);
+            },
         });
-    } catch {
-        return { kind: 'unavailable' };
+    } catch (error) {
+        const isUnavailable = hasFetchFailed || abortSignal.aborted;
+        reportFailure(isUnavailable ? 'idl-unavailable' : 'idl-build', {
+            error: toLoggedError(error),
+            programAddress,
+            signature,
+        });
+        return isUnavailable ? { kind: 'unavailable' } : { kind: 'resolved', name: undefined };
     }
     return { kind: 'resolved', name: names?.resolveErrorName?.(code) };
 }

@@ -112,7 +112,7 @@ describe('useProgramIdlNames', () => {
         await waitForHook(() => expect(result.current.idlNames.size).toBe(1));
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.stringContaining('IDL fetch failed'),
-            reported({ programId: SECOND }),
+            reported({ programId: SECOND }, 'always'),
         );
     });
 

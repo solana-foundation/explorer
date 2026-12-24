@@ -55,7 +55,8 @@ export function useProgramIdlNames(
                     // suppressed (NEXT_LOG_LEVEL is server-only) and context outside sentryExtras is
                     // console-only — so a plain field would leave the event with no reason attached.
                     Logger.warn('[idl] IDL fetch failed; instruction names unavailable for this program', {
-                        sentry: true,
+                        // `true` reports from the server only.
+                        sentry: 'always',
                         sentryExtras: { cluster, programId: resolvable.at(i), reason: String(result.reason) },
                     });
                 }

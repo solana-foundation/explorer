@@ -2,6 +2,7 @@ import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { Cluster, clusterSlug } from '@utils/cluster';
 import { is } from 'superstruct';
 
+import { Logger } from '@/app/shared/lib/logger';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
 import { getExplanationQuery } from '../env';
@@ -32,7 +33,14 @@ export async function fetchExplanation(signature: string, model: string): Promis
     if (response.status !== 200) return unavailable('error');
 
     const body: unknown = await response.json().catch(() => undefined);
-    if (!is(body, ExplanationResponseStruct)) return unavailable('error');
+    if (!is(body, ExplanationResponseStruct)) {
+        // The browser can hold this body for a year, so each retry fails on it again.
+        Logger.warn('[transaction-explanation] Response body does not match the struct', {
+            sentry: 'always',
+            sentryExtras: { signature, version: getExplanationVersion(model) },
+        });
+        return unavailable('error');
+    }
     return body.status === 'ok' ? { explanation: body.explanation, status: 'ready' } : unavailable(body.status);
 }
 

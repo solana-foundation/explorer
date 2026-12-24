@@ -2,6 +2,7 @@ import { explainTransaction, getExplanationVersion } from '@features/transaction
 import { checkBotId } from 'botid/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { reported } from '@/app/__tests__/rpc-errors';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { GET } from '../route';
@@ -28,6 +29,10 @@ const EXPLANATION = {
     note: null,
     steps: [],
 };
+
+function hostFailure(): Error {
+    return Object.assign(new Error('getaddrinfo ENOTFOUND key.rpc.address'), { code: 'ENOTFOUND' });
+}
 
 function get({
     cluster = 'mainnet-beta',
@@ -145,10 +150,43 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     });
 
     it('should answer 502 and make no model call when the transaction fetch fails', async () => {
-        inspectTransaction.mockRejectedValue(new Error('RPC request timed out.'));
+        inspectTransaction.mockRejectedValue(new TypeError('fetch failed', { cause: hostFailure() }));
 
         expect((await get()).status).toBe(502);
         expect(explainTransaction).not.toHaveBeenCalled();
+        expect(vi.mocked(Logger.warn).mock.calls).toEqual([
+            [
+                expect.any(String),
+                reported({
+                    error: { code: 'ENOTFOUND', message: 'fetch failed', name: 'TypeError' },
+                    kind: 'transaction-fetch',
+                    signature: SIGNATURE,
+                }),
+            ],
+        ]);
+    });
+
+    it('should report a BotID check that throws', async () => {
+        vi.mocked(checkBotId).mockRejectedValue(new SyntaxError('not JSON'));
+
+        await get();
+
+        expect(vi.mocked(Logger.warn).mock.calls).toEqual([
+            [expect.any(String), reported({ kind: 'bot-check', signature: SIGNATURE })],
+        ]);
+    });
+
+    it('should report a failed model call with the answer of the provider and without the host in its cause', async () => {
+        const providerAnswer = { body: 'no such model', status: 404 };
+        const error = new TypeError('fetch failed', { cause: hostFailure() });
+        vi.mocked(explainTransaction).mockResolvedValue({ error, kind: 'error', providerAnswer });
+
+        await get();
+
+        const cause = { code: 'ENOTFOUND', message: 'fetch failed', name: 'TypeError', providerAnswer };
+        const [reportedError, context] = vi.mocked(Logger.panic).mock.calls[0] ?? [];
+        expect(reportedError?.cause).toEqual(cause);
+        expect(context).toEqual({ sentryExtras: { error: cause, signature: SIGNATURE } });
     });
 
     it('should keep a rejected answer in the browser and shared caches for 15 minutes', async () => {
