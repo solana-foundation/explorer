@@ -158,6 +158,15 @@ The card SHALL multiply a token amount by the scaled UI amount multiplier in eff
 - **WHEN** the response holds a token amount of `1.5`, and its mint has 8 decimals and the multiplier `1.0098`
 - **THEN** the card SHALL show `1.5147`
 
+### Requirement: The card SHALL put each amount in quotes
+
+The card SHALL show `“` before each amount and `”` after its unit or token.
+
+#### Scenario: Text of the model before an amount
+
+- **WHEN** a sentence holds the text `Received 2x`, then an amount of 5 SOL
+- **THEN** the card SHALL show `Received 2x“5 SOL”`
+
 ### Requirement: The model input SHALL hold references in place of addresses and amounts
 
 The server SHALL replace every account address with a reference that holds its index into the accounts list, and SHALL mark each balance change, each UI amount, and the SOL amount of each decoded System Program transfer with a reference that holds its index into the amounts list. The SOL change of the fee payer SHALL exclude the fee, as in the Outcome row.
