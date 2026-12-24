@@ -2,7 +2,7 @@ import type { ProgramIdlNames } from '@entities/idl';
 import { findFailedProgramAddress, parseAnchorErrorLog, parseProgramLogs } from '@entities/program-logs';
 import type { NamedInstruction, TransactionWithMeta } from '@entities/transaction-data';
 import { isComputeBudgetProgramId } from '@explorer/parsers/programs/compute-budget';
-import { getLamportChangeExcludingFee } from '@explorer/utils';
+import { getLamportChangeExcludingFee, splitAmountsByOwner } from '@explorer/utils';
 import { toKitAddress } from '@shared/lib/web3js-compat';
 import type { PublicKey } from '@solana/web3.js';
 import { parseInstructionError, type SupportedTransactionError } from '@utils/program-err';
@@ -198,18 +198,13 @@ function getTokenDeltas(
 ): TokenDelta[] {
     if (!preTokenBalances || !postTokenBalances) return [];
 
-    const preOwners = new Map(preTokenBalances.map(({ accountIndex, owner }) => [accountIndex, owner]));
     return generateTokenBalanceRows(preTokenBalances, postTokenBalances, accountKeys).flatMap(
-        ({ accountIndex, decimals, mint, owner, postAmount, preAmount }) => {
-            const preOwner = preOwners.get(accountIndex);
-            if (!owner || !preOwner || owner === preOwner) {
-                return [{ decimals, mint, owner: owner ?? preOwner, postAmount, preAmount }];
-            }
-            return [
-                { decimals, mint, owner: preOwner, postAmount: 0n, preAmount },
-                { decimals, mint, owner, postAmount, preAmount: 0n },
-            ];
-        },
+        ({ decimals, mint, owner: postOwner, postAmount, preAmount, preOwner }) =>
+            splitAmountsByOwner({ postAmount, postOwner, preAmount, preOwner }).map(amounts => ({
+                ...amounts,
+                decimals,
+                mint,
+            })),
     );
 }
 

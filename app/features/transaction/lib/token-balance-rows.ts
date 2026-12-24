@@ -6,6 +6,7 @@ import type { ParsedMessageAccount, PublicKey } from '@solana/web3.js';
 export type TokenBalanceRow = {
     account: PublicKey;
     owner?: string | undefined;
+    preOwner?: string | undefined;
     mint: string;
     preAmount: bigint;
     postAmount: bigint;
@@ -19,7 +20,7 @@ export function generateTokenBalanceRows(
     accounts: ParsedMessageAccount[],
 ): TokenBalanceRow[] {
     return pairTokenBalances(preTokenBalances, postTokenBalances, withZeroAmount).map(
-        ({ accountIndex, mint, owner, post, pre }) => {
+        ({ accountIndex, mint, post, postOwner, pre, preOwner }) => {
             const account = accounts.at(accountIndex)?.pubkey;
             invariant(account, `account index ${accountIndex} out of range`);
             return {
@@ -27,9 +28,10 @@ export function generateTokenBalanceRows(
                 accountIndex,
                 decimals: post.tokenAmount.decimals,
                 mint,
-                owner,
+                owner: postOwner,
                 postAmount: post.tokenAmount.amount,
                 preAmount: pre.tokenAmount.amount,
+                preOwner,
             };
         },
     );

@@ -5,18 +5,3 @@ export function formatDecimal(value: bigint, scale: number): string {
     while (fraction.endsWith('0')) fraction = fraction.slice(0, -1);
     return `${value < 0n ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
 }
-
-export function subtractDecimalStrings(a: string, b: string): string {
-    const scale = Math.max(fractionDigits(a), fractionDigits(b));
-    return formatDecimal(toScaledInteger(a, scale) - toScaledInteger(b, scale), scale);
-}
-
-function fractionDigits(decimal: string): number {
-    const point = decimal.indexOf('.');
-    return point === -1 ? 0 : decimal.length - point - 1;
-}
-
-function toScaledInteger(decimal: string, scale: number): bigint {
-    const [whole = '0', fraction = ''] = decimal.split('.');
-    return BigInt(`${whole}${fraction.padEnd(scale, '0')}`);
-}

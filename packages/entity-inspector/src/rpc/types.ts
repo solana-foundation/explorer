@@ -67,7 +67,7 @@ export type RpcTokenBalance = {
     accountIndex: number;
     mint: string;
     owner?: string | undefined;
-    uiTokenAmount: { uiAmountString?: string | undefined };
+    uiTokenAmount: { amount?: string | undefined; decimals?: number | undefined };
 };
 
 export type ConfirmationStatus = Commitment;

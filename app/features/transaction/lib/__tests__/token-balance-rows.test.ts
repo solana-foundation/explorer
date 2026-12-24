@@ -24,6 +24,7 @@ describe('generateTokenBalanceRows', () => {
                 owner: 'owner',
                 postAmount: 150n,
                 preAmount: 100n,
+                preOwner: 'owner',
             },
             {
                 account: ACCOUNTS[1]?.pubkey,
@@ -33,6 +34,7 @@ describe('generateTokenBalanceRows', () => {
                 owner: undefined,
                 postAmount: 0n,
                 preAmount: 270n,
+                preOwner: 'owner',
             },
         ]);
     });
