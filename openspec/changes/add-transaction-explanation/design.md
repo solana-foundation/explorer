@@ -14,29 +14,25 @@ A card above the Summary card shows one button. The card renders only when all o
 ```
 Before the click
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ✦ Explain this transaction                                     [ ✦ Explain ] │
+│ ϟ Explain this transaction                                       [ Explain ] │
 └──────────────────────────────────────────────────────────────────────────────┘
-┌ Summary ───────────────────────────────── [Receipt] [Inspect] [⟳] [⤓] ───────┐
 
 Loading: the count of top-level instructions comes from the page
-│ ✦ Reading 7 instructions…                                                    │
-│ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                 │
-│ ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆                                                           │
+│ ϟ Reading 7 instructions…                                                    │
 
 Ready: the Solscan example; each #n is its real instruction number
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ⇄  Swapped 0.000042665 ◎WSOL for 270.363287 ●ANSEM on 💊Pump.fun AMM          │
+│ SWAP                                                                         │
+│ 7xKX…gAsU swapped 0.000042665 SOL for 270.363287 ANSEM                       │
 │                                                                              │
-│  · Wrapped 0.000042665 SOL into a new WSOL account Gr4N…e7wT          #3 #4  │
-│  · Sold the WSOL for 270.363287 ●ANSEM in pool Ays3…N2JR4             #6     │
-│  · Closed the WSOL account to recover its rent                        #7     │
+│  · Sold the SOL for 270.363287 ANSEM in pool Ays3…N2JR4 #6                   │
+│  · Closed the token account Gr4N…e7wT #7                                     │
 │                                                                              │
-│  AI-generated from on-chain data. Check it against the details below. ⧉      │
+│ Created a temporary account for wrapped SOL.                                 │
+│ AI-generated from on-chain data. Check it against the details below.         │
 └──────────────────────────────────────────────────────────────────────────────┘
 
-Failed transaction (illustration): the cause comes first, read from the IDL error name and the failure events
-│ ✕  Swap failed: the pool returned less ANSEM than the minimum set      #6    │
-│    The program logged "ExceededSlippage". Only the fee was charged.          │
+Failed transaction: a failure line, in the error colour, sits between the headline and the steps
 ```
 
 - Each address renders as `<Address link fetchTokenLabelInfo />`, so program names, token labels, nicknames and copy behave as elsewhere on the page.
@@ -60,7 +56,7 @@ unavailable   reason         from                                           the 
                              or a 200 body that fails the struct
 ```
 
-The browser reads the status code first. It parses a `200` body with a `superstruct` struct of `ExplanationResponse`, because a firewall response is not JSON.
+The browser reads the status code first. It parses a `200` body with a `superstruct` struct of `ExplanationResponse`, because a firewall response is not JSON. It reports a body that fails the struct to Sentry, because a cached one fails on each retry.
 
 ## Request flow
 
@@ -98,15 +94,17 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     the RPC fails, or the inspector         502                                 no-store
       cannot read the transaction, or the
       IDL fetch for the error name fails,
-      or the transaction has no metadata
+      or the transaction has no metadata or
+      no token balance list
     no answer within MODEL_TIMEOUT_MS       504                                 no-store
     provider rate limit or overload         503                                 no-store
     provider rejects the key or the         500, and Logger.panic with Sentry   no-store
       request, or the key is unset
 ```
 
+- `<signature>` is always base58. `fetchExplanation` converts the hex ID of a version 2 transaction with `toTransactionIndexKey`, so both forms of the ID share one cache entry.
 - `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
-- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test.
+- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test. No test covers a change to the model input, the parse, or the response struct, which need a new version too.
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `?v=<value>` to the request. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string for the browser code and for the route. The route refuses any other one, so a caller cannot open a second cache entry for a transaction.
 - A cacheable response sets `max-age` for the browser and `s-maxage` for the CDN to the same value. The browser counts the age that a response already has in the CDN, so a shorter `max-age` would often arrive expired.
 - Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`. That command does not reach a copy in a browser. A new cache version does.
@@ -116,13 +114,13 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 The sender of a transaction writes its memos, its program logs and the on-chain metadata of its tokens.
 
 - The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data and from its decode.
-- Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback, and for a `verified` token only. The creator of an unverified token chooses its symbol, so the symbol can copy that of another token. Any other mint has no symbol in the model input.
+- Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback, and for a `verified` token only. The creator of an unverified token chooses its symbol, so the symbol can copy that of another token. Any other mint has no symbol in the model input. `parseSymbol` accepts one word of a few characters that holds no domain, link, or `@`.
 - `@entities/untrusted-text` parses each text whose author is unknown into a closed list of variants. The model input is built from the fields of those variants, never from the raw text.
 - `parseLogEvents` gives the events of failed invocations: the cause that the runtime states, the name and number of an Anchor error, and a known message of a token program or of the runtime. Any other line is `unrecognised`, and no code forwards it. In four mainnet blocks, 609 of 706 failed transactions had no free text or an Anchor error. The rest can lose a message that only free text holds.
-- `parseArgument` gives an address, a number, a boolean, or the variant of an enum. It marks any other text, and a list of bytes, as text and does not hold it.
+- `parseArgument` gives an address, a number, a boolean, or the variant of an enum. It also gives a value from a closed list: `Some` or `None` of an option, and the name of an instruction in a token batch. It marks any other text, and a list of bytes, as text and does not hold it. A field name or a variant with a space is not a name.
 - `parseName` accepts a program, instruction, or error name of at most six words, with no punctuation. A crafted name can still hold a few words.
 - `@entities/untrusted-text/server` and `model/parse-explanation.ts` import `server-only`, so a build fails when client code reaches them. `tldts` adds about 49 kB with gzip to a bundle that holds it.
-- For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
+- For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, or cannot be read, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
 - The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a failure event. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
 
 ## Compute units
@@ -195,7 +193,7 @@ type Explanation<S> = {
 };
 ```
 
-Each segment has a `type` tag and no field is optional, because the strict structured-output modes of the providers do not all accept an untagged union or an optional field. The parser reads a missing `note` as `null`, so an answer without the field is not rejected.
+Each segment has a `type` tag, so the struct, the parser, and the card tell the variants apart by one field. The parser reads a missing `note` as `null`, so an answer without the field is not rejected.
 
 Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint, the card would label native SOL as WSOL.
 
@@ -206,7 +204,7 @@ Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint
 - an `instructions` number is not an instruction of the transaction
 - a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text
 - a `text` segment contains a reference, `@a<index>` or `@m<index>`, so the card cannot show a reference in place of its value
-- the text of a sentence holds a URL, a domain, or a handle that is not in the label list. `tldts` decides what is a domain, from the public suffix list and a short list of name service suffixes such as `sol`. "failed.It" with no space reads as a domain, so the prompt asks for the space.
+- the text of a sentence holds a URL, a handle, or a domain that is not in the label list. `tldts` decides what is a domain, from the public suffix list and a short list of name service suffixes such as `sol`. "failed.It" with no space reads as a domain, so the prompt asks for the space.
 - the answer has more than `MAX_STEPS` steps, or a sentence has more than `MAX_TEXT_LENGTH` characters
 - a `text` segment contains a run of four or more digits, or two digits joined by one separator (`.`, `,`, `'`, `_` or whitespace) such as `270.363287`, `1 000` or `3,4`, after the names in the label list, each word of a name that holds a letter, and the error name are removed from it, longest first, so the model cannot write a raw amount as plain text. A name is split into words at each space, so `Token-2022` is exempt when the label is `Token-2022 Program`. With `Token` removed before `Token 2022 Program`, the digits `2022` remain. A label with no letter is never exempt, so a label `9999.5` does not exempt the amount `9999.5`. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it.
 - `failure` is `null` for a failed transaction, or not `null` for any other transaction
@@ -223,7 +221,7 @@ type ExplanationResponse =
 
 The CDN holds a rejected answer for 15 minutes, so repeated clicks on one transaction in that time make one model call. The time is short because a second model call can return a valid answer.
 
-The CDN holds a response built after a failed IDL or token lookup for the same 15 minutes. Some lookups fail on every call, such as for an IDL hosted at a URL, so `no-store` would let repeated requests for one transaction pay for a model call each time. After an outage, a reader can get the weaker answer until the 15 minutes end.
+The CDN holds a response built after a failed IDL or token lookup for the same 15 minutes. Some lookups fail on every call, such as the token lookup of an environment without `JUPITER_API_KEY`, so `no-store` would let repeated requests for one transaction pay for a model call each time. After an outage, a reader can get the weaker answer until the 15 minutes end.
 
 ## Schema
 
@@ -238,7 +236,15 @@ MODEL_TIMEOUT_MS     30,000. Aborts the model call. The route returns 504 with n
 no retry             the route makes one `fetch` call and never repeats it
 ```
 
-`too-large` depends only on the transaction, so the CDN caches it as long as a valid answer.
+`too-large` has the cache time of a valid answer. The names from the IDL and token lookups count towards the size, so a failed lookup shortens it too.
+
+## Failure reports
+
+- The server sends one Sentry event for each failure, with its kind, the signature, and the provider status where there is one. Each kind has its own message, because Sentry groups events by message.
+- `lookupTokenInfos` reports its own failed requests, without the signature, so the feature reports only a lookup that throws.
+- `toLoggedError` reduces an upstream error to its name, message, and code. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.
+- A provider reports a spent limit in more than one form. The route reads status `402`, and the two forms that Anthropic documents at https://platform.claude.com/docs/en/api/rate-limits#spend-limits: a `400` whose message starts with a fixed text, and a `429` with the code `enforced_spend_limit_reached`.
+- An unmapped provider error is reported with the first `MAX_ERROR_BODY_LENGTH` characters of its body, with the API key removed.
 
 ## Analytics
 
@@ -299,8 +305,9 @@ tokens and latency     the input and output tokens from the provider's usage, an
 
 ```
 packages/utils/src/token-balance-pairs.ts                       the pre and post balances of each token account; moved
-                                                                out of generateTokenBalanceRows, which now calls it
-packages/utils/src/decimal.ts                                   formatDecimal and subtractDecimalStrings for UI amounts
+                                                                out of generateTokenBalanceRows, which now calls it;
+                                                                splitAmountsByOwner for an account that changes its owner
+packages/utils/src/decimal.ts                                   formatDecimal for UI amounts
 packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
 packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
                                                                 { payload, balanceChanges }; /mcp serializes payload only
@@ -311,6 +318,7 @@ app/features/transaction-explanation/
     model/parse-explanation.ts              parseExplanation and the struct of the model output; server-only
     model/stub-answer.ts                    buildStubAnswer: the sample answer of the model id "stub"
     model/model-input.ts                    buildModelInput: the model input with its references
+    lib/logged-error.ts                     toLoggedError: an error without its cause, hosts and URLs
     server.ts                               the prompt, the limits, generateExplanation(), explainTransaction()
     api/fetch-explanation.ts                the browser request; maps each response to a card state
     ui/BaseTransactionExplanation.tsx       the five states, with a story

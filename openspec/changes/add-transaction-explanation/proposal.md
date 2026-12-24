@@ -8,7 +8,7 @@ Code facts were read at `fc1390db9`.
 - Solscan shows an "AI Explanation" on its transaction page, behind a login. The Explorer has no login, so something other than an account must bound the cost of a model call.
 - `@explorer/entity-inspector` fetches and decodes a transaction on the server for `/mcp`. Its payload has no balance changes and no token symbols.
 - `/mcp` returns the whole inspector payload to its clients, so a field added to the payload is a change for every MCP client.
-- The inspector reads a finalized transaction of the legacy version, version 0 and version 1. The transaction page reads the same versions.
+- The inspector reads a finalized transaction of the legacy version, version 0, version 1 and version 2. The transaction page reads the same versions.
 - The sender of a transaction writes its memos, its program logs and the Metaplex metadata of its tokens. `lookupTokenInfos` reads token symbols from Jupiter, which also lists unverified tokens.
 - `generateTokenBalanceRows` pairs the pre and post token balances for the Token Balances card inside `app/`. A package cannot import from `app/`.
 - `AGENTS.md` requires `superstruct` for runtime validation. `superstruct` produces no JSON Schema.
@@ -74,7 +74,7 @@ Alternatives considered:
 - **An error status for a rejected answer.** Rejected: an uncached error makes every click on that transaction a model call.
 - **A same-site check inside the route, or a check of the `Origin` header.** Rejected: a CDN cache hit does not run the route, and a browser sends no `Origin` on a same-origin `GET`. A firewall rule on `Sec-Fetch-Site` runs before the cache.
 - **Add balance changes to the inspector payload.** Rejected: every MCP client would receive a payload change that this feature does not need.
-- **A second token balance pairing in the inspector.** Rejected: the Token Balances card and the explanation card could disagree on one page. The inspector subtracts the `uiAmountString` values, which the RPC gives without the multiplier of a scaled UI amount. The explanation card applies the current multiplier, as the Token Balances card does.
+- **A second token balance pairing in the inspector.** Rejected: the Token Balances card and the explanation card could disagree on one page. The inspector computes each change from the raw `amount` and `decimals`, which hold no multiplier of a scaled UI amount. The explanation card applies the current multiplier, as the Token Balances card does.
 - **One `zod` schema for the provider and for the parse.** Rejected: `AGENTS.md` requires `superstruct`. The cost is two definitions of one shape.
 - **Explain a confirmed transaction.** Rejected: a dropped fork would leave a wrong explanation in the cache, or the route would need a second cache duration for a window of about 32 slots.
 - **Devnet and testnet at launch.** Rejected: a transaction on those clusters costs nothing to send, so sender-written logs and uncached requests are free to produce.
@@ -104,6 +104,7 @@ Alternatives considered:
 Reach:
 
 - The spike held no version 1 transaction, and version 1 is 54% of the random sample. The answer rates above are not measured for version 1.
+- No real version 2 transaction has been explained yet.
 - The explanation names no action for a transaction whose programs have no decoder. The headline then states that the signer called a program.
 - A token that Jupiter does not list as verified has no name in the model input, so the model writes "a token" for it.
 - A reader waits for the model after the click: 7.0 s at the median in the spike.
@@ -143,4 +144,4 @@ Open questions:
 - **Rate limit and spend ceiling:** the firewall rule's count and window, and the monthly limit at each provider.
 - **Cache across deployments:** unverified whether the CDN keeps a cached function response after a new deployment. Two requests to one URL with a deployment between them settle it. If the CDN drops the cached response, the route can store each answer in Runtime Cache on a miss. This change does not build that.
 - **BotID:** unverified whether `/api/*` in `botIdProtectedRoutes` matches the route's path, whether a second `checkBotId()` call in one request returns the same result, and which level to use, Basic or Deep Analysis. One request on a preview deployment settles the first two.
-- **Provider errors:** unverified which error each provider returns past its spend limit, at its rate limit, and for a refusal. The route must tell the three apart.
+- **Provider errors:** Nous Research publishes no error reference that was found, so it is unverified which error it returns past its spend limit. It is also unverified whether the OpenAI-compatible endpoint of Anthropic keeps the spend-limit message and code that Anthropic documents for its Messages API. The body in the Sentry event of the first such failure settles both.

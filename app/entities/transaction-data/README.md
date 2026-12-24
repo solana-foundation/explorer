@@ -110,8 +110,8 @@ Order in the list is precedence, first hit wins. Put a source ahead of the IDL w
 beat an IDL's; put the highest-traffic programs early so the common case short-circuits.
 
 A source that needs no fetch reads straight from `lookup`. Only the IDL source reads `idlNames`, which is
-why an empty map still names most instructions — an empty map means "no IDL", never "nothing is named
-yet".
+why an empty map still names most instructions. An empty map means "no IDL" only once the `settled` flag of
+`useProgramIdlNames` is true; until then the fetch can still fill it.
 
 ## Why not use the IDL for everything?
 

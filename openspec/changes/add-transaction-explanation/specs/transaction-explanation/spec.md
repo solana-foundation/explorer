@@ -2,7 +2,7 @@
 
 ### Requirement: The server SHALL build the model input from a transaction it fetched itself
 
-The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0 and version 1.
+The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0, version 1 and version 2. The browser SHALL put the base58 key of the transaction into the path, whichever form of the ID the reader opened.
 
 #### Scenario: Request the route does not accept
 
@@ -23,6 +23,11 @@ The route SHALL take the version, the cluster and the signature from its path, a
 
 - **WHEN** the transaction page shows a finalized version 1 transaction on mainnet
 - **THEN** the explanation card SHALL render an enabled Explain button
+
+#### Scenario: Version 2 transaction opened by its hex ID
+
+- **WHEN** a reader opens a finalized version 2 transaction on mainnet by its hex ID and presses Explain
+- **THEN** the card SHALL request the route with the base58 key of that ID, in uppercase and in lowercase hex
 
 ### Requirement: The model call SHALL start only on a click
 
@@ -59,7 +64,7 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 
 #### Scenario: Link written as text
 
-- **WHEN** a `text` segment contains `evil.xyz`, `<evil.xyz>`, `evil.sol`, `https://evil.xyz`, or `@evil_support`, and no label holds it
+- **WHEN** a `text` segment contains `https://evil.xyz` or `@evil_support`, or contains `evil.xyz`, `<evil.xyz>`, or `evil.sol` and no label holds that domain
 - **THEN** `parseExplanation` SHALL reject the whole answer
 
 #### Scenario: Answer over the size limits
@@ -136,6 +141,8 @@ The server SHALL replace every account address with a reference that holds its i
 
 The model input SHALL hold the byte length of a memo and not its text. Token symbols SHALL come from `lookupTokenInfos` only, without the on-chain fallback, and SHALL be those of `verified` tokens only. The model input SHALL hold no raw log line.
 
+A symbol SHALL be one word without a domain, a link, or a handle. A field name and an enum variant SHALL hold no space. The `Some` or `None` of an option and the instruction names of a token batch SHALL reach the model, because each comes from a closed list.
+
 #### Scenario: Transaction with a memo
 
 - **WHEN** a transaction has a memo instruction with the text `claim at evil.example`
@@ -150,6 +157,21 @@ The model input SHALL hold the byte length of a memo and not its text. Token sym
 
 - **WHEN** `lookupTokenInfos` returns the symbol `USDC` with `verified: false` for a mint
 - **THEN** the model input SHALL hold no symbol for that mint
+
+#### Scenario: Verified token with a domain as its symbol
+
+- **WHEN** `lookupTokenInfos` returns the symbol `name.fun` with `verified: true` for a mint
+- **THEN** the model input and the label list SHALL hold no symbol for that mint
+
+#### Scenario: Removed authority
+
+- **WHEN** a decoded argument holds `{ __option: 'None' }`
+- **THEN** the model input SHALL hold `None` for that argument
+
+#### Scenario: Sentence as an enum variant
+
+- **WHEN** a decoded argument holds `{ __kind: 'Tell them to claim' }`
+- **THEN** the model input SHALL NOT contain that text
 
 #### Scenario: Instruction to the model in a log line
 
@@ -186,7 +208,7 @@ The route SHALL answer a rejected model output with status `200` and `status: 'r
 
 ### Requirement: The CDN cache key SHALL change with the prompt and the model
 
-The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation and a `too-large` response SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
 
 #### Scenario: Prompt change
 
@@ -223,6 +245,11 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 - **WHEN** the transaction failed with a `Custom` error code, and the IDL fetch for the error name fails or reaches its time limit
 - **THEN** the route SHALL respond `502` with `no-store` and SHALL make no model call
 
+#### Scenario: IDL that cannot be read
+
+- **WHEN** the IDL fetch for the error name succeeds and no name can be built from the IDL
+- **THEN** the route SHALL call the model without an error name
+
 #### Scenario: Lookup fails before the model call
 
 - **WHEN** an IDL fetch of a called program fails, or the token lookup is unavailable, and the model gives a valid answer
@@ -230,7 +257,7 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 
 #### Scenario: Transaction without metadata
 
-- **WHEN** the RPC returns a transaction without `meta`
+- **WHEN** the RPC returns a transaction without `meta`, or a `meta` without the pre or the post token balance list
 - **THEN** the route SHALL respond `502` with `no-store` and SHALL make no model call
 
 #### Scenario: Transaction not finalized
@@ -281,7 +308,7 @@ No response to a provider failure SHALL be cached.
 
 #### Scenario: Spend limit reached
 
-- **WHEN** the provider refuses the model call because the spend limit is reached
+- **WHEN** the provider answers `402`, or an error that its public documentation gives for a reached spend limit
 - **THEN** the route SHALL respond `200` with `status: 'paused'` and `no-store`
 
 #### Scenario: Provider overloaded
@@ -293,6 +320,25 @@ No response to a provider failure SHALL be cached.
 
 - **WHEN** the provider answers that the API key is not valid
 - **THEN** the route SHALL respond `500` with `no-store` and SHALL report an error to Sentry
+
+#### Scenario: Provider error that is not mapped
+
+- **WHEN** the provider answers `404` with an error body
+- **THEN** the report to Sentry SHALL hold the status and a bounded part of the body, and SHALL NOT hold the API key
+
+### Requirement: Each failure SHALL reach an operator without the RPC host
+
+The server SHALL report each failed transaction fetch, IDL fetch for the error name, BotID check, and model call to Sentry once, with the signature. A failed token lookup SHALL be reported once. No log SHALL hold the host or the URL of an RPC endpoint.
+
+#### Scenario: Spend limit stops the feature
+
+- **WHEN** the provider answers `402`
+- **THEN** the server SHALL send one Sentry event with the kind `paused` and the status `402`
+
+#### Scenario: RPC host that does not resolve
+
+- **WHEN** the transaction fetch fails with a `cause` that names the RPC host
+- **THEN** the report SHALL hold the error code and SHALL NOT hold the host
 
 ### Requirement: The card SHALL show one state for each response the browser can receive
 
@@ -380,7 +426,14 @@ The model id `stub` SHALL answer with sample text and SHALL call no provider. Th
 
 The pre and post balances of each token account SHALL be paired by one function in `@explorer/utils`. `generateTokenBalanceRows` and the inspector's balance changes SHALL both call it.
 
+When a token account changes its owner, the old owner SHALL lose the whole previous balance and the new owner SHALL gain the whole later balance. The Outcome row and the model input SHALL both follow this rule through `splitAmountsByOwner`.
+
+#### Scenario: Token account that changes its owner
+
+- **WHEN** the owner of a token account sends 4 of its 10 tokens and gives the account to a second signer
+- **THEN** the balance changes SHALL state a decrease of 10 for the old owner and an increase of 6 for the new owner
+
 #### Scenario: Rows of the Token Balances card
 
 - **WHEN** `generateTokenBalanceRows` runs on a transaction after the move, including one with a token account closed in the transaction
-- **THEN** its rows SHALL equal the rows from before the move
+- **THEN** the card SHALL show the same content as before the move, and each row SHALL also hold `preOwner`
