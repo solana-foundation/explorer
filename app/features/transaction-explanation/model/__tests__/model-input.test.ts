@@ -29,6 +29,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
         ],
         hasIdlFailure: false,
         hasSignatureStatus: true,
+        hasTokenBalances: true,
         payload: {
             entity: {
                 accounts: keys.map(address => ({

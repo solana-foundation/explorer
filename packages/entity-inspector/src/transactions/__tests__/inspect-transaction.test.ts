@@ -43,6 +43,17 @@ describe('inspectTransaction', () => {
         expect(inspected?.payload.entity).toMatchObject({ confirmation_status: 'finalized', fee_lamports: 5000 });
     });
 
+    it.each([
+        ['both lists are present and empty', { ...PROBE.meta, postTokenBalances: [], preTokenBalances: [] }, true],
+        ['the pre list is null', { ...PROBE.meta, postTokenBalances: [], preTokenBalances: null }, false],
+        ['the post list is absent', { ...PROBE.meta, preTokenBalances: [] }, false],
+        ['the meta is null', null, false],
+    ])('should report whether the RPC gave the token balances when %s', async (_case, meta, hasTokenBalances) => {
+        const inspected = await inspectTransaction(SIGNATURE, 'mainnet-beta', dependencies({ ...PROBE, meta }));
+
+        expect(inspected).toMatchObject({ hasTokenBalances });
+    });
+
     it('should resolve null when the cluster has no finalized transaction for the signature', async () => {
         expect(await inspectTransaction(SIGNATURE, 'mainnet-beta', dependencies(null))).toBeNull();
     });

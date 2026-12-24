@@ -26,6 +26,8 @@ export type InspectedTransaction = {
     /** Whether an IDL fetch failed, so an instruction can lack a decode that a later call gives. */
     hasIdlFailure: boolean;
     hasSignatureStatus: boolean;
+    /** Whether the RPC reported both token balance lists; an empty list counts as reported. */
+    hasTokenBalances: boolean;
 };
 
 export type InspectTransaction = (signature: string, cluster: SupportedCluster) => Promise<InspectedTransaction | null>;
@@ -67,6 +69,7 @@ export async function inspectTransaction(
     return {
         balanceChanges: getBalanceChanges(transactionProbe.meta, transactionContext.accountKeys),
         hasSignatureStatus: signatureStatus !== null,
+        hasTokenBalances: Boolean(transactionProbe.meta?.preTokenBalances && transactionProbe.meta.postTokenBalances),
         payload: buildTransactionPayload(transactionContext, instructions),
     };
 }

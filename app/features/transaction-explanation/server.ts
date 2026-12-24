@@ -84,7 +84,9 @@ export async function explainTransaction(
     inspected: InspectedTransaction,
     model: string,
 ): Promise<ExplainTransactionResult> {
-    if (inspected.payload.entity.status === 'unknown') return { kind: 'metadata-unavailable' };
+    const { status } = inspected.payload.entity;
+    // Without the token balances, a swap reads as a SOL payment, and that answer would be cached for a year.
+    if (status === 'unknown' || !inspected.hasTokenBalances) return { kind: 'metadata-unavailable' };
 
     const customError = findCustomError(inspected);
     const [{ symbols, isUnavailable }, errorName] = await Promise.all([

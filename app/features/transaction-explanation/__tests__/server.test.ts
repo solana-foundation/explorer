@@ -39,6 +39,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
         balanceChanges: [{ account: PAYER, asset: 'sol', delta: '-0.000005' }],
         hasIdlFailure: false,
         hasSignatureStatus: true,
+        hasTokenBalances: true,
         payload: {
             entity: {
                 accounts: [PAYER, PROGRAM].map(address => ({
@@ -284,9 +285,17 @@ describe('explainTransaction', () => {
         });
     });
 
-    it('should make no model call for a transaction without metadata', async () => {
+    it.each([
+        [
+            'metadata',
+            (transaction: InspectedTransaction) => {
+                transaction.payload.entity = { ...transaction.payload.entity, error: null, status: 'unknown' };
+            },
+        ],
+        ['token balances', (transaction: InspectedTransaction) => void (transaction.hasTokenBalances = false)],
+    ])('should make no model call for a transaction without %s', async (_name, arrange) => {
         const transaction = inspected();
-        transaction.payload.entity = { ...transaction.payload.entity, error: null, status: 'unknown' };
+        arrange(transaction);
 
         expect(await explainTransaction(transaction, MODEL)).toEqual({ kind: 'metadata-unavailable' });
         expect(fetchMock).not.toHaveBeenCalled();
