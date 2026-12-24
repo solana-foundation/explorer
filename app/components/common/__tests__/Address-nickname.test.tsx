@@ -74,6 +74,17 @@ describe('Address with a nickname', () => {
 
         expect((await screen.findByRole('link')).textContent).toBe('"Treasury"');
     });
+
+    test('should show the address on hover in a sentence when the row is wide enough for it', async () => {
+        const clientWidth = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+        setNickname(PUBKEY.toBase58(), 'Treasury');
+        renderAddress(<InlineAddress pubkey={PUBKEY} link />);
+
+        await userEvent.hover(await screen.findByRole('link'));
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(PUBKEY.toBase58());
+        clientWidth.mockRestore();
+    });
 });
 
 function renderAddress(address = <Address pubkey={PUBKEY} />) {

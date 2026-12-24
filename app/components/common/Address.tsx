@@ -181,7 +181,7 @@ export function Address({
                     {innerContent}
                 </span>
             </TooltipTrigger>
-            {isMidTruncated && (
+            {(isMidTruncated || (inline && nickname)) && (
                 <TooltipContent>
                     <span className="font-mono">{address}</span>
                 </TooltipContent>
