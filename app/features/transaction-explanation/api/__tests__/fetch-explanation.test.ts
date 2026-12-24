@@ -57,7 +57,7 @@ describe('fetchExplanation', () => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', '2&x');
         fetchMock.mockResolvedValue(Response.json({ status: 'rejected' }));
 
-        await fetchExplanation(SIGNATURE, 'deepseek-chat');
+        await fetchExplanation(SIGNATURE, 'z-ai/glm-5.3-flash');
 
         expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/${SIGNATURE}?v=2%26x`));
     });

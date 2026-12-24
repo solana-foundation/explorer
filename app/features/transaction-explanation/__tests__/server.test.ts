@@ -24,7 +24,7 @@ vi.mock('@/app/shared/lib/logger', () => ({ Logger: { error: vi.fn(), warn: vi.f
 const PAYER = gen.address(1);
 const PROGRAM = gen.address(2);
 const MINT = gen.mint(1);
-const MODEL = 'deepseek-chat';
+const MODEL = 'z-ai/glm-5.3-flash';
 const ANSWER = {
     failure: null,
     headline: [
