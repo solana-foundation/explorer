@@ -17,6 +17,7 @@ describe('fetchExplanation', () => {
     beforeEach(() => vi.stubGlobal('fetch', fetchMock));
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
         fetchMock.mockReset();
     });
 
@@ -30,6 +31,15 @@ describe('fetchExplanation', () => {
         expect(fetchMock).toHaveBeenCalledWith(
             `/api/transaction-explanation/${PROMPT_VERSION}-deepseek-chat/mainnet-beta/${SIGNATURE}`,
         );
+    });
+
+    it('should add the cache version of the environment to the request, encoded', async () => {
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', '2&x');
+        fetchMock.mockResolvedValue(Response.json({ status: 'rejected' }));
+
+        await fetchExplanation(SIGNATURE, 'deepseek-chat');
+
+        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/${SIGNATURE}?v=2%26x`));
     });
 
     it.each(['rejected', 'too-large', 'paused'])(

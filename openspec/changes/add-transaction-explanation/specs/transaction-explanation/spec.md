@@ -6,7 +6,7 @@ The route SHALL take the version, the cluster and the signature from its path, a
 
 #### Scenario: Request the route does not accept
 
-- **WHEN** a request to the route has a query string, or the cluster in its path is `devnet`
+- **WHEN** the cluster in the path of a request is `devnet`, or its signature is not valid
 - **THEN** the route SHALL respond `400` and SHALL make no model call
 
 #### Scenario: Page the card does not support
@@ -177,7 +177,7 @@ The route SHALL answer a rejected model output with status `200` and `status: 'r
 
 ### Requirement: The CDN cache key SHALL change with the prompt and the model
 
-The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
 
 #### Scenario: Prompt change
 
@@ -192,6 +192,16 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 #### Scenario: Request for another version
 
 - **WHEN** the version in the path does not hold the prompt version and the model id of the deployment
+- **THEN** the route SHALL respond `410` and SHALL make no model call
+
+#### Scenario: Cache version change
+
+- **WHEN** an environment sets `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` to `2`
+- **THEN** the card SHALL request the route with `?v=2`
+
+#### Scenario: Request with another query string
+
+- **WHEN** the query string of a request is not the one that the environment sets
 - **THEN** the route SHALL respond `410` and SHALL make no model call
 
 #### Scenario: Transaction fetch fails

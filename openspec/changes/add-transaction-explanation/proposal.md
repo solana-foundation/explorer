@@ -97,7 +97,7 @@ Alternatives considered:
 - The firewall denies a request that is not same-origin, limits requests per IP, and keeps Bot Filter on the route. The route refuses a request that BotID does not verify.
 - Each provider key has a spend limit. Past it the card shows that explanations are paused.
 - The card sends three GA4 events: requested, shown and failed.
-- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` turns the feature on. The feature also needs `NEXT_PUBLIC_BOTID_ENABLED` and a provider key in `TRANSACTION_EXPLANATION_API_KEY`. The model id and the provider URL have defaults: GLM 5.3 Flash at Nous. The card renders on mainnet only.
+- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` turns the feature on. The feature also needs `NEXT_PUBLIC_BOTID_ENABLED` and a provider key in `TRANSACTION_EXPLANATION_API_KEY`. The model id and the provider URL have defaults: GLM 5.3 Flash at Nous. `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is optional, and a new value stops the use of every cached answer. The card renders on mainnet only.
 
 ## Impact
 

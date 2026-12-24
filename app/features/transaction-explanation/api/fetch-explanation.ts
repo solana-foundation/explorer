@@ -3,6 +3,7 @@ import { is } from 'superstruct';
 
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
+import { getExplanationQuery } from '../env';
 import { type Explanation, ExplanationResponseStruct, getExplanationVersion } from '../model/explanation';
 
 export type UnavailableReason = 'rejected' | 'too-large' | 'paused' | 'rate-limited' | 'refused' | 'outdated' | 'error';
@@ -12,9 +13,10 @@ export type ExplanationResult =
 
 export async function fetchExplanation(signature: string, model: string): Promise<ExplanationResult> {
     const version = encodeURIComponent(getExplanationVersion(model));
+    const path = `/api/transaction-explanation/${version}/${clusterSlug(Cluster.Mainnet)}/${signature}`;
     let response: Response;
     try {
-        response = await fetch(`/api/transaction-explanation/${version}/${clusterSlug(Cluster.Mainnet)}/${signature}`);
+        response = await fetch(`${path}${getExplanationQuery()}`);
     } catch {
         return unavailable('error');
     }

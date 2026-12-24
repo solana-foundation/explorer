@@ -82,7 +82,6 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     });
 
     it.each([
-        ['a query string', { query: '?x=1' }],
         ['a cluster other than mainnet', { cluster: 'devnet' }],
         ['a signature that is not valid', { signature: 'not-a-signature' }],
     ])('should answer 400 and fetch nothing for %s', async (_name, request) => {
@@ -93,6 +92,24 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     it('should answer 410 for the version of another prompt or another model', async () => {
         expect((await get({ version: '1-deepseek-chat' })).status).toBe(410);
         expect(inspectTransaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['a query string while no cache version is set', '', '?v=1'],
+        ['no query string while a cache version is set', '2', ''],
+        ['another cache version', '2', '?v=1'],
+        ['a second parameter', '2', '?v=2&x=1'],
+    ])('should answer 410 and fetch nothing for %s', async (_name, cacheVersion, query) => {
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', cacheVersion);
+
+        expect((await get({ query })).status).toBe(410);
+        expect(inspectTransaction).not.toHaveBeenCalled();
+    });
+
+    it('should answer a request that carries the cache version of the environment', async () => {
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', '2');
+
+        expect((await get({ query: '?v=2' })).status).toBe(200);
     });
 
     it.each([

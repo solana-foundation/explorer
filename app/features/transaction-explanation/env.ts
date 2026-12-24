@@ -20,6 +20,15 @@ export function getExplanationModel(): string | undefined {
     return isOn && !isStubInProduction ? model : undefined;
 }
 
+/**
+ * Returns the only query string the route accepts: `?v=<value>`, or an empty string while the variable is unset. The
+ * CDN caches by the full URL, so another value leaves every cached answer behind.
+ */
+export function getExplanationQuery(): string {
+    const v = process.env.NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION;
+    return v ? `?${new URLSearchParams({ v })}` : '';
+}
+
 /** The base URL of an OpenAI-compatible API that serves the model of `getExplanationModel`. */
 export function getExplanationApiUrl(): string {
     return process.env.TRANSACTION_EXPLANATION_API_URL || DEFAULT_API_URL;

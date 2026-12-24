@@ -18,7 +18,7 @@ import { buildModelInput, findCustomError, getMints } from './model/model-input'
 import { parseExplanation } from './model/parse-explanation';
 import { buildStubAnswer } from './model/stub-answer';
 
-export { getExplanationModel } from './env';
+export { getExplanationModel, getExplanationQuery } from './env';
 export { getExplanationVersion } from './model/explanation';
 
 export const MAX_INPUT_BYTES = 24_000;

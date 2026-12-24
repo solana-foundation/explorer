@@ -4,6 +4,7 @@ import {
     explainTransaction,
     type ExplainTransactionResult,
     getExplanationModel,
+    getExplanationQuery,
     getExplanationVersion,
 } from '@features/transaction-explanation/server';
 import { checkBotId } from 'botid/server';
@@ -31,9 +32,11 @@ export async function GET(request: Request, props: Params): Promise<NextResponse
     if (!model) return respond({ error: 'Not found' }, 404);
 
     const { version, ...params } = await props.params;
-    if (new URL(request.url).search || !is(params, RequestStruct)) return respond({ error: 'Invalid request' }, 400);
+    if (!is(params, RequestStruct)) return respond({ error: 'Invalid request' }, 400);
     const { signature } = params;
-    if (version !== getExplanationVersion(model)) return respond({ error: 'Outdated version' }, 410);
+    // Any other query string would open a second cache entry for the transaction, and pay for a second model call.
+    const isCurrent = version === getExplanationVersion(model) && new URL(request.url).search === getExplanationQuery();
+    if (!isCurrent) return respond({ error: 'Outdated version' }, 410);
     if (!(await isVerifiedHuman(request))) return respond(BOT_RESPONSE.body, BOT_RESPONSE.status);
 
     let inspected;

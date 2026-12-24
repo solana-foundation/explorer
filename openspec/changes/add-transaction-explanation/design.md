@@ -70,9 +70,10 @@ The browser reads the status code first. It parses a `200` body with a `superstr
                                                                   ▼ miss
   Route handler (Node runtime)
     0. answer 404 when getExplanationModel() returns undefined
-    1. refuse a query string, a cluster other than mainnet-beta,           400, no model call
+    1. refuse a cluster other than mainnet-beta,                           400, no model call
        or a signature that is not valid
-       refuse a version that is not the prompt version and the model id    410, no model call
+       refuse a version that is not the prompt version and the model id,   410, no model call
+       or a query string other than getExplanationQuery()
     2. checkBotId(); refuse a bot, a verified bot, and a failed check
     3. inspectTransaction(signature, cluster)   the decoder behind /mcp; returns the payload and the balance changes
     4. build the accounts and amounts lists     the values an index segment can point at
@@ -106,6 +107,7 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 
 - `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
 - A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test.
+- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `?v=<value>` to the request. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string for the browser code and for the route. The route refuses any other one, so a caller cannot open a second cache entry for a transaction.
 - Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`.
 
 ## Sender text
@@ -146,6 +148,8 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 ```
 NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED the flag; the feature is off unless it is "true"
 NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL   the model id; optional
+NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION
+                                            the value of "?v=" in the request; optional, unset by default
 TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API; optional
 TRANSACTION_EXPLANATION_API_KEY             the key of that provider
 
@@ -255,7 +259,7 @@ Before the CDN cache, in the firewall
                                                so another site and a pasted URL cannot call the route or read the cache
 3. Rate limit per IP                           for example 10 per 60 s
 
-4. CDN cache per (version, cluster, signature) a repeat view makes no model call; the route refuses a query string,
+4. CDN cache per (version, cluster, signature) a repeat view makes no model call; the route refuses another query,
                                                so one transaction has one cache entry
 
 On a cache miss, in the route
@@ -316,6 +320,6 @@ app/features/transaction/lib/token-balance-rows.ts              generateTokenBal
 app/tx/[signature]/page-client.tsx         renders the card above SummaryCard
 config/bot-response.mjs                    BOT_RESPONSE, read by the middleware, the route and the browser
 app/mcp/dependencies.ts                    getTransactionInspector()
-.env.example                               the four TRANSACTION_EXPLANATION variables
+.env.example                               the TRANSACTION_EXPLANATION variables
 docs/firewall.md                           the deny rule on Sec-Fetch-Site and the rate-limit rule
 ```
