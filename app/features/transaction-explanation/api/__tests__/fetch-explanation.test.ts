@@ -1,3 +1,4 @@
+import { getBase58Decoder } from '@solana/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PROMPT_VERSION } from '../../model/explanation';
@@ -31,6 +32,18 @@ describe('fetchExplanation', () => {
         expect(fetchMock).toHaveBeenCalledWith(
             `/api/transaction-explanation/${PROMPT_VERSION}-deepseek-chat/mainnet-beta/${SIGNATURE}`,
         );
+    });
+
+    it.each([
+        ['lowercase', 'ab'.repeat(32)],
+        ['uppercase', 'AB'.repeat(32)],
+    ])('should request the base58 key of a version 2 ID in %s hex', async (_case, id) => {
+        const key = getBase58Decoder().decode(new Uint8Array(64).fill(0xab, 0, 32).fill(0xff, 32));
+        fetchMock.mockResolvedValue(Response.json({ status: 'rejected' }));
+
+        await fetchExplanation(id, 'm');
+
+        expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(`/${key}$`));
     });
 
     it('should add the cache version of the environment to the request, encoded', async () => {

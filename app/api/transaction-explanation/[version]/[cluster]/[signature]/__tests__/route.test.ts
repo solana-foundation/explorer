@@ -84,6 +84,7 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     it.each([
         ['a cluster other than mainnet', { cluster: 'devnet' }],
         ['a signature that is not valid', { signature: 'not-a-signature' }],
+        ['a version 2 ID in hex, which has a second cache entry', { signature: 'ab'.repeat(32) }],
     ])('should answer 400 and fetch nothing for %s', async (_name, request) => {
         expect((await get(request)).status).toBe(400);
         expect(inspectTransaction).not.toHaveBeenCalled();

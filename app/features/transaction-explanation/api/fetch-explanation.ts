@@ -1,3 +1,4 @@
+import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { Cluster, clusterSlug } from '@utils/cluster';
 import { is } from 'superstruct';
 
@@ -13,7 +14,9 @@ export type ExplanationResult =
 
 export async function fetchExplanation(signature: string, model: string): Promise<ExplanationResult> {
     const version = encodeURIComponent(getExplanationVersion(model));
-    const path = `/api/transaction-explanation/${version}/${clusterSlug(Cluster.Mainnet)}/${signature}`;
+    // A version 2 transaction opens by a hex ID or by its base58 key. One form in the URL gives it one cache entry.
+    const key = toTransactionIndexKey(signature);
+    const path = `/api/transaction-explanation/${version}/${clusterSlug(Cluster.Mainnet)}/${key}`;
     let response: Response;
     try {
         response = await fetch(`${path}${getExplanationQuery()}`);
