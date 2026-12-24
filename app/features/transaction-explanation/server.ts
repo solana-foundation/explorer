@@ -7,14 +7,12 @@ import type { ServerCluster } from '@/app/utils/cluster';
 import { programLabel } from '@/app/utils/tx';
 
 import { lookupErrorName, lookupSymbols } from './api/lookup-names';
-import { generateExplanation, type ModelCallError, type ModelCallResult } from './api/model-provider';
+import { generateExplanation, type ModelCallError } from './api/model-provider';
 import { MAX_INPUT_BYTES } from './config';
-import { STUB_MODEL } from './env';
 import { reportFailure } from './lib/report-failure';
 import type { CacheableResponse } from './model/explanation';
 import { buildModelInput, findCustomError, getMints } from './model/model-input';
 import { type Label, parseExplanation } from './model/parse-explanation';
-import { buildStubAnswer } from './model/stub-answer';
 
 export { EXPLANATION_CLUSTER, MODEL_TIMEOUT_MS } from './config';
 export { getExplanationModel, getExplanationQuery } from './env';
@@ -61,10 +59,7 @@ export async function explainTransaction(
     });
     if (input === undefined) return { isDegraded, kind: 'response', response: { status: 'too-large' } };
 
-    const result: ModelCallResult =
-        model === STUB_MODEL
-            ? { finishReason: undefined, kind: 'answer', output: buildStubAnswer(context) }
-            : await generateExplanation(input, model);
+    const result = await generateExplanation(input, model);
     if (result.kind === 'error') return result;
     if (result.kind !== 'answer') {
         const { kind, ...details } = result;

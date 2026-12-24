@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getExplanationModel, STUB_MODEL } from '../env';
+import { getExplanationModel } from '../env';
 
 describe('getExplanationModel', () => {
     beforeEach(() => {
@@ -14,8 +14,6 @@ describe('getExplanationModel', () => {
     });
 
     it('should return the model id while the feature is on', () => {
-        vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production');
-
         expect(getExplanationModel()).toBe('claude-haiku-5-5');
     });
 
@@ -32,14 +30,5 @@ describe('getExplanationModel', () => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', '');
 
         expect(getExplanationModel()).toBe('z-ai/glm-5.3-flash');
-    });
-
-    it('should return the stub outside production only', () => {
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', STUB_MODEL);
-        vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'preview');
-        expect(getExplanationModel()).toBe(STUB_MODEL);
-
-        vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production');
-        expect(getExplanationModel()).toBeUndefined();
     });
 });

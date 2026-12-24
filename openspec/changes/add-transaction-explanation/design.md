@@ -161,13 +161,13 @@ TRANSACTION_EXPLANATION_API_KEY             the key of that provider
 
 default       z-ai/glm-5.3-flash   https://inference-api.nousresearch.com/v1
 other         claude-haiku-5-5     https://api.anthropic.com/v1
-no key        stub                 none; sample text, never in production
 ```
 
 - `generateExplanation()` sends one `POST <url>/chat/completions` with `fetch`. Anthropic and DeepSeek both serve this wire format, so an environment changes provider with three variables and no code change.
 - The request sets `reasoning_effort` to `low`, because the default model always reasons and its reasoning counts towards `MAX_OUTPUT_TOKENS`. Anthropic ignores the field: https://platform.claude.com/docs/en/api/openai-sdk.
 - The request sets no `response_format`. Anthropic accepts only `json_schema` there and DeepSeek accepts only `json_object`. The prompt states the output shape, and the struct decides what the route accepts.
 - The model id is public because the browser builds the route path from it.
+- A local run needs `TRANSACTION_EXPLANATION_API_KEY`. The stories of `BaseTransactionExplanation` show each state of the card without a key.
 - Anthropic documents its OpenAI-compatible endpoint as a way to test and compare models, not as its production API. A native call per provider is the alternative, at the cost of one code path per provider.
 
 ## Response type
@@ -335,7 +335,6 @@ app/features/transaction-explanation/
                                             Segment, ExplanationResponse, the structs of the response
     model/answer-contract.ts                the prompt, the struct of the model output and its limits; server-only
     model/parse-explanation.ts              parseExplanation; server-only
-    model/stub-answer.ts                    buildStubAnswer: the sample answer of the model id "stub"
     model/model-input.ts                    buildModelInput: the model input with its references
     server.ts                               explainTransaction(), the entry for the route
     api/model-provider.ts                   generateExplanation(), the provider URL and errors; server-only

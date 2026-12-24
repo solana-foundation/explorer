@@ -442,8 +442,6 @@ The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` 
 
 The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. An unset model id or URL SHALL take the default of the feature. The key SHALL have no default.
 
-The model id `stub` SHALL answer with sample text and SHALL call no provider. The feature SHALL be off when `NEXT_PUBLIC_VERCEL_ENV` is `production` and the model id is `stub`.
-
 #### Scenario: Flag and key only
 
 - **WHEN** an environment sets the flag and the key, and leaves the model id and the URL unset
@@ -456,18 +454,8 @@ The model id `stub` SHALL answer with sample text and SHALL call no provider. Th
 
 #### Scenario: Key unset
 
-- **WHEN** the model id is not `stub` and the key is unset
+- **WHEN** the key is unset
 - **THEN** the route SHALL respond `500` with `no-store`, SHALL make no model call and SHALL report an error to Sentry
-
-#### Scenario: Stub outside production
-
-- **WHEN** the model id is `stub`, the key is unset, and a reader presses Explain on a preview deployment
-- **THEN** the card SHALL show the sample text, which says that no model wrote it
-
-#### Scenario: Stub in production
-
-- **WHEN** a production deployment sets the model id to `stub`
-- **THEN** the card SHALL NOT render, and the route SHALL respond `404`
 
 ### Requirement: The `/mcp` transaction payload SHALL NOT change
 

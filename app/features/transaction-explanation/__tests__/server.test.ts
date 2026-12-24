@@ -10,7 +10,6 @@ import { connectionFailure, reported } from '@/app/__tests__/rpc-errors';
 import { Logger } from '@/app/shared/lib/logger';
 
 import { MAX_OUTPUT_TOKENS, MODEL_TIMEOUT_MS } from '../config';
-import { STUB_MODEL } from '../env';
 import { explainTransaction } from '../server';
 
 vi.mock('server-only', () => ({}));
@@ -151,24 +150,6 @@ describe('explainTransaction', () => {
         expect(timeout).toHaveBeenLastCalledWith(MODEL_TIMEOUT_MS);
         expect(init.signal).toBe(signal);
     });
-
-    it.each([
-        ['successful', inspected, null],
-        ['failed', failedWithCustomError, [{ text: 'Sample failure text.', type: 'text' }]],
-    ])(
-        'should answer sample text for a %s transaction with the stub, without a key or a request',
-        async (_name, build, failure) => {
-            vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', '');
-
-            const result = await explainTransaction({ ...CONTEXT, model: STUB_MODEL }, build());
-
-            expect(result).toMatchObject({
-                kind: 'response',
-                response: { explanation: { failure, steps: [{ instructions: [1] }] }, status: 'ok' },
-            });
-            expect(fetchMock).not.toHaveBeenCalled();
-        },
-    );
 
     it('should join the chat completions path to a base URL that ends in a slash', async () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', 'https://api.anthropic.com/v1/');

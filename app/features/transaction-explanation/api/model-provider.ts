@@ -10,7 +10,7 @@ import { PROMPT } from '../model/answer-contract';
 
 const DEFAULT_API_URL = 'https://inference-api.nousresearch.com/v1';
 
-export type ModelCallResult =
+type ModelCallResult =
     | { kind: 'answer'; output: unknown; finishReason: string | undefined }
     | ({ kind: 'paused' | 'overloaded' | 'timeout' } & FailureDetails)
     | ModelCallError;
