@@ -30,6 +30,15 @@ describe('getBalanceChanges', () => {
         ]);
     });
 
+    it('should keep every digit of a SOL change above Number.MAX_SAFE_INTEGER lamports and drop the trailing zero', () => {
+        const changes = getBalanceChanges(
+            { err: null, fee: 5000, postBalances: [0, 90_071_992_547_409_930n], preBalances: [5000, 0] },
+            KEYS,
+        );
+
+        expect(changes).toEqual([{ account: 'receiver', asset: 'sol', delta: '90071992.54740993' }]);
+    });
+
     it('should give no token change when a balance has no UI amount string', () => {
         const changes = getBalanceChanges(
             {
@@ -51,6 +60,20 @@ describe('getBalanceChanges', () => {
                 fee: 5000,
                 postTokenBalances: [tokenBalance(2, 'inf'), tokenBalance(3, '7')],
                 preTokenBalances: [tokenBalance(2, '1'), tokenBalance(3, '-1e3')],
+            },
+            KEYS,
+        );
+
+        expect(changes).toEqual([]);
+    });
+
+    it('should give no token change when equal amounts differ only in trailing zeros', () => {
+        const changes = getBalanceChanges(
+            {
+                err: null,
+                fee: 5000,
+                postTokenBalances: [tokenBalance(2, '1.5'), tokenBalance(3, '0.000')],
+                preTokenBalances: [tokenBalance(2, '1.50'), tokenBalance(3, '0')],
             },
             KEYS,
         );
