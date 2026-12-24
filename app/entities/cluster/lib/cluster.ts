@@ -80,27 +80,19 @@ export function clusterForPublicEndpoint(url: string): ServerCluster | undefined
     return PUBLIC_ENDPOINT_CLUSTERS.get(endpoint.origin);
 }
 
-// On localhost we use the default public Solana RPCs (e.g. api.mainnet.solana.com)
-// unless custom ones (server + client) are specified via env vars.
-// In deployed environments (production/preview) we rewrite to the explorer-api subdomain
-// so the request goes to our own RPC instance.
-//
-// Custom RPC endpoints are configured via env vars in two tiers:
-//   NEXT_PUBLIC_*_RPC_URL — exposed to the browser (clusterUrl).
-//   *_RPC_URL             — server-only, used by SSR / API routes (serverClusterUrl).
-//
-// For production/preview deploys only the server-side var (*_RPC_URL) matters:
-// the public one is auto-derived from the default constants + modifyUrl,
-// so there is no need to set it.
-// For custom RPCs that differ from the defaults you must set both:
-// NEXT_PUBLIC_*_RPC_URL (client) and *_RPC_URL (server).
-const modifyUrl = (url: string): string => {
-    if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
-        return url;
-    } else {
-        return url.replace('api', 'explorer-api');
-    }
-};
+// Public nodes can reject browser origins. Only the three built-in public endpoints use the read route.
+function publicUrl(cluster: ServerCluster, endpoint: string) {
+    return typeof window === 'undefined'
+        ? endpoint
+        : new URL(`/api/network-read?cluster=${clusterSlug(cluster)}`, window.location.origin).href;
+}
+
+// The public nodes serve the deployed Explorer from their `explorer-api` hosts.
+function browserPublicUrl(endpoint: string) {
+    return typeof window !== 'undefined' && window.location.hostname === 'localhost'
+        ? endpoint
+        : endpoint.replace('//api.', '//explorer-api.');
+}
 
 // Custom is the only cluster whose URL is not derivable; every other one resolves to a fixed configured
 // URL and ignores a custom endpoint. Keeping the endpoint inside the Custom arm makes that the shape of
@@ -116,17 +108,34 @@ export type ClusterSelection =
 export function clusterUrl(selection: ClusterSelection): string {
     switch (selection.cluster) {
         case Cluster.Devnet:
-            return process.env.NEXT_PUBLIC_DEVNET_RPC_URL || modifyUrl(DEVNET_URL);
+            return process.env.NEXT_PUBLIC_DEVNET_RPC_URL || publicUrl(Cluster.Devnet, DEVNET_URL);
         case Cluster.Mainnet:
-            return process.env.NEXT_PUBLIC_MAINNET_RPC_URL || modifyUrl(MAINNET_BETA_URL);
+            return process.env.NEXT_PUBLIC_MAINNET_RPC_URL || publicUrl(Cluster.Mainnet, MAINNET_BETA_URL);
         case Cluster.Testnet:
-            return process.env.NEXT_PUBLIC_TESTNET_RPC_URL || modifyUrl(TESTNET_URL);
+            return process.env.NEXT_PUBLIC_TESTNET_RPC_URL || publicUrl(Cluster.Testnet, TESTNET_URL);
         case Cluster.Edgenet:
-            // No `modifyUrl`: there is no `explorer-edgenet` proxy, so the public endpoint is used as is.
             return process.env.NEXT_PUBLIC_EDGENET_RPC_URL || EDGENET_URL;
         case Cluster.Custom:
             // No fallback branch: the type guarantees an endpoint here.
             return selection.endpoint.href;
+    }
+}
+
+/**
+ * The endpoint for sending and confirming transactions. The read route rejects writes and cannot carry the
+ * websocket that web3.js derives from the RPC URL, so the built-in clusters connect to their public nodes directly.
+ */
+export function transactionClusterUrl(selection: ClusterSelection): string {
+    switch (selection.cluster) {
+        case Cluster.Devnet:
+            return process.env.NEXT_PUBLIC_DEVNET_RPC_URL || browserPublicUrl(DEVNET_URL);
+        case Cluster.Mainnet:
+            return process.env.NEXT_PUBLIC_MAINNET_RPC_URL || browserPublicUrl(MAINNET_BETA_URL);
+        case Cluster.Testnet:
+            return process.env.NEXT_PUBLIC_TESTNET_RPC_URL || browserPublicUrl(TESTNET_URL);
+        case Cluster.Edgenet:
+        case Cluster.Custom:
+            return clusterUrl(selection);
     }
 }
 
@@ -148,13 +157,12 @@ export type ServerCluster = Exclude<Cluster, Cluster.Custom>;
 export function serverClusterUrl(cluster: ServerCluster): string {
     switch (cluster) {
         case Cluster.Devnet:
-            return process.env.DEVNET_RPC_URL ?? modifyUrl(DEVNET_URL);
+            return process.env.DEVNET_RPC_URL ?? DEVNET_URL;
         case Cluster.Mainnet:
-            return process.env.MAINNET_RPC_URL ?? modifyUrl(MAINNET_BETA_URL);
+            return process.env.MAINNET_RPC_URL ?? MAINNET_BETA_URL;
         case Cluster.Testnet:
-            return process.env.TESTNET_RPC_URL ?? modifyUrl(TESTNET_URL);
+            return process.env.TESTNET_RPC_URL ?? TESTNET_URL;
         case Cluster.Edgenet:
-            // No `modifyUrl`: there is no `explorer-edgenet` proxy.
             return process.env.EDGENET_RPC_URL || EDGENET_URL;
     }
 }

@@ -8,9 +8,13 @@ import {
     clusterSelection,
     clusterSlug,
     clusterUrl,
+    DEVNET_URL,
     EDGENET_URL,
+    MAINNET_BETA_URL,
     type ServerCluster,
     serverClusterUrl,
+    TESTNET_URL,
+    transactionClusterUrl,
 } from '../cluster';
 import { DEFAULT_CUSTOM_URL, rpcEndpoint } from '../rpc-endpoint';
 
@@ -79,6 +83,36 @@ describe('clusterUrl', () => {
     );
 });
 
+describe('transactionClusterUrl', () => {
+    it.each<[string, ServerCluster, string, string]>([
+        ['mainnet-beta', Cluster.Mainnet, 'https://explorer-api.mainnet.solana.com', MAINNET_BETA_URL],
+        ['testnet', Cluster.Testnet, 'https://explorer-api.testnet.solana.com', TESTNET_URL],
+        ['devnet', Cluster.Devnet, 'https://explorer-api.devnet.solana.com', DEVNET_URL],
+        ['edgenet', Cluster.Edgenet, EDGENET_URL, EDGENET_URL],
+    ])('should connect to %s without the read route', (_slug, cluster, deployed, local) => {
+        try {
+            vi.stubGlobal('window', { location: { hostname: 'explorer.solana.com' } });
+            expect(transactionClusterUrl({ cluster })).toBe(deployed);
+            vi.stubGlobal('window', { location: { hostname: 'localhost' } });
+            expect(transactionClusterUrl({ cluster })).toBe(local);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it.each(BLANKABLE_ENDPOINTS)('should prefer the configured %s endpoint', (_slug, cluster, name) => {
+        vi.stubEnv(name, 'https://rpc.example');
+
+        expect(transactionClusterUrl({ cluster })).toBe('https://rpc.example');
+    });
+
+    it('should resolve a Custom selection to its endpoint', () => {
+        expect(transactionClusterUrl(clusterSelection(Cluster.Custom, 'http://localhost:8900'))).toBe(
+            'http://localhost:8900',
+        );
+    });
+});
+
 describe('clusterSelection', () => {
     it('should drop a custom URL passed for a cluster that cannot use one', () => {
         // Tests, stories and raw query params supply the two unpaired; they are paired here, once.
@@ -132,6 +166,17 @@ describe('clusterSlug', () => {
 });
 
 describe('serverClusterUrl', () => {
+    it('should resolve public mainnet without the upstream explorer service', () => {
+        vi.stubEnv('MAINNET_RPC_URL', undefined);
+        vi.stubEnv('NEXT_PUBLIC_MAINNET_RPC_URL', undefined);
+        expect(serverClusterUrl(Cluster.Mainnet)).toBe('https://api.mainnet.solana.com');
+        expect(clusterUrl({ cluster: Cluster.Mainnet })).toBe(
+            typeof window === 'undefined'
+                ? 'https://api.mainnet.solana.com'
+                : `${window.location.origin}/api/network-read?cluster=mainnet-beta`,
+        );
+    });
+
     it('should resolve each non-custom cluster to its own valid endpoint', () => {
         const clusters: ServerCluster[] = [Cluster.Mainnet, Cluster.Testnet, Cluster.Devnet, Cluster.Edgenet];
         const urls = clusters.map(serverClusterUrl);

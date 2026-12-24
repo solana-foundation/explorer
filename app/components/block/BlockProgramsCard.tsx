@@ -80,7 +80,7 @@ function computeProgramStats(block: BlockData): ProgramStats {
 }
 
 export function BlockProgramsCard({ block }: { block: BlockData }) {
-    const stats = computeProgramStats(block);
+    const stats = React.useMemo(() => computeProgramStats(block), [block]);
 
     // gap-6 (24px) between the two sections matches the spacing between instruction blocks on the
     // transaction page (each is a dashkit `CollapsibleCard` carrying the default `mb-6`).

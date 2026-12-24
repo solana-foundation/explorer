@@ -1,5 +1,6 @@
 'use client';
 
+import { transactionClusterUrl } from '@entities/cluster';
 import { getIdlSpecType, type InstructionData } from '@entities/idl';
 import {
     type Commitment,
@@ -87,7 +88,7 @@ export function useInstruction({
     const interpreterName = interpreterNameOverride ?? detectInterpreterName(idl);
     const { publicKey, ...wallet } = useWallet();
     // `url` is the active cluster already resolved to its RPC endpoint, so there is nothing to recompute.
-    const { url: currentClusterUrl } = useCluster();
+    const { selection, url: currentClusterUrl } = useCluster();
 
     const [initializationError, setInitializationError] = useState<string>();
     const [isProgramLoading, setIsProgramLoading] = useState(false);
@@ -100,6 +101,10 @@ export function useInstruction({
         const endpoint = cluster || currentClusterUrl;
         return new Connection(endpoint);
     }, [cluster, currentClusterUrl]);
+    const transactionConnection = useMemo(
+        () => new Connection(cluster || transactionClusterUrl(selection)),
+        [cluster, selection],
+    );
 
     /// Allow to create Executor instance and update cluster-dependent connection
     const executorRef = useRef<IdlExecutor>(undefined);
@@ -200,7 +205,7 @@ export function useInstruction({
         lastResult: lastExecutionResult,
     } = useExecuteTransaction({
         commitment,
-        connection,
+        connection: transactionConnection,
         idlErrors: idl?.errors,
         onError,
         onSuccess,

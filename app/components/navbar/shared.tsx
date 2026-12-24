@@ -2,11 +2,9 @@
 
 import { FOCUS_RULE_CLASSES, focusRuleStyle, isKeyboardFocus } from '@components/shared/focus-rule';
 import { cn } from '@components/shared/utils';
-import { BaseChristmasLogo } from '@features/christmas-logo';
 import { useClusterPath } from '@utils/url';
 import Link from 'next/link';
 import { useSelectedLayoutSegment, useSelectedLayoutSegments } from 'next/navigation';
-import { useState } from 'react';
 
 export { FOCUS_RULE_CLASSES, focusRuleStyle, isKeyboardFocus };
 
@@ -23,17 +21,27 @@ export const FILLED_CONTROL_CLASSES = cn(OUTLINED_CONTROL_BASE, 'bg-heavy-metal-
 
 export function BrandLockup({ className }: { className?: string }) {
     const homePath = useClusterPath({ pathname: '/' });
-    const [hovered, setHovered] = useState(false);
     return (
         <Link
             href={homePath}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            className={cn('flex min-w-0 shrink-0 items-center', className)}
+            aria-label="Solana Explorer"
+            className={cn(
+                'flex min-w-0 shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-white hover:text-white sm:text-lg',
+                className,
+            )}
         >
-            {/* The hat sticks out above and to the right of the wordmark; the negative margins keep the lockup's
-                layout footprint identical to the old 32px logo so the narrow-screen navbar budget still holds. */}
-            <BaseChristmasLogo tree={hovered} className="-mr-[8.4px] -mt-[9.8px] h-[41.8px] w-auto max-w-none" />
+            <svg width="26" height="24" viewBox="0 0 32 28" aria-hidden>
+                <defs>
+                    <linearGradient id="nav-mark" x1="1" x2="0" y2="1">
+                        <stop stopColor="#14f195" />
+                        <stop offset="1" stopColor="#9945ff" />
+                    </linearGradient>
+                </defs>
+                <path fill="url(#nav-mark)" d="M5 1H32L27 7H0ZM0 11H27L32 17H5ZM5 21H32L27 27H0Z" />
+            </svg>
+            <span>
+                Solana <span className="hidden font-normal text-outer-space-200 sm:inline">Explorer</span>
+            </span>
         </Link>
     );
 }
