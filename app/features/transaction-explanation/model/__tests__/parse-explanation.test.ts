@@ -105,7 +105,7 @@ describe('parseExplanation', () => {
             rejectCase: 'reference',
             status: 'rejected',
         });
-        expect(withText('paid @m3')).toMatchObject({ rejectCase: 'reference', status: 'rejected' });
+        expect(withText('paid @M 3')).toMatchObject({ rejectCase: 'reference', status: 'rejected' });
     });
 
     it.each([
@@ -130,6 +130,24 @@ describe('parseExplanation', () => {
 
         expect(parsed).toMatchObject({ rejectCase, status: 'rejected' });
         expect(parsed).toHaveProperty('raw', JSON.stringify(output(overrides)).slice(0, 1000));
+    });
+
+    it('should accept an error name as long as an address', () => {
+        const name = 'AccountNotAssociatedTokenAccount';
+        const context = { ...CONTEXT, labels: [{ source: 'program' as const, text: name }] };
+
+        expect(withText(`The program returned ${name}.`, context)).toMatchObject({ status: 'ok' });
+        expect(withText(`The program returned ${name}.`)).toMatchObject({ rejectCase: 'address' });
+    });
+
+    it.each([
+        ['is an address', PAYER, PAYER],
+        ['holds an address after a letter', `A${PAYER}`, `A${PAYER}`],
+        ['is the start of an address in the text', PAYER.slice(0, 32), PAYER],
+    ])('should reject an error name that %s', (_case, name, text) => {
+        const context = { ...CONTEXT, labels: [{ source: 'program' as const, text: name }] };
+
+        expect(withText(`Sent to ${text}`, context)).toMatchObject({ rejectCase: 'address' });
     });
 
     it('should accept a domain that a label holds', () => {
@@ -197,6 +215,23 @@ describe('parseExplanation', () => {
 
     it.each(['99Token2022', 'Token2022.5'])('should reject %s, which holds an allowed name', text => {
         expect(withText(`Sold ${text}`)).toMatchObject({ rejectCase: 'number', status: 'rejected' });
+    });
+
+    it('should reject an amount after a label that is longer in lower case', () => {
+        const context = { ...CONTEXT, labels: explorerLabels('İ', 'USDC') };
+
+        expect(withText('İİİİİ USDC 9999 units', context)).toMatchObject({ detail: '9999', rejectCase: 'number' });
+    });
+
+    it.each([
+        ['nothing', []],
+        ['only the unit of the first', [{ text: ' SOL', type: 'text' }]],
+    ])('should put a space between two amounts with %s between them', (_case, between) => {
+        const headline = [{ index: 0, type: 'amount' }, ...between, { index: 1, type: 'amount' }];
+
+        expect(parseExplanation(output({ headline }), CONTEXT)).toMatchObject({
+            explanation: { headline: [{ type: 'amount' }, { text: ' ', type: 'text' }, { type: 'amount' }] },
+        });
     });
 
     it('should accept a count after a name that ends in digits', () => {

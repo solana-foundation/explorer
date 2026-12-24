@@ -66,8 +66,13 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 
 #### Scenario: Address or reference written as text
 
-- **WHEN** a `text` segment contains a base58 run as long as an address, or a reference such as `@a0` or `@m3`
+- **WHEN** a `text` segment contains a base58 run as long as an address, or an `@`, as in the references `@a0` and `@m3`
 - **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Error name as long as an address
+
+- **WHEN** a `text` segment contains `AccountNotAssociatedTokenAccount`, and the label list holds that name
+- **THEN** `parseExplanation` SHALL accept the segment
 
 #### Scenario: Link written as text
 

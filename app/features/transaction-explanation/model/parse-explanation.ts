@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { type ModelTextRejection, normalizeText, parseModelText } from '@entities/untrusted-text/server';
+import { AddressFromString } from '@explorer/parsers';
 import { validate } from 'superstruct';
 
 import { SOL_SYMBOL } from '@/app/shared/lib/sol-symbol';
@@ -96,9 +97,11 @@ function parseSentence(context: ParseContext, path: string, modelSegments: Model
         }
         resolved.push(value);
     }
-    const segments = removeSolAfterSolAmounts(
-        mergeTexts(resolved).map(segment =>
-            segment.type === 'text' ? { ...segment, text: normalizeText(segment.text) } : segment,
+    const segments = separateValues(
+        removeSolAfterSolAmounts(
+            mergeTexts(resolved).map(segment =>
+                segment.type === 'text' ? { ...segment, text: normalizeText(segment.text) } : segment,
+            ),
         ),
     );
     const problem = findProblem(segments, context);
@@ -145,14 +148,25 @@ function removeSolAfterSolAmounts(segments: Segment[]): Segment[] {
     });
 }
 
+// The card prints segments with no gap, so two amounts in a row would read as one.
+function separateValues(segments: Segment[]): Segment[] {
+    return segments
+        .filter(segment => segment.type !== 'text' || segment.text !== '')
+        .flatMap((segment, index, all): Segment[] => {
+            const previous = all[index - 1];
+            const followsValue = previous !== undefined && previous.type !== 'text';
+            return followsValue && segment.type !== 'text' ? [{ text: ' ', type: 'text' }, segment] : [segment];
+        });
+}
+
 function isBlank(segments: Segment[]): boolean {
     return segments.every(segment => segment.type === 'text' && segment.text.trim() === '');
 }
 
+// 32 bytes in base58 take 32 to 44 characters.
+const ADDRESS_LENGTHS = Array.from({ length: 13 }, (_value, index) => 32 + index);
 // eslint-disable-next-line no-restricted-syntax -- an address is a base58 run of this length
 const ADDRESS_LENGTH_BASE58_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
-// eslint-disable-next-line no-restricted-syntax -- the shape of a reference in the model input
-const REFERENCE = /@[am]\d+/;
 // eslint-disable-next-line no-restricted-syntax -- digits of every script count, so a character class is needed
 const AMOUNT_LIKE_NUMBER = /\p{Nd}{4,}|\p{Nd}[.,'_\s]\p{Nd}/u;
 // eslint-disable-next-line no-restricted-syntax -- letters of every script count, so a character class is needed
@@ -167,9 +181,13 @@ const JOINS_PREVIOUS_AMOUNT = /^[.,'_+–-]?\p{Nd}/u;
 
 function findProblem(segments: Segment[], context: ParseContext): Omit<Rejection, 'path'> | undefined {
     const texts = segments.flatMap(segment => (segment.type === 'text' ? [segment.text] : []));
-    const address = findMatch(ADDRESS_LENGTH_BASE58_RUN, texts);
+    const address = findMatch(
+        ADDRESS_LENGTH_BASE58_RUN,
+        texts.map(text => removeLongNames(text, context)),
+    );
     if (address !== undefined) return { detail: address, rejectCase: 'address' };
-    const reference = findMatch(REFERENCE, texts);
+    // No label holds `@`, so each one is a reference, also one that the model misspells, such as `@A0`.
+    const reference = texts.find(text => text.includes('@'));
     if (reference !== undefined) return { detail: reference, rejectCase: 'reference' };
     // A space stands for each address and amount, so the text on its two sides forms no domain.
     const parsed = parseModelText(
@@ -183,6 +201,20 @@ function findProblem(segments: Segment[], context: ParseContext): Omit<Rejection
             texts.map(text => removeAllowedNumbers(text, context)),
         ) ?? findTextInAmount(segments);
     return number === undefined ? undefined : { detail: number, rejectCase: 'number' };
+}
+
+// An error name such as `AccountNotAssociatedTokenAccount` is a base58 run as long as an address.
+function removeLongNames(text: string, { labels }: ParseContext): string {
+    return labels
+        .filter(label => ADDRESS_LENGTH_BASE58_RUN.test(label.text) && !holdsAddress(label.text))
+        .reduce((rest, label) => removeWholeWord(rest, label.text, () => false), text);
+}
+
+// Reads each part of the name, because a program can put a letter before an address in the name of an error.
+function holdsAddress(name: string): boolean {
+    return Array.from(name).some((_character, start) =>
+        ADDRESS_LENGTHS.some(length => AddressFromString.is(name.slice(start, start + length))),
+    );
 }
 
 function findMatch(pattern: RegExp, texts: string[]): string | undefined {
@@ -217,8 +249,8 @@ function removeAllowedNumbers(text: string, { customErrorCode, labels }: ParseCo
 }
 
 function removeWholeWord(text: string, name: string, joins: (next: string, afterNext: string) => boolean): string {
-    const lowerText = text.toLowerCase();
-    const lowerName = name.toLowerCase();
+    const lowerText = toLowerCaseOfSameLength(text);
+    const lowerName = toLowerCaseOfSameLength(name);
     let result = '';
     let from = 0;
     for (let at = lowerText.indexOf(lowerName); at !== -1; at = lowerText.indexOf(lowerName, from)) {
@@ -231,6 +263,14 @@ function removeWholeWord(text: string, name: string, joins: (next: string, after
         from = end;
     }
     return result + text.slice(from);
+}
+
+// `İ` becomes two characters in lower case, which would move every offset after it.
+function toLowerCaseOfSameLength(text: string): string {
+    return Array.from(text, character => {
+        const lower = character.toLowerCase();
+        return lower.length === character.length ? lower : character;
+    }).join('');
 }
 
 /** Whether the two characters next to a number continue it. */

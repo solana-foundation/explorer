@@ -208,8 +208,8 @@ Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint
 - the output does not match the struct, or its `headline` holds only blank text
 - an `index` is outside its list
 - an `instructions` number is not an instruction of the transaction
-- a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text
-- a `text` segment contains a reference, `@a<index>` or `@m<index>`, so the card cannot show a reference in place of its value
+- a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text. A name from the label list with no valid address in it is exempt, because an error name can be as long
+- a `text` segment contains `@`, so the card cannot show a reference in place of its value, also a misspelled one
 - the text of a sentence holds a URL, a handle, or a domain that is not in the label list. `tldts` decides what is a domain, from the public suffix list and a short list of name service suffixes such as `sol`. "failed.It" with no space reads as a domain, so the prompt asks for the space. Between two adjacent `text` segments, `parseExplanation` adds the space when a capital follows a full stop.
 - the text of a sentence holds a character outside ASCII, a short list of punctuation, and the names in the label list, because such a character can look like an ASCII one
 - a digit, a sign, a separator, or `$` touches an amount, because a reader takes it for a part of the amount. An opening bracket is punctuation, so it can touch one.
