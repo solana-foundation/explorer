@@ -1,4 +1,5 @@
 import type { SupportedCluster } from '@explorer/entity-inspector';
+import { SignatureFromString } from '@explorer/parsers';
 import {
     explainTransaction,
     type ExplainTransactionResult,
@@ -7,12 +8,11 @@ import {
 } from '@features/transaction-explanation/server';
 import { checkBotId } from 'botid/server';
 import { NextResponse } from 'next/server';
-import { is, literal, refine, string, type } from 'superstruct';
+import { is, literal, type } from 'superstruct';
 
 import { getTransactionInspector } from '@/app/mcp/dependencies';
 import { NO_STORE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
-import { isSignatureValid } from '@/app/utils/tx';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
 const CLUSTER: SupportedCluster = 'mainnet-beta';
@@ -21,7 +21,7 @@ const ONE_HOUR_SECONDS = 3600;
 
 const RequestStruct = type({
     cluster: literal(CLUSTER),
-    signature: refine(string(), 'signature', isSignatureValid),
+    signature: SignatureFromString,
 });
 
 type Params = { params: Promise<{ version: string; cluster: string; signature: string }> };

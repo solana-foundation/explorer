@@ -2,6 +2,7 @@
 export { AddressFromString } from './address.js';
 export { createInstructionParserDispatcher } from './dispatcher.js';
 export type { KitInstruction } from './kit-instruction.js';
+export { SignatureFromString } from './signature.js';
 export {
     isParsedAccountProgram,
     isParsedInstructionProgram,
