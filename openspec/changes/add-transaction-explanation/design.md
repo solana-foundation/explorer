@@ -71,7 +71,8 @@ The browser reads the status code first. It parses a `200` body with a `superstr
        refuse a version that is not the prompt version and the model id,   410, no model call
        or a query string other than getExplanationQuery()
     2. checkBotId(); refuse a bot, a verified bot, and a failed check
-    3. inspectTransaction(signature, cluster)   the decoder behind /mcp; returns the payload and the balance changes
+    3. inspectTransaction(signature, cluster)   the decoder behind /mcp, over the server RPC; returns the
+                                               payload, the balance changes, and the names in the fetched IDLs
     4. build the accounts and amounts lists     the values an index segment can point at
        build the model input                    the payload, the balance changes and the label list
        remove memo text                         see "Sender text"
@@ -141,7 +142,8 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 - The SOL change of the fee payer excludes the fee, as in the Outcome row, so the card and the row state one amount. The model input holds no fee.
 - The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
 - An amount in the response has no scaled UI amount multiplier. The card applies the current multiplier of the mint when it renders the amount, with `toUiAmount`, as the Outcome row does. A multiplier applied on the server would stay in the cached answer after it changes. The Outcome row scales the two balances and not their difference, so the last digit can differ by one.
-- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder gives, such as the name in its on-chain IDL. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
+- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder or its on-chain IDL gives. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
+- An instruction that did not decode gets the names that `resolveNamesFromData` and `applyNameSources` of `@entities/transaction-data` give. They read the IDLs that the inspector already fetched, so naming makes no RPC request. Without a known instruction name, the model input holds only the program.
 
 ## Model and keys
 
@@ -187,7 +189,7 @@ type Segment =
 type Explanation<S> = {
     kind: "swap" | "transfer" | "stake" | "vote" | "mint" | "deploy" | "other"; // selects the title of the card
     headline: S[];
-    steps: { segments: S[]; instructions: number[] }[]; // each decoded instruction and each instruction that moves value, except Compute Budget and setup
+    steps: { segments: S[]; instructions: number[] }[]; // each instruction except routine setup; one step can hold several instructions
     note: S[] | null; // one sentence about setup, such as a nonce advance
     failure: S[] | null;
 };
@@ -310,7 +312,8 @@ packages/utils/src/token-balance-pairs.ts                       the pre and post
 packages/utils/src/decimal.ts                                   formatDecimal for UI amounts
 packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
 packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
-                                                                { payload, balanceChanges }; /mcp serializes payload only
+                                                                the payload next to the balance changes and the IDL names;
+                                                                /mcp serializes payload only
 app/features/transaction-explanation/
     env.ts                                  the flag, the model id and the provider URL, with their defaults
     model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation, Segment,

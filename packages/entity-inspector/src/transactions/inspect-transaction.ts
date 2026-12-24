@@ -1,3 +1,5 @@
+import type { IdlClient } from '@explorer/idl-decode';
+
 import type { SupportedCluster } from '../config.js';
 import { consoleLogger, type InspectorLogger, ns } from '../logger.js';
 import type { ResolveIdlClient } from '../enrichments/idl-clients.js';
@@ -20,9 +22,13 @@ export type TransactionInspectorDependencies = {
     resolveIdlClient?: ResolveIdlClient;
 };
 
+export type IdlNames = Pick<IdlClient, 'instructionName' | 'programName'>;
+
 export type InspectedTransaction = {
     payload: TransactionPayloadOutput;
     balanceChanges: BalanceChange[];
+    /** The names in each fetched IDL, by program address. They also name an instruction that did not decode. */
+    idlNames: ReadonlyMap<string, IdlNames>;
     /** Whether an IDL fetch failed, so an instruction can lack a decode that a later call gives. */
     hasIdlFailure: boolean;
     hasSignatureStatus: boolean;
@@ -36,7 +42,7 @@ export async function inspectTransaction(
     signature: string,
     cluster: SupportedCluster,
     dependencies: TransactionInspectorDependencies,
-): Promise<Omit<InspectedTransaction, 'hasIdlFailure'> | null> {
+): Promise<Omit<InspectedTransaction, 'hasIdlFailure' | 'idlNames'> | null> {
     const logger = dependencies.logger ?? consoleLogger;
     const [transactionProbe, signatureStatus] = await Promise.all([
         dependencies.fetchTransaction(signature, cluster),
@@ -88,10 +94,16 @@ export function createTransactionInspector(
     return async (signature, cluster) => {
         assertValidRpcEndpoint(cluster, config.rpcEndpoints[cluster]);
         let hasIdlFailure = false;
-        const resolveIdlClient = createIdlClientResolver(config.rpcEndpoints, logger, () => {
+        const fetchIdlClient = createIdlClientResolver(config.rpcEndpoints, logger, () => {
             hasIdlFailure = true;
         });
+        const idlNames = new Map<string, IdlNames>();
+        const resolveIdlClient: ResolveIdlClient = async (programAddress, idlCluster) => {
+            const client = await fetchIdlClient(programAddress, idlCluster);
+            if (client) idlNames.set(programAddress, client);
+            return client;
+        };
         const inspected = await inspectTransaction(signature, cluster, { ...dependencies, resolveIdlClient });
-        return inspected && { ...inspected, hasIdlFailure };
+        return inspected && { ...inspected, hasIdlFailure, idlNames };
     };
 }

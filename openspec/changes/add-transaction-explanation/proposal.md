@@ -105,7 +105,7 @@ Reach:
 
 - The spike held no version 1 transaction, and version 1 is 54% of the random sample. The answer rates above are not measured for version 1.
 - No real version 2 transaction has been explained yet.
-- The explanation names no action for a transaction whose programs have no decoder. The headline then states that the signer called a program.
+- The explanation names no action for a transaction whose instructions have no known name. The headline then states that the signer called a program.
 - A token that Jupiter does not list as verified has no name in the model input, so the model writes "a token" for it.
 - A reader waits for the model after the click: 7.0 s at the median in the spike.
 - `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for 15 minutes.

@@ -46,21 +46,22 @@ Stages 2 and 3 are wrapped together by the hooks the barrel exports, so a consum
 | CU profiling chart, Logs card and Summary card Outcome row on the transaction page | `toNamedInstruction` | `useTransactionInstructionNames` |
 | instruction simulation | `toNamedInstruction` | `useResolvedInstructionNames` |
 | transaction-share OG image | `getInstructionSummaries` | `getIdlNames` + `applyNameSourcesToSummaries` |
+| model input of the transaction explanation, for an instruction that did not decode | `resolveNamesFromData` | the IDLs that the entity inspector fetched + `applyNameSources` |
 
-Those four are the only consumers. For a `TransactionWithMeta`, `getInstructionSummaries` calls
+Those five are the only consumers. For a `TransactionWithMeta`, `getInstructionSummaries` calls
 `resolveInstructionNames` per instruction and adds the sentinels. For the instructions of a `ParsedTransaction`
 decoded from wire bytes, it does the same with `resolveNamesFromData`, so every history-row name comes from a
 name source. The CU chart and the Logs card call `useTransactionInstructionNames`, which runs
 `toNamedInstruction` on each instruction, so they keep the `undefined` and show their own fallback.
 
-The OG image is the first consumer that runs **server side**. Every other one reaches stages 2 and 3
-through a hook, which a route handler cannot call, so it runs both itself: stage 2 through `getIdlNames`
+The OG image and the transaction explanation run **server side**. Every other consumer reaches stages 2 and 3
+through a hook, which a route handler cannot call, so the OG image runs both itself: stage 2 through `getIdlNames`
 (`features/transaction-share/api/get-idl-names.ts`), which batches the `idl` entity's server-side
 `resolveProgramIdlNames` over the programs still carrying a `nameLookup`, and stage 3 through
 `applyNameSourcesToSummaries` as usual. Invariant 1 still holds: the fetch is stage 2, outside `lib/`,
 exactly as it is for every other consumer.
 
-Two things that consumer does differently, both because it renders one image rather than a live page. It
+Two things the OG image does differently, both because it renders one image rather than a live page. It
 resolves only the programs in the rows the image draws, since rows past `MAX_INSTRUCTION_ROWS` collapse
 into "and N more". And a resolution that still fails after the entity's retry costs that program its name
 rather than failing the request - an unfurl with byte-level names beats no image at all - so the image is

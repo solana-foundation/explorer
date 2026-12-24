@@ -142,6 +142,20 @@ The server SHALL replace every account address with a reference that holds its i
 - **WHEN** the model returns an `account` segment with the index of the reference `@a12`
 - **THEN** the `address` in the response SHALL be the address that `@a12` replaced
 
+### Requirement: The model input SHALL name an instruction that did not decode
+
+The model input SHALL hold the program name and the instruction name that the name sources of the transaction page give. A name from an IDL SHALL come from an IDL that the inspector fetched.
+
+#### Scenario: IDL without the instruction
+
+- **WHEN** the IDL of a program has the name `Bubblegum` and does not hold the instruction
+- **THEN** the model input SHALL hold the label `Bubblegum` for the program, and SHALL hold no type for the instruction
+
+#### Scenario: Native program without a decoder
+
+- **WHEN** a Stake Program instruction to withdraw does not decode
+- **THEN** the model input SHALL hold the type `Withdraw` for the instruction
+
 ### Requirement: Text of an unknown author SHALL NOT reach the model
 
 `@entities/untrusted-text` SHALL parse the program logs, the decoded arguments, and the names of programs, instructions, and errors into typed values. The model input SHALL be built from those values only. The model input SHALL hold a marker in place of free text in an argument.

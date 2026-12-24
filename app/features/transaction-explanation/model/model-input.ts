@@ -1,4 +1,5 @@
 import { findFailedProgramAddress, parseProgramLogs } from '@entities/program-logs';
+import { applyNameSources, type ResolvedNames, resolveNamesFromData } from '@entities/transaction-data';
 import {
     type Argument,
     type LogEvent,
@@ -7,8 +8,10 @@ import {
     parseName,
 } from '@entities/untrusted-text/server';
 import type { BalanceChange, InspectedTransaction, TransactionInstructionEntry } from '@explorer/entity-inspector';
-import { getBase58Encoder } from '@solana/kit';
+import { toLegacyPublicKey } from '@shared/lib/web3js-compat';
+import { address, getBase58Encoder } from '@solana/kit';
 import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
+import { Cluster } from '@utils/cluster';
 import { parseInstructionError } from '@utils/program-err';
 
 import type { Amount } from './explanation';
@@ -32,14 +35,14 @@ export function findCustomError({
 }
 
 export function buildModelInput(
-    { balanceChanges, payload: { entity } }: InspectedTransaction,
+    { balanceChanges, idlNames, payload: { entity } }: InspectedTransaction,
     {
         errorName: rawErrorName,
         getLabel,
         maxBytes,
     }: {
         errorName: string | undefined;
-        getLabel: (address: string, decodedProgramName: string | undefined) => string | undefined;
+        getLabel: (address: string, programName: string | undefined) => string | undefined;
         maxBytes: number;
     },
 ): { input: string | undefined; context: ParseContext } {
@@ -72,25 +75,29 @@ export function buildModelInput(
         }
     };
     const toAmountReference = (amount: Amount): string => `@m${amounts.push(amount) - 1}`;
-    const decodedProgramNames = new Map<string, string>();
+    const programNames = new Map<string, string>();
 
     const toInstruction = (instruction: InstructionEntry): Record<string, unknown> => {
         const base = {
             accounts: instruction.accounts.map(toAccountReference),
             program: toAccountReference(instruction.program_id),
         };
-        const programName = parseName(instruction.decoded?.program ?? '');
-        if (programName !== undefined) decodedProgramNames.set(instruction.program_id, programName);
+        const names = instruction.decoded
+            ? { name: instruction.decoded.type, programName: instruction.decoded.program }
+            : resolveUndecodedNames(instruction, idlNames);
+        const programName = parseName(names.programName ?? '');
+        if (programName !== undefined) programNames.set(instruction.program_id, programName);
         if (MEMO_PROGRAMS.has(instruction.program_id)) {
             return { ...base, memo_bytes: getBase58Encoder().encode(instruction.data).length };
         }
-        if (!instruction.decoded) return base;
-        const { accounts: roles, ui_amount: uiAmount, info, type } = instruction.decoded;
+        const type = parseName(names.name ?? '');
+        if (!instruction.decoded) return { ...base, ...(type === undefined ? {} : { type }) };
+        const { accounts: roles, ui_amount: uiAmount, info } = instruction.decoded;
         const mint = roles?.['mint'];
         return {
             ...base,
             info: toModelArgument(parseArgument(info)),
-            type: parseName(type) ?? OMITTED_TEXT,
+            type: type ?? OMITTED_TEXT,
             ...(roles ? { roles: toModelArgument(parseArgument(roles)) } : {}),
             ...(uiAmount !== undefined && mint
                 ? { amount: toAmountReference({ amount: uiAmount, asset: 'token', mint }) }
@@ -128,7 +135,7 @@ export function buildModelInput(
 
     const labels = new Map(
         accounts.flatMap((address, index) => {
-            const label = getLabel(address, decodedProgramNames.get(address));
+            const label = getLabel(address, programNames.get(address));
             return label ? [[`@a${index}`, label] as const] : [];
         }),
     );
@@ -150,6 +157,29 @@ export function buildModelInput(
         (_key, field: unknown) => (typeof field === 'bigint' ? field.toString() : field),
     );
     return { context, input: new TextEncoder().encode(input).length <= maxBytes ? input : undefined };
+}
+
+// The naming of the transaction page, with the IDLs that the inspector already fetched.
+function resolveUndecodedNames(
+    { data, program_id: programAddress }: InstructionEntry,
+    idlNames: InspectedTransaction['idlNames'],
+): ResolvedNames {
+    const cluster = Cluster.Mainnet;
+    const names = idlNames.get(programAddress);
+    const pageNames = names && {
+        programName: names.programName(),
+        resolveErrorName: undefined,
+        resolveInstructionName: names.instructionName,
+    };
+    return applyNameSources({
+        cluster,
+        idlNames: new Map(pageNames && [[programAddress, pageNames]]),
+        names: resolveNamesFromData({
+            cluster,
+            data: getBase58Encoder().encode(data),
+            programId: toLegacyPublicKey(address(programAddress)),
+        }),
+    });
 }
 
 function toAmount(change: BalanceChange): Amount {

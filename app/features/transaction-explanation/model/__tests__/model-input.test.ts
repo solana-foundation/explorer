@@ -1,27 +1,30 @@
-import type { InspectedTransaction } from '@explorer/entity-inspector';
+import { gen } from '@__fixtures__/gen';
+import type { IdlNames, InspectedTransaction } from '@explorer/entity-inspector';
 import { getBase58Decoder } from '@solana/kit';
+import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
+import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
+import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { describe, expect, it } from 'vitest';
 
 import { buildModelInput, findCustomError } from '../model-input';
 
-const PAYER = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
-const TOKEN_ACCOUNT = 'Gr4NFMe5drXmMPpQ8v8Lq5pLs1TtUTJAQ7bZ8fE9e7wT';
-const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
-const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
-const DESTINATION = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin';
+const PAYER = gen.address(1);
+const TOKEN_ACCOUNT = gen.address(2);
+const MINT = gen.mint(1);
+const DESTINATION = gen.address(3);
+const PROGRAM = gen.address(4);
 const MEMO_TEXT = 'claim at evil.example';
 
 // eslint-disable-next-line no-restricted-syntax -- an address is a base58 run of this length
 const ADDRESS_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
 const OPTIONS = {
     errorName: undefined,
-    getLabel: (address: string) => (address === TOKEN_PROGRAM ? 'Token Program' : undefined),
+    getLabel: (address: string) => (address === TOKEN_PROGRAM_ADDRESS ? 'Token Program' : undefined),
     maxBytes: 24_000,
 };
 
 function inspected(logMessages: string[] = []): InspectedTransaction {
-    const keys = [PAYER, TOKEN_ACCOUNT, MINT, TOKEN_PROGRAM, MEMO_PROGRAM];
+    const keys = [PAYER, TOKEN_ACCOUNT, MINT, TOKEN_PROGRAM_ADDRESS, MEMO_PROGRAM_ADDRESS];
     return {
         balanceChanges: [
             { account: PAYER, asset: 'sol', delta: '-0.000005' },
@@ -30,6 +33,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
         hasIdlFailure: false,
         hasSignatureStatus: true,
         hasTokenBalances: true,
+        idlNames: new Map(),
         payload: {
             entity: {
                 accounts: keys.map(address => ({
@@ -55,7 +59,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
                             ui_amount: '270.363287',
                         },
                         inner_instructions: [],
-                        program_id: TOKEN_PROGRAM,
+                        program_id: TOKEN_PROGRAM_ADDRESS,
                         source: 'idl',
                     },
                     {
@@ -63,7 +67,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
                         data: getBase58Decoder().decode(new TextEncoder().encode(MEMO_TEXT)),
                         decoded: { info: { memo: MEMO_TEXT }, type: 'memo' },
                         inner_instructions: [],
-                        program_id: MEMO_PROGRAM,
+                        program_id: MEMO_PROGRAM_ADDRESS,
                         source: 'bundled',
                     },
                 ],
@@ -120,10 +124,42 @@ describe('buildModelInput', () => {
 
         const { input } = buildModelInput(transaction, {
             ...OPTIONS,
-            getLabel: (_address, decodedProgramName) => decodedProgramName,
+            getLabel: (_address, programName) => programName,
         });
 
         expect(JSON.parse(input ?? '').labels).toEqual({ '@a3': 'spl_token' });
+    });
+
+    it.each([
+        ['the program name when its IDL does not name the instruction', undefined, {}],
+        ['both names when its IDL names the instruction', 'Mint V2', { type: 'Mint V2' }],
+    ])('should hold %s, for an instruction that did not decode', (_case, instructionName, expected) => {
+        const { input } = buildModelInput(
+            undecoded(PROGRAM, [1], { instructionName: () => instructionName, programName: () => 'Bubblegum' }),
+            { ...OPTIONS, getLabel: (_address, programName) => programName },
+        );
+
+        const { instructions, labels } = JSON.parse(input ?? '');
+        expect(instructions).toEqual([{ accounts: ['@a0'], inner: [], number: 1, program: '@a5', ...expected }]);
+        expect(labels).toEqual({ '@a5': 'Bubblegum' });
+    });
+
+    it('should name an instruction of a native program that did not decode and has no IDL', () => {
+        const { input } = buildModelInput(undecoded(STAKE_PROGRAM_ADDRESS, [4, 0, 0, 0]), OPTIONS);
+
+        expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{ type: 'Withdraw' }] });
+    });
+
+    it('should drop a name in an IDL that is not a name', () => {
+        const names = { instructionName: () => MEMO_TEXT, programName: () => MEMO_TEXT };
+
+        const { input } = buildModelInput(undecoded(PROGRAM, [1], names), {
+            ...OPTIONS,
+            getLabel: (_address, programName) => programName,
+        });
+
+        expect(input).toBeDefined();
+        expect(input).not.toContain('evil.example');
     });
 
     it('should hold a reference in place of an address that an instruction argument holds', () => {
@@ -148,7 +184,7 @@ describe('buildModelInput', () => {
                 type: 'Transfer Checked',
                 ui_amount: '1',
             },
-            program_id: TOKEN_PROGRAM,
+            program_id: TOKEN_PROGRAM_ADDRESS,
             source: 'idl',
         });
 
@@ -180,9 +216,9 @@ describe('buildModelInput', () => {
 
     it('should hold no text that the sender wrote to a log or to an argument', () => {
         const transaction = failed([
-            `Program ${TOKEN_PROGRAM} invoke [1]`,
+            `Program ${TOKEN_PROGRAM_ADDRESS} invoke [1]`,
             `Program log: ${MEMO_TEXT}`,
-            `Program ${TOKEN_PROGRAM} failed: custom program error: 0x1771`,
+            `Program ${TOKEN_PROGRAM_ADDRESS} failed: custom program error: 0x1771`,
         ]);
         const [transfer] = transaction.payload.entity.instructions;
         if (transfer?.decoded) transfer.decoded.info = { amount: 5, name: MEMO_TEXT };
@@ -199,9 +235,9 @@ describe('buildModelInput', () => {
     it('should hold the name of an Anchor error, and allow it in the answer', () => {
         const { context, input } = buildModelInput(
             failed([
-                `Program ${TOKEN_PROGRAM} invoke [1]`,
+                `Program ${TOKEN_PROGRAM_ADDRESS} invoke [1]`,
                 'Program log: AnchorError occurred. Error Code: Slippage6001. Error Number: 6001. Error Message: x.',
-                `Program ${TOKEN_PROGRAM} failed: custom program error: 0x1771`,
+                `Program ${TOKEN_PROGRAM_ADDRESS} failed: custom program error: 0x1771`,
             ]),
             OPTIONS,
         );
@@ -223,7 +259,7 @@ describe('buildModelInput', () => {
         const { input } = buildModelInput(transaction, {
             ...OPTIONS,
             errorName: MEMO_TEXT,
-            getLabel: (_address, decodedProgramName) => decodedProgramName,
+            getLabel: (_address, programName) => programName,
         });
 
         expect(input).not.toContain('evil.example');
@@ -267,11 +303,11 @@ describe('buildModelInput', () => {
 describe('findCustomError', () => {
     it('should give the custom code and the program that the logs report as failed', () => {
         const logs = [
-            `Program ${TOKEN_PROGRAM} invoke [1]`,
-            `Program ${TOKEN_PROGRAM} failed: custom program error: 0x1771`,
+            `Program ${TOKEN_PROGRAM_ADDRESS} invoke [1]`,
+            `Program ${TOKEN_PROGRAM_ADDRESS} failed: custom program error: 0x1771`,
         ];
 
-        expect(findCustomError(failed(logs))).toEqual({ code: 6001, programAddress: TOKEN_PROGRAM });
+        expect(findCustomError(failed(logs))).toEqual({ code: 6001, programAddress: TOKEN_PROGRAM_ADDRESS });
     });
 
     it('should give nothing when the logs do not name the failed program', () => {
@@ -279,12 +315,29 @@ describe('findCustomError', () => {
     });
 
     it('should give nothing for an error that is not a custom code', () => {
-        const transaction = failed([`Program ${TOKEN_PROGRAM} invoke [1]`, `Program ${TOKEN_PROGRAM} failed: x`]);
+        const transaction = failed([
+            `Program ${TOKEN_PROGRAM_ADDRESS} invoke [1]`,
+            `Program ${TOKEN_PROGRAM_ADDRESS} failed: x`,
+        ]);
         transaction.payload.entity.error = { InstructionError: [0n, 'InvalidAccountData'] };
 
         expect(findCustomError(transaction)).toBeUndefined();
     });
 });
+
+function undecoded(programAddress: string, data: number[], idlNames?: IdlNames): InspectedTransaction {
+    const transaction = inspected();
+    transaction.payload.entity.instructions = [
+        {
+            accounts: [PAYER],
+            data: getBase58Decoder().decode(new Uint8Array(data)),
+            inner_instructions: [],
+            program_id: programAddress,
+            source: 'raw',
+        },
+    ];
+    return { ...transaction, idlNames: new Map(idlNames && [[programAddress, idlNames]]) };
+}
 
 function failed(logMessages: string[] = []): InspectedTransaction {
     const transaction = inspected(logMessages);

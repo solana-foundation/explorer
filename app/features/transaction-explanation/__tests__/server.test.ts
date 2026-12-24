@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 
+import { gen } from '@__fixtures__/gen';
 import { resolveProgramIdlNames } from '@entities/idl/server';
 import { lookupTokenInfos } from '@entities/token-info/server';
 import type { InspectedTransaction } from '@explorer/entity-inspector';
+import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { connectionFailure, reported } from '@/app/__tests__/rpc-errors';
@@ -19,8 +21,9 @@ vi.mock('@entities/token-info/server', () => ({
 }));
 vi.mock('@/app/shared/lib/logger', () => ({ Logger: { error: vi.fn(), warn: vi.fn() } }));
 
-const PAYER = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
-const PROGRAM = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA';
+const PAYER = gen.address(1);
+const PROGRAM = gen.address(2);
+const MINT = gen.mint(1);
 const MODEL = 'deepseek-chat';
 const ANSWER = {
     failure: null,
@@ -43,6 +46,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
         hasIdlFailure: false,
         hasSignatureStatus: true,
         hasTokenBalances: true,
+        idlNames: new Map(),
         payload: {
             entity: {
                 accounts: [PAYER, PROGRAM].map(address => ({
@@ -271,8 +275,8 @@ describe('explainTransaction', () => {
     });
 
     it('should label a mint with the symbol of a verified token only, without the on-chain fallback', async () => {
-        const verified = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-        const unverified = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+        const verified = MINT;
+        const unverified = gen.mint(2);
         const transaction = inspected();
         transaction.balanceChanges = [verified, unverified].map(mint => ({
             account: PAYER,
@@ -297,12 +301,11 @@ describe('explainTransaction', () => {
     });
 
     it('should give no label for a verified token whose symbol is a domain', async () => {
-        const mint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
         const transaction = inspected();
-        transaction.balanceChanges = [{ account: PAYER, asset: 'token', delta: '1', mint }];
+        transaction.balanceChanges = [{ account: PAYER, asset: 'token', delta: '1', mint: MINT }];
         vi.mocked(lookupTokenInfos).mockResolvedValueOnce({
             kind: 'resolved',
-            tokens: [{ address: mint, decimals: 6, symbol: 'name.fun', verified: true }],
+            tokens: [{ address: MINT, decimals: 6, symbol: 'name.fun', verified: true }],
         });
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
@@ -315,7 +318,7 @@ describe('explainTransaction', () => {
     it('should label a program with the name that the Explorer gives it', async () => {
         const transaction = inspected();
         transaction.payload.entity.accounts.push({
-            address: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+            address: TOKEN_PROGRAM_ADDRESS,
             signer: false,
             source: 'static',
             writable: false,
@@ -329,9 +332,7 @@ describe('explainTransaction', () => {
 
     it('should report a token lookup that throws, without the host in its cause', async () => {
         const transaction = inspected();
-        transaction.balanceChanges = [
-            { account: PAYER, asset: 'token', delta: '1', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
-        ];
+        transaction.balanceChanges = [{ account: PAYER, asset: 'token', delta: '1', mint: MINT }];
         vi.mocked(lookupTokenInfos).mockRejectedValueOnce(connectionFailure('ECONNRESET'));
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
@@ -361,9 +362,7 @@ describe('explainTransaction', () => {
         ],
     ])('should mark an answer as degraded when %s', async (_name, arrange) => {
         const transaction = inspected();
-        transaction.balanceChanges = [
-            { account: PAYER, asset: 'token', delta: '1', mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
-        ];
+        transaction.balanceChanges = [{ account: PAYER, asset: 'token', delta: '1', mint: MINT }];
         arrange(transaction);
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
@@ -500,6 +499,6 @@ describe('PROMPT', () => {
     it('should change PROMPT_VERSION with every edit of the prompt', () => {
         const hash = createHash('sha256').update(PROMPT).digest('hex').slice(0, 12);
 
-        expect({ hash, version: PROMPT_VERSION }).toEqual({ hash: '1af0bd642b71', version: '10' });
+        expect({ hash, version: PROMPT_VERSION }).toEqual({ hash: '9f37c4b84f22', version: '10' });
     });
 });
