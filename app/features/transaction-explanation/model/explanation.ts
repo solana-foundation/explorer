@@ -1,10 +1,6 @@
 import { AddressFromString } from '@explorer/parsers';
-import { Cluster } from '@utils/cluster';
 import { BigNumber } from 'bignumber.js';
 import { array, enums, type Infer, integer, literal, nullable, object, refine, string, union } from 'superstruct';
-
-/** The one cluster whose transactions the feature explains, and its name in the route path. */
-export const EXPLANATION_CLUSTER = { id: Cluster.Mainnet, slug: 'mainnet-beta' } as const;
 
 /**
  * Changes with every edit of the prompt, the model input, the parse, or `ExplanationResponseStruct`. The CDN and the
@@ -17,8 +13,6 @@ export function getExplanationVersion(model: string): string {
 }
 
 export type Amount = { asset: 'sol'; amount: string } | { asset: 'token'; amount: string; mint: string };
-
-export const SOL_UNIT = 'SOL';
 
 export const KINDS = ['swap', 'transfer', 'stake', 'vote', 'mint', 'deploy', 'other'] as const;
 

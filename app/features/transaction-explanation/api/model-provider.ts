@@ -5,13 +5,10 @@ import { array, type Infer, is, nonempty, nullable, optional, string, type } fro
 
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
 
+import { MAX_OUTPUT_TOKENS, MODEL_TIMEOUT_MS, REASONING_EFFORT } from '../config';
 import { PROMPT } from '../model/answer-contract';
 
 const DEFAULT_API_URL = 'https://inference-api.nousresearch.com/v1';
-export const MAX_OUTPUT_TOKENS = 4096;
-export const MODEL_TIMEOUT_MS = 30_000;
-// Reasoning tokens count towards MAX_OUTPUT_TOKENS, so a high effort can cut the answer off.
-const REASONING_EFFORT = 'low';
 
 export type ModelCallResult =
     | { kind: 'answer'; output: unknown; finishReason: string | undefined }

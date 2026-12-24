@@ -7,11 +7,12 @@ import { pluralUnits } from '@utils/index';
 import type { ReactNode } from 'react';
 import { Zap } from 'react-feather';
 
+import { SOL_SYMBOL } from '@/app/shared/lib/sol-symbol';
 import { Card } from '@/app/shared/ui/Card';
 import getInstructionCardScrollAnchorId from '@/app/utils/get-instruction-card-scroll-anchor-id';
 
 import type { ExplanationResult, UnavailableReason } from '../api/fetch-explanation';
-import { type Explanation, type Segment, SOL_UNIT } from '../model/explanation';
+import type { Explanation, Segment } from '../model/explanation';
 import { ExplanationTokenAmount } from './ExplanationTokenAmount';
 
 export type ExplanationCardState =
@@ -174,7 +175,8 @@ function Segments({ segments, isFailure = false }: { segments: Segment[]; isFail
             <span key={index}>
                 {amount.asset === 'sol' ? (
                     <>
-                        <strong className="font-semibold text-white">{formatUiAmount(amount.amount)}</strong> {SOL_UNIT}
+                        <strong className="font-semibold text-white">{formatUiAmount(amount.amount)}</strong>{' '}
+                        {SOL_SYMBOL}
                     </>
                 ) : (
                     <ExplanationTokenAmount amount={amount.amount} mint={amount.mint} isInFailure={isFailure} />

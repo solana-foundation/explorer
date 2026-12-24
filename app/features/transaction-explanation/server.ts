@@ -8,6 +8,7 @@ import { programLabel } from '@/app/utils/tx';
 
 import { lookupErrorName, lookupSymbols } from './api/lookup-names';
 import { generateExplanation, type ModelCallError, type ModelCallResult } from './api/model-provider';
+import { MAX_INPUT_BYTES } from './config';
 import { STUB_MODEL } from './env';
 import { reportFailure } from './lib/report-failure';
 import type { CacheableResponse } from './model/explanation';
@@ -15,11 +16,9 @@ import { buildModelInput, findCustomError, getMints } from './model/model-input'
 import { type Label, parseExplanation } from './model/parse-explanation';
 import { buildStubAnswer } from './model/stub-answer';
 
-export { MODEL_TIMEOUT_MS } from './api/model-provider';
+export { EXPLANATION_CLUSTER, MODEL_TIMEOUT_MS } from './config';
 export { getExplanationModel, getExplanationQuery } from './env';
-export { type CacheableResponse, EXPLANATION_CLUSTER, getExplanationVersion } from './model/explanation';
-
-const MAX_INPUT_BYTES = 24_000;
+export { type CacheableResponse, getExplanationVersion } from './model/explanation';
 
 export type ExplainTransactionResult =
     /** `isDegraded` marks a response built after a failed lookup. A later request can give a better one. */

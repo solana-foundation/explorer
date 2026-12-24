@@ -3,8 +3,10 @@ import 'server-only';
 import { type ModelTextRejection, normalizeText, parseModelText } from '@entities/untrusted-text/server';
 import { validate } from 'superstruct';
 
+import { SOL_SYMBOL } from '@/app/shared/lib/sol-symbol';
+
 import { MAX_STEPS, MAX_TEXT_LENGTH, ModelExplanationStruct, type ModelSegment } from './answer-contract';
-import { type Amount, type Explanation, type Segment, SOL_UNIT } from './explanation';
+import type { Amount, Explanation, Segment } from './explanation';
 
 const MAX_RAW_LENGTH = 1000;
 const MAX_DETAIL_LENGTH = 200;
@@ -132,13 +134,14 @@ function joinTexts(first: string, second: string): string {
     return first.endsWith('.') && start !== start.toLowerCase() ? `${first} ${second}` : first + second;
 }
 
+// The card writes the unit after a SOL amount, so the same word from the model would show twice.
 function removeSolAfterSolAmounts(segments: Segment[]): Segment[] {
     return segments.map((segment, index) => {
         const previous = segments[index - 1];
         if (segment.type !== 'text' || previous?.type !== 'amount' || previous.amount.asset !== 'sol') return segment;
         const text = segment.text.trimStart();
-        const repeatsUnit = text.startsWith(SOL_UNIT) && !LETTER_OR_DIGIT.test(text.charAt(SOL_UNIT.length));
-        return repeatsUnit ? { ...segment, text: text.slice(SOL_UNIT.length) } : segment;
+        const repeatsUnit = text.startsWith(SOL_SYMBOL) && !LETTER_OR_DIGIT.test(text.charAt(SOL_SYMBOL.length));
+        return repeatsUnit ? { ...segment, text: text.slice(SOL_SYMBOL.length) } : segment;
     });
 }
 

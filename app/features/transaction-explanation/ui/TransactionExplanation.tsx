@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { transactionExplanationAnalytics } from '@/app/shared/lib/analytics';
 
 import { type ExplanationResult, fetchExplanation } from '../api/fetch-explanation';
+import { EXPLANATION_CLUSTER } from '../config';
 import { getExplanationModel } from '../env';
-import { EXPLANATION_CLUSTER } from '../model/explanation';
 import { BaseTransactionExplanation } from './BaseTransactionExplanation';
 
 /** The card that explains a transaction on a click. Mount it with the signature as its `key`. */

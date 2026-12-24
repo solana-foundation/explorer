@@ -9,9 +9,8 @@ import { type ServerCluster, serverClusterUrl } from '@utils/cluster';
 
 import { isRetryableError } from '@/app/shared/lib/errors';
 
+import { ERROR_NAME_TIMEOUT_MS } from '../config';
 import { reportFailure } from '../lib/report-failure';
-
-const ERROR_NAME_TIMEOUT_MS = 3000;
 
 type LookupContext = { cluster: ServerCluster; signature: string };
 

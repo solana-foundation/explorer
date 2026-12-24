@@ -14,6 +14,8 @@ import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
 import type { Cluster } from '@utils/cluster';
 import { parseInstructionError } from '@utils/program-err';
 
+import { SOL_SYMBOL } from '@/app/shared/lib/sol-symbol';
+
 import type { Amount } from './explanation';
 import type { Label, ParseContext } from './parse-explanation';
 
@@ -138,7 +140,7 @@ export function buildModelInput(
                       mint: toAccountReference(change.mint),
                       ...(change.owner ? { owner: toAccountReference(change.owner) } : {}),
                   }
-                : { asset: 'SOL' }),
+                : { asset: SOL_SYMBOL }),
         })),
         error: mapStrings(entity.error, text => parseName(text) ?? OMITTED_TEXT),
         ...(errorName ? { error_name: errorName } : {}),

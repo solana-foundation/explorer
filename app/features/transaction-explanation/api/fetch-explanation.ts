@@ -4,13 +4,9 @@ import { is } from 'superstruct';
 import { Logger } from '@/app/shared/lib/logger';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
+import { EXPLANATION_CLUSTER } from '../config';
 import { getExplanationQuery } from '../env';
-import {
-    type Explanation,
-    EXPLANATION_CLUSTER,
-    ExplanationResponseStruct,
-    getExplanationVersion,
-} from '../model/explanation';
+import { type Explanation, ExplanationResponseStruct, getExplanationVersion } from '../model/explanation';
 
 export type UnavailableReason = 'rejected' | 'too-large' | 'paused' | 'rate-limited' | 'refused' | 'outdated' | 'error';
 
