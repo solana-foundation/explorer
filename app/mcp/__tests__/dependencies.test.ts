@@ -1,13 +1,21 @@
+import { gen } from '@__fixtures__/gen';
+import { ED25519_PROGRAM_ADDRESS } from '@explorer/decoder-ed25519';
 import { PYTH_INSTRUCTIONS, PYTH_ORACLE_PROGRAM_IDS } from '@explorer/decoder-pyth';
 import { OPEN_BOOK_PROGRAM_IDS } from '@explorer/decoder-serum';
 import { getBase58Decoder } from '@solana/kit';
 import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@solana-program/zk-elgamal-proof';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { decodeInstructionFallback } from '../dependencies';
+import { decodeInstructionFallback, getMcpRequestHandler, getTransactionInspector } from '../dependencies';
 
-const PUBLISHER = '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi';
-const PRICE = '7txXZZD6Um59YoLMF7XUNimbMjsqsWhc7g2EniiTrmp1';
+const inspector = vi.hoisted(() => ({
+    createMcpRequestHandler: vi.fn(() => vi.fn()),
+    createTransactionInspector: vi.fn(() => vi.fn()),
+}));
+vi.mock('@explorer/entity-inspector', () => inspector);
+
+const PUBLISHER = gen.address(1);
+const PRICE = gen.address(2);
 
 function u16(value: number): number[] {
     return [value & 0xff, value >> 8];
@@ -43,6 +51,27 @@ function pythInstruction(type: keyof typeof PYTH_INSTRUCTIONS, ...payload: numbe
         data: getBase58Decoder().decode(data),
         programId: PYTH_ORACLE_PROGRAM_IDS.mainnet,
     };
+}
+
+describe('RPC endpoints of the inspector', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('should give /mcp its own RPC, and give the explanation route the server RPC', async () => {
+        vi.stubEnv('MAINNET_RPC_URL', 'https://server.rpc.address');
+        vi.stubEnv('MCP_SOLANA_RPC_URL_MAINNET_BETA', 'https://mcp.rpc.address');
+
+        await getMcpRequestHandler();
+        await getTransactionInspector();
+
+        expect(inspector.createMcpRequestHandler).toHaveBeenCalledWith(withMainnetRpc('https://mcp.rpc.address'));
+        expect(inspector.createTransactionInspector).toHaveBeenCalledWith(withMainnetRpc('https://server.rpc.address'));
+    });
+});
+
+function withMainnetRpc(url: string) {
+    return expect.objectContaining({ rpcEndpoints: expect.objectContaining({ 'mainnet-beta': url }) });
 }
 
 describe('decodeInstructionFallback', () => {
@@ -99,7 +128,7 @@ describe('decodeInstructionFallback', () => {
                     ...u16(2),
                 ]),
             ),
-            programId: 'Ed25519SigVerify111111111111111111111111111',
+            programId: ED25519_PROGRAM_ADDRESS,
         });
 
         expect(decoded).toEqual({
@@ -154,7 +183,7 @@ describe('decodeInstructionFallback', () => {
         const decoded = decodeInstructionFallback?.({
             accounts: [],
             data: '',
-            programId: '11111111111111111111111111111112',
+            programId: gen.address(3),
         });
 
         expect(decoded).toBeUndefined();

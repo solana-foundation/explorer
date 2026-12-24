@@ -4,6 +4,13 @@
 
 The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0, version 1 and version 2. The browser SHALL put the base58 key of the transaction into the path, whichever form of the ID the reader opened.
 
+The server SHALL read the transaction through the server RPC, and SHALL NOT use the RPC endpoints of `/mcp`.
+
+#### Scenario: Environment with an RPC for /mcp
+
+- **WHEN** an environment sets `MCP_SOLANA_RPC_URL_MAINNET_BETA`
+- **THEN** the route SHALL read the transaction through the server RPC, and `/mcp` SHALL use the RPC of that variable
+
 #### Scenario: Request the route does not accept
 
 - **WHEN** the cluster in the path of a request is `devnet`, or its signature is not valid

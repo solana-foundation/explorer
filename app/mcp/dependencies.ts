@@ -59,13 +59,22 @@ const logger: NonNullable<EntityInspectorConfig['logger']> = {
 };
 
 // Resolved at handler init (cold start), not module scope, so key-bearing URLs come from runtime env, never a build artifact.
-// Unset falls back to the app's own server RPC config (`serverClusterUrl` → `*_RPC_URL` env), which is the proxied
-// default for every cluster. Every supported cluster gets an entry whether or not it is enabled.
-function resolveRpcEndpoints(): EntityInspectorConfig['rpcEndpoints'] {
+// Every supported cluster gets an entry whether or not it is enabled.
+function resolveServerRpcEndpoints(): EntityInspectorConfig['rpcEndpoints'] {
     return {
-        devnet: process.env.MCP_SOLANA_RPC_URL_DEVNET || serverClusterUrl(Cluster.Devnet),
-        'mainnet-beta': process.env.MCP_SOLANA_RPC_URL_MAINNET_BETA || serverClusterUrl(Cluster.Mainnet),
-        testnet: process.env.MCP_SOLANA_RPC_URL_TESTNET || serverClusterUrl(Cluster.Testnet),
+        devnet: serverClusterUrl(Cluster.Devnet),
+        'mainnet-beta': serverClusterUrl(Cluster.Mainnet),
+        testnet: serverClusterUrl(Cluster.Testnet),
+    };
+}
+
+/** The endpoints of `/mcp` only: its own RPC per cluster, else the server RPC. */
+function resolveRpcEndpoints(): EntityInspectorConfig['rpcEndpoints'] {
+    const server = resolveServerRpcEndpoints();
+    return {
+        devnet: process.env.MCP_SOLANA_RPC_URL_DEVNET || server.devnet,
+        'mainnet-beta': process.env.MCP_SOLANA_RPC_URL_MAINNET_BETA || server['mainnet-beta'],
+        testnet: process.env.MCP_SOLANA_RPC_URL_TESTNET || server.testnet,
     };
 }
 
@@ -99,11 +108,16 @@ async function importRequestHandler(): Promise<McpRequestHandler> {
 
 let inspectTransactionPromise: Promise<InspectTransaction> | undefined;
 
+/** The inspector of the explanation route. It reads through the server RPC, not through the RPC of `/mcp`. */
 export function getTransactionInspector(): Promise<InspectTransaction> {
     if (!inspectTransactionPromise) {
         inspectTransactionPromise = import('@explorer/entity-inspector')
             .then(({ createTransactionInspector }) =>
-                createTransactionInspector({ decodeInstructionFallback, logger, rpcEndpoints: resolveRpcEndpoints() }),
+                createTransactionInspector({
+                    decodeInstructionFallback,
+                    logger,
+                    rpcEndpoints: resolveServerRpcEndpoints(),
+                }),
             )
             .catch(error => {
                 inspectTransactionPromise = undefined;
