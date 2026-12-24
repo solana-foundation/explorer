@@ -1,11 +1,12 @@
-import { BalanceDeltaText } from '@components/common/BalanceDelta';
 import { InlineAddress } from '@components/common/InlineAddress';
-import { toUiDelta } from '@entities/token-amount';
+import { SolBalance } from '@components/common/SolBalance';
+import { Badge } from '@components/shared/ui/badge';
+import { formatUiAmount, toUiDelta } from '@entities/token-amount';
 import type { NamedInstruction } from '@entities/transaction-data';
 import { PublicKey } from '@solana/web3.js';
 import getInstructionCardScrollAnchorId from '@utils/get-instruction-card-scroll-anchor-id';
 import { BigNumber } from 'bignumber.js';
-import React from 'react';
+import React, { type ReactNode } from 'react';
 
 import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@/app/providers/accounts/tokens';
 
@@ -15,7 +16,7 @@ type ShownOutcome = Exclude<OutcomeSummary, { kind: 'unknown' }>;
 
 export function OutcomeValue({ outcome, feePayer }: { outcome: ShownOutcome; feePayer: PublicKey | undefined }) {
     return (
-        <span className="min-w-0 leading-7">
+        <span className="min-w-0">
             {outcome.kind === 'failed' && (
                 <span className="text-destructive">
                     <FailedSentence cause={outcome.cause} />
@@ -49,7 +50,7 @@ function FailedSentence({ cause }: { cause: FailureCause }) {
                 {cause.account?.kind === 'address' && (
                     <>
                         {' '}
-                        <InlineAddress pubkey={cause.account.address} link />
+                        <FailedSentenceAddress pubkey={cause.account.address} />
                     </>
                 )}
                 {cause.account?.kind === 'index' && `, account #${cause.account.index + 1}`}
@@ -59,14 +60,32 @@ function FailedSentence({ cause }: { cause: FailureCause }) {
 
     return (
         <>
-            Failed at <a href={`#${getInstructionCardScrollAnchorId([cause.index + 1])}`}>#{cause.index + 1}</a>
+            Failed at{' '}
+            <a href={`#${getInstructionCardScrollAnchorId([cause.index + 1])}`} className="no-underline">
+                <Badge variant="warning" tone="soft" className="align-baseline">
+                    #{cause.index + 1}
+                </Badge>
+            </a>
             {cause.instruction && (
                 <>
-                    , <InstructionName instruction={cause.instruction} />
+                    ,{' '}
+                    <InstructionName
+                        instruction={cause.instruction}
+                        programAddress={<FailedSentenceAddress pubkey={cause.instruction.programId} />}
+                    />
                 </>
             )}
             : {getFailureText(cause)}
         </>
+    );
+}
+
+// No nickname button and no wrap after the address: either one separates it from the punctuation that follows.
+function FailedSentenceAddress({ pubkey }: { pubkey: PublicKey }) {
+    return (
+        <span className="whitespace-nowrap">
+            <InlineAddress pubkey={pubkey} link noNicknameEditing tone="inherit" />
+        </span>
     );
 }
 
@@ -115,14 +134,13 @@ function BalanceChangeSentence({
     );
 }
 
+// The verb before the list states the direction, so the amounts have no sign.
 function Amounts({ changes }: { changes: BalanceChange[] }) {
     return changes.map((change, index) => (
         <React.Fragment key={change.kind === 'sol' ? 'sol' : change.mint}>
             {index > 0 && ', '}
             {change.kind === 'sol' ? (
-                <span className="font-mono">
-                    <BalanceDeltaText delta={new BigNumber(change.delta.toString())} isSol />
-                </span>
+                <SolBalance lamports={change.delta < 0n ? -change.delta : change.delta} />
             ) : (
                 <TokenAmount change={change} />
             )}
@@ -139,9 +157,7 @@ function TokenAmount({ change }: { change: Extract<BalanceChange, { kind: 'token
 
     return (
         <>
-            <span className="font-mono">
-                <BalanceDeltaText delta={delta} />
-            </span>{' '}
+            <span className="font-mono">{formatUiAmount(delta.abs())}</span>{' '}
             <InlineAddress pubkey={new PublicKey(change.mint)} link fetchTokenLabelInfo />
         </>
     );
@@ -166,10 +182,16 @@ function InstructionList({ instructions }: { instructions: NamedInstruction[] })
     );
 }
 
-function InstructionName({ instruction: { name, programId, programName } }: { instruction: NamedInstruction }) {
+function InstructionName({
+    instruction: { name, programId, programName },
+    programAddress = <InlineAddress pubkey={programId} link />,
+}: {
+    instruction: NamedInstruction;
+    programAddress?: ReactNode;
+}) {
     return (
         <>
-            {programName ?? <InlineAddress pubkey={programId} link />}
+            {programName ?? programAddress}
             {name !== undefined && `: ${name}`}
         </>
     );

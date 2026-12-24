@@ -103,7 +103,7 @@ unknown           nothing                                 no row
 - The outcome is `unknown` for a successful transaction while the details fetch is open, and when the fetch returns no transaction. A failed transaction with no details is `failed`, with the cause that `err` of the status holds and no instruction name.
 - Each instruction of a `calls` outcome holds the name that `useTransactionInstructionNames` returns, or the address of its program when no name source resolves a name.
 - The subject is the first signer whose balance changed. The fee payer is the first signer, so the subject is the fee payer for 398 of the 404 sampled transactions with a balance change. The sentence names the subject when the subject is not the fee payer.
-- A `balance-change` outcome also lists the instructions, so the program states the action: `Paid -◎0.000042665, received +270.363287 ANSEM. Pump.fun AMM: Buy`. The sentence shows `ANSEM` when the token list holds the mint, and the address of the mint when it does not.
+- A `balance-change` outcome also lists the instructions, so the program states the action: `Paid ◎0.000042665, received 270.363287 ANSEM. Pump.fun AMM: Buy`. The sentence shows `ANSEM` when the token list holds the mint, and the address of the mint when it does not.
 - `program-error-named` takes the name and the message from the AnchorError log line. Without that line the cause takes the name from the IDL of the failed program.
 - The failed program is the program of the first `Program <address> failed` log line: the invocation of `parseProgramLogs` that holds the first `failed` entry. Without that line the row states no name from an IDL. The top-level program was not the failed program for 9 of 159 sampled custom codes.
 - Every sentence holds only values from the transaction, the IDL, the token list and `instructionErrorMessage`.
@@ -141,7 +141,7 @@ Alternatives considered:
 - `useProgramIdlNames` also returns whether its fetch settled.
 - A parser in `app/entities/program-logs` reads the name and the message of an AnchorError log line. The failed program comes from the invocations of `parseProgramLogs`.
 - The `builtin-instruction-error` sentence states the error name from `meta.err` when `instructionErrorMessage` holds no message for it.
-- Each amount renders through `BalanceDeltaText`, as text with no badge. Each account and mint renders through `Address`, with `fetchTokenLabelInfo` for a mint, so the name of a mint comes from the token list only. Each name and message renders as plain text.
+- Each amount renders through `SolBalance` or `formatUiAmount`, as text with no sign and no badge, because the verb states the direction. Each account and mint renders through `Address`, with `fetchTokenLabelInfo` for a mint, so the name of a mint comes from the token list only. Each name and message renders as plain text.
 - The row lists at most three instructions, in transaction order, and states the count of the others. It omits Compute Budget with the `isComputeBudgetProgramId` rule of `getInstructionSummaries`.
 - `app/shared/lib/analytics` gains one GA4 event that `SummaryCard` sends once per viewed transaction, with the class and the transaction version. An `unknown` outcome has no row, so the row cannot send the event. `SummaryCard` sends the event after the details fetch and the IDL names fetch settle.
 - The `transaction-summary` spec gains the requirements for the row.

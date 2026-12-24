@@ -73,7 +73,7 @@ describe('SummaryCard outcome row', () => {
     it('should state the SOL that the fee payer paid beyond the fee, and the instruction', async () => {
         renderSummary();
 
-        expect(await findRow('Outcome')).toHaveTextContent('Paid -◎0.000005. System Program: Transfer');
+        expect(await findRow('Outcome')).toHaveTextContent('Paid ◎0.000005. System Program: Transfer');
     });
 
     it('should show a token amount with the link of its mint, and name a subject that is not the fee payer', async () => {
@@ -90,7 +90,7 @@ describe('SummaryCard outcome row', () => {
         });
 
         const row = await findRow('Outcome');
-        expect(row).toHaveTextContent('received +1');
+        expect(row).toHaveTextContent(`received 1 ${TOKEN_MINT.toBase58()}`);
         expect(linkTargets(row)).toContainEqual(expect.stringContaining(`/address/${RECIPIENT.toBase58()}`));
         expect(linkTargets(row)).toContainEqual(expect.stringContaining(`/address/${TOKEN_MINT.toBase58()}`));
     });
@@ -155,6 +155,22 @@ describe('SummaryCard outcome row', () => {
         const row = await findRow('Outcome');
         expect(row).toHaveTextContent('Failed: InsufficientFundsForRent');
         expect(linkTargets(row)).toContainEqual(expect.stringContaining(`/address/${RECIPIENT.toBase58()}`));
+    });
+
+    it('should link the unnamed program of the failed instruction without a nickname button before the colon', async () => {
+        const err = { InstructionError: [0, 'InvalidInstructionData'] };
+        renderSummary({
+            parsed: transaction({
+                accountKeys: [...BASE_TX.transaction.message.accountKeys, { pubkey: UNNAMED_PROGRAM, signer: false }],
+                err,
+                instructions: [UNNAMED_INSTRUCTION],
+            }),
+            status: mockTransactionStatus({ err }),
+        });
+
+        const row = await findRow('Outcome');
+        expect(linkTargets(row)).toContainEqual(expect.stringContaining(`/address/${UNNAMED_PROGRAM.toBase58()}`));
+        expect(within(row).queryByRole('button', { name: 'Edit nickname' })).not.toBeInTheDocument();
     });
 
     describe('GA4 event', () => {

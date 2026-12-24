@@ -41,7 +41,7 @@ describe('OutcomeValue', () => {
             />,
         );
 
-        expect(container).toHaveTextContent('Paid -3,022.42237998 address');
+        expect(container.textContent).toBe('Paid 3,022.42237998 address');
     });
 
     it('should state the paid amounts, then the received amounts', () => {
@@ -65,7 +65,7 @@ describe('OutcomeValue', () => {
             />,
         );
 
-        expect(container).toHaveTextContent('Paid -◎0.000042665, received +270 address');
+        expect(container.textContent).toBe('Paid ◎0.000042665, received 270 address');
     });
 
     it('should start the sentence with Received when the subject paid nothing', () => {
@@ -82,7 +82,7 @@ describe('OutcomeValue', () => {
             />,
         );
 
-        expect(container.textContent).toBe('Received +◎1');
+        expect(container.textContent).toBe('Received ◎1');
     });
 
     it('should link the number of the failed instruction to its card', () => {
