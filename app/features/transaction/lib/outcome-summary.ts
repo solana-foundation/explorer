@@ -16,8 +16,8 @@ export type OutcomeSummary =
     | {
           kind: 'balance-change';
           subject: PublicKey;
-          paid: BalanceChange[];
-          received: BalanceChange[];
+          paid: OutcomeChange[];
+          received: OutcomeChange[];
           instructions: NamedInstruction[];
       }
     | { kind: 'calls'; instructions: NamedInstruction[] }
@@ -33,7 +33,7 @@ type FailedInstruction = { index: number; instruction: NamedInstruction | undefi
 
 type ErrorAccount = { kind: 'address'; address: PublicKey } | { kind: 'index'; index: number };
 
-export type BalanceChange =
+export type OutcomeChange =
     { kind: 'sol'; delta: bigint } | { kind: 'token'; mint: string; decimals: number; balances: TokenAmounts[] };
 
 type TokenAmounts = Pick<TokenBalanceRow, 'postAmount' | 'preAmount'>;
@@ -159,7 +159,7 @@ function getErrorAccount(
 function getSubjectBalanceChange({
     meta,
     transaction,
-}: TransactionWithMeta): { subject: PublicKey; paid: BalanceChange[]; received: BalanceChange[] } | undefined {
+}: TransactionWithMeta): { subject: PublicKey; paid: OutcomeChange[]; received: OutcomeChange[] } | undefined {
     if (!meta) return undefined;
 
     const { accountKeys } = transaction.message;
@@ -185,7 +185,7 @@ function getSubjectBalanceChange({
 
 type Meta = NonNullable<TransactionWithMeta['meta']>;
 
-function getSolChange(meta: Meta, index: number): BalanceChange[] {
+function getSolChange(meta: Meta, index: number): OutcomeChange[] {
     const delta = getLamportChangeExcludingFee(meta, index);
     return delta === undefined || delta === 0n ? [] : [{ delta, kind: 'sol' }];
 }
@@ -208,8 +208,8 @@ function getTokenDeltas(
     );
 }
 
-function sumByMint(tokenDeltas: readonly TokenDelta[]): BalanceChange[] {
-    const changes = new Map<string, Extract<BalanceChange, { kind: 'token' }>>();
+function sumByMint(tokenDeltas: readonly TokenDelta[]): OutcomeChange[] {
+    const changes = new Map<string, Extract<OutcomeChange, { kind: 'token' }>>();
     for (const { decimals, mint, postAmount, preAmount } of tokenDeltas) {
         const balances = changes.get(mint)?.balances ?? [];
         changes.set(mint, { balances: [...balances, { postAmount, preAmount }], decimals, kind: 'token', mint });
@@ -217,7 +217,7 @@ function sumByMint(tokenDeltas: readonly TokenDelta[]): BalanceChange[] {
     return [...changes.values()].filter(change => getRawDelta(change) !== 0n);
 }
 
-function getRawDelta(change: BalanceChange): bigint {
+function getRawDelta(change: OutcomeChange): bigint {
     if (change.kind === 'sol') return change.delta;
     return change.balances.reduce((sum, { postAmount, preAmount }) => sum + postAmount - preAmount, 0n);
 }

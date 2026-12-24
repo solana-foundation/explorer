@@ -1,3 +1,4 @@
+import { FailedSentenceAddress } from '@components/common/FailedSentenceAddress';
 import { InlineAddress } from '@components/common/InlineAddress';
 import { Button } from '@components/shared/ui/button';
 import { formatUiAmount } from '@entities/token-amount';
@@ -11,7 +12,7 @@ import getInstructionCardScrollAnchorId from '@/app/utils/get-instruction-card-s
 
 import type { ExplanationResult, UnavailableReason } from '../api/fetch-explanation';
 import { type Explanation, type Segment, SOL_UNIT } from '../model/explanation';
-import { ExplanationTokenAmount, type SentenceAddressProps } from './ExplanationTokenAmount';
+import { ExplanationTokenAmount } from './ExplanationTokenAmount';
 
 export type ExplanationCardState =
     { status: 'idle' } | { status: 'waiting' } | { status: 'loading' } | ExplanationResult;
@@ -159,20 +160,12 @@ function ExplanationText({ explanation }: { explanation: Explanation }) {
 }
 
 function Segments({ segments, isFailure = false }: { segments: Segment[]; isFailure?: boolean }) {
-    const addressProps: SentenceAddressProps = isFailure ? { noNicknameEditing: true, tone: 'inherit' } : {};
+    const SentenceAddress = isFailure ? FailedSentenceAddress : InlineAddress;
     return segments.map((segment, index) => {
         // The segments of one sentence never reorder, and two segments can hold the same value.
         if (segment.type === 'text') return <span key={index}>{segment.text}</span>;
         if (segment.type === 'address')
-            return (
-                <InlineAddress
-                    key={index}
-                    pubkey={new PublicKey(segment.address)}
-                    link
-                    fetchTokenLabelInfo
-                    {...addressProps}
-                />
-            );
+            return <SentenceAddress key={index} pubkey={new PublicKey(segment.address)} link fetchTokenLabelInfo />;
         const { amount } = segment;
         return (
             <span key={index}>
@@ -181,7 +174,7 @@ function Segments({ segments, isFailure = false }: { segments: Segment[]; isFail
                         <strong className="font-semibold text-white">{formatUiAmount(amount.amount)}</strong> {SOL_UNIT}
                     </>
                 ) : (
-                    <ExplanationTokenAmount amount={amount.amount} mint={amount.mint} addressProps={addressProps} />
+                    <ExplanationTokenAmount amount={amount.amount} mint={amount.mint} isInFailure={isFailure} />
                 )}
             </span>
         );

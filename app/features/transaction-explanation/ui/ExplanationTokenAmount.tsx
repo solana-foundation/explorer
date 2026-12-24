@@ -1,26 +1,20 @@
-import { InlineAddress } from '@components/common/InlineAddress';
-import { formatUiAmount, toUiAmount } from '@entities/token-amount';
+import { InlineTokenAmount } from '@components/common/InlineTokenAmount';
+import { toUiAmount } from '@entities/token-amount';
 import { useMintAccountInfo } from '@providers/accounts';
-import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@providers/accounts/tokens';
-import { PublicKey } from '@solana/web3.js';
 import { BigNumber } from 'bignumber.js';
-import type { ComponentProps } from 'react';
 
-export type SentenceAddressProps = Pick<ComponentProps<typeof InlineAddress>, 'noNicknameEditing' | 'tone'>;
+type Props = { amount: string; mint: string; isInFailure: boolean };
 
-type Props = { amount: string; mint: string; addressProps: SentenceAddressProps };
-
-export function ExplanationTokenAmount({ amount, mint, addressProps }: Props) {
-    const multiplier = getAmountMultiplier(useScaledUiAmountMultiplier(mint));
+export function ExplanationTokenAmount({ amount, mint, isInFailure }: Props) {
     const decimals = useMintAccountInfo(mint)?.decimals;
 
     return (
-        <>
-            <strong className="font-semibold text-white">
-                {formatUiAmount(scale({ amount, decimals, multiplier }))}
-            </strong>{' '}
-            <InlineAddress pubkey={new PublicKey(mint)} link fetchTokenLabelInfo {...addressProps} />
-        </>
+        <InlineTokenAmount
+            mint={mint}
+            emphasis="strong"
+            isInFailure={isInFailure}
+            toAmount={multiplier => scale({ amount, decimals, multiplier })}
+        />
     );
 }
 

@@ -1,16 +1,16 @@
+import { FailedSentenceAddress } from '@components/common/FailedSentenceAddress';
 import { InlineAddress } from '@components/common/InlineAddress';
+import { InlineTokenAmount } from '@components/common/InlineTokenAmount';
 import { SolBalance } from '@components/common/SolBalance';
 import { Badge } from '@components/shared/ui/badge';
-import { formatUiAmount, toUiDelta } from '@entities/token-amount';
+import { toUiDelta } from '@entities/token-amount';
 import type { NamedInstruction } from '@entities/transaction-data';
-import { PublicKey } from '@solana/web3.js';
+import type { PublicKey } from '@solana/web3.js';
 import getInstructionCardScrollAnchorId from '@utils/get-instruction-card-scroll-anchor-id';
 import { BigNumber } from 'bignumber.js';
 import React, { type ReactNode } from 'react';
 
-import { getAmountMultiplier, useScaledUiAmountMultiplier } from '@/app/providers/accounts/tokens';
-
-import type { BalanceChange, FailureCause, OutcomeSummary } from '../lib/outcome-summary';
+import type { FailureCause, OutcomeChange, OutcomeSummary } from '../lib/outcome-summary';
 
 type ShownOutcome = Exclude<OutcomeSummary, { kind: 'unknown' }>;
 
@@ -50,7 +50,7 @@ function FailedSentence({ cause }: { cause: FailureCause }) {
                 {cause.account?.kind === 'address' && (
                     <>
                         {' '}
-                        <FailedSentenceAddress pubkey={cause.account.address} />
+                        <FailedSentenceAddress pubkey={cause.account.address} link />
                     </>
                 )}
                 {cause.account?.kind === 'index' && `, account #${cause.account.index + 1}`}
@@ -71,21 +71,12 @@ function FailedSentence({ cause }: { cause: FailureCause }) {
                     ,{' '}
                     <InstructionName
                         instruction={cause.instruction}
-                        programAddress={<FailedSentenceAddress pubkey={cause.instruction.programId} />}
+                        programAddress={<FailedSentenceAddress pubkey={cause.instruction.programId} link />}
                     />
                 </>
             )}
             : {getFailureText(cause)}
         </>
-    );
-}
-
-// No nickname button and no wrap after the address: either one separates it from the punctuation that follows.
-function FailedSentenceAddress({ pubkey }: { pubkey: PublicKey }) {
-    return (
-        <span className="whitespace-nowrap">
-            <InlineAddress pubkey={pubkey} link noNicknameEditing tone="inherit" />
-        </span>
     );
 }
 
@@ -106,8 +97,8 @@ function BalanceChangeSentence({
     received,
 }: {
     subject: PublicKey | undefined;
-    paid: BalanceChange[];
-    received: BalanceChange[];
+    paid: OutcomeChange[];
+    received: OutcomeChange[];
 }) {
     const paidWord = subject ? 'paid' : 'Paid';
     const receivedWord = subject || paid.length > 0 ? 'received' : 'Received';
@@ -135,7 +126,7 @@ function BalanceChangeSentence({
 }
 
 // The verb before the list states the direction, so the amounts have no sign.
-function Amounts({ changes }: { changes: BalanceChange[] }) {
+function Amounts({ changes }: { changes: OutcomeChange[] }) {
     return changes.map((change, index) => (
         <React.Fragment key={change.kind === 'sol' ? 'sol' : change.mint}>
             {index > 0 && ', '}
@@ -148,19 +139,16 @@ function Amounts({ changes }: { changes: BalanceChange[] }) {
     ));
 }
 
-function TokenAmount({ change }: { change: Extract<BalanceChange, { kind: 'token' }> }) {
-    const multiplier = getAmountMultiplier(useScaledUiAmountMultiplier(change.mint));
-    const delta = change.balances.reduce(
-        (sum, amounts) => sum.plus(toUiDelta({ ...amounts, decimals: change.decimals, multiplier })),
-        new BigNumber(0),
-    );
+function TokenAmount({ change }: { change: Extract<OutcomeChange, { kind: 'token' }> }) {
+    const toAmount = (multiplier: string | undefined) =>
+        change.balances
+            .reduce(
+                (sum, amounts) => sum.plus(toUiDelta({ ...amounts, decimals: change.decimals, multiplier })),
+                new BigNumber(0),
+            )
+            .abs();
 
-    return (
-        <>
-            <span className="font-mono">{formatUiAmount(delta.abs())}</span>{' '}
-            <InlineAddress pubkey={new PublicKey(change.mint)} link fetchTokenLabelInfo />
-        </>
-    );
+    return <InlineTokenAmount mint={change.mint} toAmount={toAmount} />;
 }
 
 const LISTED_INSTRUCTION_COUNT = 3;
