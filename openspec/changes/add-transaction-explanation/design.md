@@ -34,7 +34,7 @@ Ready: the Solscan example; each #n is its real instruction number
 │  AI-generated from on-chain data. Check it against the details below. ⧉      │
 └──────────────────────────────────────────────────────────────────────────────┘
 
-Failed transaction (illustration): the cause comes first, read from the IDL error name and the logs
+Failed transaction (illustration): the cause comes first, read from the IDL error name and the failure events
 │ ✕  Swap failed: the pool returned less ANSEM than the minimum set      #6    │
 │    The program logged "ExceededSlippage". Only the fee was charged.          │
 ```
@@ -78,9 +78,9 @@ The browser reads the status code first. It parses a `200` body with a `superstr
     4. build the accounts and amounts lists     the values an index segment can point at
        build the model input                    the payload, the balance changes and the label list
        remove memo text                         see "Sender text"
-       remove compute unit log lines            see "Compute units"
+       parse logs, arguments, and names         see "Sender text"
        replace addresses and amounts            see "References in the model input"
-       apply MAX_INPUT_BYTES                    over it: drop the logs; still over it: status 'too-large'
+       apply MAX_INPUT_BYTES                    over it: status 'too-large'
     5. generateExplanation()                    one request to the configured provider, returns the model output
     6. parseExplanation()                       replaces each index with its value, returns Explanation<Segment>
     7. the response, by outcome:
@@ -109,18 +109,21 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 
 The sender of a transaction writes its memos, its program logs and the on-chain metadata of its tokens.
 
-- The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data, from its decode, and from the memo program's log lines.
+- The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data and from its decode.
 - Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback. A mint that the token list does not carry has no symbol in the model input.
-- Program logs stay in the model input, because the cause of a failed transaction is in them.
+- `@entities/untrusted-text` parses each text whose author is unknown into a closed list of variants. The model input is built from the fields of those variants, never from the raw text.
+- `parseLogEvents` gives the events of failed invocations: the cause that the runtime states, the name and number of an Anchor error, and a known message of a token program or of the runtime. Any other line is `unrecognised`, and no code forwards it. In four mainnet blocks, 609 of 706 failed transactions had no free text or an Anchor error. The rest can lose a message that only free text holds.
+- `parseArgument` gives an address, a number, a boolean, or the variant of an enum. It marks any other text, and a list of bytes, as text and does not hold it.
+- `parseName` accepts a program, instruction, or error name of at most six words, with no punctuation. A crafted name can still hold a few words.
+- `@entities/untrusted-text/server` and `model/parse-explanation.ts` import `server-only`, so a build fails when client code reaches them. `tldts` adds about 49 kB with gzip to a bundle that holds it.
 - For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
-- The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a message in the logs. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
-- The memo program writes the memo text to a log line. The server removes each `Program log:` line that the memo program writes.
+- The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a failure event. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
 
 ## Compute units
 
 A compute unit count has no reference, so `parseExplanation` rejects an answer that states a count of four or more digits.
 
-- The server removes each log line of the form `Program <id> consumed <n> of <m> compute units` from the model input. It also removes each `Program data:` line, which holds bytes the model cannot read.
+- No failure event holds a compute unit count.
 - The prompt forbids a compute unit count, limit or price and a size in bytes in a `text` segment. The arguments of a Compute Budget instruction stay in the model input.
 
 ## References in the model input
@@ -187,17 +190,19 @@ Each segment has a `type` tag and no field is optional, because the strict struc
 
 Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint, the card would label native SOL as WSOL.
 
-`parseExplanation` rejects the whole answer in seven cases:
+`parseExplanation` rejects the whole answer in these cases:
 
 - the output does not match the struct, or its `headline` holds only blank text
 - an `index` is outside its list
 - an `instructions` number is not an instruction of the transaction
 - a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text
-- a `text` segment contains a reference, `@a<index>`, `@m<index>` or `@unknown`, so the card cannot show a reference in place of its value. `buildModelInput` writes `@unknown` in place of an address in a log line that the accounts list does not hold, so a log line adds no address to the accounts list.
+- a `text` segment contains a reference, `@a<index>` or `@m<index>`, so the card cannot show a reference in place of its value
+- the text of a sentence holds a URL, a domain, or a handle that is not in the label list. `tldts` decides what is a domain, from the public suffix list and a short list of name service suffixes such as `sol`. "failed.It" with no space reads as a domain, so the prompt asks for the space.
+- the answer has more than `MAX_STEPS` steps, or a sentence has more than `MAX_TEXT_LENGTH` characters
 - a `text` segment contains a run of four or more digits, or two digits joined by one separator (`.`, `,`, `'`, `_` or whitespace) such as `270.363287`, `1 000` or `3,4`, after the names in the label list, each word of a name that holds a letter, and the error name are removed from it, longest first, so the model cannot write a raw amount as plain text. A name is split into words at each space, so `Token-2022` is exempt when the label is `Token-2022 Program`. With `Token` removed before `Token 2022 Program`, the digits `2022` remain. A label with no letter is never exempt, so a label `9999.5` does not exempt the amount `9999.5`. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it.
 - `failure` is `null` for a failed transaction, or not `null` for any other transaction
 
-The route logs each rejected answer with the case that rejected it. No retry runs.
+The route logs each rejected answer with the case that rejected it and the start of the raw answer. No retry runs.
 
 ```ts
 type ExplanationResponse =
@@ -211,13 +216,12 @@ The CDN holds a rejected answer for one hour, so repeated clicks on one transact
 
 ## Schema
 
-`model/explanation.ts` holds one `superstruct` struct of the model output. `parseExplanation` applies it before it reads an index. The prompt states the same shape as a TypeScript type for the model to read. No JSON Schema goes to the provider.
+`model/parse-explanation.ts` holds one `superstruct` struct of the model output. `parseExplanation` applies it before it reads an index. The prompt states the same shape as a TypeScript type for the model to read. No JSON Schema goes to the provider.
 
 ## Limits
 
 ```
-MAX_INPUT_BYTES      24,000. The model input as compact JSON. Over it the server drops the logs.
-                     Still over it, the route makes no model call and returns status 'too-large'.
+MAX_INPUT_BYTES      24,000. The model input as compact JSON. Over it the route makes no model call and returns status 'too-large'.
 MAX_OUTPUT_TOKENS    4,096. Passed to the model call. A truncated output fails the struct and is a rejected answer.
 MODEL_TIMEOUT_MS     30,000. Aborts the model call. The route returns 504 with no-store.
 no retry             the route makes one `fetch` call and never repeats it
@@ -264,7 +268,7 @@ The eval is not built. It needs provider keys as secrets of `solana-foundation/e
 ```
 ci.yaml                    unit tests stub the model, read no key, and run in every repository
 explanation-eval.yml       calls the real model on the eval transactions
-    on: workflow_dispatch (input: model), and push to master on server.ts, model/explanation.ts and eval/
+    on: workflow_dispatch (input: model), and push to master on server.ts, model/, and eval/
     if: github.repository == 'solana-foundation/explorer'
 ```
 
@@ -292,12 +296,15 @@ packages/entity-inspector/src/index.ts                          exports createTr
 app/features/transaction-explanation/
     env.ts                                  the flag, the model id and the provider URL, with their defaults
     model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation, Segment,
-                                            ExplanationResponse, the structs, parseExplanation
+                                            ExplanationResponse, the structs of the response
+    model/parse-explanation.ts              parseExplanation and the struct of the model output; server-only
+    model/stub-answer.ts                    buildStubAnswer: the sample answer of the model id "stub"
     model/model-input.ts                    buildModelInput: the model input with its references
     server.ts                               the prompt, the limits, generateExplanation(), explainTransaction()
     api/fetch-explanation.ts                the browser request; maps each response to a card state
     ui/BaseTransactionExplanation.tsx       the five states, with a story
     ui/TransactionExplanation.tsx           fetches on click, sends the GA4 events
+app/entities/untrusted-text/                                    the parsers of text whose author is unknown; server-only
 app/shared/lib/analytics/transaction-explanation.ts             the three GA4 events
 app/api/transaction-explanation/[version]/[cluster]/[signature]/route.ts
 app/features/transaction/lib/token-balance-rows.ts              generateTokenBalanceRows calls @explorer/utils

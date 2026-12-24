@@ -81,7 +81,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
 
 describe('buildModelInput', () => {
     it('should hold a reference in place of each address, and point each reference at its address', () => {
-        const { context, input } = buildModelInput(inspected([`Program ${TOKEN_PROGRAM} invoke [1]`]), OPTIONS);
+        const { context, input } = buildModelInput(inspected(), OPTIONS);
 
         expect(input).not.toMatch(ADDRESS_RUN);
         expect(JSON.parse(input ?? '')).toMatchObject({
@@ -91,7 +91,6 @@ describe('buildModelInput', () => {
             ],
             instructions: [{ amount: '@m2', number: 1, program: '@a3', roles: { destination: '@a5' } }, { number: 2 }],
             labels: { '@a3': 'Token Program' },
-            logs: ['Program @a3 invoke [1]'],
         });
         expect(context.accounts[5]).toBe(DESTINATION);
         expect(context.amounts).toEqual([
@@ -171,51 +170,62 @@ describe('buildModelInput', () => {
         expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{ info: { lamports: '5000000000' } }, {}] });
     });
 
-    it('should hold the byte length of a memo and not its text, in the instruction and in the logs', () => {
-        const { input } = buildModelInput(
-            inspected([
-                `Program ${MEMO_PROGRAM} invoke [1]`,
-                `Program log: Memo (len 21): "${MEMO_TEXT}"`,
-                `Program ${MEMO_PROGRAM} success`,
-                'Program log: Instruction: Transfer',
+    it('should hold the byte length of a memo and not its text', () => {
+        const { input } = buildModelInput(inspected(), OPTIONS);
+
+        expect(input).not.toContain('evil.example');
+        expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{}, { memo_bytes: 21 }] });
+    });
+
+    it('should hold no text that the sender wrote to a log or to an argument', () => {
+        const transaction = failed([
+            `Program ${TOKEN_PROGRAM} invoke [1]`,
+            `Program log: ${MEMO_TEXT}`,
+            `Program ${TOKEN_PROGRAM} failed: custom program error: 0x1771`,
+        ]);
+        const [transfer] = transaction.payload.entity.instructions;
+        if (transfer?.decoded) transfer.decoded.info = { amount: 5, name: MEMO_TEXT };
+
+        const { input } = buildModelInput(transaction, OPTIONS);
+
+        expect(input).not.toContain('evil.example');
+        expect(JSON.parse(input ?? '')).toMatchObject({
+            failure_events: [{ cause: { code: 6001, kind: 'custom' }, event: 'failed', program: '@a3' }],
+            instructions: [{ info: { amount: '5', name: '<text omitted>' } }, {}],
+        });
+    });
+
+    it('should hold the name of an Anchor error, and allow it in the answer', () => {
+        const { context, input } = buildModelInput(
+            failed([
+                `Program ${TOKEN_PROGRAM} invoke [1]`,
+                'Program log: AnchorError occurred. Error Code: Slippage6001. Error Number: 6001. Error Message: x.',
+                `Program ${TOKEN_PROGRAM} failed: custom program error: 0x1771`,
             ]),
             OPTIONS,
         );
 
-        expect(input).not.toContain('evil.example');
-        expect(JSON.parse(input ?? '')).toMatchObject({
-            instructions: [{}, { memo_bytes: 21 }],
-            logs: ['Program @a4 invoke [1]', 'Program @a4 success', 'Program log: Instruction: Transfer'],
+        expect(JSON.parse(input ?? '').failure_events[0]).toEqual({
+            code: 6001,
+            event: 'anchor-error',
+            name: 'Slippage6001',
+            program: '@a3',
         });
+        expect(context.labels).toContain('Slippage6001');
     });
 
-    it('should hold no log line that states the compute units a program consumed, and no event bytes', () => {
-        const { input } = buildModelInput(
-            inspected([`Program ${TOKEN_PROGRAM} consumed 14677 of 84133 compute units`, 'Program data: AQIDBA==']),
-            OPTIONS,
-        );
+    it('should drop a program, instruction, or error name that is not a name', () => {
+        const transaction = failed();
+        const [transfer] = transaction.payload.entity.instructions;
+        if (transfer?.decoded) Object.assign(transfer.decoded, { program: MEMO_TEXT, type: MEMO_TEXT });
 
-        expect(JSON.parse(input ?? '').logs).toEqual([]);
-    });
-
-    it('should give no reference to an address that only a log line holds', () => {
-        const logOnly = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
-        const { context, input } = buildModelInput(
-            inspected([`Program log: refund via ${logOnly} to ${PAYER}`]),
-            OPTIONS,
-        );
-
-        expect(JSON.parse(input ?? '').logs).toEqual(['Program log: refund via @unknown to @a0']);
-        expect(context.accounts).not.toContain(logOnly);
-    });
-
-    it('should drop the logs of a transaction that is over the cap only with them', () => {
-        const { input } = buildModelInput(inspected([`Program log: ${'x'.repeat(2000)}`]), {
+        const { input } = buildModelInput(transaction, {
             ...OPTIONS,
-            maxBytes: 1500,
+            errorName: MEMO_TEXT,
+            getLabel: (_address, decodedProgramName) => decodedProgramName,
         });
 
-        expect(JSON.parse(input ?? '')).not.toHaveProperty('logs');
+        expect(input).not.toContain('evil.example');
     });
 
     it('should give no input for a transaction that is over the cap without its logs', () => {

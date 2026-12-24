@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ParseContext, parseExplanation } from '../explanation';
+import { MAX_STEPS, MAX_TEXT_LENGTH, type ParseContext, parseExplanation } from '../parse-explanation';
 
 const PAYER = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
 const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -76,7 +76,7 @@ describe('parseExplanation', () => {
         ['an output cut before the object is complete', '{"kind":"swap","headline":[{"type":"te'],
         ['no output', undefined],
     ])('should reject %s', (_name, modelOutput) => {
-        expect(parseExplanation(modelOutput, CONTEXT)).toEqual({ rejectCase: 'struct', status: 'rejected' });
+        expect(parseExplanation(modelOutput, CONTEXT)).toMatchObject({ rejectCase: 'struct', status: 'rejected' });
     });
 
     it.each([
@@ -85,59 +85,87 @@ describe('parseExplanation', () => {
         ['an instruction number', { steps: [{ instructions: [4], segments: [] }] }, 'instruction'],
         ['the instruction number zero', { steps: [{ instructions: [0], segments: [] }] }, 'instruction'],
     ])('should reject %s outside the transaction', (_name, overrides, rejectCase) => {
-        expect(parseExplanation(output(overrides), CONTEXT)).toEqual({ rejectCase, status: 'rejected' });
+        expect(parseExplanation(output(overrides), CONTEXT)).toMatchObject({ rejectCase, status: 'rejected' });
     });
 
     it('should reject an address or a reference written as text', () => {
-        expect(withText(`Sent to ${PAYER}`)).toEqual({ rejectCase: 'address', status: 'rejected' });
-        expect(withText('a nonce account, @a0 in the input')).toEqual({ rejectCase: 'reference', status: 'rejected' });
-        expect(withText('paid @m3')).toEqual({ rejectCase: 'reference', status: 'rejected' });
-        expect(withText('refunded to @unknown')).toEqual({ rejectCase: 'reference', status: 'rejected' });
+        expect(withText(`Sent to ${PAYER}`)).toMatchObject({ rejectCase: 'address', status: 'rejected' });
+        expect(withText('a nonce account, @a0 in the input')).toMatchObject({
+            rejectCase: 'reference',
+            status: 'rejected',
+        });
+        expect(withText('paid @m3')).toMatchObject({ rejectCase: 'reference', status: 'rejected' });
+    });
+
+    it.each([
+        ['a link', { headline: [{ text: 'Claim at evil.xyz', type: 'text' }] }, 'link'],
+        [
+            'a sentence over the length limit',
+            { headline: [{ text: 'a '.repeat(MAX_TEXT_LENGTH), type: 'text' }] },
+            'length',
+        ],
+        [
+            'more steps than the limit',
+            { steps: Array(MAX_STEPS + 1).fill({ instructions: [1], segments: [] }) },
+            'steps',
+        ],
+    ])('should reject %s, and keep the raw answer', (_case, overrides, rejectCase) => {
+        const parsed = parseExplanation(output(overrides), CONTEXT);
+
+        expect(parsed).toMatchObject({ rejectCase, status: 'rejected' });
+        expect(parsed).toHaveProperty('raw', JSON.stringify(output(overrides)).slice(0, 1000));
+    });
+
+    it('should accept a domain that a label holds', () => {
+        expect(withText('Deposited into Save.Finance', { ...CONTEXT, labels: ['Save.Finance'] }).status).toBe('ok');
     });
 
     it('should reject a raw amount written as text', () => {
-        expect(withText('Sold 270363287 units')).toEqual({ rejectCase: 'number', status: 'rejected' });
-        expect(withText('Sold 270.363287 ANSEM')).toEqual({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sold 270363287 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sold 270.363287 ANSEM')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
     });
 
     it('should reject an address or an amount that two text segments form together', () => {
         const split = (first: string, second: string) =>
             parseExplanation(output({ headline: [first, second].map(text => ({ text, type: 'text' })) }), CONTEXT);
 
-        expect(split(PAYER.slice(0, 22), PAYER.slice(22))).toEqual({ rejectCase: 'address', status: 'rejected' });
-        expect(split('Sold 999', '999 units')).toEqual({ rejectCase: 'number', status: 'rejected' });
+        expect(split(PAYER.slice(0, 22), PAYER.slice(22))).toMatchObject({ rejectCase: 'address', status: 'rejected' });
+        expect(split('Sold 999', '999 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
     });
 
     it('should reject an amount that holds the digits of the custom code or of a label', () => {
         const failure = [{ text: 'Tried to send 1111.11 tokens', type: 'text' }];
         const failed = { ...CONTEXT, customErrorCode: 1, failed: true };
 
-        expect(parseExplanation(output({ failure }), failed)).toEqual({ rejectCase: 'number', status: 'rejected' });
-        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['9', '.', '9999.5'] })).toEqual({
+        expect(parseExplanation(output({ failure }), failed)).toMatchObject({
             rejectCase: 'number',
             status: 'rejected',
         });
-        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['USDC 9999.5'] })).toEqual({
+        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['9', '.', '9999.5'] })).toMatchObject({
+            rejectCase: 'number',
+            status: 'rejected',
+        });
+        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['USDC 9999.5'] })).toMatchObject({
             rejectCase: 'number',
             status: 'rejected',
         });
     });
 
     it('should reject an amount written with grouped digits or with digits outside ASCII', () => {
-        expect(withText('Sent 1 000 000 units')).toEqual({ rejectCase: 'number', status: 'rejected' });
-        expect(withText('Sent １２３４５ units')).toEqual({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sent 1 000 000 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sent １２３４５ units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
     });
 
     it('should reject an answer with no headline, or with an empty failure for a failed transaction', () => {
-        expect(parseExplanation(output({ headline: [] }), CONTEXT)).toEqual({
+        expect(parseExplanation(output({ headline: [] }), CONTEXT)).toMatchObject({
             rejectCase: 'struct',
             status: 'rejected',
         });
-        expect(parseExplanation(output({ headline: [{ text: '  ', type: 'text' }] }), CONTEXT)).toEqual({
+        expect(parseExplanation(output({ headline: [{ text: '  ', type: 'text' }] }), CONTEXT)).toMatchObject({
             rejectCase: 'struct',
             status: 'rejected',
         });
-        expect(parseExplanation(output({ failure: [] }), { ...CONTEXT, failed: true })).toEqual({
+        expect(parseExplanation(output({ failure: [] }), { ...CONTEXT, failed: true })).toMatchObject({
             rejectCase: 'struct',
             status: 'rejected',
         });
@@ -159,10 +187,9 @@ describe('parseExplanation', () => {
     });
 
     it('should reject a note that states an amount as text', () => {
-        expect(parseExplanation(output({ note: [{ text: 'Paid 0.5 SOL of rent', type: 'text' }] }), CONTEXT)).toEqual({
-            rejectCase: 'number',
-            status: 'rejected',
-        });
+        expect(
+            parseExplanation(output({ note: [{ text: 'Paid 0.5 SOL of rent', type: 'text' }] }), CONTEXT),
+        ).toMatchObject({ rejectCase: 'number', status: 'rejected' });
     });
 
     it('should name each instruction of a step once', () => {
@@ -211,8 +238,11 @@ describe('parseExplanation', () => {
     it('should reject a failure field that disagrees with the status of the transaction', () => {
         const failure = [{ text: 'Slippage exceeded', type: 'text' }];
 
-        expect(parseExplanation(output({ failure }), CONTEXT)).toEqual({ rejectCase: 'failure', status: 'rejected' });
-        expect(parseExplanation(output(), { ...CONTEXT, failed: true })).toEqual({
+        expect(parseExplanation(output({ failure }), CONTEXT)).toMatchObject({
+            rejectCase: 'failure',
+            status: 'rejected',
+        });
+        expect(parseExplanation(output(), { ...CONTEXT, failed: true })).toMatchObject({
             rejectCase: 'failure',
             status: 'rejected',
         });

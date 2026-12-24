@@ -80,6 +80,9 @@ Alternatives considered:
 - **Devnet and testnet at launch.** Rejected: a transaction on those clusters costs nothing to send, so sender-written logs and uncached requests are free to produce.
 - **Memo text in the model input.** Rejected: spam transactions carry memos with a domain to visit, and the model can repeat the domain on the card.
 - **Accept any number in a `text` segment.** Rejected: most program arguments are raw integers in the model input, so the model can write `270363287` for an amount of 270.363287. The rule allows up to three digits, so "2 of 3 signers" passes.
+- **Filter the log lines and send the rest.** Rejected: the raw text of each accepted line still reaches the model. A parser with a closed list of events leaves an unknown line out by default.
+- **`linkify-it` or `linkifyjs` for the links in an answer.** Rejected: of 67 test cases, they missed 10 and 11. `tldts` with the name service suffixes missed one, a reserved suffix that nobody can register.
+- **A second model call that judges the logs or the answer.** Rejected: the injected text can address the judge too, and each explanation then costs two calls.
 - **Keep the compute unit log lines in the model input.** Rejected: a compute unit count has no reference, and 13 of 100 answers stated one and were rejected.
 - **Replace a reference in a `text` segment with an index segment.** Rejected: some of these sentences describe the input, for example "a nonce account, @a5 in the input", and stay wrong with an address in place of the reference. The reject case costs 3 of 100 answers.
 
@@ -89,7 +92,7 @@ Alternatives considered:
 
 - A card above the Summary card shows an Explain button. A click requests `GET /api/transaction-explanation/<version>/<cluster>/<signature>`.
 - The route fetches and decodes the finalized transaction with `@explorer/entity-inspector`, builds the model input, calls the configured model, and parses the answer with `parseExplanation`.
-- The model input holds references in place of addresses and amounts. It holds no memo text, no on-chain token symbol and no compute unit log line.
+- The model input holds references in place of addresses and amounts. It holds no memo text, no on-chain token symbol, and no raw log line.
 - The CDN caches each answer by version, cluster and signature.
 - The firewall denies a request that is not same-origin, limits requests per IP, and keeps Bot Filter on the route. The route refuses a request that BotID does not verify.
 - Each provider key has a spend limit. Past it the card shows that explanations are paused.
@@ -115,7 +118,7 @@ Cost:
 
 Wrong output that remains possible:
 
-- Program logs are sender-written, so a crafted transaction can steer the wording, and a log line can hold a domain that the model repeats.
+- A program or error name reaches the model, so a crafted name can put a few words into the prompt. The parser of the answer rejects a link, a domain, and a handle.
 - A valid index in the wrong place shows a real amount next to the wrong step. The hand check found none in the headlines of three swaps, and covered no other transaction.
 - A raw integer of up to three digits passes the rule for numbers in text. Accepted answers in the spike hold "45 lots" and "a commission of 3".
 - A program with no explorer name gets its IDL name as a label, so the parse allows the digits in that name. The upgrade authority of the program writes the IDL, so the upgrade authority chooses text that the model can repeat on the card.
@@ -128,7 +131,7 @@ Code and platform:
 - The `Sec-Fetch-Site` rule holds for browsers only. Bot Filter and `checkBotId()` are the controls for any other client. Safari sends the header from version 16.4.
 - GA4 receives the signature of each transaction a reader asks to explain. `receipt.ts` already sends the signature for receipt events.
 - A step links to top-level instructions only.
-- A failed transaction over `MAX_INPUT_BYTES` loses its logs, so the model reads the cause from the `err` field alone.
+- The free text of a program log does not reach the model. The card says that the reason is not known when only that text states it.
 
 Open questions:
 

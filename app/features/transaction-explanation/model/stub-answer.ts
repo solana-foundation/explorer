@@ -1,4 +1,4 @@
-import type { ParseContext } from './explanation';
+import type { ParseContext } from './parse-explanation';
 
 const MAX_STEPS = 6;
 
