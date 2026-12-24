@@ -10,6 +10,7 @@ describe('parseModelText', () => {
         ['a domain that a label holds', 'Deposited into save.finance'],
         ['a label in backticks', 'Deposited into `save.finance`'],
         ['a label that holds a domain after a hyphen', 'Deposited into my-save.finance'],
+        ['an @ before two characters', 'the rate @ab'],
         ['text at the length limit', 'a'.repeat(60)],
     ])('should accept %s', (_case, text) => {
         expect(parseModelText(OPTIONS, text)).toEqual({ status: 'ok', text });
@@ -56,7 +57,7 @@ describe('parseModelText', () => {
         ['a domain before an underscore', 'claim at evil.com_'],
         ['a domain before a hyphen', 'claim at evil.com-now'],
         ['a domain whose label is a symbol', 'claim at 💩.la'],
-        ['a handle', 'ask @evil_support'],
+        ['a handle of three characters', 'ask @abc'],
     ])('should reject %s', (_case, text) => {
         expect(parseModelText(OPTIONS, text)).toMatchObject({ reason: 'link', status: 'rejected' });
     });

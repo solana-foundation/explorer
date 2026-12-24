@@ -100,7 +100,7 @@ describe('parseExplanation', () => {
     });
 
     it('should reject an address or a reference written as text', () => {
-        expect(withText(`Sent to ${PAYER}`)).toMatchObject({ rejectCase: 'address', status: 'rejected' });
+        expect(withText(`Sent to ${PAYER.slice(0, 32)}`)).toMatchObject({ rejectCase: 'address', status: 'rejected' });
         expect(withText('a nonce account, @a0 in the input')).toMatchObject({
             rejectCase: 'reference',
             status: 'rejected',
@@ -139,7 +139,7 @@ describe('parseExplanation', () => {
     });
 
     it('should reject a raw amount written as text', () => {
-        expect(withText('Sold 270363287 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
+        expect(withText('Sold 9999 units')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
         expect(withText('Sold 270.363287 ANSEM')).toMatchObject({ rejectCase: 'number', status: 'rejected' });
     });
 
@@ -193,6 +193,10 @@ describe('parseExplanation', () => {
             rejectCase: 'number',
             status: 'rejected',
         });
+    });
+
+    it.each(['99Token2022', 'Token2022.5'])('should reject %s, which holds an allowed name', text => {
+        expect(withText(`Sold ${text}`)).toMatchObject({ rejectCase: 'number', status: 'rejected' });
     });
 
     it('should accept a count after a name that ends in digits', () => {
@@ -344,18 +348,42 @@ describe('parseExplanation', () => {
         });
     });
 
+    it.each([
+        ['a longer word after a SOL amount', 0, ' SOLD the rest'],
+        ['the word after a token amount', 1, ' SOL pool shares'],
+    ])('should keep SOL in %s', (_case, index, after) => {
+        const headline = [
+            { index, type: 'amount' },
+            { text: after, type: 'text' },
+        ];
+
+        expect(parseExplanation(output({ headline }), CONTEXT)).toMatchObject({
+            explanation: { headline: [{ type: 'amount' }, { text: after }] },
+        });
+    });
+
+    it('should not join the text on the two sides of an address into a domain', () => {
+        const headline = [
+            { text: 'Closed evil.', type: 'text' },
+            { index: 0, type: 'account' },
+            { text: 'xyz', type: 'text' },
+        ];
+
+        expect(parseExplanation(output({ headline }), CONTEXT).status).toBe('ok');
+    });
+
     it('should accept a number that is not an amount', () => {
         const failed = { ...CONTEXT, customErrorCode: 6001, failed: true };
         const failure = [{ text: 'The program returned 6001 (0x1771)', type: 'text' }];
 
-        expect(withText('Approved by 2 of 3 signers with Token2022').status).toBe('ok');
+        expect(withText('Approved by 200 of 300 signers with Token2022').status).toBe('ok');
         expect(parseExplanation(output({ failure }), failed).status).toBe('ok');
     });
 
     it('should accept one word of a label that holds digits', () => {
         const context = { ...CONTEXT, labels: explorerLabels('Token-2022 Program', 'Ed25519 SigVerify Precompile') };
 
-        expect(withText('Moved a Token-2022 token', context).status).toBe('ok');
+        expect(withText('Moved a token-2022 token', context).status).toBe('ok');
         expect(withText('Verified an Ed25519 signature', context).status).toBe('ok');
     });
 

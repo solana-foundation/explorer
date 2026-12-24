@@ -125,7 +125,7 @@ describe('CUProfilingSection', () => {
 
         it('should fall back to the position while the IDL fetch is in flight', () => {
             mockTransaction([jupiterRoute()], [invocation(JUPITER_PROGRAM, 159483)]);
-            useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: true });
+            useProgramIdlNames.mockReturnValue({ idlNames: new Map(), settled: false });
 
             renderSection();
 

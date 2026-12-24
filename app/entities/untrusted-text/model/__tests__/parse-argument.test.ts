@@ -14,9 +14,14 @@ describe('parseArgument', () => {
         ['an absent value', null, { kind: 'empty' }],
         ['free text', 'claim at evil.example', { kind: 'text' }],
         ['one word', 'claim', { kind: 'text' }],
+        ['a number before a word', '5 claim', { kind: 'text' }],
+        ['a number after a word', 'claim 5', { kind: 'text' }],
+        ['a number over the length limit', '1'.repeat(81), { kind: 'text' }],
         ['a typed byte array', new Uint8Array([99, 108]), { kind: 'text' }],
         ['a list of bytes that can spell text', [...new TextEncoder().encode('evil.com')], { kind: 'text' }],
-        ['a short list of numbers', [50, 50], { items: [number('50'), number('50')], kind: 'list' }],
+        ['a list of the highest byte', Array(8).fill(255), { kind: 'text' }],
+        ['a list too short for text', Array(7).fill(50), { items: Array(7).fill(number('50')), kind: 'list' }],
+        ['a list with a number over a byte', Array(8).fill(256), { items: Array(8).fill(number('256')), kind: 'list' }],
     ])('should parse %s', (_case, value, expected) => {
         expect(parseArgument(value)).toEqual(expected);
     });

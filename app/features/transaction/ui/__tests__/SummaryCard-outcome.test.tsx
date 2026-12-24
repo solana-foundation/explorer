@@ -4,8 +4,9 @@ import { FetchStatus } from '@providers/cache';
 import { PublicKey } from '@solana/web3.js';
 import { mockParsedTransactionDetails, mockTransactionStatus } from '@storybook-config/__fixtures__/transactions';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import type { SWRConfiguration } from 'swr';
 
-import { swrWrapper } from '@/app/__tests__/swr-hook';
+import { FAST_RETRY, swrWrapper } from '@/app/__tests__/swr-hook';
 import { invariant } from '@/app/shared/lib/invariant';
 import { AutoRefresh } from '@/app/shared/lib/use-auto-refresh';
 
@@ -279,6 +280,42 @@ describe('SummaryCard outcome row', () => {
             );
         });
 
+        it('should send no second event when a retry of a failed IDL fetch names the error', async () => {
+            const err = { InstructionError: [0, { Custom: 6001 }] };
+            mocks.fetch.mockResolvedValueOnce({ ok: false, status: 502 }).mockResolvedValue({
+                json: async () => ({ idls: { anchor: { errors: [{ code: 6001, name: 'InvalidTick' }] } } }),
+                ok: true,
+            });
+            renderSummary({
+                parsed: transaction({
+                    err,
+                    logMessages: [
+                        `Program ${CALLED_PROGRAM} invoke [1]`,
+                        `Program ${CALLED_PROGRAM} failed: custom program error: 0x1771`,
+                    ],
+                }),
+                status: mockTransactionStatus({ err }),
+                swr: { ...FAST_RETRY, shouldRetryOnError: true },
+            });
+
+            expect(await screen.findByText('InvalidTick', { exact: false })).toBeInTheDocument();
+            expect(mocks.gtag.mock.calls).toEqual([
+                ['event', 'tx_outcome_viewed', expect.objectContaining({ outcome_class: 'program-error-code' })],
+            ]);
+        });
+
+        it('should send the class of a failed transaction whose details fetch failed', async () => {
+            renderSummary({ parsed: { status: FetchStatus.FetchFailed }, status: MOCK_FAILED_STATUS });
+
+            await waitFor(() =>
+                expect(mocks.gtag).toHaveBeenCalledWith(
+                    'event',
+                    'tx_outcome_viewed',
+                    expect.objectContaining({ outcome_class: 'builtin-instruction-error' }),
+                ),
+            );
+        });
+
         it('should wait for the IDL names of the instructions, then send the class of the named call', async () => {
             const respondFor = deferIdlResponses();
             renderSummary({
@@ -313,10 +350,11 @@ describe('SummaryCard outcome row', () => {
 function renderSummary({
     parsed = MOCK_PARSED_TX,
     status = MOCK_STATUS,
-}: { parsed?: typeof MOCK_PARSED_TX; status?: typeof MOCK_STATUS } = {}) {
+    swr = {},
+}: { parsed?: typeof MOCK_PARSED_TX; status?: typeof MOCK_STATUS; swr?: SWRConfiguration } = {}) {
     const parsedEntries = { [DEFAULT_SIGNATURE]: parsed };
     const Providers = withTransactionProviders(parsedEntries, { [DEFAULT_SIGNATURE]: status });
-    const Swr = swrWrapper({ dedupingInterval: 0, shouldRetryOnError: false });
+    const Swr = swrWrapper({ dedupingInterval: 0, shouldRetryOnError: false, ...swr });
 
     const view = render(<SummaryCard signature={DEFAULT_SIGNATURE} autoRefresh={AutoRefresh.Inactive} />, {
         wrapper: ({ children }) => (

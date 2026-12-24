@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectionFailure, reported } from '@/app/__tests__/rpc-errors';
 import { Logger } from '@/app/shared/lib/logger';
 
-import { MAX_OUTPUT_TOKENS } from '../api/model-provider';
+import { MAX_OUTPUT_TOKENS, MODEL_TIMEOUT_MS } from '../config';
 import { STUB_MODEL } from '../env';
 import { explainTransaction } from '../server';
 
@@ -116,7 +116,9 @@ describe('explainTransaction', () => {
         vi.mocked(Logger.warn).mockClear();
     });
 
-    it('should call the configured provider once with the model, the token limit and no address', async () => {
+    it('should call the configured provider once with the model, both limits and no address', async () => {
+        const { signal } = new AbortController();
+        const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(signal);
         fetchMock.mockResolvedValue(completion(`\`\`\`json\n${JSON.stringify(ANSWER)}\n\`\`\``));
 
         const result = await explainTransaction(CONTEXT, inspected());
@@ -146,7 +148,8 @@ describe('explainTransaction', () => {
         expect(init.headers.Authorization).toBe('Bearer key');
         expect(body).toMatchObject({ max_tokens: MAX_OUTPUT_TOKENS, model: MODEL, reasoning_effort: 'low' });
         expect(body.messages[1].content).not.toContain(PAYER);
-        expect(init.signal).toBeInstanceOf(AbortSignal);
+        expect(timeout).toHaveBeenLastCalledWith(MODEL_TIMEOUT_MS);
+        expect(init.signal).toBe(signal);
     });
 
     it.each([
@@ -212,14 +215,7 @@ describe('explainTransaction', () => {
 
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            expect.objectContaining({
-                sentryExtras: expect.objectContaining({
-                    detail: 'account 9',
-                    finishReason: 'length',
-                    path: 'headline',
-                    rejectCase: 'index',
-                }),
-            }),
+            reported({ detail: 'account 9', finishReason: 'length', path: 'headline', rejectCase: 'index' }),
         );
     });
 
@@ -307,12 +303,12 @@ describe('explainTransaction', () => {
 
     it('should give the start of the body of a provider error that is not mapped, without the key', async () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', 'sk-secret');
-        const body = `Wrong key sk-secret ${'x'.repeat(2000)}`;
+        const body = JSON.stringify({ error: { message: `Wrong key sk-secret ${'x'.repeat(2000)}` } });
         fetchMock.mockResolvedValue(new Response(body, { status: 400 }));
 
         expect(await explainTransaction(CONTEXT, inspected())).toMatchObject({
             kind: 'error',
-            providerAnswer: { body: `Wrong key <key> ${'x'.repeat(2000)}`.slice(0, 1000), status: 400 },
+            providerAnswer: { body: body.replace('sk-secret', '<key>').slice(0, 1000), status: 400 },
         });
     });
 
@@ -418,12 +414,18 @@ describe('explainTransaction', () => {
         ]);
     });
 
+    it('should send no report for an unavailable token lookup, which the lookup itself reports', async () => {
+        const transaction = inspected();
+        transaction.balanceChanges = [{ account: PAYER, asset: 'token', delta: '1', mint: MINT }];
+        vi.mocked(lookupTokenInfos).mockResolvedValueOnce({ kind: 'unavailable' });
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        expect(await explainTransaction(CONTEXT, transaction)).toMatchObject({ isDegraded: true });
+        expect(Logger.warn).not.toHaveBeenCalled();
+    });
+
     it.each([
         ['an IDL fetch failed', (transaction: InspectedTransaction) => void (transaction.hasIdlFailure = true)],
-        [
-            'the token lookup is unavailable',
-            () => void vi.mocked(lookupTokenInfos).mockResolvedValueOnce({ kind: 'unavailable' }),
-        ],
         [
             'the token lookup throws',
             () => void vi.mocked(lookupTokenInfos).mockRejectedValueOnce(new Error('fetch failed')),
@@ -459,7 +461,9 @@ describe('explainTransaction', () => {
         ]);
     });
 
-    it('should give the model the IDL name of the custom error of the failed program', async () => {
+    it('should give the model the IDL name of the custom error of the failed program, from a fetch with a time limit', async () => {
+        const { signal } = new AbortController();
+        vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(signal);
         vi.mocked(resolveProgramIdlNames).mockResolvedValueOnce({
             programName: undefined,
             resolveErrorName: code => (code === 6001 ? 'SlippageExceeded' : undefined),
@@ -469,7 +473,9 @@ describe('explainTransaction', () => {
 
         await explainTransaction(CONTEXT, failedWithCustomError());
 
-        expect(vi.mocked(resolveProgramIdlNames).mock.calls[0]?.[1]).toBe(PROGRAM);
+        const [, programAddress, options] = vi.mocked(resolveProgramIdlNames).mock.lastCall ?? [];
+        expect(programAddress).toBe(PROGRAM);
+        expect(options?.abortSignal).toBe(signal);
         expect(readModelInput()).toMatchObject({ error_name: 'SlippageExceeded', failed_instruction: 1 });
     });
 
@@ -566,7 +572,7 @@ describe('explainTransaction', () => {
         ]);
     });
 
-    it('should answer too-large and make no call for a transaction over the input cap without its logs', async () => {
+    it('should answer too-large and make no call for a transaction over the input cap', async () => {
         const transaction = inspected();
         const [instruction] = transaction.payload.entity.instructions;
         transaction.payload.entity.instructions = Array.from({ length: 600 }, () => instruction).flatMap(

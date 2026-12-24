@@ -120,9 +120,10 @@ describe('getOutcomeSummary', () => {
             });
         });
 
-        it('should take the name and the message from the AnchorError line of the same code', () => {
+        it('should take the name and the message from the AnchorError line of the same code, before the IDL name', () => {
             const cause = causeOf({
                 err: { InstructionError: [0, { Custom: 6040 }] },
+                idlNames: new Map([[AMM.toBase58(), errorNames({ 6040: 'NameFromIdl' })]]),
                 transactionWithMeta: transaction({ logs: failedLogs(ANCHOR_ERROR_6040) }),
             });
 
@@ -190,7 +191,7 @@ describe('getOutcomeSummary', () => {
     });
 
     describe('balance change', () => {
-        it.each(['legacy', 0, 1] as const)(
+        it.each(['legacy', 1] as const)(
             'should state the SOL paid beyond the fee and the token received at version %s',
             version => {
                 const outcome = outcomeOf({

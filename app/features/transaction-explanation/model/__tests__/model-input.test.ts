@@ -94,12 +94,15 @@ describe('buildModelInput', () => {
 
         expect(input).not.toMatch(ADDRESS_RUN);
         expect(JSON.parse(input ?? '')).toMatchObject({
+            amounts: ['@m0 = 0.000005', '@m1 = 270.363287', '@m2 = 270.363287'],
             balance_changes: [
                 { account: '@a0', amount: '@m0', asset: 'SOL', change: 'decrease' },
                 { account: '@a1', amount: '@m1', change: 'decrease', mint: '@a2', owner: '@a0' },
             ],
             instructions: [{ amount: '@m2', number: 1, program: '@a3', roles: { destination: '@a5' } }, { number: 2 }],
             labels: { '@a3': 'Token Program' },
+            signers: ['@a0'],
+            status: 'success',
         });
         expect(context.accounts[5]).toBe(DESTINATION);
         expect(context.amounts).toEqual([
@@ -285,14 +288,35 @@ describe('buildModelInput', () => {
         expect(input).not.toContain('evil.example');
     });
 
-    it('should give no input for a transaction that is over the cap without its logs', () => {
+    it('should hold the known message that a token program logs for its failure', () => {
+        const { input } = buildModelInput(
+            failed([
+                `Program ${TOKEN_PROGRAM_ADDRESS} invoke [1]`,
+                'Program log: Error: insufficient funds',
+                `Program ${TOKEN_PROGRAM_ADDRESS} failed: custom program error: 0x1`,
+            ]),
+            OPTIONS,
+        );
+
+        expect(JSON.parse(input ?? '').failure_events[0]).toEqual({
+            event: 'known-error',
+            message: 'insufficient funds',
+            program: '@a3',
+        });
+    });
+
+    it('should give no input for a transaction that is over the cap', () => {
         expect(buildModelInput(inspected(), { ...OPTIONS, maxBytes: 100 }).input).toBeUndefined();
     });
 
     it('should hold the number of the failed instruction and the error name, and label the name as one that its program chose', () => {
         const { context, input = '' } = buildModelInput(failed(), { ...OPTIONS, errorName: 'Error6001' });
 
-        expect(JSON.parse(input)).toMatchObject({ error_name: 'Error6001', failed_instruction: 1 });
+        expect(JSON.parse(input)).toMatchObject({
+            error_name: 'Error6001',
+            failed_instruction: 1,
+            status: 'failed',
+        });
         expect(context).toMatchObject({ customErrorCode: 6001, failed: true });
         expect(context.labels).toContainEqual({ source: 'program', text: 'Error6001' });
     });

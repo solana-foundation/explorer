@@ -1,4 +1,5 @@
 import { gen } from '@__fixtures__/gen';
+import type { PublicKey } from '@solana/web3.js';
 import { render, screen } from '@testing-library/react';
 
 import { OutcomeValue } from '../OutcomeValue';
@@ -12,7 +13,11 @@ vi.mock('@/app/providers/accounts/tokens', async importOriginal => ({
     ...(await importOriginal<typeof import('@/app/providers/accounts/tokens')>()),
     useScaledUiAmountMultiplier: () => ({ multiplier: mocks.multiplier, status: 'known' }),
 }));
-vi.mock('@components/common/Address', () => ({ Address: () => <span>address</span> }));
+vi.mock('@components/common/Address', () => ({
+    Address: ({ pubkey, fetchTokenLabelInfo }: { pubkey: PublicKey; fetchTokenLabelInfo?: boolean }) => (
+        <span>{fetchTokenLabelInfo ? `token label of ${pubkey.toBase58()}` : pubkey.toBase58()}</span>
+    ),
+}));
 
 describe('OutcomeValue', () => {
     afterEach(() => {
@@ -41,7 +46,7 @@ describe('OutcomeValue', () => {
             />,
         );
 
-        expect(container.textContent).toBe('Paid 3,022.42237998 address');
+        expect(container.textContent).toBe(`Paid 3,022.42237998 token label of ${MINT}`);
     });
 
     it('should state the paid amounts, then the received amounts', () => {
@@ -65,7 +70,7 @@ describe('OutcomeValue', () => {
             />,
         );
 
-        expect(container.textContent).toBe('Paid ◎0.000042665, received 270 address');
+        expect(container.textContent).toBe(`Paid ◎0.000042665, received 270 token label of ${MINT}`);
     });
 
     it('should start the sentence with Received when the subject paid nothing', () => {
@@ -83,6 +88,24 @@ describe('OutcomeValue', () => {
         );
 
         expect(container.textContent).toBe('Received ◎1');
+    });
+
+    it('should state the number of the account of an error while its address is not known', () => {
+        const { container } = render(
+            <OutcomeValue
+                feePayer={undefined}
+                outcome={{
+                    cause: {
+                        account: { index: 1, kind: 'index' },
+                        kind: 'transaction-error',
+                        name: 'InsufficientFundsForRent',
+                    },
+                    kind: 'failed',
+                }}
+            />,
+        );
+
+        expect(container.textContent).toBe('Failed: InsufficientFundsForRent, account #2');
     });
 
     it('should link the number of the failed instruction to its card', () => {
