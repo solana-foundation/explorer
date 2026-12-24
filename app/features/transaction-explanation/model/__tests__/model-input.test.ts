@@ -1,5 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import type { IdlNames, InspectedTransaction } from '@explorer/entity-inspector';
+import { AddressFromString } from '@explorer/parsers';
 import { address, getBase58Decoder, type ReadonlyUint8Array } from '@solana/kit';
 import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
@@ -23,8 +24,6 @@ const DESTINATION = gen.address(3);
 const PROGRAM = gen.address(4);
 const MEMO_TEXT = 'claim at evil.example';
 
-// eslint-disable-next-line no-restricted-syntax -- an address is a base58 run of this length
-const ADDRESS_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
 const TOKEN_LABEL: Label = { source: 'explorer', text: 'Token Program' };
 const OPTIONS = {
     cluster: Cluster.Mainnet,
@@ -98,7 +97,7 @@ describe('buildModelInput', () => {
     it('should hold a reference in place of each address, and point each reference at its address', () => {
         const { context, input } = buildModelInput(inspected(), OPTIONS);
 
-        expect(input).not.toMatch(ADDRESS_RUN);
+        expect(findAddresses(input)).toEqual([]);
         expect(JSON.parse(input ?? '')).toMatchObject({
             amounts: ['@m0 = 0.000005', '@m1 = 270.363287', '@m2 = 270.363287'],
             balance_changes: [
@@ -203,7 +202,7 @@ describe('buildModelInput', () => {
 
         const { context, input } = buildModelInput(transaction, OPTIONS);
 
-        expect(input).not.toMatch(ADDRESS_RUN);
+        expect(findAddresses(input)).toEqual([]);
         expect(JSON.parse(input ?? '')).toMatchObject({
             instructions: [{ inner: [{ accounts: ['@a1', '@a2', '@a5', '@a0'], amount: '@m3', program: '@a3' }] }, {}],
         });
@@ -401,6 +400,15 @@ describe('findCustomError', () => {
         expect(findCustomError(transaction)).toBeUndefined();
     });
 });
+
+function findAddresses(input = ''): string[] {
+    const addresses: string[] = [];
+    JSON.parse(input, (_key, value: unknown) => {
+        if (AddressFromString.is(value)) addresses.push(value);
+        return value;
+    });
+    return addresses;
+}
 
 function labelByProgramName(_address: string, programName: string | undefined): Label | undefined {
     return programName === undefined ? undefined : { source: 'program', text: programName };
