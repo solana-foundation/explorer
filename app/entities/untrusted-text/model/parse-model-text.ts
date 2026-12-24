@@ -4,7 +4,7 @@ export type ModelTextRejection = 'length' | 'link';
 
 type ParsedModelText = { status: 'ok'; text: string } | { status: 'rejected'; reason: ModelTextRejection };
 
-/** Rejects text that is over `maxLength` or that holds a link, a domain, or a handle outside `allowedNames`. */
+/** Rejects text that is over `maxLength`, or that holds a URL, a handle, or a domain outside `allowedNames`. */
 export function parseModelText(
     { allowedNames, maxLength }: { allowedNames: readonly string[]; maxLength: number },
     text: string,

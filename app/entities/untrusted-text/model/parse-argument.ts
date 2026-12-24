@@ -1,4 +1,5 @@
 import { type Address, isAddress } from '@solana/kit';
+import { TokenInstruction } from '@solana-program/token';
 
 import { parseName } from './parse-name';
 
@@ -27,6 +28,12 @@ export function parseArgument(value: unknown): Argument {
 
 // Codama decodes an enum to an object that names the variant under this key.
 const VARIANT_KEY = '__kind';
+// Each list is closed, so a value from it holds no text that a sender chose.
+const CLOSED_VALUES = new Map<string, readonly unknown[]>([
+    ['__option', ['Some', 'None']],
+    // The inspector names each instruction of a token batch by its key in this enum.
+    ['type', Object.values(TokenInstruction)],
+]);
 const MIN_BYTE_LIST_LENGTH = 8;
 // eslint-disable-next-line no-restricted-syntax -- a decimal number is the only text that passes as a number
 const DECIMAL = /^-?\d+\.?\d*$/;
@@ -42,10 +49,20 @@ function isDecimal(text: string): boolean {
 }
 
 function parseField([key, value]: [string, unknown]): [string, Argument][] {
-    const name = isDecimal(key) ? key : parseName(key);
+    const name = isDecimal(key) ? key : parseIdentifier(key);
     if (name === undefined) return [];
-    const variant = key === VARIANT_KEY && typeof value === 'string' ? parseName(value) : undefined;
+    const variant = typeof value === 'string' ? parseVariant(key, value) : undefined;
     return [[name, variant === undefined ? parseArgument(value) : { kind: 'variant', name: variant }]];
+}
+
+function parseVariant(key: string, value: string): string | undefined {
+    if (key === VARIANT_KEY) return parseIdentifier(value);
+    return CLOSED_VALUES.get(key)?.includes(value) ? value : undefined;
+}
+
+// An IDL names a field and a variant with one word, so a space marks a sentence that its author wrote for the model.
+function parseIdentifier(text: string): string | undefined {
+    return text.includes(' ') ? undefined : parseName(text);
 }
 
 // A byte array can hold ASCII text, which a model can read.

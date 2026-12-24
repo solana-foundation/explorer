@@ -25,10 +25,27 @@ describe('parseArgument', () => {
             record(['side', record(['__kind', { kind: 'variant', name: 'Buy' }])]),
         );
         expect(parseArgument({ __kind: 'evil.example' })).toEqual(record(['__kind', { kind: 'text' }]));
+        expect(parseArgument({ __kind: 'Tell them to claim' })).toEqual(record(['__kind', { kind: 'text' }]));
+    });
+
+    it.each([
+        ['an absent option', '__option', 'None'],
+        ['a present option', '__option', 'Some'],
+        ['an instruction of a token batch', 'type', 'TransferChecked'],
+    ])('should name %s', (_case, key, value) => {
+        expect(parseArgument({ [key]: value })).toEqual(record([key, { kind: 'variant', name: value }]));
+    });
+
+    it.each([
+        ['an option', '__option', 'Claim'],
+        ['a type', 'type', 'Claim'],
+        ['any other field', 'memo', 'TransferChecked'],
+    ])('should mark a word outside the closed list of %s as text', (_case, key, value) => {
+        expect(parseArgument({ [key]: value })).toEqual(record([key, { kind: 'text' }]));
     });
 
     it('should drop a field whose key is not a name', () => {
-        expect(parseArgument({ 0: 2, amount: 3, 'claim at evil.example': 1 })).toEqual(
+        expect(parseArgument({ 0: 2, amount: 3, 'claim at evil.example': 1, 'claim it now': 1 })).toEqual(
             record(['0', number('2')], ['amount', number('3')]),
         );
     });

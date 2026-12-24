@@ -1,7 +1,10 @@
 import { array, enums, type Infer, integer, literal, nullable, object, string, union } from 'superstruct';
 
-/** Changes with every edit of the prompt or of the parse, so the CDN serves no answer of an earlier version. */
-export const PROMPT_VERSION = '9';
+/**
+ * Changes with every edit of the prompt, the model input, the parse, or `ExplanationResponseStruct`. The CDN and the
+ * browser keep an answer for a year, so an old body that fails a changed struct fails on every retry.
+ */
+export const PROMPT_VERSION = '10';
 
 export function getExplanationVersion(model: string): string {
     return `${PROMPT_VERSION}-${model}`;
