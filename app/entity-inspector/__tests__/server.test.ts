@@ -6,6 +6,8 @@ import { getBase58Decoder } from '@solana/kit';
 import { ZK_ELGAMAL_PROOF_PROGRAM_ADDRESS } from '@solana-program/zk-elgamal-proof';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { bytes, concatBytes, fromUtf8, toLeBytes } from '@/app/shared/lib/bytes';
+
 import { decodeInstructionFallback, getTransactionInspector } from '../server';
 
 const inspector = vi.hoisted(() => ({ createTransactionInspector: vi.fn(() => vi.fn()) }));
@@ -14,35 +16,13 @@ vi.mock('@explorer/entity-inspector', () => inspector);
 const PUBLISHER = gen.address(1);
 const PRICE = gen.address(2);
 
-function u16(value: number): number[] {
-    return [value & 0xff, value >> 8];
+function lpString(value: string): Uint8Array {
+    const text = fromUtf8(value);
+    return concatBytes(bytes([text.length]), text);
 }
 
-function u32(value: number): number[] {
-    const bytes = new Uint8Array(4);
-    new DataView(bytes.buffer).setUint32(0, value, true);
-    return [...bytes];
-}
-
-function u64(value: bigint): number[] {
-    const bytes = new Uint8Array(8);
-    new DataView(bytes.buffer).setBigUint64(0, value, true);
-    return [...bytes];
-}
-
-function i64(value: bigint): number[] {
-    const bytes = new Uint8Array(8);
-    new DataView(bytes.buffer).setBigInt64(0, value, true);
-    return [...bytes];
-}
-
-function lpString(value: string): number[] {
-    const bytes = new TextEncoder().encode(value);
-    return [bytes.length, ...bytes];
-}
-
-function pythInstruction(type: keyof typeof PYTH_INSTRUCTIONS, ...payload: number[][]) {
-    const data = new Uint8Array([...u32(2), ...u32(PYTH_INSTRUCTIONS[type].index), ...payload.flat()]);
+function pythInstruction(type: keyof typeof PYTH_INSTRUCTIONS, ...payload: Uint8Array[]) {
+    const data = concatBytes(toLeBytes(2, 4), toLeBytes(PYTH_INSTRUCTIONS[type].index, 4), ...payload);
     return {
         accounts: [PUBLISHER, PRICE].map(address => ({ address, signer: false, writable: false })),
         data: getBase58Decoder().decode(data),
@@ -72,7 +52,14 @@ describe('getTransactionInspector', () => {
 describe('decodeInstructionFallback', () => {
     it('should decode a dispatcher-registered program into a JSON-safe payload', () => {
         const decoded = decodeInstructionFallback?.(
-            pythInstruction('UpdatePriceNoFailOnError', u32(1), u32(0), i64(-12345n), u64(678n), u64(170_640_000n)),
+            pythInstruction(
+                'UpdatePriceNoFailOnError',
+                toLeBytes(1, 4),
+                toLeBytes(0, 4),
+                toLeBytes(-12345, 8),
+                toLeBytes(678, 8),
+                toLeBytes(170_640_000, 8),
+            ),
         );
 
         expect(decoded).toEqual({
@@ -111,17 +98,7 @@ describe('decodeInstructionFallback', () => {
         const decoded = decodeInstructionFallback?.({
             accounts: [],
             data: getBase58Decoder().decode(
-                new Uint8Array([
-                    1,
-                    0,
-                    ...u16(16),
-                    ...u16(65535),
-                    ...u16(80),
-                    ...u16(65535),
-                    ...u16(112),
-                    ...u16(5),
-                    ...u16(2),
-                ]),
+                concatBytes(bytes([1, 0]), ...[16, 65535, 80, 65535, 112, 5, 2].map(value => toLeBytes(value, 2))),
             ),
             programId: ED25519_PROGRAM_ADDRESS,
         });
