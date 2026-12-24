@@ -74,6 +74,26 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 - **WHEN** a `text` segment contains `https://evil.xyz` or `@evil_support`, or contains `evil.xyz`, `<evil.xyz>`, or `evil.sol` and no label holds that domain
 - **THEN** `parseExplanation` SHALL reject the whole answer
 
+#### Scenario: Look-alike character
+
+- **WHEN** a `text` segment contains `evil.com` with a Cyrillic `o`
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Text with an invisible character
+
+- **WHEN** a `text` segment of a valid answer holds a zero-width space or a curly apostrophe
+- **THEN** the response SHALL hold the text without the zero-width space and with an ASCII apostrophe
+
+#### Scenario: Digit next to an amount
+
+- **WHEN** a `text` segment that ends with `999`, `-`, or `$` comes before an `amount` segment
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Two sentences in adjacent segments
+
+- **WHEN** a `text` segment `The swap failed.` comes before a `text` segment `It moved no tokens.`
+- **THEN** the response SHALL hold `The swap failed. It moved no tokens.`
+
 #### Scenario: Answer over the size limits
 
 - **WHEN** an answer has more than `MAX_STEPS` steps, or a sentence field has more than `MAX_TEXT_LENGTH` characters of text
@@ -98,6 +118,16 @@ The model SHALL return an index for each address and each amount. `parseExplanat
 
 - **WHEN** a `text` segment contains `2 of 3 signers`, or `Token2022` with `Token` and `Token2022` in the label list, or `Token-2022` with `Token-2022 Program` in the label list, or `6001` or `0x1771` with `Custom: 6001` in the transaction's `err`
 - **THEN** `parseExplanation` SHALL NOT reject the answer for that text
+
+#### Scenario: Custom code inside a longer number
+
+- **WHEN** a `text` segment contains `1 000` with `Custom: 1` in the transaction's `err`
+- **THEN** `parseExplanation` SHALL reject the whole answer
+
+#### Scenario: Program name that states an amount
+
+- **WHEN** a `text` segment contains `Refund_9999_SOL`, and that name comes from the IDL of a program
+- **THEN** `parseExplanation` SHALL reject the whole answer
 
 #### Scenario: Unit written after a SOL amount
 
@@ -162,7 +192,7 @@ The model input SHALL hold the program name and the instruction name that the na
 
 The model input SHALL hold the byte length of a memo and not its text. Token symbols SHALL come from `lookupTokenInfos` only, without the on-chain fallback, and SHALL be those of `verified` tokens only. The model input SHALL hold no raw log line.
 
-A symbol SHALL be one word without a domain, a link, or a handle. A field name and an enum variant SHALL hold no space. The `Some` or `None` of an option and the instruction names of a token batch SHALL reach the model, because each comes from a closed list.
+A symbol SHALL be one word without a domain, a link, or a handle. A name SHALL have at most six words, with a space, `_`, and `-` between words. The model input SHALL hold at most `MAX_AUTHOR_NAMES` different names that authors chose. A field name and an enum variant SHALL hold no space. The `Some` or `None` of an option and the instruction names of a token batch SHALL reach the model, because each comes from a closed list.
 
 #### Scenario: Transaction with a memo
 
@@ -229,7 +259,7 @@ The route SHALL answer a rejected model output with status `200` and `status: 'r
 
 ### Requirement: The CDN cache key SHALL change with the prompt and the model
 
-The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation and a `too-large` response SHALL be cacheable for one year. A response built after a failed IDL or token lookup SHALL be cacheable for 15 minutes, unless its status is `paused`. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation and a `too-large` response SHALL be cacheable for one year. A response built after a failed IDL or token lookup, from an IDL that cannot be read, or without the logs of a failed transaction SHALL be cacheable for 15 minutes. A `paused` response SHALL NOT be cacheable. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
 
 #### Scenario: Prompt change
 
@@ -269,7 +299,7 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 #### Scenario: IDL that cannot be read
 
 - **WHEN** the IDL fetch for the error name succeeds and no name can be built from the IDL
-- **THEN** the route SHALL call the model without an error name
+- **THEN** the route SHALL call the model without an error name, and SHALL give the response a `max-age` and an `s-maxage` of 15 minutes
 
 #### Scenario: Lookup fails before the model call
 
@@ -292,8 +322,13 @@ The route SHALL call `checkBotId()` before it fetches the transaction.
 
 #### Scenario: Request that BotID does not verify
 
-- **WHEN** a request carries no BotID challenge result, or `checkBotId()` throws, or `checkBotId()` reports a bot or a verified bot
+- **WHEN** a request carries no BotID challenge result, or `checkBotId()` reports a bot or a verified bot
 - **THEN** the route SHALL refuse the request and SHALL make no model call
+
+#### Scenario: BotID check that throws
+
+- **WHEN** `checkBotId()` throws
+- **THEN** the route SHALL respond `503` with `no-store` and SHALL make no model call
 
 ### Requirement: Only an Explorer page SHALL be able to call the route from a browser
 
@@ -334,7 +369,7 @@ No response to a provider failure SHALL be cached.
 
 #### Scenario: Provider overloaded
 
-- **WHEN** the provider answers with a rate limit or an overload error
+- **WHEN** the provider answers with a rate limit or an overload error, or drops the connection
 - **THEN** the route SHALL respond `503` with `no-store` and SHALL make no second model call
 
 #### Scenario: Provider rejects the key
@@ -349,7 +384,7 @@ No response to a provider failure SHALL be cached.
 
 ### Requirement: Each failure SHALL reach an operator without the RPC host
 
-The server SHALL report each failed transaction fetch, IDL fetch for the error name, BotID check, and model call to Sentry once, with the signature. A failed token lookup SHALL be reported once. No log SHALL hold the host or the URL of an RPC endpoint.
+The server SHALL report each failed transaction fetch, transaction that is not found, transaction without metadata, IDL fetch for the error name, BotID check, and model call to Sentry once, with the signature. A failed token lookup SHALL be reported once. No log SHALL hold the host or the URL of an RPC endpoint.
 
 #### Scenario: Spend limit stops the feature
 
@@ -363,7 +398,7 @@ The server SHALL report each failed transaction fetch, IDL fetch for the error n
 
 ### Requirement: The card SHALL show one state for each response the browser can receive
 
-The card SHALL read the status code before the body, and SHALL parse a `200` body with a `superstruct` struct. The card SHALL show the reason `rejected`, `too-large` or `paused` for that `status` in a `200` body.
+The card SHALL read the status code before the body, and SHALL parse a `200` body with a `superstruct` struct. The card SHALL show the reason `rejected`, `too-large` or `paused` for that `status` in a `200` body. The card SHALL show a retry button for the reasons `error`, `paused` and `rate-limited` only.
 
 #### Scenario: Rate limit from the firewall
 

@@ -45,7 +45,7 @@ export async function lookupSymbols(
 export async function lookupErrorName(
     { cluster, signature }: LookupContext,
     { code, programAddress }: { code: number; programAddress: string },
-): Promise<{ kind: 'resolved'; name: string | undefined } | { kind: 'unavailable' }> {
+): Promise<{ kind: 'resolved'; name: string | undefined } | { kind: 'unreadable' } | { kind: 'unavailable' }> {
     const abortSignal = AbortSignal.timeout(ERROR_NAME_TIMEOUT_MS);
     let hasFetchFailed = false;
     let names: ProgramIdlNames | undefined;
@@ -67,7 +67,7 @@ export async function lookupErrorName(
             programAddress,
             signature,
         });
-        return isUnavailable ? { kind: 'unavailable' } : { kind: 'resolved', name: undefined };
+        return { kind: isUnavailable ? 'unavailable' : 'unreadable' };
     }
     return { kind: 'resolved', name: names?.resolveErrorName?.(code) };
 }

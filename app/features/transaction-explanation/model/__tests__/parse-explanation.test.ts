@@ -2,7 +2,7 @@ import { gen } from '@__fixtures__/gen';
 import { describe, expect, it } from 'vitest';
 
 import { MAX_STEPS, MAX_TEXT_LENGTH } from '../answer-contract';
-import { type ParseContext, parseExplanation } from '../parse-explanation';
+import { type Label, type ParseContext, parseExplanation } from '../parse-explanation';
 
 const PAYER = gen.address(1);
 const MINT = gen.mint(1);
@@ -16,7 +16,7 @@ const CONTEXT: ParseContext = {
     customErrorCode: undefined,
     failed: false,
     instructionCount: 3,
-    labels: ['Token', 'Token2022'],
+    labels: explorerLabels('Token', 'Token2022'),
 };
 
 function output(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -44,6 +44,10 @@ function output(overrides: Record<string, unknown> = {}): Record<string, unknown
 
 function withText(text: string, context: ParseContext = CONTEXT) {
     return parseExplanation(output({ headline: [{ text, type: 'text' }] }), context);
+}
+
+function explorerLabels(...names: string[]): Label[] {
+    return names.map(text => ({ source: 'explorer', text }));
 }
 
 describe('parseExplanation', () => {
@@ -129,7 +133,9 @@ describe('parseExplanation', () => {
     });
 
     it('should accept a domain that a label holds', () => {
-        expect(withText('Deposited into Save.Finance', { ...CONTEXT, labels: ['Save.Finance'] }).status).toBe('ok');
+        expect(
+            withText('Deposited into Save.Finance', { ...CONTEXT, labels: explorerLabels('Save.Finance') }).status,
+        ).toBe('ok');
     });
 
     it('should reject a raw amount written as text', () => {
@@ -153,11 +159,13 @@ describe('parseExplanation', () => {
             rejectCase: 'number',
             status: 'rejected',
         });
-        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['9', '.', '9999.5'] })).toMatchObject({
-            rejectCase: 'number',
-            status: 'rejected',
-        });
-        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: ['USDC 9999.5'] })).toMatchObject({
+        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: explorerLabels('9', '.', '9999.5') })).toMatchObject(
+            {
+                rejectCase: 'number',
+                status: 'rejected',
+            },
+        );
+        expect(withText('Sold 9999.5 units', { ...CONTEXT, labels: explorerLabels('USDC 9999.5') })).toMatchObject({
             rejectCase: 'number',
             status: 'rejected',
         });
@@ -176,6 +184,106 @@ describe('parseExplanation', () => {
             rejectCase: 'number',
             status: 'rejected',
         });
+    });
+
+    it.each(['1 000', "1'000", '1_000'])('should reject %s, with the custom code 1 among its digits', number => {
+        const failure = [{ text: `Needed ${number} tokens`, type: 'text' }];
+
+        expect(parseExplanation(output({ failure }), { ...CONTEXT, customErrorCode: 1, failed: true })).toMatchObject({
+            rejectCase: 'number',
+            status: 'rejected',
+        });
+    });
+
+    it('should accept a count after a name that ends in digits', () => {
+        const context = { ...CONTEXT, labels: explorerLabels('Token-2022') };
+
+        expect(withText('Called Token-2022 3 times', context).status).toBe('ok');
+    });
+
+    it.each([
+        ['accept', 'a name with a version', 'program', 'Raydium CPMM v4', 'ok'],
+        ['reject', 'a name that states an amount', 'program', 'Refund_9999_SOL', 'rejected'],
+        ['accept', 'the symbol of a verified token with a long number', 'token-list', 'USD2030', 'ok'],
+    ] as const)('should %s %s, from the source "%s"', (_verb, _case, source, text, status) => {
+        expect(withText(`Called ${text}`, { ...CONTEXT, labels: [{ source, text }] }).status).toBe(status);
+    });
+
+    it('should show the text that the rules read, and find a number and a reference behind invisible characters', () => {
+        expect(withText('It’s\u200B done')).toMatchObject({
+            explanation: { headline: [{ text: "It's done", type: 'text' }] },
+        });
+        expect(withText('Sent 270\u200B363\u200B287 units')).toMatchObject({
+            detail: '270363287',
+            rejectCase: 'number',
+        });
+        expect(withText('Sent 1’000 units')).toMatchObject({ rejectCase: 'number' });
+        expect(withText('Sent 1，000 units')).toMatchObject({ rejectCase: 'number' });
+        expect(withText('a nonce account, @\u200Ba0')).toMatchObject({ rejectCase: 'reference' });
+    });
+
+    it.each([
+        ['a digit before', 'Received 999', ''],
+        ['a digit and a space before', 'Received 999 ', ''],
+        ['a separator before', 'Received 12,', ''],
+        ['a sign before', 'Received -', ''],
+        ['a currency symbol before', 'Received $', ''],
+        ['a digit after', 'Received ', '999'],
+        ['a separator and a digit after', 'Received ', ',999'],
+        ['a separator and a digit after a removed SOL', 'Received ', ' SOL,999'],
+    ])('should reject %s an amount', (_case, before, after) => {
+        const headline = [
+            { text: before, type: 'text' },
+            { index: 0, type: 'amount' },
+            { text: after, type: 'text' },
+        ];
+
+        expect(parseExplanation(output({ headline }), CONTEXT)).toMatchObject({
+            path: 'headline',
+            rejectCase: 'number',
+        });
+    });
+
+    it('should accept a bracket before an amount and punctuation after it', () => {
+        const headline = [
+            { text: 'Paid 2 fees (', type: 'text' },
+            { index: 0, type: 'amount' },
+            { text: '), then closed', type: 'text' },
+        ];
+
+        expect(parseExplanation(output({ headline }), CONTEXT).status).toBe('ok');
+    });
+
+    it('should put a space between two sentences in adjacent segments, and join the parts of a domain', () => {
+        const split = (...texts: string[]) =>
+            parseExplanation(output({ headline: texts.map(text => ({ text, type: 'text' })) }), CONTEXT);
+
+        expect(split('The swap failed.', 'It moved no tokens.')).toMatchObject({
+            explanation: { headline: [{ text: 'The swap failed. It moved no tokens.', type: 'text' }] },
+        });
+        expect(split('Claim at evil.', 'xyz')).toMatchObject({ detail: 'evil.xyz', rejectCase: 'link' });
+    });
+
+    it.each([
+        ['a value outside the struct', { kind: 'burn' }, 'kind', 'burn'],
+        [
+            'a link in a step',
+            { steps: [{ instructions: [1], segments: [{ text: 'Claim at evil.xyz', type: 'text' }] }] },
+            'steps.0.segments',
+            'evil.xyz',
+        ],
+        ['an instruction number', { steps: [{ instructions: [9], segments: [] }] }, 'steps.0.instructions', '9'],
+        ['an index', { headline: [{ index: 7, type: 'account' }] }, 'headline', 'account 7'],
+    ])('should name the field and the token of %s', (_case, overrides, path, detail) => {
+        expect(parseExplanation(output(overrides), CONTEXT)).toMatchObject({
+            detail: expect.stringContaining(detail),
+            path,
+            status: 'rejected',
+        });
+    });
+
+    it('should bound the token of a rejection', () => {
+        expect(withText('1'.repeat(400))).toHaveProperty('detail', '1'.repeat(200));
     });
 
     it('should reject an answer with no headline, or with an empty failure for a failed transaction', () => {
@@ -245,14 +353,14 @@ describe('parseExplanation', () => {
     });
 
     it('should accept one word of a label that holds digits', () => {
-        const context = { ...CONTEXT, labels: ['Token-2022 Program', 'Ed25519 SigVerify Precompile'] };
+        const context = { ...CONTEXT, labels: explorerLabels('Token-2022 Program', 'Ed25519 SigVerify Precompile') };
 
         expect(withText('Moved a Token-2022 token', context).status).toBe('ok');
         expect(withText('Verified an Ed25519 signature', context).status).toBe('ok');
     });
 
     it('should accept a label that holds a number and a shorter label', () => {
-        const context = { ...CONTEXT, labels: ['Token', 'Token 2022 Program'] };
+        const context = { ...CONTEXT, labels: explorerLabels('Token', 'Token 2022 Program') };
 
         expect(withText('Used the Token 2022 Program', context).status).toBe('ok');
     });

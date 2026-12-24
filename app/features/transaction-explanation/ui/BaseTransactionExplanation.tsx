@@ -33,6 +33,9 @@ const REASON_TEXT: Record<UnavailableReason, string> = {
     'too-large': 'This transaction is too large to explain.',
 };
 
+// A second request can give another answer. A rejected answer stays in the browser cache, so a retry reads it again.
+const RETRYABLE_REASONS: readonly UnavailableReason[] = ['error', 'paused', 'rate-limited'];
+
 export function BaseTransactionExplanation({ state, instructionCount, onExplain }: Props) {
     return (
         <Card ui="dashkit" marginBottom="none">
@@ -71,7 +74,7 @@ function Content({ state, instructionCount, onExplain }: Props) {
         case 'unavailable':
             return (
                 <StatusRow text={REASON_TEXT[state.reason]}>
-                    {state.reason === 'error' && <ExplainButton label="Retry" onClick={onExplain} />}
+                    {RETRYABLE_REASONS.includes(state.reason) && <ExplainButton label="Retry" onClick={onExplain} />}
                 </StatusRow>
             );
         case 'ready':

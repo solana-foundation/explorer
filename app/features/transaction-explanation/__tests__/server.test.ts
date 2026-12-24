@@ -95,7 +95,11 @@ function readModelInput(): unknown {
 }
 
 function completion(content: unknown, status = 200): Response {
-    return Response.json({ choices: [{ message: { content } }] }, { status });
+    return Response.json({ choices: [{ finish_reason: 'length', message: { content } }] }, { status });
+}
+
+function unreadable(error: Error, status: number): Response {
+    return Object.assign(new Response('', { status }), { text: () => Promise.reject(error) });
 }
 
 describe('explainTransaction', () => {
@@ -199,7 +203,7 @@ describe('explainTransaction', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('should log the case that rejected an answer', async () => {
+    it('should log the case, the field, and the token that rejected an answer, and why the model stopped', async () => {
         fetchMock.mockResolvedValue(
             completion(JSON.stringify({ ...ANSWER, headline: [{ index: 9, type: 'account' }] })),
         );
@@ -208,8 +212,30 @@ describe('explainTransaction', () => {
 
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            expect.objectContaining({ sentryExtras: expect.objectContaining({ rejectCase: 'index' }) }),
+            expect.objectContaining({
+                sentryExtras: expect.objectContaining({
+                    detail: 'account 9',
+                    finishReason: 'length',
+                    path: 'headline',
+                    rejectCase: 'index',
+                }),
+            }),
         );
+    });
+
+    it('should reject an answer that repeats an amount from the name that a program gives itself', async () => {
+        const transaction = inspected();
+        const [instruction] = transaction.payload.entity.instructions;
+        transaction.payload.entity.instructions = (instruction ? [instruction] : []).map(entry => ({
+            ...entry,
+            decoded: { info: {}, program: 'Refund_9999_SOL', type: 'claim' },
+            source: 'idl' as const,
+        }));
+        const headline = [{ text: 'Called Refund_9999_SOL', type: 'text' }];
+        fetchMock.mockResolvedValue(completion(JSON.stringify({ ...ANSWER, headline })));
+
+        expect(await explainTransaction(CONTEXT, transaction)).toMatchObject({ response: { status: 'rejected' } });
+        expect(readModelInput()).toMatchObject({ labels: { '@a1': 'Refund_9999_SOL' } });
     });
 
     it.each([
@@ -220,15 +246,13 @@ describe('explainTransaction', () => {
     ])(
         'should answer paused and report it once when the provider answers %s',
         async (_name, status, message, details) => {
-            fetchMock.mockResolvedValue(Response.json({ error: { details, message } }, { status }));
+            const body = { error: { details, message } };
+            fetchMock.mockResolvedValue(Response.json(body, { status }));
 
-            expect(await explainTransaction(CONTEXT, inspected())).toEqual({
-                isDegraded: false,
-                kind: 'response',
-                response: { status: 'paused' },
-            });
+            expect(await explainTransaction(CONTEXT, inspected())).toEqual({ kind: 'paused' });
+            const providerAnswer = { body: JSON.stringify(body), status };
             expect(vi.mocked(Logger.warn).mock.calls).toEqual([
-                [expect.any(String), reported({ kind: 'paused', providerStatus: status, signature: 'signature' })],
+                [expect.any(String), reported({ kind: 'paused', providerAnswer, signature: 'signature' })],
             ]);
         },
     );
@@ -245,9 +269,40 @@ describe('explainTransaction', () => {
 
         expect(await explainTransaction(CONTEXT, inspected())).toEqual({ kind: 'overloaded' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
+        const providerAnswer = { body: JSON.stringify(body), status };
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
-            [expect.any(String), reported({ kind: 'overloaded', providerStatus: status, signature: 'signature' })],
+            [expect.any(String), reported({ kind: 'overloaded', providerAnswer, signature: 'signature' })],
         ]);
+    });
+
+    it('should report an overload when the provider drops the connection', async () => {
+        fetchMock.mockRejectedValue(connectionFailure('ECONNRESET'));
+
+        expect(await explainTransaction(CONTEXT, inspected())).toEqual({ kind: 'overloaded' });
+        expect(Logger.warn).toHaveBeenCalledWith(
+            expect.any(String),
+            reported({ error: { code: 'ECONNRESET', message: 'fetch failed', name: 'TypeError' }, kind: 'overloaded' }),
+        );
+    });
+
+    it('should mark the body of a provider error that cannot be read', async () => {
+        fetchMock.mockResolvedValue(unreadable(new TypeError('terminated'), 503));
+
+        await explainTransaction(CONTEXT, inspected());
+
+        expect(Logger.warn).toHaveBeenCalledWith(
+            expect.any(String),
+            reported({ kind: 'overloaded', providerAnswer: { body: '<unreadable body>', status: 503 } }),
+        );
+    });
+
+    it('should remove the key from the message of a request error', async () => {
+        fetchMock.mockRejectedValue(new TypeError('"Bearer key" is an invalid header value'));
+
+        expect(await explainTransaction(CONTEXT, inspected())).toEqual({
+            error: { message: '"Bearer <key>" is an invalid header value', name: 'TypeError' },
+            kind: 'error',
+        });
     });
 
     it('should give the start of the body of a provider error that is not mapped, without the key', async () => {
@@ -262,16 +317,29 @@ describe('explainTransaction', () => {
     });
 
     it.each([
-        ['the request fails before a response', () => fetchMock.mockRejectedValue(new TypeError('fetch failed'))],
+        [
+            'the request fails before a response',
+            () => fetchMock.mockRejectedValue(new TypeError('fetch failed')),
+            undefined,
+        ],
         [
             'a 200 body is not a chat completion',
-            () => fetchMock.mockResolvedValue(Response.json({ error: { message: 'bad gateway' } })),
+            () => fetchMock.mockResolvedValue(Response.json({ error: 'bad gateway' })),
+            { body: '{"error":"bad gateway"}', status: 200 },
         ],
-        ['a 200 body is not JSON', () => fetchMock.mockResolvedValue(new Response('<html>'))],
-    ])('should report an error, not a rejected answer, when %s', async (_name, arrange) => {
+        [
+            'a 200 body is not JSON',
+            () => fetchMock.mockResolvedValue(new Response('<html>')),
+            { body: '<html>', status: 200 },
+        ],
+    ])('should report an error, not a rejected answer, when %s', async (_name, arrange, providerAnswer) => {
         arrange();
 
-        expect(await explainTransaction(CONTEXT, inspected())).toMatchObject({ kind: 'error' });
+        expect(await explainTransaction(CONTEXT, inspected())).toEqual({
+            error: expect.anything(),
+            kind: 'error',
+            providerAnswer,
+        });
     });
 
     it('should label a mint with the symbol of a verified token only, without the on-chain fallback', async () => {
@@ -386,6 +454,9 @@ describe('explainTransaction', () => {
 
         expect(await explainTransaction(CONTEXT, transaction)).toEqual({ kind: 'metadata-unavailable' });
         expect(fetchMock).not.toHaveBeenCalled();
+        expect(vi.mocked(Logger.warn).mock.calls).toEqual([
+            [expect.any(String), reported({ kind: 'metadata-unavailable', signature: 'signature' })],
+        ]);
     });
 
     it('should give the model the IDL name of the custom error of the failed program', async () => {
@@ -436,11 +507,19 @@ describe('explainTransaction', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('should call the model without an error name and report it when the IDL cannot be read', async () => {
+    it('should mark an answer as degraded when the logs of a failed transaction are absent', async () => {
+        const transaction = failedWithCustomError();
+        transaction.payload.entity.log_messages = null;
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        expect(await explainTransaction(CONTEXT, transaction)).toMatchObject({ isDegraded: true });
+    });
+
+    it('should call the model without an error name, report it and mark the answer as degraded when the IDL cannot be read', async () => {
         vi.mocked(resolveProgramIdlNames).mockRejectedValueOnce(new TypeError('name is not a string'));
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(CONTEXT, failedWithCustomError());
+        expect(await explainTransaction(CONTEXT, failedWithCustomError())).toMatchObject({ isDegraded: true });
 
         expect(readModelInput()).not.toHaveProperty('error_name');
         expect(Logger.warn).toHaveBeenCalledWith(
@@ -466,16 +545,24 @@ describe('explainTransaction', () => {
         ['does not answer', () => fetchMock.mockRejectedValue(TIMEOUT), undefined],
         [
             'does not finish its answer',
-            () => fetchMock.mockResolvedValue(Object.assign(new Response(), { json: () => Promise.reject(TIMEOUT) })),
-            200,
+            () => fetchMock.mockResolvedValue(unreadable(TIMEOUT, 200)),
+            { body: '<unreadable body>', status: 200 },
         ],
-    ])('should report a timeout when the model %s in time', async (_name, arrange, providerStatus) => {
+    ])('should report a timeout when the model %s in time', async (_name, arrange, providerAnswer) => {
         arrange();
 
         expect(await explainTransaction(CONTEXT, inspected())).toEqual({ kind: 'timeout' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
-            [expect.any(String), reported({ kind: 'timeout', providerStatus, signature: 'signature' })],
+            [
+                expect.any(String),
+                reported({
+                    error: expect.objectContaining({ name: 'TimeoutError' }),
+                    kind: 'timeout',
+                    signature: 'signature',
+                    ...(providerAnswer && { providerAnswer }),
+                }),
+            ],
         ]);
     });
 

@@ -47,8 +47,8 @@ ready         200 { status: 'ok' }
 unavailable   reason         from                                           the card says
               rejected       200 { status: 'rejected' }                     could not explain this transaction
               too-large      200 { status: 'too-large' }                    too large to explain
-              paused         200 { status: 'paused' }                       paused, try again later
-              rate-limited   429 without the challenge header               try again in a minute
+              paused         200 { status: 'paused' }                       paused, try again later, with a retry button
+              rate-limited   429 without the challenge header               try again in a minute, with a retry button
               refused        the status of BOT_RESPONSE, or 429 with        could not verify the browser
                              x-vercel-mitigated: challenge
               outdated       410                                            reload the page
@@ -70,7 +70,8 @@ The browser reads the status code first. It parses a `200` body with a `superstr
        or a signature that is not valid
        refuse a version that is not the prompt version and the model id,   410, no model call
        or a query string other than getExplanationQuery()
-    2. checkBotId(); refuse a bot, a verified bot, and a failed check
+    2. checkBotId(); refuse a bot, a verified bot, and a missing challenge
+       a check that throws                                                 503, no model call
     3. inspectTransaction(signature, cluster)   the decoder behind /mcp, over the server RPC; returns the
                                                payload, the balance changes, and the names in the fetched IDLs
     4. build the accounts and amounts lists     the values an index segment can point at
@@ -85,7 +86,8 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 
     valid answer                            200 { status: 'ok', explanation }   cached for one year
     any 200 response built after a failed   the same body                       cached for 15 minutes
-      IDL or token lookup, except 'paused'
+      IDL or token lookup, or without the
+      logs of a failed transaction
     input over MAX_INPUT_BYTES              200 { status: 'too-large' }         cached for one year
     output fails the struct or a reject     200 { status: 'rejected' }          cached for 15 minutes
       rule, is cut at MAX_OUTPUT_TOKENS,
@@ -98,14 +100,15 @@ The browser reads the status code first. It parses a `200` body with a `superstr
       or the transaction has no metadata or
       no token balance list
     no answer within MODEL_TIMEOUT_MS       504                                 no-store
-    provider rate limit or overload         503                                 no-store
+    provider rate limit, overload, or       503                                 no-store
+      dropped connection
     provider rejects the key or the         500, and Logger.panic with Sentry   no-store
       request, or the key is unset
 ```
 
 - `<signature>` is always base58. `fetchExplanation` converts the hex ID of a version 2 transaction with `toTransactionIndexKey`, so both forms of the ID share one cache entry.
 - `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
-- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test. No test covers a change to the model input, the parse, or the response struct, which need a new version too.
+- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test. Another unit test pins sample response bodies to it, so a response struct that refuses a cached body needs a new version. No test covers a change to the model input or the parse, which need a new version too.
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `?v=<value>` to the request. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string for the browser code and for the route. The route refuses any other one, so a caller cannot open a second cache entry for a transaction.
 - A cacheable response sets `max-age` for the browser and `s-maxage` for the CDN to the same value. The browser counts the age that a response already has in the CDN, so a shorter `max-age` would often arrive expired.
 - Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`. That command does not reach a copy in a browser. A new cache version does.
@@ -117,9 +120,10 @@ The sender of a transaction writes its memos, its program logs and the on-chain 
 - The model input holds the byte length of a memo, not its text. The server removes the text from the memo instruction's data and from its decode.
 - Token symbols in the model input come from `lookupTokenInfos` only, without its on-chain fallback, and for a `verified` token only. The creator of an unverified token chooses its symbol, so the symbol can copy that of another token. Any other mint has no symbol in the model input. `parseSymbol` accepts one word of a few characters that holds no domain, link, or `@`.
 - `@entities/untrusted-text` parses each text whose author is unknown into a closed list of variants. The model input is built from the fields of those variants, never from the raw text.
-- `parseLogEvents` gives the events of failed invocations: the cause that the runtime states, the name and number of an Anchor error, and a known message of a token program or of the runtime. Any other line is `unrecognised`, and no code forwards it. In four mainnet blocks, 609 of 706 failed transactions had no free text or an Anchor error. The rest can lose a message that only free text holds.
+- `parseLogEvents` gives the events of failed invocations: the cause that the runtime states, the name and number of an Anchor error, and a known message of a token program or of the runtime. Any other line is `unrecognised`, and that variant does not hold the line. In four mainnet blocks, 609 of 706 failed transactions had no free text or an Anchor error. The rest can lose a message that only free text holds.
 - `parseArgument` gives an address, a number, a boolean, or the variant of an enum. It also gives a value from a closed list: `Some` or `None` of an option, and the name of an instruction in a token batch. It marks any other text, and a list of bytes, as text and does not hold it. A field name or a variant with a space is not a name.
-- `parseName` accepts a program, instruction, or error name of at most six words, with no punctuation. A crafted name can still hold a few words.
+- `parseName` accepts a program, instruction, or error name of at most six words, with no punctuation. A space, `_`, and `-` divide words. A change of case does not, because real error names have up to eight such words. A crafted name can still hold a few words.
+- The model input holds at most `MAX_AUTHOR_NAMES` different names that authors chose, and one Anchor error of each failed invocation. Several crafted names together can still form a sentence.
 - `@entities/untrusted-text/server`, `model/answer-contract.ts` and `model/parse-explanation.ts` import `server-only`, so a build fails when client code reaches them. `tldts` adds about 49 kB with gzip to a bundle that holds it.
 - For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, or cannot be read, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
 - The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a failure event. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
@@ -142,7 +146,7 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 - The SOL change of the fee payer excludes the fee, as in the Outcome row, so the card and the row state one amount. The model input holds no fee.
 - The server marks each balance change, and each token amount that the inspector formats as a UI amount, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
 - An amount in the response has no scaled UI amount multiplier. The card applies the current multiplier of the mint when it renders the amount, with `toUiAmount`, as the Outcome row does. A multiplier applied on the server would stay in the cached answer after it changes. The Outcome row scales the two balances and not their difference, so the last digit can differ by one.
-- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder or its on-chain IDL gives. `programLabelOrIdlName` picks between the two names, as it does for the program logs. The model cannot read a name from an address it does not see.
+- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder or its on-chain IDL gives. Each label holds its source: the explorer, the token list, or the program. An author chooses the names of a program and of its errors, so those names have the source `program`. The model cannot read a name from an address it does not see.
 - An instruction that did not decode gets the names that `resolveNamesFromData` and `applyNameSources` of `@entities/transaction-data` give. They read the IDLs that the inspector already fetched, so naming makes no RPC request. Without a known instruction name, the model input holds only the program.
 
 ## Model and keys
@@ -206,12 +210,14 @@ Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint
 - an `instructions` number is not an instruction of the transaction
 - a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text
 - a `text` segment contains a reference, `@a<index>` or `@m<index>`, so the card cannot show a reference in place of its value
-- the text of a sentence holds a URL, a handle, or a domain that is not in the label list. `tldts` decides what is a domain, from the public suffix list and a short list of name service suffixes such as `sol`. "failed.It" with no space reads as a domain, so the prompt asks for the space.
+- the text of a sentence holds a URL, a handle, or a domain that is not in the label list. `tldts` decides what is a domain, from the public suffix list and a short list of name service suffixes such as `sol`. "failed.It" with no space reads as a domain, so the prompt asks for the space. Between two adjacent `text` segments, `parseExplanation` adds the space when a capital follows a full stop.
+- the text of a sentence holds a character outside ASCII, a short list of punctuation, and the names in the label list, because such a character can look like an ASCII one
+- a digit, a sign, a separator, or `$` touches an amount, because a reader takes it for a part of the amount. An opening bracket is punctuation, so it can touch one.
 - the answer has more than `MAX_STEPS` steps, or a sentence has more than `MAX_TEXT_LENGTH` characters
-- a `text` segment contains a run of four or more digits, or two digits joined by one separator (`.`, `,`, `'`, `_` or whitespace) such as `270.363287`, `1 000` or `3,4`, after the names in the label list, each word of a name that holds a letter, and the error name are removed from it, longest first, so the model cannot write a raw amount as plain text. A name is split into words at each space, so `Token-2022` is exempt when the label is `Token-2022 Program`. With `Token` removed before `Token 2022 Program`, the digits `2022` remain. A label with no letter is never exempt, so a label `9999.5` does not exempt the amount `9999.5`. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it.
+- a `text` segment contains a run of four or more digits, or two digits joined by one separator (`.`, `,`, `'`, `_` or whitespace) such as `270.363287`, `1 000` or `3,4`, after the names in the label list, each word of a name that holds a letter, and the error name are removed from it, longest first, so the model cannot write a raw amount as plain text. A name is split into words at each space, so `Token-2022` is exempt when the label is `Token-2022 Program`. With `Token` removed before `Token 2022 Program`, the digits `2022` remain. A label with no letter is never exempt, so a label `9999.5` does not exempt the amount `9999.5`. A name with the source `program` is exempt only when it holds no such number, so `Raydium CPMM v4` is exempt and `Refund_9999_SOL` is not. The `Custom` error code of the transaction's `err` is exempt, in decimal and in hex, because a failure sentence cites it. It is not exempt inside a longer number, such as the code `1` in `1 000`.
 - `failure` is `null` for a failed transaction, or not `null` for any other transaction
 
-The route logs each rejected answer with the case that rejected it and the start of the raw answer. No retry runs.
+The route logs each rejected answer with the case that rejected it, the field, the text or the value that the rule rejected, the start of the raw answer, and the reason that the model gave for its stop. No retry runs.
 
 ```ts
 type ExplanationResponse =
@@ -223,7 +229,7 @@ type ExplanationResponse =
 
 The CDN holds a rejected answer for 15 minutes, so repeated clicks on one transaction in that time make one model call. The time is short because a second model call can return a valid answer.
 
-The CDN holds a response built after a failed IDL or token lookup for the same 15 minutes. Some lookups fail on every call, such as the token lookup of an environment without `JUPITER_API_KEY`, so `no-store` would let repeated requests for one transaction pay for a model call each time. After an outage, a reader can get the weaker answer until the 15 minutes end.
+The CDN holds a response built after a failed IDL or token lookup, from an IDL that cannot be read, or without the logs of a failed transaction for the same 15 minutes. Some lookups fail on every call, such as the token lookup of an environment without `JUPITER_API_KEY`, so `no-store` would let repeated requests for one transaction pay for a model call each time. After an outage, a reader can get the weaker answer until the 15 minutes end.
 
 ## Schema
 
@@ -242,11 +248,12 @@ no retry             the route makes one `fetch` call and never repeats it
 
 ## Failure reports
 
-- The server sends one Sentry event for each failure, with its kind, the signature, and the provider status where there is one. Each kind has its own message, because Sentry groups events by message.
+- The server sends one Sentry event for each failure, with its kind and the signature. A transaction that is not found and a transaction without metadata count as failures. Each kind has its own message, because Sentry groups events by message.
 - `lookupTokenInfos` reports its own failed requests, without the signature, so the feature reports only a lookup that throws.
 - `toLoggedError` reduces an upstream error to its name, message, and code. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.
 - A provider reports a spent limit in more than one form. The route reads status `402`, and the two forms that Anthropic documents at https://platform.claude.com/docs/en/api/rate-limits#spend-limits: a `400` whose message starts with a fixed text, and a `429` with the code `enforced_spend_limit_reached`.
-- An unmapped provider error is reported with the first `MAX_ERROR_BODY_LENGTH` characters of its body, with the API key removed.
+- Each provider failure is reported with the status and the first `MAX_ERROR_BODY_LENGTH` characters of the body when the provider answered, with the API key removed.
+- Only a failed RPC request has the kind `transaction-fetch`. Any other error of the inspector has the kind `transaction-read` and the call sites of its stack, without its message, which can hold a host.
 
 ## Analytics
 
@@ -273,7 +280,7 @@ Before the CDN cache, in the firewall
                                                so one transaction has one cache entry
 
 On a cache miss, in the route
-5. checkBotId(), fail closed                   a bot, a verified bot, a thrown check and a missing challenge are refused
+5. checkBotId(), fail closed                   a bot, a verified bot and a missing challenge are refused; a check that throws answers 503
 6. Spend limit at each provider, on a key      a hard ceiling; past it the route returns status 'paused'
    that only this route uses
 ```

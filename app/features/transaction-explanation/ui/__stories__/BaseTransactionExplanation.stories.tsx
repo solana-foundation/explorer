@@ -80,6 +80,6 @@ export const Failed: Story = {
     },
 };
 
-export const Unavailable: Story = { args: { state: { reason: 'paused', status: 'unavailable' } } };
+export const Unavailable: Story = { args: { state: { reason: 'rejected', status: 'unavailable' } } };
 
 export const UnavailableWithRetry: Story = { args: { state: { reason: 'error', status: 'unavailable' } } };

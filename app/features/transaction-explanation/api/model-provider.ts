@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { toError } from '@explorer/utils';
+import { type LoggedError, toLoggedError } from '@explorer/utils';
 import { array, type Infer, is, nonempty, nullable, optional, string, type } from 'superstruct';
 
 import { isTimeoutError } from '@/app/shared/lib/http-utils';
@@ -9,25 +9,27 @@ import { PROMPT } from '../model/answer-contract';
 
 const DEFAULT_API_URL = 'https://inference-api.nousresearch.com/v1';
 export const MAX_OUTPUT_TOKENS = 4096;
-const MODEL_TIMEOUT_MS = 30_000;
+export const MODEL_TIMEOUT_MS = 30_000;
 // Reasoning tokens count towards MAX_OUTPUT_TOKENS, so a high effort can cut the answer off.
 const REASONING_EFFORT = 'low';
 
 export type ModelCallResult =
-    | { kind: 'answer'; output: unknown }
-    | { kind: 'paused' | 'overloaded'; providerStatus: number }
-    | { kind: 'timeout'; providerStatus?: number }
+    | { kind: 'answer'; output: unknown; finishReason: string | undefined }
+    | ({ kind: 'paused' | 'overloaded' | 'timeout' } & FailureDetails)
     | ModelCallError;
 
-export type ModelCallError = { kind: 'error'; error: Error; providerAnswer?: ProviderAnswer };
+export type ModelCallError = { kind: 'error'; error: LoggedError; providerAnswer?: ProviderAnswer };
 
-/** The status and the start of the body of a provider error. */
+/** What a report holds. Neither field holds the API key. */
+type FailureDetails = { error?: LoggedError; providerAnswer?: ProviderAnswer };
+
+/** The status and the start of the body of a provider response. */
 type ProviderAnswer = { status: number; body: string };
 
 export async function generateExplanation(input: string, model: string): Promise<ModelCallResult> {
     const baseUrl = getExplanationApiUrl();
     const apiKey = process.env.TRANSACTION_EXPLANATION_API_KEY;
-    if (!apiKey) return { error: new Error('TRANSACTION_EXPLANATION_API_KEY is not set'), kind: 'error' };
+    if (!apiKey) return toError('TRANSACTION_EXPLANATION_API_KEY is not set');
 
     let response: Response;
     try {
@@ -46,41 +48,59 @@ export async function generateExplanation(input: string, model: string): Promise
             signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
         });
     } catch (error) {
-        return isTimeoutError(error) ? { kind: 'timeout' } : { error: toError(error), kind: 'error' };
+        return toRequestFailure(error, apiKey);
     }
 
-    if (!response.ok) return toProviderFailure(response.status, await readErrorBody(response, apiKey));
-
-    let body: unknown;
+    const { status } = response;
+    let body: string;
     try {
-        body = await response.json();
+        body = await response.text();
     } catch (error) {
-        return isTimeoutError(error)
-            ? { kind: 'timeout', providerStatus: response.status }
-            : { error: toError(error), kind: 'error' };
+        const providerAnswer = { body: UNREADABLE_BODY, status };
+        return response.ok
+            ? { ...toRequestFailure(error, apiKey), providerAnswer }
+            : toProviderFailure(UNREADABLE_BODY, providerAnswer);
     }
-    if (!is(body, ChatCompletionStruct)) {
-        return { error: new Error('The model provider answered a body that is not a chat completion'), kind: 'error' };
+
+    // A provider can repeat the key in the error for a rejected key.
+    const providerAnswer = { body: body.replaceAll(apiKey, '<key>').slice(0, MAX_ERROR_BODY_LENGTH), status };
+    if (!response.ok) return toProviderFailure(body, providerAnswer);
+
+    const completion = parseJson(body);
+    if (!is(completion, ChatCompletionStruct)) {
+        return { ...toError('The model provider answered a body that is not a chat completion'), providerAnswer };
     }
-    return { kind: 'answer', output: readAnswer(body.choices[0]?.message.content) };
+    const [choice] = completion.choices;
+    return {
+        finishReason: choice?.finish_reason ?? undefined,
+        kind: 'answer',
+        output: readAnswer(choice?.message.content),
+    };
 }
 
 const MAX_ERROR_BODY_LENGTH = 1000;
+const UNREADABLE_BODY = '<unreadable body>';
 
-async function readErrorBody(response: Response, apiKey: string): Promise<string> {
-    const body = await response.text().catch(() => '');
-    // A provider can repeat the key in the error for a rejected key.
-    return body.replaceAll(apiKey, '<key>');
+// The provider closed an open connection. Any other code, such as ENOTFOUND, can mean a wrong URL.
+const DROPPED_CONNECTION_CODES: readonly unknown[] = ['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'];
+
+function toRequestFailure(error: unknown, apiKey: string): Exclude<ModelCallResult, { kind: 'answer' }> {
+    const logged = toLoggedError(error);
+    // A key that is not a valid header value is in the message of the error.
+    const redacted = { ...logged, message: logged.message.replaceAll(apiKey, '<key>') };
+    if (isTimeoutError(error)) return { error: redacted, kind: 'timeout' };
+    return { error: redacted, kind: DROPPED_CONNECTION_CODES.includes(logged.code) ? 'overloaded' : 'error' };
 }
 
-function toProviderFailure(status: number, body: string): ModelCallResult {
-    if (status === 402 || isSpendLimit(status, body)) return { kind: 'paused', providerStatus: status };
-    if (status === 429 || status >= 500) return { kind: 'overloaded', providerStatus: status };
-    return {
-        error: new Error(`The model provider answered ${status}`),
-        kind: 'error',
-        providerAnswer: { body: body.slice(0, MAX_ERROR_BODY_LENGTH), status },
-    };
+function toProviderFailure(body: string, providerAnswer: ProviderAnswer): ModelCallResult {
+    const { status } = providerAnswer;
+    if (status === 402 || isSpendLimit(status, body)) return { kind: 'paused', providerAnswer };
+    if (status === 429 || status >= 500) return { kind: 'overloaded', providerAnswer };
+    return { ...toError(`The model provider answered ${status}`), providerAnswer };
+}
+
+function toError(message: string): ModelCallError {
+    return { error: toLoggedError(new Error(message)), kind: 'error' };
 }
 
 // Anthropic documents both forms: https://platform.claude.com/docs/en/api/rate-limits#spend-limits
@@ -97,9 +117,13 @@ function isSpendLimit(status: number, body: string): boolean {
 }
 
 function parseProviderError(body: string): ProviderError | undefined {
+    const parsed = parseJson(body);
+    return is(parsed, ProviderErrorStruct) ? parsed.error : undefined;
+}
+
+function parseJson(text: string): unknown {
     try {
-        const parsed: unknown = JSON.parse(body);
-        return is(parsed, ProviderErrorStruct) ? parsed.error : undefined;
+        return JSON.parse(text);
     } catch {
         return undefined;
     }
@@ -121,7 +145,9 @@ function readAnswer(content: string | null | undefined): unknown {
 }
 
 const ChatCompletionStruct = type({
-    choices: nonempty(array(type({ message: type({ content: nullable(string()) }) }))),
+    choices: nonempty(
+        array(type({ finish_reason: optional(nullable(string())), message: type({ content: nullable(string()) }) })),
+    ),
 });
 
 /** The base URL of an OpenAI-compatible API that serves the model of `getExplanationModel`. */

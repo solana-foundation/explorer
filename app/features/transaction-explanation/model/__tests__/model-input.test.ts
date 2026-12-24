@@ -8,6 +8,7 @@ import { Cluster } from '@utils/cluster';
 import { describe, expect, it } from 'vitest';
 
 import { buildModelInput, findCustomError } from '../model-input';
+import type { Label } from '../parse-explanation';
 
 const PAYER = gen.address(1);
 const TOKEN_ACCOUNT = gen.address(2);
@@ -18,10 +19,11 @@ const MEMO_TEXT = 'claim at evil.example';
 
 // eslint-disable-next-line no-restricted-syntax -- an address is a base58 run of this length
 const ADDRESS_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
+const TOKEN_LABEL: Label = { source: 'explorer', text: 'Token Program' };
 const OPTIONS = {
     cluster: Cluster.Mainnet,
     errorName: undefined,
-    getLabel: (address: string) => (address === TOKEN_PROGRAM_ADDRESS ? 'Token Program' : undefined),
+    getLabel: (address: string) => (address === TOKEN_PROGRAM_ADDRESS ? TOKEN_LABEL : undefined),
     maxBytes: 24_000,
 };
 
@@ -105,7 +107,7 @@ describe('buildModelInput', () => {
             { amount: '270.363287', asset: 'token', mint: MINT },
             { amount: '270.363287', asset: 'token', mint: MINT },
         ]);
-        expect(context).toMatchObject({ failed: false, instructionCount: 2, labels: ['Token Program'] });
+        expect(context).toMatchObject({ failed: false, instructionCount: 2, labels: [TOKEN_LABEL] });
     });
 
     it('should mark a positive balance change as an increase', () => {
@@ -126,7 +128,7 @@ describe('buildModelInput', () => {
 
         const { input } = buildModelInput(transaction, {
             ...OPTIONS,
-            getLabel: (_address, programName) => programName,
+            getLabel: labelByProgramName,
         });
 
         expect(JSON.parse(input ?? '').labels).toEqual({ '@a3': 'spl_token' });
@@ -138,7 +140,7 @@ describe('buildModelInput', () => {
     ])('should hold %s, for an instruction that did not decode', (_case, instructionName, expected) => {
         const { input } = buildModelInput(
             undecoded(PROGRAM, [1], { instructionName: () => instructionName, programName: () => 'Bubblegum' }),
-            { ...OPTIONS, getLabel: (_address, programName) => programName },
+            { ...OPTIONS, getLabel: labelByProgramName },
         );
 
         const { instructions, labels } = JSON.parse(input ?? '');
@@ -157,7 +159,7 @@ describe('buildModelInput', () => {
 
         const { input } = buildModelInput(undecoded(PROGRAM, [1], names), {
             ...OPTIONS,
-            getLabel: (_address, programName) => programName,
+            getLabel: labelByProgramName,
         });
 
         expect(input).toBeDefined();
@@ -199,6 +201,22 @@ describe('buildModelInput', () => {
         expect(context.amounts[3]).toEqual({ amount: '1', asset: 'token', mint: MINT });
     });
 
+    it.each([
+        ['at most 100 names that a program chose', 'idl', 100],
+        ['every name of a bundled decoder', 'bundled', 120],
+    ] as const)('should hold %s', (_case, source, count) => {
+        const transaction = inspected();
+        const [transfer] = transaction.payload.entity.instructions;
+        const info = Object.fromEntries(Array.from({ length: 120 }, (_, index) => [`field_${index}`, 1]));
+        transaction.payload.entity.instructions = transfer
+            ? [{ ...transfer, decoded: { info, type: '' }, source }]
+            : [];
+
+        const { input } = buildModelInput(transaction, OPTIONS);
+
+        expect(Object.keys(JSON.parse(input ?? '').instructions[0].info)).toHaveLength(count);
+    });
+
     it('should serialize an instruction field that the RPC client decodes as a bigint', () => {
         const transaction = inspected();
         const [transfer] = transaction.payload.entity.instructions;
@@ -234,7 +252,7 @@ describe('buildModelInput', () => {
         });
     });
 
-    it('should hold the name of an Anchor error, and allow it in the answer', () => {
+    it('should hold the name of an Anchor error, and label it as a name that its program chose', () => {
         const { context, input } = buildModelInput(
             failed([
                 `Program ${TOKEN_PROGRAM_ADDRESS} invoke [1]`,
@@ -250,7 +268,7 @@ describe('buildModelInput', () => {
             name: 'Slippage6001',
             program: '@a3',
         });
-        expect(context.labels).toContain('Slippage6001');
+        expect(context.labels).toContainEqual({ source: 'program', text: 'Slippage6001' });
     });
 
     it('should drop a program, instruction, or error name that is not a name', () => {
@@ -261,7 +279,7 @@ describe('buildModelInput', () => {
         const { input } = buildModelInput(transaction, {
             ...OPTIONS,
             errorName: MEMO_TEXT,
-            getLabel: (_address, programName) => programName,
+            getLabel: labelByProgramName,
         });
 
         expect(input).not.toContain('evil.example');
@@ -271,12 +289,12 @@ describe('buildModelInput', () => {
         expect(buildModelInput(inspected(), { ...OPTIONS, maxBytes: 100 }).input).toBeUndefined();
     });
 
-    it('should hold the number of the failed instruction and the error name, and allow both in the answer', () => {
+    it('should hold the number of the failed instruction and the error name, and label the name as one that its program chose', () => {
         const { context, input = '' } = buildModelInput(failed(), { ...OPTIONS, errorName: 'Error6001' });
 
         expect(JSON.parse(input)).toMatchObject({ error_name: 'Error6001', failed_instruction: 1 });
         expect(context).toMatchObject({ customErrorCode: 6001, failed: true });
-        expect(context.labels).toContain('Error6001');
+        expect(context.labels).toContainEqual({ source: 'program', text: 'Error6001' });
     });
 
     it('should hold no error name when no IDL names the error code', () => {
@@ -326,6 +344,10 @@ describe('findCustomError', () => {
         expect(findCustomError(transaction)).toBeUndefined();
     });
 });
+
+function labelByProgramName(_address: string, programName: string | undefined): Label | undefined {
+    return programName === undefined ? undefined : { source: 'program', text: programName };
+}
 
 function undecoded(programAddress: string, data: number[], idlNames?: IdlNames): InspectedTransaction {
     const transaction = inspected();

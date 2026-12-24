@@ -15,12 +15,14 @@ import type { Cluster } from '@utils/cluster';
 import { parseInstructionError } from '@utils/program-err';
 
 import type { Amount } from './explanation';
-import type { ParseContext } from './parse-explanation';
+import type { Label, ParseContext } from './parse-explanation';
 
 type InstructionEntry = Omit<TransactionInstructionEntry, 'inner_instructions'>;
 
 const MEMO_PROGRAMS = new Set<string>(SUPPORTED_MEMO_PROGRAM_ADDRESSES);
 const OMITTED_TEXT = '<text omitted>';
+// One instruction of the IDL fixtures has at most 35 names, and author text must not fill the model input.
+const MAX_AUTHOR_NAMES = 100;
 
 export function getMints({ balanceChanges }: InspectedTransaction): string[] {
     return [...new Set(balanceChanges.flatMap(change => (change.asset === 'token' ? [change.mint] : [])))];
@@ -44,7 +46,7 @@ export function buildModelInput(
     }: {
         cluster: Cluster;
         errorName: string | undefined;
-        getLabel: (address: string, programName: string | undefined) => string | undefined;
+        getLabel: (address: string, programName: string | undefined) => Label | undefined;
         maxBytes: number;
     },
 ): { input: string | undefined; context: ParseContext } {
@@ -57,7 +59,14 @@ export function buildModelInput(
         const known = accounts.indexOf(address);
         return `@a${known === -1 ? accounts.push(address) - 1 : known}`;
     };
-    const toModelArgument = (argument: Argument): unknown => {
+    const authorNames = new Set<string>();
+    // The Explorer wrote the names of a bundled decoder. The author of a program chose any other name.
+    const isWithinNameLimit = (name: string, source: InstructionEntry['source']): boolean => {
+        if (source === 'bundled') return true;
+        if (authorNames.size < MAX_AUTHOR_NAMES) authorNames.add(name);
+        return authorNames.has(name);
+    };
+    const toModelArgument = (argument: Argument, source: InstructionEntry['source']): unknown => {
         switch (argument.kind) {
             case 'address':
                 return toAccountReference(argument.address);
@@ -65,11 +74,15 @@ export function buildModelInput(
             case 'boolean':
                 return argument.value;
             case 'variant':
-                return argument.name;
+                return isWithinNameLimit(argument.name, source) ? argument.name : OMITTED_TEXT;
             case 'list':
-                return argument.items.map(toModelArgument);
+                return argument.items.map(item => toModelArgument(item, source));
             case 'record':
-                return Object.fromEntries(argument.fields.map(([name, value]) => [name, toModelArgument(value)]));
+                return Object.fromEntries(
+                    argument.fields
+                        .filter(([name]) => isWithinNameLimit(name, source))
+                        .map(([name, value]) => [name, toModelArgument(value, source)]),
+                );
             case 'empty':
                 return undefined;
             case 'text':
@@ -80,6 +93,11 @@ export function buildModelInput(
     const programNames = new Map<string, string>();
 
     const toInstruction = (instruction: InstructionEntry): Record<string, unknown> => {
+        const { source } = instruction;
+        const toName = (text = ''): string | undefined => {
+            const name = parseName(text);
+            return name !== undefined && isWithinNameLimit(name, source) ? name : undefined;
+        };
         const base = {
             accounts: instruction.accounts.map(toAccountReference),
             program: toAccountReference(instruction.program_id),
@@ -87,20 +105,20 @@ export function buildModelInput(
         const names = instruction.decoded
             ? { name: instruction.decoded.type, programName: instruction.decoded.program }
             : resolveUndecodedNames({ cluster, idlNames }, instruction);
-        const programName = parseName(names.programName ?? '');
+        const programName = toName(names.programName);
         if (programName !== undefined) programNames.set(instruction.program_id, programName);
         if (MEMO_PROGRAMS.has(instruction.program_id)) {
             return { ...base, memo_bytes: getBase58Encoder().encode(instruction.data).length };
         }
-        const type = parseName(names.name ?? '');
+        const type = toName(names.name);
         if (!instruction.decoded) return { ...base, ...(type === undefined ? {} : { type }) };
         const { accounts: roles, ui_amount: uiAmount, info } = instruction.decoded;
         const mint = roles?.['mint'];
         return {
             ...base,
-            info: toModelArgument(parseArgument(info)),
+            info: toModelArgument(parseArgument(info), source),
             type: type ?? OMITTED_TEXT,
-            ...(roles ? { roles: toModelArgument(parseArgument(roles)) } : {}),
+            ...(roles ? { roles: toModelArgument(parseArgument(roles), source) } : {}),
             ...(uiAmount !== undefined && mint
                 ? { amount: toAmountReference({ amount: uiAmount, asset: 'token', mint }) }
                 : {}),
@@ -149,13 +167,18 @@ export function buildModelInput(
         instructionCount: entity.instructions.length,
         labels: [
             ...labels.values(),
-            ...(errorName ? [errorName] : []),
-            ...failureEvents.flatMap(({ name }) => (typeof name === 'string' ? [name] : [])),
+            ...[errorName, ...failureEvents.map(({ name }) => name)].flatMap(name =>
+                typeof name === 'string' ? [{ source: 'program' as const, text: name }] : [],
+            ),
         ],
     };
 
     const input = JSON.stringify(
-        { ...fields, amounts: amounts.map(toAmountText), labels: Object.fromEntries(labels) },
+        {
+            ...fields,
+            amounts: amounts.map(toAmountText),
+            labels: Object.fromEntries([...labels].map(([reference, { text }]) => [reference, text])),
+        },
         (_key, field: unknown) => (typeof field === 'bigint' ? field.toString() : field),
     );
     return { context, input: new TextEncoder().encode(input).length <= maxBytes ? input : undefined };
