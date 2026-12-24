@@ -8,7 +8,7 @@ import type { Address } from '@solana/kit';
 import type { PublicKey } from '@solana/web3.js';
 import { displayAddress, type TokenLabelInfo } from '@utils/tx';
 import { useClusterPath } from '@utils/url';
-import { cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 
@@ -30,6 +30,21 @@ const rowVariants = cva('relative flex w-full min-w-0 items-baseline overflow-x-
     },
 });
 
+const textVariants = cva('relative min-w-0 overflow-hidden font-mono', {
+    defaultVariants: { tone: 'link' },
+    variants: {
+        // Colours the outline that `address-highlight` adds on hover.
+        tone: { inherit: 'outline-current', link: '' },
+    },
+});
+
+const linkVariants = cva('', {
+    defaultVariants: { tone: 'link' },
+    variants: {
+        tone: { inherit: 'text-inherit hover:text-inherit', link: '' },
+    },
+});
+
 type Props = {
     alignRight?: boolean;
     className?: string;
@@ -48,6 +63,10 @@ type Props = {
     'aria-label'?: string;
     noCopy?: boolean;
     noNicknameEditing?: boolean;
+    /** Keeps the address on one line of a sentence: a nickname then replaces the address, which moves to the tooltip. */
+    inline?: boolean;
+    /** `inherit` takes the colour of the text around the address, such as a sentence that states a failure. */
+    tone?: VariantProps<typeof linkVariants>['tone'];
 } & ({ address: Address; pubkey?: PublicKey } | { address?: Address; pubkey: PublicKey });
 
 export function Address({
@@ -65,6 +84,8 @@ export function Address({
     'aria-label': ariaLabel,
     noCopy,
     noNicknameEditing,
+    inline,
+    tone,
 }: Props) {
     const address = suppliedAddress ?? pubkey?.toBase58();
     if (address === undefined) throw new Error('Address requires an address or pubkey');
@@ -128,16 +149,20 @@ export function Address({
     );
 
     // When a nickname is set, render it and the address label as two stacked lines
-    // so neither overflows on narrow (mobile) viewports.
+    // so neither overflows on narrow (mobile) viewports. A sentence has no room for a second line.
     const nicknameDisplay = nickname ? (
         <span className="flex min-w-0 flex-col">
             <span className="truncate font-mono">&quot;{nickname}&quot;</span>
-            <span className="truncate font-mono text-muted">{isMidTruncated ? midTruncatedText : addressLabel}</span>
+            {!inline && (
+                <span className="truncate font-mono text-muted">
+                    {isMidTruncated ? midTruncatedText : addressLabel}
+                </span>
+            )}
         </span>
     ) : undefined;
 
     const innerContent = link ? (
-        <Link href={addressPath} className={innerTextClassName}>
+        <Link href={addressPath} className={cn(innerTextClassName, linkVariants({ tone }))}>
             {nickname ? nicknameDisplay : visibleText}
         </Link>
     ) : (
@@ -149,7 +174,7 @@ export function Address({
             <TooltipTrigger asChild>
                 <span
                     data-address={address}
-                    className="relative min-w-0 overflow-hidden font-mono"
+                    className={textVariants({ tone })}
                     onMouseEnter={() => handleMouseEnter(address)}
                     onMouseLeave={() => handleMouseLeave(address)}
                 >
@@ -165,7 +190,7 @@ export function Address({
     ) : (
         <span
             data-address={address}
-            className="relative min-w-0 overflow-hidden font-mono"
+            className={textVariants({ tone })}
             onMouseEnter={() => handleMouseEnter(address)}
             onMouseLeave={() => handleMouseLeave(address)}
             title={nickname ? displayText : undefined}

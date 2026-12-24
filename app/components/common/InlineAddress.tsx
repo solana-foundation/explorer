@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 export function InlineAddress(props: ComponentProps<typeof Address>) {
     return (
         <span className="inline-block max-w-full align-bottom">
-            <Address {...props} />
+            <Address {...props} inline />
         </span>
     );
 }
