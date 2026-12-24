@@ -130,15 +130,21 @@ describe('createIdlClientResolver', () => {
         expect(JSON.stringify(vi.mocked(logger.warn).mock.calls)).not.toContain('SUPERSECRET');
     });
 
-    it('should resolve null and warn when the fetch rejects', async () => {
+    it.each([
+        ['timed out', new DOMException('The operation timed out', 'TimeoutError')],
+        ['rejected', new TypeError('unexpected shape')],
+    ])('should resolve null and warn with "%s" and the error when the fetch rejects', async (outcome, rejected) => {
         const logger = createLoggerMock();
-        fetchOnChainIdlClientMock.mockRejectedValue(new Error('timed out'));
+        fetchOnChainIdlClientMock.mockRejectedValue(rejected);
         const resolve = createIdlClientResolver(RPC_ENDPOINTS, logger);
 
         await expect(resolve('program-address', 'testnet')).resolves.toBeNull();
         expect(logger.warn).toHaveBeenCalledWith(
-            '[entity-inspector] idl client resolution timed out',
-            expect.objectContaining({ programAddress: 'program-address' }),
+            `[entity-inspector] idl client resolution ${outcome}`,
+            expect.objectContaining({
+                error: expect.objectContaining({ message: rejected.message, name: rejected.name }),
+                programAddress: 'program-address',
+            }),
         );
     });
 

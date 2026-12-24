@@ -20,6 +20,15 @@ export function toLoggedError(error: unknown): LoggedError {
     return { message: omitHosts(error.message), name: error.name, ...(code === undefined ? {} : { code }) };
 }
 
+/** The call sites of an error, without its message, which can hold a host or a key. */
+export function getStackFrames(error: unknown): string | undefined {
+    if (!(error instanceof Error) || !error.stack) return undefined;
+    const { message, stack } = error;
+    // A message of several lines can hold a line that looks like a frame.
+    const frames = stack.slice(stack.indexOf(message) + message.length).split('\n');
+    return frames.filter(line => line.trimStart().startsWith('at ')).join('\n');
+}
+
 function findCode(error: Error): number | string | undefined {
     let current: unknown = error;
     for (let depth = 0; depth <= MAX_CAUSE_DEPTH && current instanceof Error; depth++) {

@@ -1,7 +1,7 @@
 import { SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION, SolanaError } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
-import { toLoggedError } from '../logged-error.js';
+import { getStackFrames, toLoggedError } from '../logged-error.js';
 
 const HOST = 'key.rpc.address';
 const VERSION_CODE = SOLANA_ERROR__JSON_RPC__SERVER_ERROR_UNSUPPORTED_TRANSACTION_VERSION;
@@ -68,5 +68,14 @@ describe('toLoggedError', () => {
             message: 'no answer from <omitted>',
             name: 'NonError',
         });
+    });
+});
+
+describe('getStackFrames', () => {
+    it('should give the call sites and no line of the message', () => {
+        const frames = getStackFrames(new Error(`fetch failed\n    at https://${HOST}/key`));
+
+        expect(frames).toContain('logged-error.test.ts');
+        expect(frames).not.toContain(HOST);
     });
 });

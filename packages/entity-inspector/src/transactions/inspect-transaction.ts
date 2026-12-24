@@ -48,7 +48,7 @@ export async function inspectTransaction(
         dependencies.fetchTransaction(signature, cluster),
         // Confirmation detail is best-effort — its outage must not take down the whole lookup.
         dependencies.fetchSignatureStatus(signature, cluster).catch(error => {
-            logger.warn(ns('inspect_entity signature status fetch failed'), {
+            logger.warn(ns('signature status fetch failed'), {
                 error: toLoggedError(error),
                 identifier: signature,
             });

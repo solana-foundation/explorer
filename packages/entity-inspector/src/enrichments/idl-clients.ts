@@ -56,7 +56,7 @@ async function fetchOnChain(programAddress: string, rpc: IdlFetcherRpc): Promise
         );
         return error ? { error } : { fetched };
     } catch (rejected) {
-        // only aborts/timeouts reject — every data outcome is an error-first Result
+        // every data outcome is an error-first Result, so a rejection is a timeout or a bug
         return { rejected };
     }
 }
@@ -111,7 +111,11 @@ export function createIdlClientResolver(
             return outcome.fetched.client;
         }
         if ('rejected' in outcome) {
-            logger.warn(ns('idl client resolution timed out'), { cluster, programAddress });
+            logger.warn(ns(`idl client resolution ${describeRejection(outcome.rejected)}`), {
+                cluster,
+                error: toLoggedError(outcome.rejected),
+                programAddress,
+            });
             onUnavailable?.();
             return null;
         }
@@ -130,7 +134,12 @@ export function createIdlClientResolver(
     };
 }
 
-// `PmpUrlSourceError` of `@solana/idl`, matched by name because this package has no dependency on it
+function describeRejection(rejected: unknown): string {
+    return rejected instanceof Error && rejected.name === 'TimeoutError' ? 'timed out' : 'rejected';
+}
+
+// The fetch never follows a URL in the metadata, so a later fetch of a url-hosted IDL fails too. `PmpUrlSourceError` of
+// `@solana/idl` is matched by name because this package has no dependency on it.
 function isUrlHosted({ cause }: IdlError): boolean {
     return cause instanceof Error && cause.name === 'PmpUrlSourceError';
 }
@@ -146,7 +155,11 @@ export function createProgramIdlDiscovery(
             return { client: outcome.fetched.client, discovery: toFoundDiscovery(outcome.fetched) };
         }
         if ('rejected' in outcome) {
-            logger.warn(ns('program idl discovery timed out'), { cluster, programAddress });
+            logger.warn(ns(`program idl discovery ${describeRejection(outcome.rejected)}`), {
+                cluster,
+                error: toLoggedError(outcome.rejected),
+                programAddress,
+            });
             return { client: null, discovery: { reason: 'source_unavailable', status: 'unknown' } };
         }
         return { client: null, discovery: toErrorDiscovery(outcome.error) };
