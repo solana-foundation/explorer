@@ -6,6 +6,11 @@ const NAME = /^[A-Za-z_][\w -]*$/;
 
 /** Returns the text when it has the shape of a program, instruction, or error name, else `undefined`. */
 export function parseName(text: string): string | undefined {
-    const isName = text.length <= MAX_NAME_LENGTH && NAME.test(text) && text.split(' ').length <= MAX_NAME_WORDS;
+    const isName = text.length <= MAX_NAME_LENGTH && NAME.test(text) && countWords(text) <= MAX_NAME_WORDS;
     return isName ? text : undefined;
+}
+
+// A change of case is no word break, because real error names such as `SourceAndDestinationMintCannotBeTheSame` have more words.
+function countWords(name: string): number {
+    return name.replaceAll('_', ' ').replaceAll('-', ' ').split(' ').filter(Boolean).length;
 }

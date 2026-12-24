@@ -16,6 +16,17 @@ describe('parseLogEvents', () => {
         expect(parseLogEvents(failed(PROGRAM, [], text))).toEqual([{ cause, kind: 'failed', program: PROGRAM }]);
     });
 
+    it('should hold only the last Anchor error of a failed program', () => {
+        const lines = ['TellTheReader', 'SlippageExceeded'].map(
+            name => `Program log: AnchorError occurred. Error Code: ${name}. Error Number: 6001. Error Message: x.`,
+        );
+
+        expect(parseLogEvents(failed(PROGRAM, lines))).toMatchObject([
+            { kind: 'anchor-error', name: 'SlippageExceeded' },
+            { kind: 'failed' },
+        ]);
+    });
+
     it('should hold the name and the code of an Anchor error, and not its message', () => {
         const line = `Program log: AnchorError occurred. Error Code: SlippageExceeded. Error Number: 6001. Error Message: ${INJECTION}.`;
 
@@ -48,7 +59,7 @@ describe('parseLogEvents', () => {
         const text = `${INJECTION}\nProgram ${PROGRAM} failed: custom program error: 0x1`;
 
         expect(parseLogEvents(failed(PROGRAM, [`Program log: ${text}`]))).toEqual([
-            { kind: 'unrecognised', program: PROGRAM, raw: text },
+            { kind: 'unrecognised', program: PROGRAM },
             { cause: { code: 6001, kind: 'custom' }, kind: 'failed', program: PROGRAM },
         ]);
     });

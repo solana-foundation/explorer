@@ -9,12 +9,12 @@ import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 
 import { parseName } from './parse-name';
 
-/** What the logs state about a failure. `unrecognised` holds sender text: read it for debugging, never forward it. */
+/** What the logs state about a failure. `unrecognised` marks sender text and does not hold it. */
 export type LogEvent =
     | { kind: 'failed'; program: string; cause: LoggedFailureCause }
     | { kind: 'anchor-error'; program: string; name: string; code: number }
     | { kind: 'known-error'; program: string; message: KnownMessage }
-    | { kind: 'unrecognised'; program: string; raw: string };
+    | { kind: 'unrecognised'; program: string };
 
 type LoggedFailureCause = { kind: 'custom'; code: number } | { kind: 'compute-budget' } | { kind: 'other' };
 
@@ -35,10 +35,15 @@ const SYSTEM_TRANSFER_ERROR_PREFIX = 'Transfer: insufficient lamports ';
 
 function toEvents({ entries, programAddress }: Invocation): LogEvent[] {
     const hasFailed = entries.some(entry => entry.kind === 'failed');
-    return entries.flatMap(entry => {
-        if (entry.kind === 'invocation') return toEvents(entry.invocation);
-        return hasFailed && programAddress !== undefined ? toEvent(programAddress, entry) : [];
+    const events = entries.flatMap(entry => {
+        if (entry.kind === 'invocation') return toEvents(entry.invocation).map(event => ({ event, isOwn: false }));
+        const own = hasFailed && programAddress !== undefined ? toEvent(programAddress, entry) : [];
+        return own.map(event => ({ event, isOwn: true }));
     });
+    // Anchor logs one error, just before the failure. Each other line in its format is text that the program wrote.
+    const isAnchorError = ({ event, isOwn }: (typeof events)[number]) => isOwn && event.kind === 'anchor-error';
+    const last = events.findLastIndex(isAnchorError);
+    return events.filter((entry, index) => index === last || !isAnchorError(entry)).map(({ event }) => event);
 }
 
 function toEvent(program: string, entry: Exclude<InvocationEntry, { kind: 'invocation' }>): LogEvent[] {
@@ -51,7 +56,7 @@ function toEvent(program: string, entry: Exclude<InvocationEntry, { kind: 'invoc
         case 'text':
             return entry.text.startsWith(SYSTEM_TRANSFER_ERROR_PREFIX)
                 ? [{ kind: 'known-error', message: INSUFFICIENT_LAMPORTS, program }]
-                : [{ kind: 'unrecognised', program, raw: entry.text }];
+                : [{ kind: 'unrecognised', program }];
         case 'consumed':
         case 'data':
         case 'error':
@@ -66,7 +71,7 @@ function toLoggedEvent(program: string, text: string): LogEvent {
     if (anchorError && name !== undefined) return { code: anchorError.code, kind: 'anchor-error', name, program };
 
     const message = TOKEN_PROGRAMS.includes(program) && TOKEN_MESSAGES.find(known => text === `Error: ${known}`);
-    return message ? { kind: 'known-error', message, program } : { kind: 'unrecognised', program, raw: text };
+    return message ? { kind: 'known-error', message, program } : { kind: 'unrecognised', program };
 }
 
 function toCause(text: string): LoggedFailureCause {

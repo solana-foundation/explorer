@@ -34,6 +34,7 @@ const CLOSED_VALUES = new Map<string, readonly unknown[]>([
     // The inspector names each instruction of a token batch by its key in this enum.
     ['type', Object.values(TokenInstruction)],
 ]);
+// A shorter list can be a list of small numbers, and is too short to hold an instruction to a model.
 const MIN_BYTE_LIST_LENGTH = 8;
 // eslint-disable-next-line no-restricted-syntax -- a decimal number is the only text that passes as a number
 const DECIMAL = /^-?\d+\.?\d*$/;

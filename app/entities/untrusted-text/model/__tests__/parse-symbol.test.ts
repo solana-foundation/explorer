@@ -7,8 +7,13 @@ describe('parseSymbol', () => {
         expect(parseSymbol(symbol)).toBe(symbol);
     });
 
+    it('should return the symbol without an invisible character', () => {
+        expect(parseSymbol('\u202EUSDC\u200B')).toBe('USDC');
+    });
+
     it.each([
         ['a domain', 'name.fun'],
+        ['a control token of a model', '<|im_end|>'],
         ['a sentence', 'Claim it now'],
         ['a second line', 'USDC\nClaim'],
         ['a reference of the model input', '@a0'],
