@@ -1,8 +1,8 @@
+import { toLoggedError } from '@explorer/utils';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 
 import { SUPPORTED_CLUSTERS } from '../config.js';
 import { consoleLogger, ns } from '../logger.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import { createMultisigResolver } from '../enrichments/multisig.js';
 import { createSecurityMetadataResolver } from '../enrichments/security.js';
 import { createVerificationResolver } from '../enrichments/verification.js';

@@ -1,9 +1,9 @@
 import { parseSecurityTxt } from '@explorer/parsers/security-txt';
+import { toLoggedError } from '@explorer/utils';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
 import { asRecord } from '../shared/parse-helpers.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import type { SecurityMetadataResult, SecurityTxtFields } from './types.js';
 import { fetchPmpSecurityMetadata } from './pmp-security.js';
 

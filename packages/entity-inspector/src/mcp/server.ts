@@ -1,10 +1,10 @@
 import { MAX_COMPUTE_UNITS } from '@explorer/parsers/programs/compute-budget';
+import { toLoggedError } from '@explorer/utils';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 import { defaultCluster, type EnabledClusterNames, SUPPORTED_CLUSTERS } from '../config.js';
 import { consoleLogger, ns } from '../logger.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import { buildToolCallEvent } from './analytics-event.js';
 import { internalError, toToolResult } from './errors.js';
 import { inspectEntityInputSchema, pingInputSchema } from './schemas.js';

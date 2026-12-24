@@ -4,7 +4,7 @@ import type { SquadsVault, SquadsVersion } from '@explorer/decoder-squads/vault-
 import { fetchSquadsVaultCheck, type SquadsVaultCheckResult } from '@explorer/decoder-squads/multisig-endpoint';
 import { SQUADS_PROGRAM_ADDRESS } from '@explorer/decoder-squads/program-ids';
 import { type IdlClient, tryCreateIdlClient } from '@explorer/idl-decode';
-import { err, ok, type Result } from '@explorer/utils';
+import { err, ok, type Result, toLoggedError } from '@explorer/utils';
 import { isAddress } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
@@ -13,7 +13,6 @@ import { normalizeAccountProbe } from '../accounts/account-normalizer.js';
 import { squadsV3Idl } from './idls/squads-v3.js';
 import { squadsV4Idl } from './idls/squads-v4.js';
 import { asRecord, asSafeNumeric, asString } from '../shared/parse-helpers.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import type { RpcClient } from '../rpc/rpc.js';
 import type { MultisigReferenceResult } from './types.js';
 
@@ -38,7 +37,8 @@ function describeFailedVaultCheck(vaultCheck: Extract<SquadsVaultCheckResult, { 
         case 'upstream-status':
             return `upstream-status ${vaultCheck.status}`;
         case 'invalid-response':
-            return `invalid-response: ${vaultCheck.validationError.message}`;
+            // `toLoggedError` omits a dotted path from the message, as it does a host, so the path is joined with slashes.
+            return `invalid-response at ${vaultCheck.validationError.path.join('/')}: ${vaultCheck.validationError.message}`;
         case 'unreachable':
             return `unreachable: ${toLoggedError(vaultCheck.error).message}`;
         case 'timeout':

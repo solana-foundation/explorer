@@ -1,9 +1,9 @@
 // The per-instruction decode cascade: in-package token batch → on-chain IDL → bundled
 // @explorer/parsers decoders → injected host-app fallback → raw, with source attribution.
 import { type IdlClient, IdlStandard } from '@explorer/idl-decode';
+import { toLoggedError } from '@explorer/utils';
 
 import { type InspectorLogger, ns } from '../logger.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import type { CompiledInstruction } from '../rpc/types.js';
 import type {
     DecodedInstructionInfo,

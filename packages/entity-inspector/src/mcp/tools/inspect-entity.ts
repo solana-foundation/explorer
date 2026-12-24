@@ -3,6 +3,7 @@ import {
     MissingTransactionConfigError,
     UnsupportedTransactionVersionError,
 } from '@explorer/parsers/transaction';
+import { toLoggedError } from '@explorer/utils';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ReadonlyUint8Array } from '@solana/kit';
 
@@ -31,7 +32,6 @@ import type { ResolveSecurityMetadata } from '../../enrichments/security.js';
 import type { ResolveProgramVerification } from '../../enrichments/verification.js';
 import type { DiscoverProgramIdl, ResolveIdlClient } from '../../enrichments/idl-clients.js';
 import { asRecord, asString } from '../../shared/parse-helpers.js';
-import { toLoggedError } from '../../shared/logged-error.js';
 import { base64Decoder } from '../../rpc/codecs.js';
 import { isSourceUnavailableError, type RpcClient } from '../../rpc/rpc.js';
 import { inspectTransaction } from '../../transactions/inspect-transaction.js';

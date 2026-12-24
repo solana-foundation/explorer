@@ -1,9 +1,10 @@
 // Ported from explorer-mcp's verification resolver — osec registry (verify.osec.io) with the
 // authority-path local re-hash and the frozen-path fallback preserved verbatim.
+import { toLoggedError } from '@explorer/utils';
+
 import type { SupportedCluster } from '../config.js';
 import { ns } from '../logger.js';
 import { asRecord } from '../shared/parse-helpers.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import type { VerificationResult } from './types.js';
 import { hashProgramData } from './hash-program-data.js';
 import { type BuildParams, fetchOtterVerifyBuildParams, type OtterVerifyDependencies } from './otter-verify.js';

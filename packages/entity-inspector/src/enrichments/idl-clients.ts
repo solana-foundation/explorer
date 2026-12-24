@@ -14,12 +14,12 @@ import {
     type IdlFetcherRpc,
     IdlSource,
 } from '@explorer/idl-decode/fetch';
+import { toLoggedError } from '@explorer/utils';
 import { createSolanaRpc } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
 import { RPC_REQUEST_TIMEOUT_MS } from '../shared/constants.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import { resolveRpcEndpoint } from '../rpc/resolve-rpc-endpoint.js';
 import { raceWithTimeout } from '../rpc/timeout.js';
 import { PROGRAMS_WITHOUT_ANCHOR_IDL } from './programs-without-anchor-idl.js';

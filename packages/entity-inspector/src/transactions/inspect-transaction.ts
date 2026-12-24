@@ -1,4 +1,5 @@
 import type { IdlClient } from '@explorer/idl-decode';
+import { toLoggedError } from '@explorer/utils';
 
 import type { SupportedCluster } from '../config.js';
 import { consoleLogger, type InspectorLogger, ns } from '../logger.js';
@@ -6,7 +7,6 @@ import type { ResolveIdlClient } from '../enrichments/idl-clients.js';
 import { createIdlClientResolver } from '../enrichments/idl-clients.js';
 import { assertValidRpcEndpoint } from '../rpc/resolve-rpc-endpoint.js';
 import { createRpcClient, type RpcClient } from '../rpc/rpc.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import type { EntityInspectorConfig } from '../types.js';
 import { type BalanceChange, getBalanceChanges } from './balance-changes.js';
 import { buildTransactionPayload } from './build-payload.js';

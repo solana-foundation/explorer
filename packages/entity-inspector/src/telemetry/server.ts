@@ -1,6 +1,7 @@
 // Usage-event fan-out over pluggable providers — kept import-free from the MCP core; hosts adapt `track` into `EntityInspectorConfig.track` themselves (supplying the context).
+import { toLoggedError } from '@explorer/utils';
+
 import { consoleLogger, type InspectorLogger, ns } from '../logger.js';
-import { toLoggedError } from '../shared/logged-error.js';
 
 // Scalar-only params: GA4's Measurement Protocol silently discards nested values.
 export type TelemetryEvent = { name: string; params: Record<string, string | number | boolean> };

@@ -1,6 +1,7 @@
 {
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
+        "lib": ["es2020", "es2022.error", "dom"],
         "module": "es2022",
         "declaration": true,
         "isolatedDeclarations": true,
