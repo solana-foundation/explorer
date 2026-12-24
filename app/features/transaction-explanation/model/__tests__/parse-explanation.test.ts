@@ -1,7 +1,8 @@
 import { gen } from '@__fixtures__/gen';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_STEPS, MAX_TEXT_LENGTH, type ParseContext, parseExplanation } from '../parse-explanation';
+import { MAX_STEPS, MAX_TEXT_LENGTH } from '../answer-contract';
+import { type ParseContext, parseExplanation } from '../parse-explanation';
 
 const PAYER = gen.address(1);
 const MINT = gen.mint(1);

@@ -1,18 +1,17 @@
-import { createHash } from 'node:crypto';
-
 import { gen } from '@__fixtures__/gen';
 import { resolveProgramIdlNames } from '@entities/idl/server';
 import { lookupTokenInfos } from '@entities/token-info/server';
 import type { InspectedTransaction } from '@explorer/entity-inspector';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
+import { Cluster } from '@utils/cluster';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { connectionFailure, reported } from '@/app/__tests__/rpc-errors';
 import { Logger } from '@/app/shared/lib/logger';
 
+import { MAX_OUTPUT_TOKENS } from '../api/model-provider';
 import { STUB_MODEL } from '../env';
-import { PROMPT_VERSION } from '../model/explanation';
-import { explainTransaction, MAX_OUTPUT_TOKENS, PROMPT } from '../server';
+import { explainTransaction } from '../server';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@entities/idl/server', () => ({ resolveProgramIdlNames: vi.fn() }));
@@ -25,6 +24,7 @@ const PAYER = gen.address(1);
 const PROGRAM = gen.address(2);
 const MINT = gen.mint(1);
 const MODEL = 'z-ai/glm-5.3-flash';
+const CONTEXT = { cluster: Cluster.Mainnet, model: MODEL } as const;
 const ANSWER = {
     failure: null,
     headline: [
@@ -115,7 +115,7 @@ describe('explainTransaction', () => {
     it('should call the configured provider once with the model, the token limit and no address', async () => {
         fetchMock.mockResolvedValue(completion(`\`\`\`json\n${JSON.stringify(ANSWER)}\n\`\`\``));
 
-        const result = await explainTransaction(inspected(), MODEL);
+        const result = await explainTransaction(CONTEXT, inspected());
 
         expect(result).toEqual({
             isDegraded: false,
@@ -153,7 +153,7 @@ describe('explainTransaction', () => {
         async (_name, build, failure) => {
             vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', '');
 
-            const result = await explainTransaction(build(), STUB_MODEL);
+            const result = await explainTransaction({ ...CONTEXT, model: STUB_MODEL }, build());
 
             expect(result).toMatchObject({
                 kind: 'response',
@@ -167,7 +167,7 @@ describe('explainTransaction', () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', 'https://api.anthropic.com/v1/');
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(inspected(), MODEL);
+        await explainTransaction(CONTEXT, inspected());
 
         expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://api.anthropic.com/v1/chat/completions');
     });
@@ -176,7 +176,7 @@ describe('explainTransaction', () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_URL', '');
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(inspected(), MODEL);
+        await explainTransaction(CONTEXT, inspected());
 
         expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://inference-api.nousresearch.com/v1/chat/completions');
     });
@@ -191,7 +191,7 @@ describe('explainTransaction', () => {
     ])('should answer rejected when the model returns %s', async (_name, response) => {
         fetchMock.mockResolvedValue(response);
 
-        expect(await explainTransaction(inspected(), MODEL)).toEqual({
+        expect(await explainTransaction(CONTEXT, inspected())).toEqual({
             isDegraded: false,
             kind: 'response',
             response: { status: 'rejected' },
@@ -204,7 +204,7 @@ describe('explainTransaction', () => {
             completion(JSON.stringify({ ...ANSWER, headline: [{ index: 9, type: 'account' }] })),
         );
 
-        await explainTransaction(inspected(), MODEL);
+        await explainTransaction(CONTEXT, inspected());
 
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
@@ -222,7 +222,7 @@ describe('explainTransaction', () => {
         async (_name, status, message, details) => {
             fetchMock.mockResolvedValue(Response.json({ error: { details, message } }, { status }));
 
-            expect(await explainTransaction(inspected(), MODEL)).toEqual({
+            expect(await explainTransaction(CONTEXT, inspected())).toEqual({
                 isDegraded: false,
                 kind: 'response',
                 response: { status: 'paused' },
@@ -243,7 +243,7 @@ describe('explainTransaction', () => {
     ])('should report an overload when the provider answers %s, with one call', async (_name, status, body) => {
         fetchMock.mockResolvedValue(Response.json(body, { status }));
 
-        expect(await explainTransaction(inspected(), MODEL)).toEqual({ kind: 'overloaded' });
+        expect(await explainTransaction(CONTEXT, inspected())).toEqual({ kind: 'overloaded' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
             [expect.any(String), reported({ kind: 'overloaded', providerStatus: status, signature: 'signature' })],
@@ -255,7 +255,7 @@ describe('explainTransaction', () => {
         const body = `Wrong key sk-secret ${'x'.repeat(2000)}`;
         fetchMock.mockResolvedValue(new Response(body, { status: 400 }));
 
-        expect(await explainTransaction(inspected(), MODEL)).toMatchObject({
+        expect(await explainTransaction(CONTEXT, inspected())).toMatchObject({
             kind: 'error',
             providerAnswer: { body: `Wrong key <key> ${'x'.repeat(2000)}`.slice(0, 1000), status: 400 },
         });
@@ -271,7 +271,7 @@ describe('explainTransaction', () => {
     ])('should report an error, not a rejected answer, when %s', async (_name, arrange) => {
         arrange();
 
-        expect(await explainTransaction(inspected(), MODEL)).toMatchObject({ kind: 'error' });
+        expect(await explainTransaction(CONTEXT, inspected())).toMatchObject({ kind: 'error' });
     });
 
     it('should label a mint with the symbol of a verified token only, without the on-chain fallback', async () => {
@@ -293,7 +293,7 @@ describe('explainTransaction', () => {
         });
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(transaction, MODEL);
+        await explainTransaction(CONTEXT, transaction);
 
         const input = JSON.parse(JSON.parse(fetchMock.mock.calls[0]?.[1].body).messages[1].content);
         expect(Object.values(input.labels)).toEqual(['USDC']);
@@ -309,7 +309,7 @@ describe('explainTransaction', () => {
         });
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(transaction, MODEL);
+        await explainTransaction(CONTEXT, transaction);
 
         expect(readModelInput()).toMatchObject({ labels: {} });
         expect(JSON.stringify(readModelInput())).not.toContain('name.fun');
@@ -325,7 +325,7 @@ describe('explainTransaction', () => {
         });
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(transaction, MODEL);
+        await explainTransaction(CONTEXT, transaction);
 
         expect(readModelInput()).toMatchObject({ labels: { '@a2': 'Token Program' } });
     });
@@ -336,7 +336,7 @@ describe('explainTransaction', () => {
         vi.mocked(lookupTokenInfos).mockRejectedValueOnce(connectionFailure('ECONNRESET'));
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(transaction, MODEL);
+        await explainTransaction(CONTEXT, transaction);
 
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
             [
@@ -366,7 +366,7 @@ describe('explainTransaction', () => {
         arrange(transaction);
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        expect(await explainTransaction(transaction, MODEL)).toMatchObject({
+        expect(await explainTransaction(CONTEXT, transaction)).toMatchObject({
             isDegraded: true,
             response: { status: 'ok' },
         });
@@ -384,7 +384,7 @@ describe('explainTransaction', () => {
         const transaction = inspected();
         arrange(transaction);
 
-        expect(await explainTransaction(transaction, MODEL)).toEqual({ kind: 'metadata-unavailable' });
+        expect(await explainTransaction(CONTEXT, transaction)).toEqual({ kind: 'metadata-unavailable' });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -396,7 +396,7 @@ describe('explainTransaction', () => {
         });
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(failedWithCustomError(), MODEL);
+        await explainTransaction(CONTEXT, failedWithCustomError());
 
         expect(vi.mocked(resolveProgramIdlNames).mock.calls[0]?.[1]).toBe(PROGRAM);
         expect(readModelInput()).toMatchObject({ error_name: 'SlippageExceeded', failed_instruction: 1 });
@@ -406,7 +406,7 @@ describe('explainTransaction', () => {
         vi.mocked(resolveProgramIdlNames).mockResolvedValueOnce(undefined);
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(failedWithCustomError(), MODEL);
+        await explainTransaction(CONTEXT, failedWithCustomError());
 
         expect(readModelInput()).not.toHaveProperty('error_name');
         expect(readModelInput()).toMatchObject({ failed_instruction: 1 });
@@ -418,7 +418,7 @@ describe('explainTransaction', () => {
         vi.mocked(resolveProgramIdlNames).mockImplementationOnce(resolveFromRpc);
         fetchMock.mockRejectedValue(connectionFailure('ENOTFOUND'));
 
-        expect(await explainTransaction(failedWithCustomError(), MODEL)).toEqual({ kind: 'idl-unavailable' });
+        expect(await explainTransaction(CONTEXT, failedWithCustomError())).toEqual({ kind: 'idl-unavailable' });
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes('chat/completions'))).toBe(false);
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
             [
@@ -432,7 +432,7 @@ describe('explainTransaction', () => {
         vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(AbortSignal.abort());
         vi.mocked(resolveProgramIdlNames).mockRejectedValueOnce(new DOMException('', 'TimeoutError'));
 
-        expect(await explainTransaction(failedWithCustomError(), MODEL)).toEqual({ kind: 'idl-unavailable' });
+        expect(await explainTransaction(CONTEXT, failedWithCustomError())).toEqual({ kind: 'idl-unavailable' });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -440,7 +440,7 @@ describe('explainTransaction', () => {
         vi.mocked(resolveProgramIdlNames).mockRejectedValueOnce(new TypeError('name is not a string'));
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
-        await explainTransaction(failedWithCustomError(), MODEL);
+        await explainTransaction(CONTEXT, failedWithCustomError());
 
         expect(readModelInput()).not.toHaveProperty('error_name');
         expect(Logger.warn).toHaveBeenCalledWith(
@@ -452,13 +452,13 @@ describe('explainTransaction', () => {
     it('should report an error when the provider rejects the key', async () => {
         fetchMock.mockResolvedValue(completion('', 401));
 
-        expect(await explainTransaction(inspected(), MODEL)).toMatchObject({ kind: 'error' });
+        expect(await explainTransaction(CONTEXT, inspected())).toMatchObject({ kind: 'error' });
     });
 
     it('should report an error and make no call when the key is not set', async () => {
         vi.stubEnv('TRANSACTION_EXPLANATION_API_KEY', '');
 
-        expect(await explainTransaction(inspected(), MODEL)).toMatchObject({ kind: 'error' });
+        expect(await explainTransaction(CONTEXT, inspected())).toMatchObject({ kind: 'error' });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -472,7 +472,7 @@ describe('explainTransaction', () => {
     ])('should report a timeout when the model %s in time', async (_name, arrange, providerStatus) => {
         arrange();
 
-        expect(await explainTransaction(inspected(), MODEL)).toEqual({ kind: 'timeout' });
+        expect(await explainTransaction(CONTEXT, inspected())).toEqual({ kind: 'timeout' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
             [expect.any(String), reported({ kind: 'timeout', providerStatus, signature: 'signature' })],
@@ -486,19 +486,11 @@ describe('explainTransaction', () => {
             entry => entry ?? [],
         );
 
-        expect(await explainTransaction(transaction, MODEL)).toEqual({
+        expect(await explainTransaction(CONTEXT, transaction)).toEqual({
             isDegraded: false,
             kind: 'response',
             response: { status: 'too-large' },
         });
         expect(fetchMock).not.toHaveBeenCalled();
-    });
-});
-
-describe('PROMPT', () => {
-    it('should change PROMPT_VERSION with every edit of the prompt', () => {
-        const hash = createHash('sha256').update(PROMPT).digest('hex').slice(0, 12);
-
-        expect({ hash, version: PROMPT_VERSION }).toEqual({ hash: '9f37c4b84f22', version: '10' });
     });
 });

@@ -11,12 +11,12 @@ import { parseName } from './parse-name';
 
 /** What the logs state about a failure. `unrecognised` holds sender text: read it for debugging, never forward it. */
 export type LogEvent =
-    | { kind: 'failed'; program: string; cause: FailureCause }
+    | { kind: 'failed'; program: string; cause: LoggedFailureCause }
     | { kind: 'anchor-error'; program: string; name: string; code: number }
     | { kind: 'known-error'; program: string; message: KnownMessage }
     | { kind: 'unrecognised'; program: string; raw: string };
 
-type FailureCause = { kind: 'custom'; code: number } | { kind: 'compute-budget' } | { kind: 'other' };
+type LoggedFailureCause = { kind: 'custom'; code: number } | { kind: 'compute-budget' } | { kind: 'other' };
 
 type KnownMessage = (typeof TOKEN_MESSAGES)[number] | typeof INSUFFICIENT_LAMPORTS;
 
@@ -69,7 +69,7 @@ function toLoggedEvent(program: string, text: string): LogEvent {
     return message ? { kind: 'known-error', message, program } : { kind: 'unrecognised', program, raw: text };
 }
 
-function toCause(text: string): FailureCause {
+function toCause(text: string): LoggedFailureCause {
     const code = text.startsWith(CUSTOM_ERROR_PREFIX) ? Number(text.slice(CUSTOM_ERROR_PREFIX.length)) : Number.NaN;
     if (Number.isSafeInteger(code)) return { code, kind: 'custom' };
     return { kind: COMPUTE_BUDGET_FAILURES.some(start => text.startsWith(start)) ? 'compute-budget' : 'other' };

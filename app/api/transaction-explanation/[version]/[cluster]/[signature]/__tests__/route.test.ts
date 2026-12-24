@@ -1,5 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { explainTransaction, getExplanationVersion } from '@features/transaction-explanation/server';
+import { Cluster } from '@utils/cluster';
 import { checkBotId } from 'botid/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,7 +77,7 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(response.headers.get('Cache-Control')).toBe('public, max-age=31536000, s-maxage=31536000');
         expect(response.headers.get('Vercel-Cache-Tag')).toBe(SIGNATURE);
         expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false);
-        expect(explainTransaction).toHaveBeenCalledWith(expect.anything(), MODEL);
+        expect(explainTransaction).toHaveBeenCalledWith({ cluster: Cluster.Mainnet, model: MODEL }, expect.anything());
     });
 
     it('should answer 404 and report nothing when the feature is off', async () => {
@@ -154,7 +155,10 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     });
 
     it('should answer 502 and make no model call when the transaction fetch fails', async () => {
-        inspectTransaction.mockRejectedValue(new TypeError('fetch failed', { cause: hostFailure() }));
+        // The inspector wraps the error of `fetch`, so the code is two causes deep.
+        const cause = new TypeError('fetch failed', { cause: hostFailure() });
+        const error = new Error('Upstream source is unavailable: fetch failed', { cause });
+        inspectTransaction.mockRejectedValue(Object.assign(error, { name: 'SourceUnavailableError' }));
 
         expect((await get()).status).toBe(502);
         expect(explainTransaction).not.toHaveBeenCalled();
@@ -162,7 +166,11 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
             [
                 expect.any(String),
                 reported({
-                    error: { code: 'ENOTFOUND', message: 'fetch failed', name: 'TypeError' },
+                    error: {
+                        code: 'ENOTFOUND',
+                        message: 'Upstream source is unavailable: fetch failed',
+                        name: 'SourceUnavailableError',
+                    },
                     kind: 'transaction-fetch',
                     signature: SIGNATURE,
                 }),

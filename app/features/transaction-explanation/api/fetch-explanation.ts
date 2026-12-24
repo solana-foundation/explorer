@@ -1,12 +1,16 @@
 import { toTransactionIndexKey } from '@explorer/parsers/transaction';
-import { Cluster, clusterSlug } from '@utils/cluster';
 import { is } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
 import { getExplanationQuery } from '../env';
-import { type Explanation, ExplanationResponseStruct, getExplanationVersion } from '../model/explanation';
+import {
+    type Explanation,
+    EXPLANATION_CLUSTER,
+    ExplanationResponseStruct,
+    getExplanationVersion,
+} from '../model/explanation';
 
 export type UnavailableReason = 'rejected' | 'too-large' | 'paused' | 'rate-limited' | 'refused' | 'outdated' | 'error';
 
@@ -17,7 +21,7 @@ export async function fetchExplanation(signature: string, model: string): Promis
     const version = encodeURIComponent(getExplanationVersion(model));
     // A version 2 transaction opens by a hex ID or by its base58 key. One form in the URL gives it one cache entry.
     const key = toTransactionIndexKey(signature);
-    const path = `/api/transaction-explanation/${version}/${clusterSlug(Cluster.Mainnet)}/${key}`;
+    const path = `/api/transaction-explanation/${version}/${EXPLANATION_CLUSTER.slug}/${key}`;
     let response: Response;
     try {
         response = await fetch(`${path}${getExplanationQuery()}`);

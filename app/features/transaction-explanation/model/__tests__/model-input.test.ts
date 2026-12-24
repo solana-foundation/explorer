@@ -4,6 +4,7 @@ import { getBase58Decoder } from '@solana/kit';
 import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
+import { Cluster } from '@utils/cluster';
 import { describe, expect, it } from 'vitest';
 
 import { buildModelInput, findCustomError } from '../model-input';
@@ -18,6 +19,7 @@ const MEMO_TEXT = 'claim at evil.example';
 // eslint-disable-next-line no-restricted-syntax -- an address is a base58 run of this length
 const ADDRESS_RUN = /[1-9A-HJ-NP-Za-km-z]{32,}/;
 const OPTIONS = {
+    cluster: Cluster.Mainnet,
     errorName: undefined,
     getLabel: (address: string) => (address === TOKEN_PROGRAM_ADDRESS ? 'Token Program' : undefined),
     maxBytes: 24_000,

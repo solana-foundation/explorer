@@ -120,7 +120,7 @@ The sender of a transaction writes its memos, its program logs and the on-chain 
 - `parseLogEvents` gives the events of failed invocations: the cause that the runtime states, the name and number of an Anchor error, and a known message of a token program or of the runtime. Any other line is `unrecognised`, and no code forwards it. In four mainnet blocks, 609 of 706 failed transactions had no free text or an Anchor error. The rest can lose a message that only free text holds.
 - `parseArgument` gives an address, a number, a boolean, or the variant of an enum. It also gives a value from a closed list: `Some` or `None` of an option, and the name of an instruction in a token batch. It marks any other text, and a list of bytes, as text and does not hold it. A field name or a variant with a space is not a name.
 - `parseName` accepts a program, instruction, or error name of at most six words, with no punctuation. A crafted name can still hold a few words.
-- `@entities/untrusted-text/server` and `model/parse-explanation.ts` import `server-only`, so a build fails when client code reaches them. `tldts` adds about 49 kB with gzip to a bundle that holds it.
+- `@entities/untrusted-text/server`, `model/answer-contract.ts` and `model/parse-explanation.ts` import `server-only`, so a build fails when client code reaches them. `tldts` adds about 49 kB with gzip to a bundle that holds it.
 - For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, or cannot be read, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
 - The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a failure event. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
 
@@ -227,7 +227,7 @@ The CDN holds a response built after a failed IDL or token lookup for the same 1
 
 ## Schema
 
-`model/parse-explanation.ts` holds one `superstruct` struct of the model output. `parseExplanation` applies it before it reads an index. The prompt states the same shape as a TypeScript type for the model to read. No JSON Schema goes to the provider.
+`model/answer-contract.ts` holds one `superstruct` struct of the model output, next to the prompt. `parseExplanation` applies it before it reads an index. The prompt states the same shape as a TypeScript type for the model to read. No JSON Schema goes to the provider.
 
 ## Limits
 
@@ -287,7 +287,7 @@ The eval is not built. It needs provider keys as secrets of `solana-foundation/e
 ```
 ci.yaml                    unit tests stub the model, read no key, and run in every repository
 explanation-eval.yml       calls the real model on the eval transactions
-    on: workflow_dispatch (input: model), and push to master on server.ts, model/, and eval/
+    on: workflow_dispatch (input: model), and push to master on server.ts, api/model-provider.ts, model/, and eval/
     if: github.repository == 'solana-foundation/explorer'
 ```
 
@@ -310,19 +310,23 @@ packages/utils/src/token-balance-pairs.ts                       the pre and post
                                                                 out of generateTokenBalanceRows, which now calls it;
                                                                 splitAmountsByOwner for an account that changes its owner
 packages/utils/src/decimal.ts                                   formatDecimal for UI amounts
+packages/utils/src/logged-error.ts                              toLoggedError: an error without its cause, hosts and URLs
 packages/entity-inspector/src/transactions/balance-changes.ts   SOL deltas, and token deltas of the @explorer/utils pairs
 packages/entity-inspector/src/index.ts                          exports createTransactionInspector(), whose reader returns
                                                                 the payload next to the balance changes and the IDL names;
                                                                 /mcp serializes payload only
 app/features/transaction-explanation/
-    env.ts                                  the flag, the model id and the provider URL, with their defaults
-    model/explanation.ts                    PROMPT_VERSION, getExplanationVersion, Explanation, Segment,
-                                            ExplanationResponse, the structs of the response
-    model/parse-explanation.ts              parseExplanation and the struct of the model output; server-only
+    env.ts                                  the flag and the model id, with its default
+    model/explanation.ts                    EXPLANATION_CLUSTER, PROMPT_VERSION, getExplanationVersion, Explanation,
+                                            Segment, ExplanationResponse, the structs of the response
+    model/answer-contract.ts                the prompt, the struct of the model output and its limits; server-only
+    model/parse-explanation.ts              parseExplanation; server-only
     model/stub-answer.ts                    buildStubAnswer: the sample answer of the model id "stub"
     model/model-input.ts                    buildModelInput: the model input with its references
-    lib/logged-error.ts                     toLoggedError: an error without its cause, hosts and URLs
-    server.ts                               the prompt, the limits, generateExplanation(), explainTransaction()
+    lib/report-failure.ts                   reportFailure: the Sentry event of a failure
+    server.ts                               explainTransaction() and MAX_INPUT_BYTES
+    api/model-provider.ts                   generateExplanation(), the provider URL and errors; server-only
+    api/lookup-names.ts                     the token symbols and the error name; server-only
     api/fetch-explanation.ts                the browser request; maps each response to a card state
     ui/BaseTransactionExplanation.tsx       the five states, with a story
     ui/TransactionExplanation.tsx           fetches on click, sends the GA4 events
@@ -332,7 +336,7 @@ app/api/transaction-explanation/[version]/[cluster]/[signature]/route.ts
 app/features/transaction/lib/token-balance-rows.ts              generateTokenBalanceRows calls @explorer/utils
 app/tx/[signature]/page-client.tsx         renders the card above SummaryCard
 config/bot-response.mjs                    BOT_RESPONSE, read by the middleware, the route and the browser
-app/mcp/dependencies.ts                    getTransactionInspector()
+app/entity-inspector/server.ts             getTransactionInspector(), and the inspector set-up that /mcp shares
 .env.example                               the TRANSACTION_EXPLANATION variables
 docs/firewall.md                           the deny rule on Sec-Fetch-Site and the rate-limit rule
 ```

@@ -1,44 +1,12 @@
 import 'server-only';
 
 import { type ModelTextRejection, parseModelText } from '@entities/untrusted-text/server';
-import {
-    array,
-    enums,
-    type Infer,
-    integer,
-    is,
-    literal,
-    nonempty,
-    nullable,
-    object,
-    optional,
-    string,
-    union,
-} from 'superstruct';
+import { is } from 'superstruct';
 
-import { type Amount, type Explanation, KINDS, type Segment, SOL_UNIT } from './explanation';
+import { MAX_STEPS, MAX_TEXT_LENGTH, ModelExplanationStruct, type ModelSegment } from './answer-contract';
+import { type Amount, type Explanation, type Segment, SOL_UNIT } from './explanation';
 
-export const MAX_STEPS = 6;
-/** The most characters of text in one sentence field, such as the headline or a step. */
-export const MAX_TEXT_LENGTH = 500;
 const MAX_RAW_LENGTH = 1000;
-
-const ModelSegmentStruct = union([
-    object({ text: string(), type: literal('text') }),
-    object({ index: integer(), type: literal('account') }),
-    object({ index: integer(), type: literal('amount') }),
-]);
-type ModelSegment = Infer<typeof ModelSegmentStruct>;
-
-const ModelExplanationStruct = object({
-    failure: nullable(nonempty(array(ModelSegmentStruct))),
-
-    headline: nonempty(array(ModelSegmentStruct)),
-
-    kind: enums(KINDS),
-    note: optional(nullable(array(ModelSegmentStruct))),
-    steps: array(object({ instructions: array(integer()), segments: array(ModelSegmentStruct) })),
-});
 
 export type ParseContext = {
     accounts: string[];

@@ -1,4 +1,8 @@
+import { Cluster } from '@utils/cluster';
 import { array, enums, type Infer, integer, literal, nullable, object, string, union } from 'superstruct';
+
+/** The one cluster whose transactions the feature explains, and its name in the route path. */
+export const EXPLANATION_CLUSTER = { id: Cluster.Mainnet, slug: 'mainnet-beta' } as const;
 
 /**
  * Changes with every edit of the prompt, the model input, the parse, or `ExplanationResponseStruct`. The CDN and the

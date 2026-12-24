@@ -1,6 +1,5 @@
+import { MAX_STEPS } from './answer-contract';
 import type { ParseContext } from './parse-explanation';
-
-const MAX_STEPS = 6;
 
 /** A sample answer in the format of the model, so `parseExplanation` checks it like a real one. */
 export function buildStubAnswer({ amounts, failed, instructionCount }: ParseContext): unknown {

@@ -2,13 +2,13 @@
 
 import { useCluster } from '@providers/cluster';
 import { useTransactionDetails, useTransactionStatus } from '@providers/transactions';
-import { Cluster } from '@utils/cluster';
 import { useState } from 'react';
 
 import { transactionExplanationAnalytics } from '@/app/shared/lib/analytics';
 
 import { type ExplanationResult, fetchExplanation } from '../api/fetch-explanation';
 import { getExplanationModel } from '../env';
+import { EXPLANATION_CLUSTER } from '../model/explanation';
 import { BaseTransactionExplanation } from './BaseTransactionExplanation';
 
 /** The card that explains a transaction on a click. Mount it with the signature as its `key`. */
@@ -19,7 +19,7 @@ export function TransactionExplanation({ signature }: { signature: string }) {
     const [request, setRequest] = useState<ExplanationResult | { status: 'loading' }>();
 
     const model = getExplanationModel();
-    if (!model || cluster !== Cluster.Mainnet || !info) return undefined;
+    if (!model || cluster !== EXPLANATION_CLUSTER.id || !info) return undefined;
 
     const explain = async () => {
         transactionExplanationAnalytics.trackRequested(signature);

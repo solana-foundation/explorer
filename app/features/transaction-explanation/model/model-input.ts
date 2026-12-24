@@ -1,4 +1,4 @@
-import { findFailedProgramAddress, parseProgramLogs } from '@entities/program-logs';
+import { findFailedProgramAddress, parseProgramLogs } from '@entities/program-logs/server';
 import { applyNameSources, type ResolvedNames, resolveNamesFromData } from '@entities/transaction-data';
 import {
     type Argument,
@@ -11,7 +11,7 @@ import type { BalanceChange, InspectedTransaction, TransactionInstructionEntry }
 import { toLegacyPublicKey } from '@shared/lib/web3js-compat';
 import { address, getBase58Encoder } from '@solana/kit';
 import { SUPPORTED_MEMO_PROGRAM_ADDRESSES } from '@solana-program/memo';
-import { Cluster } from '@utils/cluster';
+import type { Cluster } from '@utils/cluster';
 import { parseInstructionError } from '@utils/program-err';
 
 import type { Amount } from './explanation';
@@ -37,10 +37,12 @@ export function findCustomError({
 export function buildModelInput(
     { balanceChanges, idlNames, payload: { entity } }: InspectedTransaction,
     {
+        cluster,
         errorName: rawErrorName,
         getLabel,
         maxBytes,
     }: {
+        cluster: Cluster;
         errorName: string | undefined;
         getLabel: (address: string, programName: string | undefined) => string | undefined;
         maxBytes: number;
@@ -84,7 +86,7 @@ export function buildModelInput(
         };
         const names = instruction.decoded
             ? { name: instruction.decoded.type, programName: instruction.decoded.program }
-            : resolveUndecodedNames(instruction, idlNames);
+            : resolveUndecodedNames({ cluster, idlNames }, instruction);
         const programName = parseName(names.programName ?? '');
         if (programName !== undefined) programNames.set(instruction.program_id, programName);
         if (MEMO_PROGRAMS.has(instruction.program_id)) {
@@ -161,10 +163,9 @@ export function buildModelInput(
 
 // The naming of the transaction page, with the IDLs that the inspector already fetched.
 function resolveUndecodedNames(
+    { cluster, idlNames }: { cluster: Cluster; idlNames: InspectedTransaction['idlNames'] },
     { data, program_id: programAddress }: InstructionEntry,
-    idlNames: InspectedTransaction['idlNames'],
 ): ResolvedNames {
-    const cluster = Cluster.Mainnet;
     const names = idlNames.get(programAddress);
     const pageNames = names && {
         programName: names.programName(),

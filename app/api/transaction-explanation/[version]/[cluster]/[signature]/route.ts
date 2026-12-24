@@ -1,12 +1,12 @@
-import type { SupportedCluster } from '@explorer/entity-inspector';
 import { SignatureFromString } from '@explorer/parsers';
+import { toLoggedError } from '@explorer/utils';
 import {
     explainTransaction,
     type ExplainTransactionResult,
+    EXPLANATION_CLUSTER,
     getExplanationModel,
     getExplanationQuery,
     getExplanationVersion,
-    toLoggedError,
 } from '@features/transaction-explanation/server';
 import { checkBotId } from 'botid/server';
 import { NextResponse } from 'next/server';
@@ -17,12 +17,11 @@ import { NO_STORE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
-const CLUSTER: SupportedCluster = 'mainnet-beta';
 const ONE_YEAR_SECONDS = 31_536_000;
 const FIFTEEN_MINUTES_SECONDS = 900;
 
 const RequestStruct = type({
-    cluster: literal(CLUSTER),
+    cluster: literal(EXPLANATION_CLUSTER.slug),
     signature: SignatureFromString,
 });
 
@@ -43,7 +42,7 @@ export async function GET(request: Request, props: Params): Promise<NextResponse
     let inspected;
     try {
         const inspectTransaction = await getTransactionInspector();
-        inspected = await inspectTransaction(signature, CLUSTER);
+        inspected = await inspectTransaction(signature, EXPLANATION_CLUSTER.slug);
     } catch (error) {
         Logger.warn('[api:transaction-explanation] Transaction fetch failed', {
             sentry: true,
@@ -53,7 +52,7 @@ export async function GET(request: Request, props: Params): Promise<NextResponse
     }
     if (!inspected) return respond({ error: 'Transaction not found or not finalized' }, 404);
 
-    return toResponse(await explainTransaction(inspected, model), signature);
+    return toResponse(await explainTransaction({ cluster: EXPLANATION_CLUSTER.id, model }, inspected), signature);
 }
 
 function toResponse(result: ExplainTransactionResult, signature: string): NextResponse {
