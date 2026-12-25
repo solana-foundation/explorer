@@ -24,6 +24,11 @@ import {
 } from '@entities/transaction-fee';
 import { getV1ResourceLimits, toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { ViewReceiptButton } from '@features/receipt';
+import {
+    BaseExplainButton,
+    BaseTransactionExplanation,
+    useTransactionExplanation,
+} from '@features/transaction-explanation';
 import { FetchStatus } from '@providers/cache';
 import { useCluster, useEpochSchedule } from '@providers/cluster';
 import { useFetchTransactionStatus, useTransactionDetails, useTransactionStatus } from '@providers/transactions';
@@ -50,6 +55,7 @@ import { BaseMemoCard } from './BaseMemoCard';
 import { OutcomeValue } from './OutcomeValue';
 import { TransactionNotFoundCard } from './TransactionNotFoundCard';
 
+/** Mount it with the signature as its `key`, because it holds the explanation of one transaction. */
 export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAutoRefreshProp) {
     const fetchStatus = useFetchTransactionStatus();
     const fetchRaw = useFetchRawTransaction();
@@ -72,6 +78,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
     );
     const blockTime = rawTransaction?.blockTime ?? details?.data?.transactionWithMeta?.blockTime ?? undefined;
     const transactionFetchesSucceeded = isFetched(rawDetails) && isFetched(details);
+    const explanation = useTransactionExplanation(signature);
     const outcome = useOutcomeSummary({ details, info: status?.data?.info ?? undefined, signature });
 
     useEffect(() => {
@@ -335,6 +342,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
                 title="Summary"
                 actions={
                     <div className="flex shrink-0 gap-1">
+                        {explanation && <BaseExplainButton {...explanation} />}
                         <ViewReceiptButton
                             signature={signature}
                             transactionWithMeta={transactionWithMeta}
@@ -343,7 +351,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
                         <Button variant="outline" size="sm" asChild aria-label="Inspect">
                             <Link href={inspectPath}>
                                 <ZoomIn size={12} />
-                                <span className="d-none d-md-inline">Inspect</span>
+                                <span className="hidden md:inline">Inspect</span>
                             </Link>
                         </Button>
                         <RefreshButton
@@ -363,6 +371,7 @@ export function SummaryCard({ signature, autoRefresh }: SignatureProps & WithAut
                         />
                     </div>
                 }
+                note={explanation && <BaseTransactionExplanation {...explanation} />}
             >
                 <KeyValueRows rows={rows} />
                 {transaction && <InstructionsIntentSummary signature={signature} transaction={transaction} />}

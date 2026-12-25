@@ -11,7 +11,6 @@ export function ExplanationTokenAmount({ amount, mint, isInFailure }: Props) {
     return (
         <InlineTokenAmount
             mint={mint}
-            emphasis="strong"
             isInFailure={isInFailure}
             toAmount={multiplier => scale({ amount, decimals, multiplier })}
         />

@@ -4,7 +4,7 @@
 
 ## Reader flow
 
-A card above the Summary card shows one button. The card renders only when all of these hold:
+The Summary card has an Explain button before the other actions in its header. A press opens a panel, the explanation card, between that header and the rows. The next press folds the panel and keeps the answer. The button and the panel render only when all of these hold:
 
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` is on
 - `NEXT_PUBLIC_BOTID_ENABLED` is on, because the route refuses a request without a BotID challenge result
@@ -13,12 +13,10 @@ A card above the Summary card shows one button. The card renders only when all o
 
 ```
 Before the click
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ ϟ Explain this transaction                                       [ Explain ] │
-└──────────────────────────────────────────────────────────────────────────────┘
+  Summary                       [ Explain ] [ View Receipt ] [ Inspect ] [ … ]
 
 Loading: the count of top-level instructions comes from the page
-│ ϟ Reading 7 instructions…                                                    │
+│ ▤ Reading 7 instructions…                                                    │
 
 Ready: the Solscan example; each #n is its real instruction number
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -193,7 +191,7 @@ type Segment =
     | { type: "amount"; amount: Amount };
 
 type Explanation<S> = {
-    kind: "swap" | "transfer" | "stake" | "vote" | "mint" | "deploy" | "other"; // selects the title of the card
+    kind: "swap" | "transfer" | "stake" | "vote" | "mint" | "deploy" | "other"; // selects the title of the card; "other" has none
     headline: S[];
     steps: { segments: S[]; instructions: number[] }[]; // each instruction except routine setup; one step can hold several instructions
     note: S[] | null; // one sentence about setup, such as a nonce advance

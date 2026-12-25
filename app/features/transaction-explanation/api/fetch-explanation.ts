@@ -7,6 +7,7 @@ import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 import { EXPLANATION_CLUSTER } from '../config';
 import { getExplanationQuery } from '../env';
 import { type Explanation, ExplanationResponseStruct, getExplanationVersion } from '../model/explanation';
+import { getReviewSample } from '../model/review-samples';
 
 export type UnavailableReason = 'rejected' | 'too-large' | 'paused' | 'rate-limited' | 'refused' | 'outdated' | 'error';
 
@@ -14,6 +15,10 @@ export type ExplanationResult =
     { status: 'ready'; explanation: Explanation } | { status: 'unavailable'; reason: UnavailableReason };
 
 export async function fetchExplanation(signature: string, model: string): Promise<ExplanationResult> {
+    // REVIEW(HOO-1701): remove with `review-samples.ts` before the merge.
+    const sample = getReviewSample(signature);
+    if (sample) return { explanation: sample, status: 'ready' };
+
     const version = encodeURIComponent(getExplanationVersion(model));
     // A version 2 transaction opens by a hex ID or by its base58 key. One form in the URL gives it one cache entry.
     const key = toTransactionIndexKey(signature);

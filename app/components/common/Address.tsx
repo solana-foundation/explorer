@@ -52,6 +52,13 @@ const linkVariants = cva('', {
     },
 });
 
+const editButtonVariants = cva('ms-1.5 flex-none shrink-0 cursor-pointer border-0 bg-transparent p-0', {
+    defaultVariants: { tone: 'link' },
+    variants: {
+        tone: { inherit: 'text-inherit', link: 'text-muted', warning: 'text-inherit' },
+    },
+});
+
 type Props = {
     alignRight?: boolean;
     className?: string;
@@ -223,7 +230,7 @@ export function Address({
                 {!noNicknameEditing && (
                     <button
                         ref={editBtnRef}
-                        className="ms-1.5 flex-none shrink-0 cursor-pointer border-0 bg-transparent p-0 text-muted"
+                        className={editButtonVariants({ tone })}
                         onClick={e => {
                             e.stopPropagation();
                             setEditor('open');

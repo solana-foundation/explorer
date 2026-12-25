@@ -96,7 +96,7 @@ Alternatives considered:
 
 [`design.md`](design.md) holds the request flow, the types, the limits, the abuse controls and the code layout. [`specs/transaction-explanation/spec.md`](specs/transaction-explanation/spec.md) holds the requirements.
 
-- A card above the Summary card shows an Explain button. A click requests `GET /api/transaction-explanation/<version>/<cluster>/<signature>`.
+- The header of the Summary card shows an Explain button. A click opens the explanation card under that header and requests `GET /api/transaction-explanation/<version>/<cluster>/<signature>`.
 - The route fetches and decodes the finalized transaction with `@explorer/entity-inspector`, builds the model input, calls the configured model, and parses the answer with `parseExplanation`.
 - The model input holds references in place of addresses and amounts. It holds no memo text, no on-chain token symbol, and no raw log line.
 - The CDN caches each answer by version, cluster and signature.

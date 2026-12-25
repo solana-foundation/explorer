@@ -22,6 +22,7 @@ const twVariantOptions = [
     'outline',
     'quiet',
     'secondary',
+    'violet-glow',
 ] as const satisfies readonly ButtonVariant[];
 
 type TwVariant = (typeof twVariantOptions)[number];
@@ -62,6 +63,7 @@ const twVariantIcons: Record<TwVariant, typeof Check | typeof X | typeof Downloa
     outline: Download,
     quiet: Download,
     secondary: Check,
+    'violet-glow': ArrowRight,
 };
 
 const meta: Meta<typeof Button> = {
@@ -154,6 +156,7 @@ export const WithIcons: Story = {
             outline: { icon: Download, label: 'Download', position: 'right' },
             quiet: { icon: Download, label: 'Download' },
             secondary: { icon: Check, label: 'Success' },
+            'violet-glow': { icon: ArrowRight, label: 'Continue', position: 'right' },
         };
 
         return (

@@ -10,7 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NATIVE_MINT_ADDRESS } from '@/app/shared/model/token-program';
 
-import { TransactionExplanation } from '../TransactionExplanation';
+import { useTransactionExplanation } from '../../model/use-transaction-explanation';
+import { BaseExplainButton } from '../BaseExplainButton';
+import { BaseTransactionExplanation } from '../BaseTransactionExplanation';
 
 vi.mock('@providers/cluster', () => ({ useCluster: vi.fn() }));
 vi.mock('@providers/accounts', async importOriginal => ({
@@ -35,6 +37,18 @@ vi.mock('@components/common/Address', () => ({
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
 const MARKUP = '<a href="https://example.com">x</a> [label](https://example.com)';
 const mocks = { fetch: vi.fn(), gtag: vi.fn() };
+
+function TransactionExplanation({ signature }: { signature: string }) {
+    const explanation = useTransactionExplanation(signature);
+    return (
+        explanation && (
+            <>
+                <BaseExplainButton {...explanation} />
+                <BaseTransactionExplanation {...explanation} />
+            </>
+        )
+    );
+}
 
 function arrange({
     cluster = Cluster.Mainnet,
@@ -104,6 +118,60 @@ describe('TransactionExplanation', () => {
         ]);
     });
 
+    it('should fold and unfold the explanation with the same button, and keep the answer', async () => {
+        respondWith({
+            explanation: {
+                failure: null,
+                headline: [{ text: 'Sent SOL', type: 'text' }],
+                kind: 'transfer',
+                note: null,
+                steps: [],
+            },
+            status: 'ok',
+        });
+        arrange();
+        const button = screen.getByRole('button', { name: 'Explain' });
+        const panel = screen.getByTestId('transaction-explanation-panel');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+
+        await userEvent.click(button);
+        expect(await screen.findByText('Sent SOL')).toBeInTheDocument();
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(panel).not.toHaveAttribute('inert');
+
+        await userEvent.click(button);
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(panel).toHaveAttribute('inert');
+
+        await userEvent.click(button);
+        expect(panel).not.toHaveAttribute('inert');
+        expect(screen.getByText('Sent SOL')).toBeInTheDocument();
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['swap', 'Swap'],
+        ['other', undefined],
+    ])('should title an explanation of the kind %s with %s', async (kind, title) => {
+        respondWith({
+            explanation: {
+                failure: null,
+                headline: [{ text: 'Called a program', type: 'text' }],
+                kind,
+                note: null,
+                steps: [],
+            },
+            status: 'ok',
+        });
+        arrange();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
+
+        expect(await screen.findByText('Called a program')).toBeInTheDocument();
+        const text = screen.getByRole('region', { name: 'Explanation' }).textContent ?? '';
+        expect(text.startsWith(`${title ?? ''}Called a program`)).toBe(true);
+    });
+
     it('should show the failure and the note of an explanation', async () => {
         respondWith({
             explanation: {
@@ -123,14 +191,14 @@ describe('TransactionExplanation', () => {
         expect(screen.getByText('Advanced a nonce')).toBeInTheDocument();
     });
 
-    it('should show the instruction count and no button while the request is open', async () => {
+    it('should show the instruction count and no retry while the request is open', async () => {
         mocks.fetch.mockReturnValue(new Promise(() => undefined));
         arrange();
 
         await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
         expect(screen.getByText('Reading 2 instructions…')).toBeInTheDocument();
-        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     });
 
     it('should show an amount of native SOL with its unit, in quotes', async () => {
@@ -186,7 +254,7 @@ describe('TransactionExplanation', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
-        expect(await screen.findByText(shown, { selector: 'strong' })).toBeInTheDocument();
+        expect(await screen.findByText(shown, { selector: 'span' })).toBeInTheDocument();
     });
 
     it('should fetch the token label of every address on the card', async () => {
@@ -219,7 +287,7 @@ describe('TransactionExplanation', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
         expect(await screen.findByText('The Explorer could not explain this transaction.')).toBeInTheDocument();
-        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
         expect(mocks.gtag).toHaveBeenLastCalledWith('event', 'txexp_failed', {
             reason: 'rejected',
             signature: SIGNATURE,
@@ -236,7 +304,7 @@ describe('TransactionExplanation', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Explain' }));
 
         expect(await screen.findByText(text)).toBeInTheDocument();
-        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     });
 
     it.each([

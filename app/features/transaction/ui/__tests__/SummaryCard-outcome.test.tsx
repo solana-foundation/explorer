@@ -160,7 +160,7 @@ describe('SummaryCard outcome row', () => {
         expect(linkTargets(row)).toContainEqual(expect.stringContaining(`/address/${RECIPIENT.toBase58()}`));
     });
 
-    it('should link the unnamed program of the failed instruction without a nickname button before the colon', async () => {
+    it('should link the unnamed program of the failed instruction and offer to edit its nickname in the colour of the sentence', async () => {
         const err = { InstructionError: [0, 'InvalidInstructionData'] };
         renderSummary({
             parsed: transaction({
@@ -173,7 +173,7 @@ describe('SummaryCard outcome row', () => {
 
         const row = await findRow('Outcome');
         expect(linkTargets(row)).toContainEqual(expect.stringContaining(`/address/${UNNAMED_PROGRAM.toBase58()}`));
-        expect(within(row).queryByRole('button', { name: 'Edit nickname' })).not.toBeInTheDocument();
+        expect(within(row).getByRole('button', { name: 'Edit nickname' })).toHaveClass('text-inherit');
     });
 
     describe('GA4 event', () => {

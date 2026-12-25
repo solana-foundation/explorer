@@ -1,13 +1,13 @@
 import { withClusterAndAccounts } from '@storybook-config/decorators';
 import type { Meta, StoryObj } from '@storybook-config/types';
-import { expect, fn, within } from 'storybook/test';
+import { fn } from 'storybook/test';
 
 import { NATIVE_MINT_ADDRESS } from '@/app/shared/model/token-program';
 
 import { BaseTransactionExplanation } from '../BaseTransactionExplanation';
 
 const meta: Meta<typeof BaseTransactionExplanation> = {
-    args: { instructionCount: 7, onExplain: fn() },
+    args: { instructionCount: 7, isOpen: true, onRetry: fn(), panelId: 'explanation' },
     component: BaseTransactionExplanation,
     decorators: [withClusterAndAccounts],
     tags: ['autodocs', 'test'],
@@ -16,15 +16,6 @@ const meta: Meta<typeof BaseTransactionExplanation> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const Idle: Story = {
-    args: { state: { status: 'idle' } },
-    play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('button', { name: 'Explain' })).toBeEnabled();
-    },
-};
-
-export const Waiting: Story = { args: { state: { status: 'waiting' } } };
 
 export const Loading: Story = { args: { state: { status: 'loading' } } };
 
