@@ -53,17 +53,17 @@ flowchart TD
 #### Scenario: Page the card does not support
 
 - **WHEN** the transaction page shows a transaction of a devnet, testnet or custom cluster
-- **THEN** the explanation card SHALL NOT render
+- **THEN** the Explain button and the explanation card SHALL NOT render
 
 #### Scenario: Signature the cluster does not have
 
 - **WHEN** the transaction status holds no transaction for the signature, or the status has not loaded
-- **THEN** the explanation card SHALL NOT render
+- **THEN** the Explain button and the explanation card SHALL NOT render
 
 #### Scenario: Version 1 transaction
 
 - **WHEN** the transaction page shows a finalized version 1 transaction on mainnet
-- **THEN** the explanation card SHALL render an enabled Explain button
+- **THEN** the Summary card SHALL render an enabled Explain button
 
 #### Scenario: Version 2 transaction opened by its hex ID
 
@@ -484,7 +484,7 @@ The card SHALL read the status code before the body, and SHALL parse a `200` bod
 
 ### Requirement: The card SHALL send its events to GA4
 
-The card SHALL send `txexp_requested` on a press of Explain, `txexp_shown` with the `kind` when it reaches ready, and `txexp_failed` with the reason when it reaches unavailable. Each event SHALL carry the signature.
+The card SHALL send `txexp_requested` for each request that a press of Explain or Retry starts, `txexp_shown` with the `kind` when it reaches ready, and `txexp_failed` with the reason when it reaches unavailable. Each event SHALL carry the signature.
 
 #### Scenario: Cached rejected answer
 
@@ -498,7 +498,7 @@ The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` 
 #### Scenario: Feature off
 
 - **WHEN** either variable is not `true`
-- **THEN** the card SHALL NOT render, and a direct request to the route SHALL get `404` with no model call and no Sentry error
+- **THEN** the Explain button and the card SHALL NOT render, and a direct request to the route SHALL get `404` with no model call and no Sentry error
 
 ### Requirement: The environment SHALL choose the model and the provider
 
