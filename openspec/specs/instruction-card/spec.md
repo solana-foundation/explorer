@@ -143,7 +143,7 @@ A card SHALL receive the instruction it renders as one `InstructionNode`, not as
 
 `InstructionNode.children` SHALL hold the CPIs of the instruction. The page builds the node tree from the transaction before it renders a card. `InstructionCardView` renders each child through `InstructionSurface.Card`, so no card renders another card. An `undefined` child marks a CPI that the page cannot resolve.
 
-`InstructionNode.ix` is provisional: it exists for the frame, which branches on `'parsed' in ix` for the Raw view, for the router, which dispatches on it, and for `instructionDataOf`. Cards MUST NOT read `node.ix`, so the field can be reshaped when the instruction-parser compat wrap is deleted without touching any card.
+`InstructionNode.ix` is provisional: it exists for the frame, which branches on `'parsed' in ix` for the Raw view, for the router, which dispatches on it, and for `instructionDataOf`. Cards MUST NOT read `node.ix`, so the field can be reshaped without touching any card.
 
 `InstructionNode.programId` SHALL carry the program id separately from `ix`. It is stated as its own field rather than derived from `ix` at each call site precisely so that the `MUST NOT read node.ix` rule above stays absolute, and it is the first piece of the eventual `programId` + `raw` + optional-parsed-payload split already in place.
 
