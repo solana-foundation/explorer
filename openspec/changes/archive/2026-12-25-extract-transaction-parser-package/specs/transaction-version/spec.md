@@ -4,7 +4,7 @@
 
 ### Requirement: One transaction value SHALL describe every version
 
-A single `ParsedTransaction` union SHALL carry accounts, instructions and signatures for legacy, v0 and v1,
+A single `ParsedTransaction` union SHALL carry accounts, instructions and signatures for legacy, v0, v1 and v2,
 with `version` as its discriminant, version-only fields on their own arm, and helpers that take no version
 argument.
 
@@ -38,13 +38,14 @@ config reader, and the shared `TransactionVersion` union, consumed by both the a
 #### Scenario: A component needs a transaction's size limit
 
 - **WHEN** a component renders a transaction's serialized size against its limit
-- **THEN** it calls `transactionSizeLimit(transaction)` from the package
+- **THEN** it calls `useTransactionSizeLimit`, which passes the SIMD-0742 feature gate state to
+  `transactionSizeLimit` from the package
 - **AND** no `version === 1` literal appears under `app/features/transaction` or `app/components/inspector`
 
 #### Scenario: A single-signer legacy transaction is measured
 
 - **WHEN** the limit is resolved for a legacy transaction with one required signature
-- **THEN** it is 1232 bytes, not the 4096 that byte-sniffing would report
+- **THEN** it is 1232 bytes, not the v1 limit that byte-sniffing would report
 
 ### Requirement: Malformed v1 config SHALL make parsing throw
 
@@ -79,8 +80,8 @@ v1 applies no per-instruction default.
 
 ### Requirement: MCP payloads SHALL accept v1 and stay byte-identical for earlier versions
 
-`inspect_entity` SHALL serve v1 transactions, and its legacy and v0 payloads SHALL be unchanged by the switch
-to the shared package, except for a v0 response that reads lookup tables without `meta.loadedAddresses`.
+`inspect_entity` SHALL serve v1 transactions, and its legacy and v0 payloads SHALL be byte-identical to
+the snapshots of `payload-contract.test.ts`.
 
 #### Scenario: A v1 signature is inspected over MCP
 
@@ -88,10 +89,10 @@ to the shared package, except for a v0 response that reads lookup tables without
 - **THEN** it returns a payload with resolved accounts and instructions
 - **AND** the config fields appear additively
 
-#### Scenario: A v0 signature is inspected before and after the switch
+#### Scenario: A legacy or v0 transaction is inspected over MCP
 
-- **WHEN** the same v0 signature is inspected before and after the package is adopted
-- **THEN** the two payloads are byte-identical
+- **WHEN** `inspect_entity` builds the payload of the legacy or v0 fixture in `payload-contract.test.ts`
+- **THEN** the payload is byte-identical to its snapshot
 
 #### Scenario: A v0 response without loaded addresses is inspected over MCP
 
@@ -108,8 +109,8 @@ to the shared package, except for a v0 response that reads lookup tables without
 
 #### Scenario: A transaction of unsupported version is inspected over MCP
 
-- **WHEN** `inspect_entity` receives a transaction whose RPC response reports a version other than legacy, 0
-  or 1, or the RPC rejects the request with error -32015
-- **THEN** it returns `CURRENTLY_UNSUPPORTED` with the message "Transaction version 2 is not supported." for a
-  reported version 2, or "This transaction version is not supported." for the RPC error
+- **WHEN** `inspect_entity` receives a transaction whose RPC response reports a version above
+  `MAX_PARSED_TRANSACTION_VERSION`, or the RPC rejects the request with error -32015
+- **THEN** it returns `CURRENTLY_UNSUPPORTED` with the message "Transaction version <version> is not supported."
+  for a reported version, or "This transaction version is not supported." for the RPC error
 - **AND** the payload carries only the entity kind

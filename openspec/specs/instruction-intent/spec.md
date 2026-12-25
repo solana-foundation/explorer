@@ -1,12 +1,8 @@
-# instruction-intent
+# instruction-intent Specification
 
 ## Purpose
-
-The intent of an instruction, the sRFC 39 sentence that `@codama/dynamic-instructions` builds from the
-program's Program Metadata IDL, shown on the instruction cards of the transaction page and the Inspector.
-
-## ADDED Requirements
-
+The Explorer shows the intent of an instruction on its card and in a list of the transaction's top-level instructions. An intent is the sRFC 39 sentence that `@codama/dynamic-instructions` builds from the program's Program Metadata IDL.
+## Requirements
 ### Requirement: Intents come only from the Program Metadata IDL
 
 An intent SHALL be built only from the program's Program Metadata IDL, read through the shared `useProgramIdls`
@@ -51,7 +47,7 @@ cluster and RPC URL.
 
 #### Scenario: Two instructions read one mint
 
-- **WHEN** two cards open whose intents both read the same mint
+- **WHEN** two cards open whose intents both read only the same mint
 - **THEN** the mint MUST be fetched in one `getMultipleAccounts` call
 
 #### Scenario: Two equal instructions
@@ -175,3 +171,4 @@ MUST share the account read and the intent computation.
 - **WHEN** an address lookup table of the inspected message is not found or is not a lookup table
 - **THEN** the Inspector MUST show the error card "Could not load address lookup table: <table address>", not a
   loading card
+
