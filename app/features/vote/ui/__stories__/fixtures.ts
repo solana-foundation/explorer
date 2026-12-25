@@ -1,23 +1,16 @@
 import { gen } from '@__fixtures__/gen';
+import { VOTE_PROGRAM_ADDRESS } from '@explorer/parsers/programs/vote';
 import type { Account } from '@providers/accounts';
-import type { ParsedInstruction } from '@solana/web3.js';
 import { PublicKey } from '@solana/web3.js';
 
 import { toLegacyPublicKey } from '@/app/shared/lib/web3js-compat';
 
-import { VOTE_PROGRAM_ADDRESS } from '../../lib/constants';
 import type { Vote, VoteAccount } from '../../lib/validators';
 
 export const BASE_SLOT = Number(gen.slot(0));
 
-// Real testnet addresses/hashes so fixtures look authentic and stay pixel-stable.
-export const VOTE_ACCOUNT_ADDRESS = 'FMYmiwty1hMicTqzLqp4USvrjtqhsPhocquaUYMZsbPo';
-export const VOTE_AUTHORITY_ADDRESS = 'Bdjmn2pTy6q7xZ5cHsCxZSCjdW2tUU86ZzwgjU9qsYKQ';
-export const CLOCK_SYSVAR_ADDRESS = 'SysvarC1ock11111111111111111111111111111111';
-export const SLOT_HASHES_SYSVAR_ADDRESS = 'SysvarS1otHashes111111111111111111111111111';
-export const RENT_SYSVAR_ADDRESS = 'SysvarRent111111111111111111111111111111111';
-export const HASH = 'EGmiq6yYZJyZHpUcXc7yFXG4SQB6oPCxYS8L2Hxb1tNe';
-export const TIMESTAMP = 1781015375;
+// Real testnet address so fixtures look authentic and stay pixel-stable.
+const VOTE_ACCOUNT_ADDRESS = 'FMYmiwty1hMicTqzLqp4USvrjtqhsPhocquaUYMZsbPo';
 
 export function accountFixture(): Account {
     return {
@@ -61,14 +54,6 @@ export function voteAccountV4Fixture(votes: Vote[]): VoteAccount {
             inflationRewardsCommissionBps: 500,
             pendingDelegatorRewards: '1500000000',
         },
-    };
-}
-
-export function voteParsedInstruction(parsed: { info: object; type: string }): ParsedInstruction {
-    return {
-        parsed,
-        program: 'vote',
-        programId: toLegacyPublicKey(VOTE_PROGRAM_ADDRESS),
     };
 }
 
