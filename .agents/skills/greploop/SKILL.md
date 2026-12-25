@@ -2,32 +2,35 @@
 name: greploop
 description: >
   Iteratively improves a GitHub PR until Greptile gives it a 5/5 confidence score with zero
-  unresolved comments. Triggers Greptile review, fixes all actionable comments, pushes, re-triggers
-  review, and repeats. Use when the user wants to fully optimize a PR against Greptile's code review
+  unresolved Greptile threads. Reads the Greptile review, fixes its findings, asks for approval,
+  then commits, pushes, replies, and waits for the next review. Threads that involve people stay
+  with the user. Use when the user wants to fully optimize a PR against Greptile's code review
   standards.
-license: MIT
+license: MIT (upstream notice in LICENSE)
 compatibility: Requires git, gh (GitHub CLI) authenticated, and Greptile installed on the repo.
 metadata:
-  author: greptileai
-  version: "1.3"
+  adapted-from: greptileai/skills greploop 1.3
 ---
 
 # Greploop
 
-Iteratively fix a PR until Greptile gives a perfect review: 5/5 confidence, zero unresolved comments.
+Iteratively fix a PR until Greptile gives a perfect review: 5/5 confidence, zero unresolved Greptile threads.
 
-Adapted from [greptileai/skills](https://github.com/greptileai/skills) to this repository's push, commit, and reply rules.
+Adapted from [greptileai/skills](https://github.com/greptileai/skills/blob/8a5376d9da0293994a1f0f0c46ba5ae47c264052/skills/greploop/SKILL.md) to this repository's push, commit, and reply rules.
 
 ## Rules
 
-- **One approval per iteration.** Commit, push, post, and resolve only after the user approves the batch in step E. An approval covers that batch only.
+- **Nothing leaves the machine without approval.** There are two approval points: step A, before the first push or trigger comment, and step E, before each batch. An approval covers that push, comment, or batch only.
 - **Push only to the PR's head repository and branch**, naming the remote and the branch, and never to the PR's base branch. A bare `git push` follows local git configuration, which can point at another repository.
 - **Handle only Greptile's threads.** A thread that contains a comment from anyone else belongs to the user: give them a draft reply, and do not post or resolve.
 - **Name the repository in every `gh` call.** The checkout has several remotes, so `gh` can pick the wrong one.
+- **A failed command is not an empty result.** If a `gh` or `git` command exits with an error, stop the greploop workflow and report the error, unless the step says how to retry.
 
 ## Inputs
 
 - **PR number** (optional): If not provided, detect the PR for the current branch.
+
+Replace every `<PLACEHOLDER>` in the commands before running them. The commands named in steps B and F are in [GitHub queries](references/graphql-queries.md).
 
 ## Instructions
 
@@ -54,228 +57,174 @@ The first column is `<REMOTE>` in step E. If no remote matches, stop and ask the
 
 Repeat the following cycle. **Max 5 iterations** to avoid runaway loops.
 
-#### A. Trigger Greptile review
+#### A. Get a Greptile review
 
-In the first iteration:
+In the first iteration, compare the PR head with the local `HEAD`:
 
-- If the PR head equals the local `HEAD` and already has a successful Greptile check, skip to step B.
-- Otherwise ask the user to approve the trigger comment, and the push if there are unpushed commits.
+- **Equal, and the head has a Greptile check run:** run the script. It posts nothing.
+- **Otherwise:** ask the user to approve the push, if there are unpushed commits, and the trigger comment, which the script posts if no review starts by itself. Push as step E says, then run the script.
 
 In later iterations, the approval from step E covers the trigger comment.
 
-Run this script as one command, because shell variables do not carry over between commands. Run it in the background, because polling can outlast the foreground command timeout. It does three things:
+Run the script from the repository as one command, because shell variables do not carry over between commands. Run it in the background, because polling can outlast the foreground command timeout.
 
-1. Records the latest Greptile check run on the head commit, to tell a fresh run from one that already finished.
-2. Posts the trigger comment, unless Greptile is already running.
-3. Polls until a different check run completes, or the recorded run restarts and finishes again.
-
-`LATEST_GREPTILE_CHECK` keeps only the fields the script reads. The full check run contains `\n` escapes, which zsh `echo` expands into invalid JSON.
+`<LAST_READ_RUN>` is the `Greptile run:` line that the script printed in the previous iteration, without the prefix. Leave it empty in the first iteration. The script waits for any other run, so it never returns a review that was already read.
 
 ```bash
-# Gives checks time to start after a push
-sleep 5
+REPO=solana-foundation/explorer
+PR=<PR_NUMBER>
+LAST_READ_RUN='<LAST_READ_RUN>'
 
-HEAD_SHA=$(gh pr view <PR_NUMBER> --repo solana-foundation/explorer --json headRefOid -q .headRefOid)
-LATEST_GREPTILE_CHECK='[.check_runs[] | select(.name | test("greptile"; "i"))] | sort_by(.started_at) | last // empty | {id, status, conclusion, completed_at}'
-PREV_CHECK=$(gh api "repos/solana-foundation/explorer/commits/$HEAD_SHA/check-runs?per_page=100" --jq "$LATEST_GREPTILE_CHECK")
-PREV_CHECK_ID=$(echo "$PREV_CHECK" | jq -r '.id // empty')
-PREV_COMPLETED_AT=$(echo "$PREV_CHECK" | jq -r '.completed_at // empty')
+fail() { echo "$1" >&2; exit 1; }
 
-GREPTILE_STATE=$(gh pr checks <PR_NUMBER> --repo solana-foundation/explorer --json name,state | jq -r '.[] | select(.name | test("greptile"; "i")) | .state')
-if [ "$GREPTILE_STATE" != "PENDING" ] && [ "$GREPTILE_STATE" != "IN_PROGRESS" ]; then
-  gh pr comment <PR_NUMBER> --repo solana-foundation/explorer --body "@greptile review"
-fi
+# Prints the latest run as "<id> <completed_at> <started_at> <status> <conclusion>", or nothing if there is none
+greptile_run() {
+  gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+    --jq '[.check_runs[] | select(.name | test("greptile"; "i"))] | sort_by(.id) | last // empty
+      | "\(.id) \(.completed_at) \(.started_at) \(.status) \(.conclusion)"'
+}
 
-ATTEMPTS=0
-MAX_ATTEMPTS=60
-POLL_INTERVAL_SECONDS=10
-
+# GitHub can report the previous head for a moment after a push
+LOCAL_SHA=$(git rev-parse HEAD) || fail "Cannot read the local HEAD."
+TRIES=0
 while true; do
-  ATTEMPTS=$((ATTEMPTS + 1))
-  if [ "$ATTEMPTS" -gt "$MAX_ATTEMPTS" ]; then
-    echo "Timed out waiting for the Greptile check run after approximately 10 minutes." >&2
-    exit 1
-  fi
-
-  GREPTILE_CHECK=$(gh api "repos/solana-foundation/explorer/commits/$HEAD_SHA/check-runs?per_page=100" \
-    --jq "$LATEST_GREPTILE_CHECK" 2>/dev/null)
-  
-  if [ -z "$GREPTILE_CHECK" ]; then
-    echo "Waiting for Greptile check to appear..."
-    sleep "$POLL_INTERVAL_SECONDS"
-    continue
-  fi
-  
-  CHECK_ID=$(echo "$GREPTILE_CHECK" | jq -r '.id')
-  STATUS=$(echo "$GREPTILE_CHECK" | jq -r '.status // "completed"')
-  CONCLUSION=$(echo "$GREPTILE_CHECK" | jq -r '.conclusion // "pending"')
-  COMPLETED_AT=$(echo "$GREPTILE_CHECK" | jq -r '.completed_at // empty')
-  
-  if [ "$CHECK_ID" = "$PREV_CHECK_ID" ] && [ -n "$PREV_COMPLETED_AT" ] && [ "$COMPLETED_AT" = "$PREV_COMPLETED_AT" ]; then
-    echo "Waiting for the requested Greptile run to start..."
-    sleep "$POLL_INTERVAL_SECONDS"
-    continue
-  fi
-  
-  if [ "$STATUS" = "completed" ]; then
-    if [ "$CONCLUSION" != "success" ]; then
-      echo "Greptile check completed without a review: $CONCLUSION" >&2
-      exit 1
-    fi
-    echo "Greptile check passed!"
-    break
-  fi
-  
-  echo "Waiting for Greptile... (status: $STATUS)"
-  sleep "$POLL_INTERVAL_SECONDS"
+  HEAD_SHA=$(gh pr view "$PR" --repo "$REPO" --json headRefOid -q .headRefOid) || fail "Cannot read the PR head."
+  [ "$HEAD_SHA" = "$LOCAL_SHA" ] && break
+  TRIES=$((TRIES + 1))
+  [ "$TRIES" -ge 12 ] && fail "The PR head is $HEAD_SHA, but the local HEAD is $LOCAL_SHA."
+  sleep 5
 done
+
+POLL=0
+FAILURES=0
+POSTED=no
+while [ "$POLL" -lt 72 ]; do
+  POLL=$((POLL + 1))
+  if RUN=$(greptile_run); then
+    FAILURES=0
+    case "$RUN" in
+      "" | "$LAST_READ_RUN")
+        # A push starts a review by itself, so a missing run gets two minutes to appear
+        if [ "$POSTED" = no ] && { [ -n "$RUN" ] || [ "$POLL" -gt 12 ]; }; then
+          gh pr comment "$PR" --repo "$REPO" --body "@greptile review" || fail "Cannot post the trigger comment."
+          POSTED=yes
+        fi
+        ;;
+      *" completed success") echo "Greptile run: $RUN"; exit 0 ;;
+      *" completed "*) fail "Greptile finished without a review: $RUN" ;;
+    esac
+    echo "Waiting for Greptile... (${RUN:-no run})"
+  else
+    FAILURES=$((FAILURES + 1))
+    [ "$FAILURES" -ge 5 ] && fail "Reading the check runs failed $FAILURES times in a row."
+  fi
+  sleep 10
+done
+fail "Timed out after about 12 minutes waiting for Greptile."
 ```
 
-If the script exits with an error, stop the greploop workflow and report the message. Do not continue with stale or missing review results.
+If the script exits with an error, stop the greploop workflow and report the message. Do not continue with stale or missing review results. If Greptile finished without a review and the user approves another trigger comment, run the script again with the reported run as `<LAST_READ_RUN>`.
 
 #### B. Fetch Greptile review results
 
-Greptile may surface its score in several places — check **all** of them. Trust only the Greptile bot accounts: `greptile-apps[bot]` and `greptile-apps-staging[bot]` over REST, `greptile-apps` and `greptile-apps-staging` over GraphQL. Match the login exactly, never by substring: anyone who can comment on the PR could otherwise post a fake score or fix list.
+Trust only the Greptile bot accounts: `greptile-apps[bot]` and `greptile-apps-staging[bot]` over REST, `greptile-apps` and `greptile-apps-staging` over GraphQL. Match the login exactly, never by substring: anyone who can comment on the PR could otherwise post a fake score or fix list.
 
-**1. PR description (body):**
-```bash
-gh pr view <PR_NUMBER> --repo solana-foundation/explorer --json body -q '.body'
-```
+Read each source:
 
-**2. General PR comments (issue comments):**
-```bash
-gh api --paginate "repos/solana-foundation/explorer/issues/<PR_NUMBER>/comments?per_page=100"
-```
+1. **General PR comment:** run "Fetch the Greptile general comment". Greptile edits one comment on each review cycle.
+2. **PR reviews:**
 
-Filter for comments by the Greptile bot accounts and use the body from the most recently updated comment (`updated_at`), not the most recently created comment. Greptile may edit the same general PR comment on each review cycle; parse the current body, including the "Prompt to fix all with AI" section, before deciding there are no remaining issues.
+   ```bash
+   gh api --paginate "repos/solana-foundation/explorer/pulls/<PR_NUMBER>/reviews?per_page=100"
+   ```
 
-**3. PR reviews:**
-```bash
-gh api --paginate "repos/solana-foundation/explorer/pulls/<PR_NUMBER>/reviews?per_page=100"
-```
+3. **Review threads:** run "Fetch unresolved review threads".
 
-Look for the most recent entry from `greptile-apps[bot]` or `greptile-apps-staging[bot]`.
+The confidence score is a pattern like `3/5` or `Confidence Score: 5/5`. Use a score only if it comes from the run that the script printed:
 
-Parse the text for:
-- **Confidence score**: a pattern like `3/5` or `5/5` (or `Confidence: 3/5`).
-- **Comment count**: Number of inline review comments noted in the summary.
+- **It names the PR's head commit.** In the general comment, the "Last reviewed commit" link ends with the head SHA. In a PR review, `commit_id` equals the head SHA.
+- **It is newer than the run's `started_at`**, the third field of the `Greptile run:` line. Compare the comment's `updated_at` or the review's `submitted_at`. One commit can be reviewed twice, so the SHA alone does not prove that the score is fresh.
 
-Use a score only if it belongs to the PR's head commit:
+A score in the PR description names no commit, so it never counts.
 
-- In a general PR comment, the "Last reviewed commit" link ends with the head SHA.
-- In a PR review, `commit_id` equals the head SHA.
-- A score in the PR description names no commit, so it never counts on its own.
+Greptile can update its comment shortly after its check completes. If no score passes both tests, fetch the sources again for up to one minute. If there is still none, stop the greploop workflow and report that the run has no score. If several scores pass, use the most recently updated one.
 
-Greptile can update its comment shortly after its check completes. If no score matches the head commit, fetch the sources again for up to one minute. If there is still none, stop the greploop workflow and report that the head commit has no score.
+The findings of this iteration are:
 
-If several scores match, use the **most recently updated** one.
-
-Also fetch all inline comments:
-
-```bash
-gh api --paginate "repos/solana-foundation/explorer/pulls/<PR_NUMBER>/comments?per_page=100"
-```
-
-The REST endpoint does not say which comments are resolved. Count unresolved comments from the review threads query in step F, which walks every page.
-
-Also carry forward actionable items from the latest Greptile general PR comment, especially the "Prompt to fix all with AI" section, even if the inline comment endpoint returns zero unresolved comments.
+- every unresolved Greptile-only thread;
+- every actionable item in the general comment, including its "Prompt to fix all with AI" section, that has no thread and no answer yet.
 
 #### C. Check exit conditions
 
 Stop the loop if **any** of these are true:
 
-- Confidence score for the head commit is **5/5** AND there are **zero unresolved Greptile-only threads**
-- Max iterations reached (report current state)
-- The user declines the batch in step E
+- **Complete:** the score is **5/5**, there are **no findings**, and every thread that step F answered is resolved.
+- **No progress:** the score is below 5/5, and there are no findings to act on. Another review of the same code would not change that.
+- **Limit:** max iterations reached.
+- **Declined:** the user declines the batch in step E.
 
 Threads left to the user do not keep the loop running. List them in the report.
 
-#### D. Fix actionable comments
+#### D. Fix findings
 
-For each unresolved Greptile comment:
+For each finding:
 
-1. Read the file and understand the comment in context.
+1. Read the file and understand the finding in context.
 2. Determine if it's actionable (code change needed) or informational.
 3. If actionable, make the fix.
-4. If informational or a false positive, make no change and draft a reply that says why. The thread is resolved in step F.
+4. If informational or a false positive, make no change and draft an answer that says why.
+
+Then run the checks from the CI section of `AGENTS.md` that cover the changed files. Fix what they report before asking for approval.
 
 #### E. Get approval, then commit and push
 
 Show the user the whole batch and wait for a yes:
 
 - the diff, and the files to stage;
+- the checks that ran, with their results;
 - the commit message;
 - the push target: the remote, its repository, and the branch;
 - the answer to each finding, with the commit link added after the commit exists, and which threads will be resolved;
-- the `@greptile review` comment that starts the next iteration.
+- the `@greptile review` comment, which the script posts if no review starts by itself.
 
 If the batch has no code change, skip the commit and push.
 
-Stage only the files the fixes touched, by path. `git add -A` would include unrelated untracked files. The message is a conventional commit that names the fix, and the commit is signed:
+Stage only the files the fixes touched, by path. `git add -A` would include unrelated untracked files. The message is a conventional commit that names the fix, and the commit is signed.
+
+Run the commands as one chain, so a failed commit does not reach the push. Run the chain in the background, because the pre-push hook runs the full CI pipeline:
 
 ```bash
-git add <FILE>...
-git commit -S -m "fix(<scope>): <description>"
-git push <REMOTE> HEAD:<BRANCH>
+git add <FILE>... \
+  && git commit -S -m "fix(<SCOPE>): <DESCRIPTION>" \
+  && git push <REMOTE> HEAD:<BRANCH>
 ```
 
-The reply in step F links this commit, so it is pushed first.
+If the chain fails, stop and report the error. Do not bypass the hook, and do not continue to step F.
 
-#### F. Reply to and resolve threads
+#### F. Answer findings and resolve threads
 
-Fetch unresolved review threads (see [GraphQL reference](references/graphql-queries.md)). `greptileOnly` is true when every comment in the thread is from a Greptile bot account. It is false for a thread with more comments than one page holds, because the rest could include a person's. Reply to and resolve only those threads, and only as approved in step E:
-
-`--paginate` follows `pageInfo.endCursor` until `hasNextPage` is false, so the query must name its cursor variable `$endCursor`:
+First confirm that the push reached the PR. Both commands must print the same SHA:
 
 ```bash
-gh api graphql --paginate -F owner=solana-foundation -F repo=explorer -F number=PR_NUMBER \
-  --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
-    | {id, greptileOnly: ((.comments.pageInfo.hasNextPage | not) and all(.comments.nodes[]; .author.login == "greptile-apps" or .author.login == "greptile-apps-staging")), comments: .comments.nodes}' \
-  -f query='
-query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      reviewThreads(first: 100, after: $endCursor) {
-        pageInfo { hasNextPage endCursor }
-        nodes {
-          id
-          isResolved
-          comments(first: 100) {
-            pageInfo { hasNextPage }
-            nodes { body path author { login } }
-          }
-        }
-      }
-    }
-  }
-}'
+git rev-parse HEAD
+gh pr view <PR_NUMBER> --repo solana-foundation/explorer --json headRefOid -q .headRefOid
 ```
 
-Answer every Greptile finding before resolving its thread, so a reader of the PR sees what changed without opening the diff. An answer is **one sentence at most**, and names the commit that fixed the finding:
+GitHub can take a moment to update. If the values still differ after one minute, stop and post nothing.
 
-- **Fixed:** `Fixed in [SHORT_SHA](COMMIT_URL): <what changed>.`
+Then run "Fetch unresolved review threads" again, because a person can comment while the batch waits for approval. Answer and resolve only the threads that step E approved and that still have `greptileOnly: true`.
+
+An answer tells a reader of the PR what changed without opening the diff. It is **one sentence at most**, and names the commit that fixed the finding:
+
+- **Fixed:** `Fixed in [<SHORT_SHA>](<COMMIT_URL>): <what changed>.`
 - **No change needed:** `No change: <why>.` Link the commit that already holds the answer when there is one.
 
-`COMMIT_URL` goes through the PR, which shows the commit in its context: `https://github.com/solana-foundation/explorer/pull/PR_NUMBER/commits/FULL_SHA`.
+`<COMMIT_URL>` goes through the PR, which shows the commit in its context: `https://github.com/solana-foundation/explorer/pull/<PR_NUMBER>/commits/<FULL_SHA>`.
 
-Reply in the finding's thread. Findings that appear only in Greptile's general PR comment have no thread: answer them in one PR comment, with one such sentence per finding.
+- **A finding with a thread:** run "Reply to a thread", then "Resolve threads" for the threads whose reply returned a `url`.
+- **A finding with no thread:** answer it in one PR comment, with one sentence per finding.
 
-```bash
-gh api graphql -f query='
-mutation($thread: ID!, $body: String!) {
-  addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } }
-}' -f thread=THREAD_ID -f body='Fixed in [abc1234](https://github.com/solana-foundation/explorer/pull/PR_NUMBER/commits/FULL_SHA): the id check now rejects `__`.'
-```
-
-Resolve addressed threads:
-
-```bash
-gh api graphql -f query='
-mutation {
-  t1: resolveReviewThread(input: {threadId: "ID1"}) { thread { isResolved } }
-  t2: resolveReviewThread(input: {threadId: "ID2"}) { thread { isResolved } }
-}'
-```
+Check that each resolved thread returned `isResolved: true`, and retry a failed one once by its thread ID. The reply is posted under the user's login, so the next fetch no longer reports that thread as Greptile-only: this is the only step that can still resolve it. List a thread that stays open as remaining in the report.
 
 Then go back to step **A**.
 
@@ -283,35 +232,19 @@ Then go back to step **A**.
 
 After exiting the loop, summarize:
 
-| Field              | Value      |
-| ------------------ | ---------- |
-| Iterations         | N          |
-| Final confidence   | X/5        |
-| Comments resolved  | N          |
-| Remaining comments | N (if any) |
-| Left to the user   | N threads, each with a draft reply |
-
-If the loop exited due to max iterations, list any remaining unresolved comments and suggest next steps.
-
-## Output format
-
 ```
-Greploop complete.
-  Iterations:    2
-  Confidence:    5/5
-  Resolved:      7 comments
-  Remaining:     0
+Greploop <complete | stopped: REASON>.
+  Iterations:       2
+  Confidence:       4/5
+  Resolved:         7 comments
+  Remaining:        1
+  Left to the user: 1 thread
+
+Remaining:
+  - src/auth.ts, `login`: "Consider rate limiting this endpoint"
+
+Left to the user:
+  - src/db.ts, `findUser`: <draft reply>
 ```
 
-If not fully resolved:
-
-```
-Greploop stopped after 5 iterations.
-  Confidence:    4/5
-  Resolved:      12 comments
-  Remaining:     2
-
-Remaining issues:
-  - src/auth.ts:45 — "Consider rate limiting this endpoint"
-  - src/db.ts:112 — "Missing index on user_id column"
-```
+`REASON` is the exit condition from step C, or the error that stopped the workflow. Omit an empty list. If findings remain, suggest next steps.
