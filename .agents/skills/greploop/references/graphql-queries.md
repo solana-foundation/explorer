@@ -2,7 +2,7 @@
 
 ## Fetch unresolved review threads (paginated)
 
-Run it with `gh api graphql --paginate -F owner=solana-foundation -F repo=explorer -F number=PR_NUMBER -f query='...'`. `--paginate` follows `pageInfo.endCursor` while `hasNextPage` is true, and requires the cursor variable to be named `$endCursor`. Request every comment's author, because only threads with no comment from a person may be replied to or resolved.
+Run it with `gh api graphql --paginate -F owner=solana-foundation -F repo=explorer -F number=PR_NUMBER -f query='...'`. `--paginate` follows `pageInfo.endCursor` while `hasNextPage` is true, and requires the cursor variable to be named `$endCursor`. Request every comment's author, because only threads with no comment from a person may be replied to or resolved. Treat a thread whose comments have `hasNextPage` true as containing a comment from a person.
 
 ```graphql
 query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
@@ -14,6 +14,7 @@ query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
           id
           isResolved
           comments(first: 100) {
+            pageInfo { hasNextPage }
             nodes {
               body
               path

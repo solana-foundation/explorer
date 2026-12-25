@@ -58,7 +58,7 @@ Repeat the following cycle. **Max 5 iterations** to avoid runaway loops.
 
 In the first iteration:
 
-- If the PR head equals the local `HEAD` and already has a completed Greptile check, skip to step B.
+- If the PR head equals the local `HEAD` and already has a successful Greptile check, skip to step B.
 - Otherwise ask the user to approve the trigger comment, and the push if there are unpushed commits.
 
 In later iterations, the approval from step E covers the trigger comment.
@@ -118,11 +118,11 @@ while true; do
   fi
   
   if [ "$STATUS" = "completed" ]; then
-    if [ "$CONCLUSION" = "success" ]; then
-      echo "Greptile check passed!"
-    else
-      echo "Greptile check completed with: $CONCLUSION"
+    if [ "$CONCLUSION" != "success" ]; then
+      echo "Greptile check completed without a review: $CONCLUSION" >&2
+      exit 1
     fi
+    echo "Greptile check passed!"
     break
   fi
   
@@ -131,7 +131,7 @@ while true; do
 done
 ```
 
-If polling times out, stop the greploop workflow and report the timeout. Do not continue with stale or missing review results.
+If the script exits with an error, stop the greploop workflow and report the message. Do not continue with stale or missing review results.
 
 #### B. Fetch Greptile review results
 
@@ -160,7 +160,15 @@ Parse the text for:
 - **Confidence score**: a pattern like `3/5` or `5/5` (or `Confidence: 3/5`).
 - **Comment count**: Number of inline review comments noted in the summary.
 
-Use whichever source has the **most recently updated** score. Prefer `updated_at` from issue comments when comparing an edited Greptile summary against older review entries.
+Use a score only if it belongs to the PR's head commit:
+
+- In a general PR comment, the "Last reviewed commit" link ends with the head SHA.
+- In a PR review, `commit_id` equals the head SHA.
+- A score in the PR description names no commit, so it never counts on its own.
+
+Greptile can update its comment shortly after its check completes. If no score matches the head commit, fetch the sources again for up to one minute. If there is still none, stop the greploop workflow and report that the head commit has no score.
+
+If several scores match, use the **most recently updated** one.
 
 Also fetch all inline comments:
 
@@ -176,7 +184,7 @@ Also carry forward actionable items from the latest Greptile general PR comment,
 
 Stop the loop if **any** of these are true:
 
-- Confidence score is **5/5** AND there are **zero unresolved Greptile-only threads**
+- Confidence score for the head commit is **5/5** AND there are **zero unresolved Greptile-only threads**
 - Max iterations reached (report current state)
 - The user declines the batch in step E
 
@@ -215,14 +223,14 @@ The reply in step F links this commit, so it is pushed first.
 
 #### F. Reply to and resolve threads
 
-Fetch unresolved review threads (see [GraphQL reference](references/graphql-queries.md)). `greptileOnly` is true when every comment in the thread is from a Greptile bot account. Reply to and resolve only those threads, and only as approved in step E:
+Fetch unresolved review threads (see [GraphQL reference](references/graphql-queries.md)). `greptileOnly` is true when every comment in the thread is from a Greptile bot account. It is false for a thread with more comments than one page holds, because the rest could include a person's. Reply to and resolve only those threads, and only as approved in step E:
 
 `--paginate` follows `pageInfo.endCursor` until `hasNextPage` is false, so the query must name its cursor variable `$endCursor`:
 
 ```bash
 gh api graphql --paginate -F owner=solana-foundation -F repo=explorer -F number=PR_NUMBER \
   --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)
-    | {id, greptileOnly: all(.comments.nodes[]; .author.login == "greptile-apps" or .author.login == "greptile-apps-staging"), comments: .comments.nodes}' \
+    | {id, greptileOnly: ((.comments.pageInfo.hasNextPage | not) and all(.comments.nodes[]; .author.login == "greptile-apps" or .author.login == "greptile-apps-staging")), comments: .comments.nodes}' \
   -f query='
 query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $repo) {
@@ -233,6 +241,7 @@ query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
           id
           isResolved
           comments(first: 100) {
+            pageInfo { hasNextPage }
             nodes { body path author { login } }
           }
         }
