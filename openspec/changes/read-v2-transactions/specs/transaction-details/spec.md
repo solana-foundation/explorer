@@ -8,7 +8,7 @@ The transaction page SHALL accept the 64-char hex transaction ID of a v2 transac
 
 - **WHEN** a user opens `/tx/<transaction ID>` on a cluster that serves v2
 - **THEN** the summary card SHALL render the transaction with version `V2`
-- **AND** the size row SHALL show the limit of `V1_TRANSACTION_SIZE_LIMIT`
+- **AND** the size row SHALL show the limit that `useTransactionSizeLimit` returns, as for a v1 transaction
 
 #### Scenario: RPC lookup of a hex transaction ID
 
