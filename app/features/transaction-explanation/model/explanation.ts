@@ -28,6 +28,7 @@ const SegmentStruct = union([
 ]);
 export type Segment = Infer<typeof SegmentStruct>;
 
+// `parseExplanation` limits the content before a body is cached, so this struct checks only what the card needs to render.
 const ExplanationStruct = object({
     failure: nullable(array(SegmentStruct)),
 
