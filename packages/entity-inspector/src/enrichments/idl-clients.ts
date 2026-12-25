@@ -14,12 +14,12 @@ import {
     type IdlFetcherRpc,
     IdlSource,
 } from '@explorer/idl-decode/fetch';
+import { toSafeError } from '@explorer/utils';
 import { createSolanaRpc } from '@solana/kit';
 
 import type { SupportedCluster } from '../config.js';
 import { type InspectorLogger, ns } from '../logger.js';
 import { RPC_REQUEST_TIMEOUT_MS } from '../shared/constants.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import { resolveRpcEndpoint } from '../rpc/resolve-rpc-endpoint.js';
 import { raceWithTimeout } from '../rpc/timeout.js';
 import { PROGRAMS_WITHOUT_ANCHOR_IDL } from './programs-without-anchor-idl.js';
@@ -56,7 +56,7 @@ async function fetchOnChain(programAddress: string, rpc: IdlFetcherRpc): Promise
         );
         return error ? { error } : { fetched };
     } catch (rejected) {
-        // only aborts/timeouts reject — every data outcome is an error-first Result
+        // every data outcome is an error-first Result, so a rejection is a timeout or a bug
         return { rejected };
     }
 }
@@ -96,10 +96,14 @@ function toErrorDiscovery(error: IdlError): IdlDiscoveryResult {
     }
 }
 
-/** Resolver for the decode cascade — every failure resolves `null`, never rejects. */
+/**
+ * Resolver for the decode cascade — every failure resolves `null`, never rejects. `onUnavailable` runs for a failure
+ * that a later fetch can fix, so a caller can tell it from a program without a usable IDL.
+ */
 export function createIdlClientResolver(
     rpcEndpoints: Record<SupportedCluster, string>,
     logger: InspectorLogger,
+    onUnavailable?: () => void,
 ): ResolveIdlClient {
     return async (programAddress, cluster) => {
         const outcome = await fetchOnChain(programAddress, createIdlRpc(cluster, rpcEndpoints));
@@ -107,19 +111,37 @@ export function createIdlClientResolver(
             return outcome.fetched.client;
         }
         if ('rejected' in outcome) {
-            logger.warn(ns('idl client resolution timed out'), { cluster, programAddress });
+            logger.warn(ns(`idl client resolution ${describeRejection(outcome.rejected)}`), {
+                cluster,
+                error: toSafeError(outcome.rejected),
+                programAddress,
+            });
+            onUnavailable?.();
             return null;
+        }
+        if (outcome.error.code === IDL_ERROR__IDL_FETCH_FAILED && !isUrlHosted(outcome.error)) {
+            onUnavailable?.();
         }
         // the cascade falls back to raw decoding either way, so only "no IDL published" is unremarkable
         if (outcome.error.code !== IDL_ERROR__IDL_NOT_FOUND) {
             logger.warn(ns('idl client resolution failed'), {
                 cluster,
-                error: toLoggedError(outcome.error),
+                error: toSafeError(outcome.error),
                 programAddress,
             });
         }
         return null;
     };
+}
+
+function describeRejection(rejected: unknown): string {
+    return rejected instanceof Error && rejected.name === 'TimeoutError' ? 'timed out' : 'rejected';
+}
+
+// The fetch never follows a URL in the metadata, so a later fetch of a url-hosted IDL fails too. `PmpUrlSourceError` of
+// `@solana/idl` is matched by name because this package has no dependency on it.
+function isUrlHosted({ cause }: IdlError): boolean {
+    return cause instanceof Error && cause.name === 'PmpUrlSourceError';
 }
 
 /** Discovery for the program-IDL enrichment — the same fetch, mapped to the wire vocabulary. */
@@ -133,7 +155,11 @@ export function createProgramIdlDiscovery(
             return { client: outcome.fetched.client, discovery: toFoundDiscovery(outcome.fetched) };
         }
         if ('rejected' in outcome) {
-            logger.warn(ns('program idl discovery timed out'), { cluster, programAddress });
+            logger.warn(ns(`program idl discovery ${describeRejection(outcome.rejected)}`), {
+                cluster,
+                error: toSafeError(outcome.rejected),
+                programAddress,
+            });
             return { client: null, discovery: { reason: 'source_unavailable', status: 'unknown' } };
         }
         return { client: null, discovery: toErrorDiscovery(outcome.error) };

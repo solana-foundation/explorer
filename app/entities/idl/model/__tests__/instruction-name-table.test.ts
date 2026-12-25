@@ -133,10 +133,67 @@ describe('instruction-name-table', () => {
             expect(buildProgramName([unnamed, anchorIdl])).toBe('Voting');
         });
 
+        it('should pass over an IDL whose name is not a string', () => {
+            const malformed = { ...anchorIdl, metadata: { name: 5, spec: '0.1.0' } } as unknown as SupportedIdl;
+
+            expect(buildProgramName([malformed])).toBeUndefined();
+        });
+
         it('should return undefined when no IDL names the program', () => {
             const unnamed = { instructions: [], metadata: { spec: '0.1.0' } } as unknown as SupportedIdl;
             expect(buildProgramName([unnamed, undefined])).toBeUndefined();
             expect(buildProgramName([])).toBeUndefined();
+        });
+    });
+
+    describe('resolveErrorName', () => {
+        const anchorErrors = {
+            errors: [{ code: 6001, msg: 'Slippage exceeded', name: 'SlippageExceeded' }],
+        } as unknown as SupportedIdl;
+        const codamaErrors = {
+            kind: 'rootNode',
+            program: { errors: [{ code: 6001, kind: 'errorNode', message: 'Invalid tick', name: 'invalidTick' }] },
+            standard: 'codama',
+            version: '1.0.0',
+        } as unknown as SupportedIdl;
+
+        it('should resolve an error name by code from an IDL that holds only errors', () => {
+            expect(buildProgramIdlNames([anchorErrors], VOTING_ADDRESS)?.resolveErrorName?.(6001)).toBe(
+                'SlippageExceeded',
+            );
+            expect(buildProgramIdlNames([codamaErrors], VOTING_ADDRESS)?.resolveErrorName?.(6001)).toBe('InvalidTick');
+            expect(buildProgramIdlNames([anchorErrors], VOTING_ADDRESS)?.resolveErrorName?.(7)).toBeUndefined();
+            expect(buildProgramIdlNames([anchorIdl], VOTING_ADDRESS)).toMatchObject({ resolveErrorName: undefined });
+        });
+
+        it('should take the error name from the first IDL that holds the code', () => {
+            const names = buildProgramIdlNames([codamaErrors, anchorErrors], VOTING_ADDRESS);
+
+            expect(names?.resolveErrorName?.(6001)).toBe('InvalidTick');
+        });
+
+        it('should resolve an error name from a legacy IDL that converts', () => {
+            const [error] = ammV3Legacy.errors;
+
+            expect(
+                buildProgramIdlNames([ammV3Legacy as unknown as SupportedIdl], VOTING_ADDRESS)?.resolveErrorName?.(
+                    error?.code ?? -1,
+                ),
+            ).toBe(error?.name);
+        });
+
+        it('should give no error name for an error entry that has no name', () => {
+            const unnamed = { errors: [{ code: 6001, msg: 'Slippage exceeded' }] } as unknown as SupportedIdl;
+
+            expect(buildProgramIdlNames([unnamed], VOTING_ADDRESS)?.resolveErrorName?.(6001)).toBeUndefined();
+        });
+
+        it('should give no error name for an IDL whose errors are malformed', () => {
+            const resolve = (errors: unknown): string | undefined =>
+                buildProgramIdlNames([{ errors } as unknown as SupportedIdl], VOTING_ADDRESS)?.resolveErrorName?.(6001);
+
+            expect(resolve([null])).toBeUndefined();
+            expect(resolve('SlippageExceeded')).toBeUndefined();
         });
     });
 
@@ -196,6 +253,7 @@ describe('instruction-name-table', () => {
             } as unknown as SupportedIdl;
             expect(buildProgramIdlNames([rejectedIdl], ammV3Modern.address)).toEqual({
                 programName: 'Amm V3',
+                resolveErrorName: expect.any(Function),
                 resolveInstructionName: undefined,
             });
         });

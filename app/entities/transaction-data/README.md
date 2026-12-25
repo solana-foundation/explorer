@@ -22,7 +22,7 @@ STAGE 1 — sync, no I/O                                        per instruction
 STAGE 2 — async, the ONLY I/O in the pipeline                    per transaction, one batch
 ─────────────────────────────────────────────────────────────────────────────
   rows still carrying a nameLookup ──→ their programIds
-        ├──→ useProgramIdlNames (client, one SWR entry) ──→ Map<programId, ProgramIdlNames>
+        ├──→ useProgramIdlNames (client, one SWR entry) ──→ { idlNames: Map<programId, ProgramIdlNames>, settled }
         └──→ getIdlNames        (server, the OG image)  ──→ Map<programId, ProgramIdlNames>
 
 STAGE 3 — sync, no I/O                                        per instruction
@@ -43,24 +43,30 @@ Stages 2 and 3 are wrapped together by the hooks the barrel exports, so a consum
 | Surface | Stage 1 | Stages 2 + 3 |
 | --- | --- | --- |
 | account-page transaction history | `getInstructionSummaries` | `useResolvedSummaryNames` |
-| CU profiling chart and Logs card on the transaction page | `toNamedInstruction` | `useTransactionInstructionNames` |
+| CU profiling chart, Logs card and Summary card Outcome row on the transaction page | `toNamedInstruction` | `useTransactionInstructionNames` |
 | instruction simulation | `toNamedInstruction` | `useResolvedInstructionNames` |
 | transaction-share OG image | `getInstructionSummaries` | `getIdlNames` + `applyNameSourcesToSummaries` |
+| model input of the transaction explanation, for an instruction that did not decode | `resolveNamesFromData` | the IDLs that the entity inspector fetched + `applyNameSources` |
 
-Those four are the only consumers. For a `TransactionWithMeta`, `getInstructionSummaries` calls
+Those five are the only consumers. For a `TransactionWithMeta`, `getInstructionSummaries` calls
 `resolveInstructionNames` per instruction and adds the sentinels. For the instructions of a `ParsedTransaction`
 decoded from wire bytes, it does the same with `resolveNamesFromData`, so every history-row name comes from a
-name source. The CU chart and the Logs card call `useTransactionInstructionNames`, which runs
+name source. The CU chart, the Logs card, and the Outcome row call `useTransactionInstructionNames`, which runs
 `toNamedInstruction` on each instruction, so they keep the `undefined` and show their own fallback.
 
-The OG image is the first consumer that runs **server side**. Every other one reaches stages 2 and 3
-through a hook, which a route handler cannot call, so it runs both itself: stage 2 through `getIdlNames`
+The Outcome row of a failed transaction reads one more IDL, with its own `useProgramIdlNames` call: the IDL of the
+program that the logs report as failed. That fetch names the error and not an instruction, so it is not a stage of
+this pipeline. The failed program can be one that a top-level instruction called, or one that another name source
+already names, and stage 2 fetches neither.
+
+The OG image and the transaction explanation run **server side**. Every other consumer reaches stages 2 and 3
+through a hook, which a route handler cannot call, so the OG image runs both itself: stage 2 through `getIdlNames`
 (`features/transaction-share/api/get-idl-names.ts`), which batches the `idl` entity's server-side
 `resolveProgramIdlNames` over the programs still carrying a `nameLookup`, and stage 3 through
 `applyNameSourcesToSummaries` as usual. Invariant 1 still holds: the fetch is stage 2, outside `lib/`,
 exactly as it is for every other consumer.
 
-Two things that consumer does differently, both because it renders one image rather than a live page. It
+Two things the OG image does differently, both because it renders one image rather than a live page. It
 resolves only the programs in the rows the image draws, since rows past `MAX_INSTRUCTION_ROWS` collapse
 into "and N more". And a resolution that still fails after the entity's retry costs that program its name
 rather than failing the request - an unfurl with byte-level names beats no image at all - so the image is
@@ -77,7 +83,7 @@ Break one of these and something downstream misreads a transaction. They are wha
 
 1. **Naming never fetches.** Stages 1 and 3 are pure functions. All I/O is in stage 2, hoisted to one
    hook per surface, so one SWR entry serves a whole transaction. Everything in `lib/` is hook-free; the
-   IDL map arrives as an argument. `model/` is the only segment that calls `useProgramIdlNames`.
+   IDL map arrives as an argument. In this entity, `model/` is the only segment that calls `useProgramIdlNames`.
 2. **Naming never throws.** `identifyInstruction` turns every generated-client throw into `undefined`.
    Callers render with no error boundary, so failing to name an instruction must never take down a page.
 3. **`nameLookup` present ⇒ the row is still unnamed.** Set when nothing named the row, dropped the
@@ -110,8 +116,8 @@ Order in the list is precedence, first hit wins. Put a source ahead of the IDL w
 beat an IDL's; put the highest-traffic programs early so the common case short-circuits.
 
 A source that needs no fetch reads straight from `lookup`. Only the IDL source reads `idlNames`, which is
-why an empty map still names most instructions — an empty map means "no IDL", never "nothing is named
-yet".
+why an empty map still names most instructions. An empty map means "no IDL" only once the `settled` flag of
+`useProgramIdlNames` is true; until then the fetch can still fill it.
 
 ## Why not use the IDL for everything?
 
@@ -164,7 +170,7 @@ Neither program's naming ever consults an IDL.
 **3. Cluster coverage.** A PMP IDL is an on-chain account, so it exists per cluster. As of 2026-08-19 the
 Compute Budget IDL account is present on mainnet and devnet, **absent on testnet**, and unreachable on
 custom/localhost —
-`useProgramIdlNames` returns an empty map there, having no client-side fallback (unlike `useProgramIdls`).
+`useProgramIdlNames` returns an empty `idlNames` map there, having no client-side fallback (unlike `useProgramIdls`).
 A discriminator lookup works on every cluster.
 
 ### Not reasons

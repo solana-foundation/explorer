@@ -13,7 +13,9 @@ describe('resolveNamesFromLookup', () => {
         it('should resolve from the IDL name table', () => {
             const names = resolveNamesFromLookup({
                 cluster: Cluster.Mainnet,
-                idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+                idlNames: idlNames({
+                    Prog1: { programName: 'Voting', resolveErrorName: undefined, resolveInstructionName: () => 'Vote' },
+                }),
                 lookup: lookup('Prog1', 1),
             });
 
@@ -73,7 +75,11 @@ describe('resolveNamesFromLookup', () => {
             const names = resolveNamesFromLookup({
                 cluster: Cluster.Mainnet,
                 idlNames: idlNames({
-                    [TOKEN_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' },
+                    [TOKEN_PROGRAM]: {
+                        programName: undefined,
+                        resolveErrorName: undefined,
+                        resolveInstructionName: () => 'From Idl',
+                    },
                 }),
                 lookup: lookup(TOKEN_PROGRAM, 12),
             });
@@ -85,7 +91,11 @@ describe('resolveNamesFromLookup', () => {
             const names = resolveNamesFromLookup({
                 cluster: Cluster.Mainnet,
                 idlNames: idlNames({
-                    [ZK_PROGRAM]: { programName: undefined, resolveInstructionName: () => 'From Idl' },
+                    [ZK_PROGRAM]: {
+                        programName: undefined,
+                        resolveErrorName: undefined,
+                        resolveInstructionName: () => 'From Idl',
+                    },
                 }),
                 lookup: lookup(ZK_PROGRAM, 3),
             });
@@ -96,7 +106,13 @@ describe('resolveNamesFromLookup', () => {
         it('should name the program even when no source names the instruction', () => {
             const names = resolveNamesFromLookup({
                 cluster: Cluster.Mainnet,
-                idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => undefined } }),
+                idlNames: idlNames({
+                    Prog1: {
+                        programName: 'Voting',
+                        resolveErrorName: undefined,
+                        resolveInstructionName: () => undefined,
+                    },
+                }),
                 lookup: lookup('Prog1', 9),
             });
 
@@ -118,7 +134,9 @@ describe('resolveNamesFromLookup', () => {
         it('should leave both names unset when the IDL has no usable table', () => {
             const names = resolveNamesFromLookup({
                 cluster: Cluster.Mainnet,
-                idlNames: idlNames({ Prog1: { programName: undefined, resolveInstructionName: undefined } }),
+                idlNames: idlNames({
+                    Prog1: { programName: undefined, resolveErrorName: undefined, resolveInstructionName: undefined },
+                }),
                 lookup: lookup('Prog1', 9),
             });
 
@@ -136,7 +154,9 @@ describe('applyNameSources', () => {
     it('should name a row and drop the lookup it no longer needs', () => {
         const names = applyNameSources({
             cluster: Cluster.Mainnet,
-            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            idlNames: idlNames({
+                Prog1: { programName: 'Voting', resolveErrorName: undefined, resolveInstructionName: () => 'Vote' },
+            }),
             names: unnamed('Prog1', 1),
         });
 
@@ -162,7 +182,9 @@ describe('applyNameSources', () => {
     it('should keep the lookup when the IDL names the program but not the instruction', () => {
         const names = applyNameSources({
             cluster: Cluster.Mainnet,
-            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
+            idlNames: idlNames({
+                Prog1: { programName: 'Voting', resolveErrorName: undefined, resolveInstructionName: undefined },
+            }),
             names: unnamed('Prog1', 1),
         });
 
@@ -187,7 +209,11 @@ describe('applyNameSources', () => {
         const names = applyNameSources({
             cluster: Cluster.Mainnet,
             idlNames: idlNames({
-                [MARINADE_PROGRAM]: { programName: 'Marinade Finance', resolveInstructionName: () => 'Deposit' },
+                [MARINADE_PROGRAM]: {
+                    programName: 'Marinade Finance',
+                    resolveErrorName: undefined,
+                    resolveInstructionName: () => 'Deposit',
+                },
             }),
             names: { name: undefined, nameLookup: lookup(MARINADE_PROGRAM, 1), programName: PROGRAM_NAMES.MARINADE },
         });
@@ -199,7 +225,11 @@ describe('applyNameSources', () => {
         const names = applyNameSources({
             cluster: Cluster.Devnet,
             idlNames: idlNames({
-                [MARINADE_PROGRAM]: { programName: 'Marinade Finance', resolveInstructionName: () => 'Deposit' },
+                [MARINADE_PROGRAM]: {
+                    programName: 'Marinade Finance',
+                    resolveErrorName: undefined,
+                    resolveInstructionName: () => 'Deposit',
+                },
             }),
             names: unnamed(MARINADE_PROGRAM, 1),
         });
@@ -212,7 +242,9 @@ describe('applyNameSourcesToSummaries', () => {
     it('should name a row and drop the lookup it no longer needs', () => {
         const [row] = applyNameSourcesToSummaries({
             cluster: Cluster.Mainnet,
-            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            idlNames: idlNames({
+                Prog1: { programName: 'Voting', resolveErrorName: undefined, resolveInstructionName: () => 'Vote' },
+            }),
             summaries: [summary('Prog1', 1)],
         });
 
@@ -235,7 +267,9 @@ describe('applyNameSourcesToSummaries', () => {
     it('should keep the lookup when the IDL names the program but not the instruction', () => {
         const [row] = applyNameSourcesToSummaries({
             cluster: Cluster.Mainnet,
-            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: undefined } }),
+            idlNames: idlNames({
+                Prog1: { programName: 'Voting', resolveErrorName: undefined, resolveInstructionName: undefined },
+            }),
             summaries: [summary('Prog1', 1)],
         });
 
@@ -287,7 +321,11 @@ describe('applyNameSourcesToSummaries', () => {
         const [row] = applyNameSourcesToSummaries({
             cluster: Cluster.Mainnet,
             idlNames: idlNames({
-                Prog1: { programName: undefined, resolveInstructionName: () => UNKNOWN_INSTRUCTION_NAME },
+                Prog1: {
+                    programName: undefined,
+                    resolveErrorName: undefined,
+                    resolveInstructionName: () => UNKNOWN_INSTRUCTION_NAME,
+                },
             }),
             summaries: [summary('Prog1', 1)],
         });
@@ -300,7 +338,9 @@ describe('applyNameSourcesToSummaries', () => {
 
         const [row] = applyNameSourcesToSummaries({
             cluster: Cluster.Mainnet,
-            idlNames: idlNames({ Prog1: { programName: 'Voting', resolveInstructionName: () => 'Vote' } }),
+            idlNames: idlNames({
+                Prog1: { programName: 'Voting', resolveErrorName: undefined, resolveInstructionName: () => 'Vote' },
+            }),
             summaries: [input],
         });
 

@@ -87,6 +87,12 @@ const buttonVariants = cva([], {
             ui: 'tw',
             variant: 'secondary',
         },
+        {
+            // An outline button that a violet rim and glow set apart from its neighbours.
+            class: 'border border-[#7d55d9] bg-transparent text-white shadow-[0_0_16px_rgba(153,69,255,0.45)] hover:bg-[#9945ff]/15 hover:text-white',
+            ui: 'tw',
+            variant: 'violet-glow',
+        },
 
         // ===== ui="dashkit" =====
         // Defaults that would conflict with per-variant compounds (bg/border) or per-size
@@ -199,6 +205,7 @@ const buttonVariants = cva([], {
             primary: '',
             quiet: '',
             secondary: '',
+            'violet-glow': '',
             warning: '',
             white: '',
         },

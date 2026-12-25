@@ -51,7 +51,7 @@ function fakeClient(idl: unknown, programName?: string): IdlClient {
 }
 
 function idlError(code: number): IdlError {
-    // A real Error (the log path reduces errors through `toLoggedError`), built by hand because
+    // A real Error (the log path reduces errors through `toSafeError`), built by hand because
     // `new IdlError(code)` needs a per-code context to render its message.
     return Object.assign(new Error(`idl error ${code}`), { code, name: 'IdlError' }) as unknown as IdlError;
 }
@@ -130,15 +130,21 @@ describe('createIdlClientResolver', () => {
         expect(JSON.stringify(vi.mocked(logger.warn).mock.calls)).not.toContain('SUPERSECRET');
     });
 
-    it('should resolve null and warn when the fetch rejects', async () => {
+    it.each([
+        ['timed out', new DOMException('The operation timed out', 'TimeoutError')],
+        ['rejected', new TypeError('unexpected shape')],
+    ])('should resolve null and warn with "%s" and the error when the fetch rejects', async (outcome, rejected) => {
         const logger = createLoggerMock();
-        fetchOnChainIdlClientMock.mockRejectedValue(new Error('timed out'));
+        fetchOnChainIdlClientMock.mockRejectedValue(rejected);
         const resolve = createIdlClientResolver(RPC_ENDPOINTS, logger);
 
         await expect(resolve('program-address', 'testnet')).resolves.toBeNull();
         expect(logger.warn).toHaveBeenCalledWith(
-            '[entity-inspector] idl client resolution timed out',
-            expect.objectContaining({ programAddress: 'program-address' }),
+            `[entity-inspector] idl client resolution ${outcome}`,
+            expect.objectContaining({
+                error: expect.objectContaining({ message: rejected.message, name: rejected.name }),
+                programAddress: 'program-address',
+            }),
         );
     });
 
@@ -153,6 +159,36 @@ describe('createIdlClientResolver', () => {
             '[entity-inspector] idl client resolution timed out',
             expect.objectContaining({ programAddress: 'program-address' }),
         );
+    });
+
+    it.each([
+        [
+            'the source is unreachable',
+            () => fetchOnChainIdlClientMock.mockResolvedValue([idlError(IDL_ERROR__IDL_FETCH_FAILED), undefined]),
+            1,
+        ],
+        ['the fetch times out', () => fetchOnChainIdlClientMock.mockRejectedValue(new Error('timed out')), 1],
+        [
+            'no IDL is published',
+            () => fetchOnChainIdlClientMock.mockResolvedValue([idlError(IDL_ERROR__IDL_NOT_FOUND), undefined]),
+            0,
+        ],
+        [
+            'the published IDL is corrupt',
+            () => fetchOnChainIdlClientMock.mockResolvedValue([idlError(IDL_ERROR__IDL_PARSE_FAILED), undefined]),
+            0,
+        ],
+    ])('should report only a failure that a later fetch can fix when %s', async (_case, arrange, calls) => {
+        arrange();
+        const onUnavailable = vi.fn();
+
+        await createIdlClientResolver(
+            RPC_ENDPOINTS,
+            createLoggerMock(),
+            onUnavailable,
+        )('program-address', 'mainnet-beta');
+
+        expect(onUnavailable).toHaveBeenCalledTimes(calls);
     });
 });
 

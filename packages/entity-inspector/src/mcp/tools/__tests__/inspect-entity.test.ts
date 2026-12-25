@@ -242,7 +242,7 @@ describe('inspect_entity handler', () => {
 
         expect(result.isError).toBe(false);
         expect(logger.warn).toHaveBeenCalledWith(
-            '[entity-inspector] inspect_entity signature status fetch failed',
+            '[entity-inspector] signature status fetch failed',
             expect.objectContaining({ identifier: TRANSACTION_IDENTIFIER }),
         );
         expect(envelope).toMatchObject({

@@ -1,9 +1,10 @@
 // Ported from explorer-mcp's verification resolver — osec registry (verify.osec.io) with the
 // authority-path local re-hash and the frozen-path fallback preserved verbatim.
+import { toSafeError } from '@explorer/utils';
+
 import type { SupportedCluster } from '../config.js';
 import { ns } from '../logger.js';
 import { asRecord } from '../shared/parse-helpers.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import type { VerificationResult } from './types.js';
 import { hashProgramData } from './hash-program-data.js';
 import { type BuildParams, fetchOtterVerifyBuildParams, type OtterVerifyDependencies } from './otter-verify.js';
@@ -121,7 +122,7 @@ export function createVerificationResolver(dependencies: OtterVerifyDependencies
                 AbortSignal.timeout(VERIFICATION_FETCH_TIMEOUT_MS),
             );
         } catch (error) {
-            logger.warn(ns('verification osec fetch failed'), { error: toLoggedError(error), programAddress });
+            logger.warn(ns('verification osec fetch failed'), { error: toSafeError(error), programAddress });
             return { reason: 'source_unavailable', status: 'unknown' };
         }
 
