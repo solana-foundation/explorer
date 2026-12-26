@@ -24,7 +24,11 @@ export function decodeCodamaAccount(idl: CodamaIdl, account: AccountBytes): Deco
         const accountNode = parsed?.path.find(node => node.kind === 'accountNode');
         const programNode = parsed?.path.find(node => node.kind === 'programNode');
         if (!parsed || !accountNode || !programNode) return undefined;
-        return { accountName: accountNode.name, args: parseCodamaArgs(parsed.data), programName: programNode.name };
+        return {
+            accountName: accountNode.name,
+            args: parseCodamaArgs(parsed.data, { root: idl, type: accountNode.data }),
+            programName: programNode.name,
+        };
     });
 }
 

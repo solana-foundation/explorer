@@ -1,7 +1,34 @@
 import { address, getBase58Decoder, none, some } from '@solana/kit';
+import {
+    arrayTypeNode,
+    booleanTypeNode,
+    bytesTypeNode,
+    definedTypeLinkNode,
+    definedTypeNode,
+    enumEmptyVariantTypeNode,
+    enumStructVariantTypeNode,
+    enumTupleVariantTypeNode,
+    enumTypeNode,
+    fixedCountNode,
+    fixedSizeTypeNode,
+    mapTypeNode,
+    numberTypeNode,
+    optionTypeNode,
+    prefixedCountNode,
+    programNode,
+    publicKeyTypeNode,
+    rootNode,
+    sizePrefixTypeNode,
+    solAmountTypeNode,
+    stringTypeNode,
+    structFieldTypeNode,
+    structTypeNode,
+    tupleTypeNode,
+    type TypeNode,
+} from 'codama';
 import { describe, expect, it } from 'vitest';
 
-import { parseCodamaArgs } from '../model/args';
+import { parseCodamaArgs, rustType } from '../model/args';
 
 const KEY = '2W7rVWpiRMzex7sGBnww6sozQp94xFBzCGYUzUKZw2X4';
 
@@ -206,6 +233,180 @@ describe('parseCodamaArgs', () => {
     it('should show data that is not a struct as a single row', () => {
         expect(parseCodamaArgs(null)).toEqual([textLeaf('data', 'null', 'null')]);
         expect(parseCodamaArgs([1])).toMatchObject([{ kind: 'group', name: 'data', type: 'Array[1]' }]);
+    });
+});
+
+describe('parseCodamaArgs with an IDL type', () => {
+    const u8 = numberTypeNode('u8');
+    const u64 = numberTypeNode('u64');
+    const status = enumTypeNode([
+        enumEmptyVariantTypeNode('idle'),
+        enumStructVariantTypeNode('active', structTypeNode([structFieldTypeNode({ name: 'since', type: u64 })])),
+        enumTupleVariantTypeNode('pair', tupleTypeNode([u8, publicKeyTypeNode()])),
+    ]);
+    const point = structTypeNode([
+        structFieldTypeNode({ name: 'x', type: u8 }),
+        structFieldTypeNode({ name: 'y', type: u8 }),
+    ]);
+    const root = rootNode(
+        programNode({
+            definedTypes: [
+                definedTypeNode({ name: 'status', type: status }),
+                definedTypeNode({ name: 'point', type: point }),
+            ],
+            name: 'test',
+            publicKey: KEY,
+        }),
+    );
+
+    function parse(data: Record<string, unknown>, fields: Record<string, TypeNode>) {
+        const type = structTypeNode(Object.entries(fields).map(([name, type]) => structFieldTypeNode({ name, type })));
+        return parseCodamaArgs(data, { root, type });
+    }
+
+    it('should label numbers, booleans, strings and pubkeys by their Rust types', () => {
+        expect(
+            parse(
+                { count: 647, flag: true, key: KEY, total: 2n ** 64n - 1n },
+                { count: numberTypeNode('u16'), flag: booleanTypeNode(), key: publicKeyTypeNode(), total: u64 },
+            ),
+        ).toEqual([
+            textLeaf('count', 'u16', '647'),
+            textLeaf('flag', 'bool', 'true'),
+            { kind: 'leaf', name: 'key', type: 'Pubkey', value: { address: address(KEY), kind: 'address' } },
+            textLeaf('total', 'u64', '18446744073709551615'),
+        ]);
+    });
+
+    it('should show a String field that reads as an address as a string', () => {
+        expect(
+            parse({ name: KEY }, { name: sizePrefixTypeNode(stringTypeNode('utf8'), numberTypeNode('u32')) }),
+        ).toEqual([{ kind: 'leaf', name: 'name', type: 'String', value: { kind: 'string', value: KEY } }]);
+    });
+
+    it('should label the number inside an amount by its format', () => {
+        expect(parse({ lamports: 5n }, { lamports: solAmountTypeNode(u64) })).toEqual([
+            textLeaf('lamports', 'u64', '5'),
+        ]);
+    });
+
+    it('should label bytes as Vec<u8> and fixed-size bytes as a u8 array', () => {
+        expect(
+            parse(
+                { hash: ['base64', 'AQID'], tail: ['base64', 'AQ=='] },
+                { hash: fixedSizeTypeNode(bytesTypeNode(), 3), tail: bytesTypeNode() },
+            ),
+        ).toMatchObject([
+            { name: 'hash', type: '[u8; 3]' },
+            { name: 'tail', type: 'Vec<u8>' },
+        ]);
+    });
+
+    it('should label each item of a Vec and a fixed array by the item type', () => {
+        const [array, list] = parse(
+            { array: [1, 2], list: [3n] },
+            {
+                array: arrayTypeNode(u8, fixedCountNode(2)),
+                list: arrayTypeNode(u64, prefixedCountNode(numberTypeNode('u32'))),
+            },
+        );
+
+        expect(list).toEqual({ children: [textLeaf('#0', 'u64', '3')], kind: 'group', name: 'list', type: 'Vec<u64>' });
+        expect(array).toEqual({
+            children: [textLeaf('#0', 'u8', '1'), textLeaf('#1', 'u8', '2')],
+            kind: 'group',
+            name: 'array',
+            type: '[u8; 2]',
+        });
+    });
+
+    it('should label an option by its item type and show None as a value', () => {
+        const option = optionTypeNode(u64);
+
+        expect(parse({ a: some(5n), b: none() }, { a: option, b: option })).toEqual([
+            { children: [textLeaf('value', 'u64', '5')], kind: 'group', name: 'a', type: 'Option<u64>' },
+            textLeaf('b', 'Option<u64>', 'None'),
+        ]);
+    });
+
+    it('should label a defined struct by its name and its fields by their types', () => {
+        expect(parse({ origin: { x: 1, y: 2 } }, { origin: definedTypeLinkNode('point') })).toEqual([
+            {
+                children: [textLeaf('x', 'u8', '1'), textLeaf('y', 'u8', '2')],
+                kind: 'group',
+                name: 'origin',
+                type: 'Point',
+            },
+        ]);
+    });
+
+    it('should label a defined enum by its name and variant, and type the fields of each variant', () => {
+        const link = definedTypeLinkNode('status');
+        const [active, idle, pair] = parse(
+            {
+                active: { __discriminator: 1, __kind: 'Active', since: 9n },
+                idle: { __discriminator: 0, __kind: 'Idle' },
+                pair: { __discriminator: 2, __kind: 'Pair', fields: [1, KEY] },
+            },
+            { active: link, idle: link, pair: link },
+        );
+
+        expect(active).toEqual({
+            children: [textLeaf('since', 'u64', '9')],
+            kind: 'group',
+            name: 'active',
+            type: 'Status::Active',
+        });
+        expect(idle).toEqual(textLeaf('idle', 'Status', 'Idle'));
+        expect(pair).toMatchObject({
+            children: [{ children: [{ type: 'u8' }, { type: 'Pubkey' }], name: 'fields', type: '(u8, Pubkey)' }],
+            type: 'Status::Pair',
+        });
+    });
+
+    it('should label a map and each of its entries by the key and value types', () => {
+        const [map] = parse(
+            { map: new Map([[KEY, 5n]]) },
+            { map: mapTypeNode(publicKeyTypeNode(), u64, prefixedCountNode(u8)) },
+        );
+
+        expect(map).toMatchObject({
+            children: [{ children: [{ type: 'Pubkey' }, { type: 'u64' }], name: '#0', type: '(Pubkey, u64)' }],
+            type: 'HashMap<Pubkey, u64>',
+        });
+    });
+
+    it('should fall back to the JavaScript type of a field the IDL type does not declare', () => {
+        expect(parse({ extra: 4, known: 1 }, { known: u8 })).toEqual([
+            textLeaf('extra', 'number', '4'),
+            textLeaf('known', 'u8', '1'),
+        ]);
+    });
+
+    it('should not loop on type links that point at each other', () => {
+        const loop = rootNode(
+            programNode({
+                definedTypes: [
+                    definedTypeNode({ name: 'a', type: definedTypeLinkNode('b') }),
+                    definedTypeNode({ name: 'b', type: definedTypeLinkNode('a') }),
+                ],
+                name: 'loop',
+                publicKey: KEY,
+            }),
+        );
+        const type = structTypeNode([structFieldTypeNode({ name: 'value', type: definedTypeLinkNode('a') })]);
+
+        expect(parseCodamaArgs({ value: 1 }, { root: loop, type })).toEqual([textLeaf('value', 'A', '1')]);
+    });
+});
+
+describe('rustType', () => {
+    it('should read nested types as Rust source does', () => {
+        expect(
+            rustType(
+                optionTypeNode(arrayTypeNode(definedTypeLinkNode('point'), prefixedCountNode(numberTypeNode('u32')))),
+            ),
+        ).toBe('Option<Vec<Point>>');
     });
 });
 

@@ -6,6 +6,7 @@ import {
     UnknownDetailsCard,
 } from '@entities/instruction-card';
 import { capitalizeFirstLetter } from '@utils/index';
+import { structTypeNodeFromInstructionArgumentNodes } from 'codama';
 
 export function CodamaInstructionCard({
     node,
@@ -22,7 +23,9 @@ export function CodamaInstructionCard({
         return <UnknownDetailsCard node={node} />;
     }
 
-    const programName = capitalizeFirstLetter(parsedIx.path[0].program.name);
+    const root = parsedIx.path[0];
+    const programName = capitalizeFirstLetter(root.program.name);
+    const type = structTypeNodeFromInstructionArgumentNodes(lastNode.arguments ?? []);
 
     return (
         <DecodedInstructionCard
@@ -30,7 +33,7 @@ export function CodamaInstructionCard({
             title={`${programName}: ${capitalizeFirstLetter(lastNode.name)}`}
             programName={programName}
             accountNames={parsedIx.accounts.map(account => account.name)}
-            args={parseCodamaArgs(parsedIx.data)}
+            args={parseCodamaArgs(parsedIx.data, { root, type })}
         />
     );
 }

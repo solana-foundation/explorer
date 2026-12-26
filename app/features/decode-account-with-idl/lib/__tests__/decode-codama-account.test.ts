@@ -27,13 +27,13 @@ describe('decodeCodamaAccount', () => {
 
         expect(decoded).toMatchObject({ accountName: 'epochStakes', programName: 'epochStakesProgram' });
         expect(decoded?.args).toMatchObject([
-            { name: 'epoch', value: { value: '1125' } },
-            { name: 'totalStake', value: { value: '416717191152718848' } },
-            { name: 'count', value: { value: '647' } },
-            { name: 'supermajorityIndex', value: { value: '73' } },
-            { name: 'agSlowIndex', value: { value: '57' } },
-            { name: 'agFastIndex', value: { value: '130' } },
-            { name: 'entries', type: 'bytes', value: { value: 'AQID' } },
+            { name: 'epoch', type: 'u64', value: { value: '1125' } },
+            { name: 'totalStake', type: 'u64', value: { value: '416717191152718848' } },
+            { name: 'count', type: 'u16', value: { value: '647' } },
+            { name: 'supermajorityIndex', type: 'u16', value: { value: '73' } },
+            { name: 'agSlowIndex', type: 'u16', value: { value: '57' } },
+            { name: 'agFastIndex', type: 'u16', value: { value: '130' } },
+            { name: 'entries', type: 'Vec<u8>', value: { value: 'AQID' } },
         ]);
     });
 
