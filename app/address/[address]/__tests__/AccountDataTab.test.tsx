@@ -3,6 +3,7 @@ import { type AnchorIdl, type CodamaIdl, IdlVariant, type ProgramIdls } from '@e
 import anchorModernIdl from '@entities/idl/mocks/anchor/anchor-0.30.1-devi51mZmdwUJGU9hjN27vEz64Gps7uUefqxg27EAtH.json';
 import referenceIdl from '@entities/idl/mocks/anchor/reference-0.29.json';
 import codamaIdl from '@entities/idl/mocks/codama/codama-1.0.0-ProgM6JCCvbYkfKqJYHePx4xxSUSqJp7rh8Lyv7nk7S.json';
+import { PMP_ADDRESS } from '@entities/pmp-account';
 import { EPOCH_STAKES_IDL, makeEpochStakesAccount } from '@features/decode-account-with-idl/__fixtures__/epoch-stakes';
 import type { Account } from '@providers/accounts';
 import { PublicKey } from '@solana/web3.js';
@@ -154,12 +155,10 @@ describe('AccountDataTab', () => {
     });
 
     it('should add no second tab for an account of the Program Metadata program', async () => {
-        idlState.idls = [
-            { idl: CODAMA, idlAddress: undefined, source: IdlVariant.ProgramMetadata, standard: 'Codama' },
-        ];
-        const { container } = renderTab(
-            makeAccount({ data: { raw: new Uint8Array(96).fill(1) }, owner: new PublicKey(CODAMA.program.publicKey) }),
-        );
+        // An IDL that matches the account, so only the ownership check can hide the tab.
+        const program = { ...EPOCH_STAKES_IDL.program, publicKey: PMP_ADDRESS };
+        idlState.idls = [{ ...EPOCH_STAKES_SOURCE, idl: { ...EPOCH_STAKES_IDL, program } }];
+        const { container } = renderTab({ ...makeEpochStakesAccount(), owner: new PublicKey(PMP_ADDRESS) });
         await settleLazyTab();
         expect(container).toBeEmptyDOMElement();
     });
