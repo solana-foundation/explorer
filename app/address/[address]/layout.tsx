@@ -258,7 +258,7 @@ function DetailsSections({
                 <WalletSubscriptionsTab walletAddress={account.executable ? null : address} />
             </Suspense>
             <Suspense fallback={null}>
-                <AccountDataTab programId={account.owner} />
+                <AccountDataTab account={account} />
             </Suspense>
         </>
     );
@@ -461,7 +461,8 @@ function getNavigationTabs(pubkey: PublicKey, account: Account): AddressTab[] {
     }
 
     // account-data tab is to display decoded data of account.
-    // TODO: consider moving anchor-account tab to account-data and add support for Codama IDL accounts.
+    // `AccountDataTab` adds it for accounts that a Codama IDL describes, because the IDL loads asynchronously.
+    // TODO: consider moving anchor-account tab to account-data.
     if (isPmpAccount(account)) {
         tabs.push({ path: 'account-data', title: 'Account Data' });
     }
