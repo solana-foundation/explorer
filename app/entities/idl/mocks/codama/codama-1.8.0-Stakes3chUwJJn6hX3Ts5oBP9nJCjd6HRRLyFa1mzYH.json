@@ -1,0 +1,390 @@
+{
+    "kind": "rootNode",
+    "standard": "codama",
+    "version": "1.8.0",
+    "program": {
+        "kind": "programNode",
+        "name": "epochStakesProgram",
+        "publicKey": "Stakes3chUwJJn6hX3Ts5oBP9nJCjd6HRRLyFa1mzYH",
+        "version": "0.1.0",
+        "accounts": [
+            {
+                "kind": "accountNode",
+                "name": "epochStakes",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "epoch",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "totalStake",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "count",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u16",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "supermajorityIndex",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u16",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "agSlowIndex",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u16",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "agFastIndex",
+                            "type": {
+                                "kind": "numberTypeNode",
+                                "format": "u16",
+                                "endian": "le"
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "entries",
+                            "docs": [
+                                "`stakes: [u64 LE; count]` (descending), then `addresses: [Address; count]`",
+                                "in the same order, then zero padding to the end of the account."
+                            ],
+                            "type": {
+                                "kind": "bytesTypeNode"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "instructions": [
+            {
+                "kind": "instructionNode",
+                "name": "update",
+                "accounts": [
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "current",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "docs": [
+                            "`[\"stake\", \"current\"]` PDA."
+                        ],
+                        "defaultValue": {
+                            "kind": "publicKeyValueNode",
+                            "publicKey": "9rWmn3hLqDRk1o336UPsqCi7hsBys2mAdRcDtMPWDQVa"
+                        }
+                    },
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "previous",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "docs": [
+                            "`[\"stake\", \"previous\"]` PDA."
+                        ],
+                        "defaultValue": {
+                            "kind": "publicKeyValueNode",
+                            "publicKey": "526DWBGBhZJDnsXDNJGHsroXbtQ9TN82WCNLZN4efk7Y"
+                        }
+                    },
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "addressList",
+                        "isWritable": false,
+                        "isSigner": false,
+                        "docs": [
+                            "Any account (any owner) whose data holds the address list at `offset`."
+                        ]
+                    }
+                ],
+                "arguments": [
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "discriminator",
+                        "defaultValueStrategy": "omitted",
+                        "type": {
+                            "kind": "numberTypeNode",
+                            "format": "u8",
+                            "endian": "le"
+                        },
+                        "defaultValue": {
+                            "kind": "numberValueNode",
+                            "number": 0
+                        }
+                    },
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "offset",
+                        "type": {
+                            "kind": "numberTypeNode",
+                            "format": "u32",
+                            "endian": "le"
+                        }
+                    }
+                ],
+                "discriminators": [
+                    {
+                        "kind": "fieldDiscriminatorNode",
+                        "name": "discriminator",
+                        "offset": 0
+                    }
+                ]
+            },
+            {
+                "kind": "instructionNode",
+                "name": "grow",
+                "accounts": [
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "payer",
+                        "isWritable": true,
+                        "isSigner": true,
+                        "docs": [
+                            "Pays for rent of the added space."
+                        ],
+                        "defaultValue": {
+                            "kind": "payerValueNode"
+                        }
+                    },
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "current",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "docs": [
+                            "`[\"stake\", \"current\"]` PDA."
+                        ],
+                        "defaultValue": {
+                            "kind": "publicKeyValueNode",
+                            "publicKey": "9rWmn3hLqDRk1o336UPsqCi7hsBys2mAdRcDtMPWDQVa"
+                        }
+                    },
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "previous",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "docs": [
+                            "`[\"stake\", \"previous\"]` PDA."
+                        ],
+                        "defaultValue": {
+                            "kind": "publicKeyValueNode",
+                            "publicKey": "526DWBGBhZJDnsXDNJGHsroXbtQ9TN82WCNLZN4efk7Y"
+                        }
+                    },
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "systemProgram",
+                        "isWritable": false,
+                        "isSigner": false,
+                        "defaultValue": {
+                            "kind": "publicKeyValueNode",
+                            "publicKey": "11111111111111111111111111111111"
+                        }
+                    }
+                ],
+                "arguments": [
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "discriminator",
+                        "defaultValueStrategy": "omitted",
+                        "type": {
+                            "kind": "numberTypeNode",
+                            "format": "u8",
+                            "endian": "le"
+                        },
+                        "defaultValue": {
+                            "kind": "numberValueNode",
+                            "number": 1
+                        }
+                    },
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "targetLen",
+                        "type": {
+                            "kind": "numberTypeNode",
+                            "format": "u32",
+                            "endian": "le"
+                        }
+                    }
+                ],
+                "discriminators": [
+                    {
+                        "kind": "fieldDiscriminatorNode",
+                        "name": "discriminator",
+                        "offset": 0
+                    }
+                ]
+            },
+            {
+                "kind": "instructionNode",
+                "name": "quote",
+                "arguments": [
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "discriminator",
+                        "defaultValueStrategy": "omitted",
+                        "type": {
+                            "kind": "numberTypeNode",
+                            "format": "u8",
+                            "endian": "le"
+                        },
+                        "defaultValue": {
+                            "kind": "numberValueNode",
+                            "number": 2
+                        }
+                    },
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "addresses",
+                        "type": {
+                            "kind": "arrayTypeNode",
+                            "item": {
+                                "kind": "publicKeyTypeNode"
+                            },
+                            "count": {
+                                "kind": "remainderCountNode"
+                            }
+                        }
+                    }
+                ],
+                "discriminators": [
+                    {
+                        "kind": "fieldDiscriminatorNode",
+                        "name": "discriminator",
+                        "offset": 0
+                    }
+                ]
+            }
+        ],
+        "pdas": [
+            {
+                "kind": "pdaNode",
+                "name": "current",
+                "seeds": [
+                    {
+                        "kind": "constantPdaSeedNode",
+                        "type": {
+                            "kind": "stringTypeNode",
+                            "encoding": "utf8"
+                        },
+                        "value": {
+                            "kind": "stringValueNode",
+                            "string": "stake"
+                        }
+                    },
+                    {
+                        "kind": "constantPdaSeedNode",
+                        "type": {
+                            "kind": "stringTypeNode",
+                            "encoding": "utf8"
+                        },
+                        "value": {
+                            "kind": "stringValueNode",
+                            "string": "current"
+                        }
+                    }
+                ]
+            },
+            {
+                "kind": "pdaNode",
+                "name": "previous",
+                "seeds": [
+                    {
+                        "kind": "constantPdaSeedNode",
+                        "type": {
+                            "kind": "stringTypeNode",
+                            "encoding": "utf8"
+                        },
+                        "value": {
+                            "kind": "stringValueNode",
+                            "string": "stake"
+                        }
+                    },
+                    {
+                        "kind": "constantPdaSeedNode",
+                        "type": {
+                            "kind": "stringTypeNode",
+                            "encoding": "utf8"
+                        },
+                        "value": {
+                            "kind": "stringValueNode",
+                            "string": "previous"
+                        }
+                    }
+                ]
+            }
+        ],
+        "errors": [
+            {
+                "kind": "errorNode",
+                "name": "alreadyUpdated",
+                "code": 0,
+                "message": "Stake set is already up to date for this epoch"
+            },
+            {
+                "kind": "errorNode",
+                "name": "invalidAddressList",
+                "code": 1,
+                "message": "Address list is empty, too long, or not a multiple of 32 bytes"
+            },
+            {
+                "kind": "errorNode",
+                "name": "zeroStake",
+                "code": 2,
+                "message": "Address has zero stake in the current epoch"
+            },
+            {
+                "kind": "errorNode",
+                "name": "invalidOrder",
+                "code": 3,
+                "message": "Entries are not strictly ordered by (stake desc, address asc)"
+            },
+            {
+                "kind": "errorNode",
+                "name": "stakeMismatch",
+                "code": 4,
+                "message": "Sum of entry stakes does not equal the cluster total"
+            },
+            {
+                "kind": "errorNode",
+                "name": "accountTooSmall",
+                "code": 5,
+                "message": "State account is too small; call grow"
+            },
+            {
+                "kind": "errorNode",
+                "name": "invalidAccount",
+                "code": 6,
+                "message": "Account does not have the expected address, owner or flags"
+            }
+        ]
+    }
+}

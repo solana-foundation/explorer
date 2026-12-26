@@ -8,6 +8,7 @@ import {
     getAnchorAccountIdls,
     getAnchorIdls,
     getAnchorIdlsWithAccounts,
+    getCodamaIdlsWithAccounts,
     getOnChainIdls,
     isProgramMetadataSource,
     type SourcedIdl,
@@ -88,6 +89,31 @@ describe('getAnchorIdlsWithAccounts', () => {
         );
 
         expect(getAnchorIdlsWithAccounts(idls)).toEqual([withAccounts]);
+    });
+});
+
+describe('getCodamaIdlsWithAccounts', () => {
+    it('should return only the Codama IDLs that declare account types', () => {
+        const withAccounts = {
+            kind: 'rootNode',
+            program: { accounts: [{ name: 'state' }] },
+        } as unknown as SupportedIdl;
+
+        expect(
+            getCodamaIdlsWithAccounts(
+                getOnChainIdls(pair({ anchorIdl: ANCHOR_IDL, programMetadataIdl: withAccounts })),
+            ),
+        ).toEqual([withAccounts]);
+    });
+
+    it.each([
+        ['has no program', { kind: 'rootNode' }],
+        ['has no account list', { kind: 'rootNode', program: {} }],
+        ['declares no account types', { kind: 'rootNode', program: { accounts: [] } }],
+    ])('should skip a Codama IDL that %s', (_, idl) => {
+        const programMetadataIdl = idl as unknown as SupportedIdl;
+
+        expect(getCodamaIdlsWithAccounts(getOnChainIdls(pair({ programMetadataIdl })))).toEqual([]);
     });
 });
 

@@ -26,6 +26,9 @@ function parseFields(struct: Record<string, unknown>): InstructionArg[] {
 }
 
 function parseArg(name: string, value: unknown): InstructionArg {
+    if (isEncodedBytes(value)) {
+        return bytesArg(name, value[1]);
+    }
     if (Array.isArray(value) || value instanceof Uint8Array) {
         return parseItems({ items: Array.from(value), name, type: argType(value) });
     }
@@ -47,6 +50,20 @@ function parseArg(name: string, value: unknown): InstructionArg {
             : { kind: 'leaf', name, type: argType(value), value: { kind: 'string', value } };
     }
     return { kind: 'leaf', name, type: argType(value), value: { kind: 'text', value: String(value) } };
+}
+
+// A longer value starts collapsed, so one blob does not push the other fields off the screen.
+const MAX_INLINE_BASE64_LENGTH = 256;
+
+function bytesArg(name: string, base64: string): InstructionArg {
+    if (base64 === '') {
+        return { kind: 'empty', name, type: 'bytes' };
+    }
+    const value: FieldValue = { kind: 'string', value: base64 };
+    if (base64.length <= MAX_INLINE_BASE64_LENGTH) {
+        return { kind: 'leaf', name, type: 'bytes', value };
+    }
+    return group({ children: [{ kind: 'leaf', name: 'base64', type: 'string', value }], name, type: 'bytes' });
 }
 
 function parseItems({ name, type, items }: { name: string; type: string; items: unknown[] }): InstructionArg {
@@ -81,6 +98,11 @@ export function argType(value: unknown): string {
         return 'null';
     }
     return typeof value === 'bigint' ? 'bignum' : typeof value;
+}
+
+/** The `[encoding, data]` pair that `@codama/dynamic-parsers` decodes a `bytesTypeNode` to. */
+function isEncodedBytes(value: unknown): value is ['base64', string] {
+    return Array.isArray(value) && value.length === 2 && value[0] === 'base64' && typeof value[1] === 'string';
 }
 
 function isStruct(value: unknown): value is Record<string, unknown> {

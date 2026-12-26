@@ -111,14 +111,35 @@ describe('parseCodamaArgs', () => {
         });
     });
 
+    it('should parse a short bytes value as one base64 value', () => {
+        expect(parseCodamaArgs({ hash: ['base64', 'AQID'] })).toEqual([
+            { kind: 'leaf', name: 'hash', type: 'bytes', value: { kind: 'string', value: 'AQID' } },
+        ]);
+    });
+
+    it('should parse a long bytes value as a group that holds the base64 value', () => {
+        const base64 = 'A'.repeat(400);
+
+        expect(parseCodamaArgs({ entries: ['base64', base64] })).toEqual([
+            {
+                children: [{ kind: 'leaf', name: 'base64', type: 'string', value: { kind: 'string', value: base64 } }],
+                kind: 'group',
+                name: 'entries',
+                type: 'bytes',
+            },
+        ]);
+    });
+
     it('should parse a value with nothing to expand as an empty row', () => {
         expect(
             parseCodamaArgs({
+                bytes: ['base64', ''],
                 empty: [],
                 map: new Map(),
                 none: none(),
             }),
         ).toEqual([
+            { kind: 'empty', name: 'bytes', type: 'bytes' },
             { kind: 'empty', name: 'empty', type: 'Array[0]' },
             { kind: 'empty', name: 'map', type: 'Map[0]' },
             { kind: 'empty', name: 'none', type: 'Option(None)' },

@@ -3,16 +3,16 @@ import { LoadingCard } from '@components/common/LoadingCard';
 import { BorshAccountsCoder, type Idl } from '@coral-xyz/anchor';
 import type { IdlTypeDef } from '@coral-xyz/anchor/dist/cjs/idl';
 import { getAnchorIdls, getAnchorIdlsWithAccounts, useAnchorProgram, useProgramIdls } from '@entities/idl';
-import { ArgRows } from '@entities/instruction-card';
 import type { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
 import { anchorAccountArgs, getAnchorProgramName } from '@utils/anchor';
+import { capitalizeFirstLetter } from '@utils/index';
 import { useMemo } from 'react';
 
 import { equals, toBuffer } from '@/app/shared/lib/bytes';
 import { Logger } from '@/app/shared/lib/logger';
-import { Card, CardHeader, CardTitle } from '@/app/shared/ui/Card';
-import { BaseTable } from '@/app/shared/ui/Table';
+
+import { BaseAccountDataCard } from './BaseAccountDataCard';
 
 export function AnchorAccountCard({ account }: { account: Account }) {
     const { lamports } = account;
@@ -64,29 +64,9 @@ export function AnchorAccountCard({ account }: { account: Account }) {
     }
 
     return (
-        <div>
-            <Card ui="dashkit">
-                <CardHeader ui="dashkit" density="compact">
-                    <CardTitle as="h3" ui="dashkit">
-                        {programName}: {accountDef.name.charAt(0).toUpperCase() + accountDef.name.slice(1)}
-                    </CardTitle>
-                </CardHeader>
-                <BaseTable ui="dashkit" variant="card" density="even" labels="muted" nowrap>
-                    <BaseTable.Head>
-                        <BaseTable.Row>
-                            <BaseTable.HeaderCell className="w-px">Field</BaseTable.HeaderCell>
-                            {/* Below md each row shows its type under the field name, so the Type column collapses. */}
-                            <BaseTable.HeaderCell className="w-px max-md:!p-0">
-                                <span className="max-md:hidden">Type</span>
-                            </BaseTable.HeaderCell>
-                            <BaseTable.HeaderCell className="w-px">Value</BaseTable.HeaderCell>
-                        </BaseTable.Row>
-                    </BaseTable.Head>
-                    <BaseTable.Body>
-                        <ArgRows args={anchorAccountArgs(decodedAccountData, accountDef as IdlTypeDef, idl)} />
-                    </BaseTable.Body>
-                </BaseTable>
-            </Card>
-        </div>
+        <BaseAccountDataCard
+            title={`${programName}: ${capitalizeFirstLetter(accountDef.name)}`}
+            args={anchorAccountArgs(decodedAccountData, accountDef, idl)}
+        />
     );
 }

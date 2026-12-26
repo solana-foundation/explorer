@@ -1,3 +1,5 @@
+import { arrayOrEmpty } from '@/app/shared/lib/array';
+
 import type { ProgramIdlPair } from '../api/types';
 import type { AnchorIdl, CodamaIdl, SupportedIdl } from '../lib/types';
 import { IdlVariant } from './idl-variant';
@@ -34,6 +36,13 @@ export function getAnchorIdls(idls: readonly SourcedIdl[]): AnchorIdl[] {
 
 export function getAnchorIdlsWithAccounts(idls: readonly SourcedIdl[]): AnchorIdl[] {
     return getAnchorIdls(idls).filter(idl => (idl.accounts?.length ?? 0) > 0);
+}
+
+export function getCodamaIdlsWithAccounts(idls: readonly SourcedIdl[]): CodamaIdl[] {
+    return idls.flatMap(({ idl, standard }) =>
+        // The IDL is on-chain JSON, so `program` and `accounts` can be missing despite the `RootNode` type.
+        standard === 'Codama' && arrayOrEmpty(idl.program?.accounts).length > 0 ? [idl] : [],
+    );
 }
 
 export function isProgramMetadataSource({ source }: SourcedIdl): boolean {
