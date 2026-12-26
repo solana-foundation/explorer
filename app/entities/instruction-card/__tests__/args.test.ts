@@ -376,6 +376,51 @@ describe('parseCodamaArgs with an IDL type', () => {
         });
     });
 
+    it('should label a map decoded as a plain object by the key and value types', () => {
+        const map = mapTypeNode(
+            sizePrefixTypeNode(stringTypeNode('utf8'), numberTypeNode('u32')),
+            u64,
+            prefixedCountNode(u8),
+        );
+
+        expect(parse({ rates: { base: 10n } }, { rates: map })).toEqual([
+            {
+                children: [
+                    {
+                        children: [
+                            { kind: 'leaf', name: 'key', type: 'String', value: { kind: 'string', value: 'base' } },
+                            textLeaf('value', 'u64', '10'),
+                        ],
+                        kind: 'group',
+                        name: '#0',
+                        type: '(String, u64)',
+                    },
+                ],
+                kind: 'group',
+                name: 'rates',
+                type: 'HashMap<String, u64>',
+            },
+        ]);
+    });
+
+    it('should keep a string array that starts with base64 as an array', () => {
+        const string = sizePrefixTypeNode(stringTypeNode('utf8'), numberTypeNode('u32'));
+        const [list, pair] = parse(
+            { list: ['base64', 'hello'], pair: ['base64', 'hello'] },
+            {
+                list: arrayTypeNode(string, prefixedCountNode(numberTypeNode('u32'))),
+                pair: tupleTypeNode([string, string]),
+            },
+        );
+        const items = [
+            { kind: 'leaf', name: '#0', type: 'String', value: { kind: 'string', value: 'base64' } },
+            { kind: 'leaf', name: '#1', type: 'String', value: { kind: 'string', value: 'hello' } },
+        ];
+
+        expect(list).toEqual({ children: items, kind: 'group', name: 'list', type: 'Vec<String>' });
+        expect(pair).toEqual({ children: items, kind: 'group', name: 'pair', type: '(String, String)' });
+    });
+
     it('should fall back to the JavaScript type of a field the IDL type does not declare', () => {
         expect(parse({ extra: 4, known: 1 }, { known: u8 })).toEqual([
             textLeaf('extra', 'number', '4'),

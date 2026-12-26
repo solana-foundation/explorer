@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { gen } from '@/app/__fixtures__/gen';
 import { concatBytes } from '@/app/shared/lib/bytes';
 
-import { EPOCH_STAKES_IDL, makeEpochStakesAccount } from '../../__fixtures__/epoch-stakes';
+import { EPOCH_STAKES_ENTRIES, EPOCH_STAKES_IDL, makeEpochStakesAccount } from '../../__fixtures__/epoch-stakes';
 import { decodeCodamaAccount, matchesCodamaAccount } from '../decode-codama-account';
 
 /** Declares several account types, each with its own discriminator. */
@@ -24,16 +24,49 @@ const ACCOUNT = makeEpochStakesAccount();
 describe('decodeCodamaAccount', () => {
     it('should decode the only account type of an IDL without a discriminator', () => {
         const decoded = decodeCodamaAccount(EPOCH_STAKES_IDL, ACCOUNT);
+        const [first, second, third] = EPOCH_STAKES_ENTRIES;
 
         expect(decoded).toMatchObject({ accountName: 'epochStakes', programName: 'epochStakesProgram' });
         expect(decoded?.args).toMatchObject([
             { name: 'epoch', type: 'u64', value: { value: '1125' } },
-            { name: 'totalStake', type: 'u64', value: { value: '416717191152718848' } },
-            { name: 'count', type: 'u16', value: { value: '647' } },
-            { name: 'supermajorityIndex', type: 'u16', value: { value: '73' } },
-            { name: 'agSlowIndex', type: 'u16', value: { value: '57' } },
-            { name: 'agFastIndex', type: 'u16', value: { value: '130' } },
-            { name: 'entries', type: 'Vec<u8>', value: { value: 'AQID' } },
+            { name: 'totalStake', type: 'u64', value: { value: '44636114244154798' } },
+            { name: 'count', type: 'u16', value: { value: '3' } },
+            { name: 'supermajorityIndex', type: 'u16', value: { value: '1' } },
+            { name: 'agSlowIndex', type: 'u16', value: { value: '1' } },
+            { name: 'agFastIndex', type: 'u16', value: { value: '2' } },
+            {
+                children: [
+                    { name: '#0', type: 'u64', value: { value: String(first.stake) } },
+                    { name: '#1', type: 'u64', value: { value: String(second.stake) } },
+                    { name: '#2', type: 'u64', value: { value: String(third.stake) } },
+                ],
+                name: 'stakes',
+                type: 'Vec<u64>',
+            },
+            {
+                children: [
+                    { name: '#0', type: 'Pubkey', value: { address: first.address } },
+                    { name: '#1', type: 'Pubkey', value: { address: second.address } },
+                    { name: '#2', type: 'Pubkey', value: { address: third.address } },
+                ],
+                name: 'addresses',
+                type: 'Vec<Pubkey>',
+            },
+        ]);
+    });
+
+    it('should read as many stakes and addresses as the count field says', () => {
+        const decoded = decodeCodamaAccount(EPOCH_STAKES_IDL, makeEpochStakesAccount({ entries: [] }));
+
+        expect(decoded?.args).toMatchObject([
+            { name: 'epoch' },
+            { name: 'totalStake', value: { value: '0' } },
+            { name: 'count', value: { value: '0' } },
+            { name: 'supermajorityIndex' },
+            { name: 'agSlowIndex' },
+            { name: 'agFastIndex' },
+            { kind: 'empty', name: 'stakes', type: 'Vec<u64>' },
+            { kind: 'empty', name: 'addresses', type: 'Vec<Pubkey>' },
         ]);
     });
 

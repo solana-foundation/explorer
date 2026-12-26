@@ -70,13 +70,65 @@
                         },
                         {
                             "kind": "structFieldTypeNode",
-                            "name": "entries",
+                            "name": "stakes",
+                            "docs": ["Stake of each entry, in lamports: `count` entries, descending."],
+                            "type": {
+                                "kind": "arrayTypeNode",
+                                "item": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u64",
+                                    "endian": "le"
+                                },
+                                "count": {
+                                    "kind": "prefixedCountNode",
+                                    "prefix": {
+                                        "kind": "postOffsetTypeNode",
+                                        "offset": 0,
+                                        "strategy": "preOffset",
+                                        "type": {
+                                            "kind": "preOffsetTypeNode",
+                                            "offset": 16,
+                                            "strategy": "absolute",
+                                            "type": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u16",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "addresses",
                             "docs": [
-                                "`stakes: [u64 LE; count]` (descending), then `addresses: [Address; count]`",
-                                "in the same order, then zero padding to the end of the account."
+                                "Vote account of each entry, in the same order as `stakes`.",
+                                "Zero padding follows to the end of the account."
                             ],
                             "type": {
-                                "kind": "bytesTypeNode"
+                                "kind": "arrayTypeNode",
+                                "item": {
+                                    "kind": "publicKeyTypeNode"
+                                },
+                                "count": {
+                                    "kind": "prefixedCountNode",
+                                    "prefix": {
+                                        "kind": "postOffsetTypeNode",
+                                        "offset": 0,
+                                        "strategy": "preOffset",
+                                        "type": {
+                                            "kind": "preOffsetTypeNode",
+                                            "offset": 16,
+                                            "strategy": "absolute",
+                                            "type": {
+                                                "kind": "numberTypeNode",
+                                                "format": "u16",
+                                                "endian": "le"
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     ]
@@ -93,9 +145,7 @@
                         "name": "current",
                         "isWritable": true,
                         "isSigner": false,
-                        "docs": [
-                            "`[\"stake\", \"current\"]` PDA."
-                        ],
+                        "docs": ["`[\"stake\", \"current\"]` PDA."],
                         "defaultValue": {
                             "kind": "publicKeyValueNode",
                             "publicKey": "9rWmn3hLqDRk1o336UPsqCi7hsBys2mAdRcDtMPWDQVa"
@@ -106,9 +156,7 @@
                         "name": "previous",
                         "isWritable": true,
                         "isSigner": false,
-                        "docs": [
-                            "`[\"stake\", \"previous\"]` PDA."
-                        ],
+                        "docs": ["`[\"stake\", \"previous\"]` PDA."],
                         "defaultValue": {
                             "kind": "publicKeyValueNode",
                             "publicKey": "526DWBGBhZJDnsXDNJGHsroXbtQ9TN82WCNLZN4efk7Y"
@@ -119,9 +167,7 @@
                         "name": "addressList",
                         "isWritable": false,
                         "isSigner": false,
-                        "docs": [
-                            "Any account (any owner) whose data holds the address list at `offset`."
-                        ]
+                        "docs": ["Any account (any owner) whose data holds the address list at `offset`."]
                     }
                 ],
                 "arguments": [
@@ -166,9 +212,7 @@
                         "name": "payer",
                         "isWritable": true,
                         "isSigner": true,
-                        "docs": [
-                            "Pays for rent of the added space."
-                        ],
+                        "docs": ["Pays for rent of the added space."],
                         "defaultValue": {
                             "kind": "payerValueNode"
                         }
@@ -178,9 +222,7 @@
                         "name": "current",
                         "isWritable": true,
                         "isSigner": false,
-                        "docs": [
-                            "`[\"stake\", \"current\"]` PDA."
-                        ],
+                        "docs": ["`[\"stake\", \"current\"]` PDA."],
                         "defaultValue": {
                             "kind": "publicKeyValueNode",
                             "publicKey": "9rWmn3hLqDRk1o336UPsqCi7hsBys2mAdRcDtMPWDQVa"
@@ -191,9 +233,7 @@
                         "name": "previous",
                         "isWritable": true,
                         "isSigner": false,
-                        "docs": [
-                            "`[\"stake\", \"previous\"]` PDA."
-                        ],
+                        "docs": ["`[\"stake\", \"previous\"]` PDA."],
                         "defaultValue": {
                             "kind": "publicKeyValueNode",
                             "publicKey": "526DWBGBhZJDnsXDNJGHsroXbtQ9TN82WCNLZN4efk7Y"

@@ -53,7 +53,8 @@ function parseArg({ name, value, type, definedTypes }: ArgInput): InstructionArg
     const label = type && rustType(type);
     const shape = type && resolveType(type, definedTypes);
 
-    if (isEncodedBytes(value)) {
+    // Without an IDL type, a two-item array that starts with `base64` is assumed to be bytes.
+    if (isEncodedBytes(value) && (!shape || shape.kind === 'bytesTypeNode')) {
         return bytesArg(name, value[1], label ?? 'bytes');
     }
     if (Array.isArray(value) || value instanceof Uint8Array) {
@@ -65,6 +66,10 @@ function parseArg({ name, value, type, definedTypes }: ArgInput): InstructionArg
     }
     if (value instanceof Map) {
         return mapArg({ definedTypes, map: value, name, type: shape?.kind === 'mapTypeNode' ? shape : undefined });
+    }
+    // `@codama/dynamic-codecs` decodes a map to a plain object, which reads like a struct without its IDL type.
+    if (isStruct(value) && shape?.kind === 'mapTypeNode') {
+        return mapArg({ definedTypes, map: new Map(Object.entries(value)), name, type: shape });
     }
     if (isStruct(value)) {
         return structArg({ definedTypes, label, name, shape, value });
