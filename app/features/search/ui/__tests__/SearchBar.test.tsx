@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { searchAnalytics } from '@/app/shared/lib/analytics';
 
 import type { SearchOptions } from '../../lib/types';
+import { SEARCH_QUERY_PARAM } from '../../lib/search-query-param';
 import { useSearch } from '../../model/use-search';
 import { useSearchNavigation } from '../../model/use-search-navigation';
 import { SEARCH_DEBOUNCE_MS, SearchBar } from '../SearchBar';
@@ -19,6 +21,11 @@ afterEach(() => {
 
 vi.mock('../../model/use-search', () => ({ useSearch: vi.fn() }));
 vi.mock('../../model/use-search-navigation', () => ({ useSearchNavigation: vi.fn() }));
+vi.mock('next/navigation', () => ({
+    usePathname: vi.fn(),
+    useRouter: vi.fn(),
+    useSearchParams: vi.fn(),
+}));
 vi.mock('@/app/shared/lib/analytics', () => ({
     searchAnalytics: {
         trackPerformed: vi.fn(),
@@ -27,6 +34,7 @@ vi.mock('@/app/shared/lib/analytics', () => ({
 }));
 
 const mockNavigate = vi.fn();
+const mockReplace = vi.fn();
 
 const tokenResults: SearchOptions[] = [
     {
@@ -51,6 +59,28 @@ const tokenResults: SearchOptions[] = [
 ];
 
 describe('SearchBar', () => {
+    it('should run a search from the q URL parameter', () => {
+        setup(tokenResults, false, 'token');
+
+        act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+
+        expect(screen.getByRole('combobox')).toHaveValue('token');
+        expect(useSearch).toHaveBeenLastCalledWith('token');
+        expect(screen.getByText('Token A')).toBeInTheDocument();
+    });
+
+    it('should strip q from the URL after reading it', () => {
+        setup(tokenResults, false, 'token');
+
+        expect(mockReplace).toHaveBeenCalledWith('/', { scroll: false });
+    });
+
+    it('should strip q while preserving other URL params', () => {
+        setup(tokenResults, false, 'token', 'cluster=devnet');
+
+        expect(mockReplace).toHaveBeenCalledWith('/?cluster=devnet', { scroll: false });
+    });
+
     it('should navigate and reset state when a result is selected', () => {
         setup();
 
@@ -168,9 +198,17 @@ describe('SearchBar', () => {
     });
 });
 
-function setup(results: SearchOptions[] = tokenResults, isLoading = false) {
+function setup(results: SearchOptions[] = tokenResults, isLoading = false, urlQuery = '', extraParams = '') {
     (useSearch as Mock).mockReturnValue({ data: results, isLoading });
     (useSearchNavigation as Mock).mockReturnValue(mockNavigate);
+    (useRouter as Mock).mockReturnValue({ replace: mockReplace });
+    (usePathname as Mock).mockReturnValue('/');
+
+    const params = new URLSearchParams(extraParams);
+    if (urlQuery) {
+        params.set(SEARCH_QUERY_PARAM, urlQuery);
+    }
+    (useSearchParams as Mock).mockReturnValue(params);
 
     render(<SearchBar />);
 }
