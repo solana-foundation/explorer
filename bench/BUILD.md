@@ -5,7 +5,7 @@
 | Static | `/` | 120 kB | 440 kB |
 | Static | `/_not-found` | 0 B | 320 kB |
 | Dynamic | `/address/[address]` | 470 kB | 800 kB |
-| Dynamic | `/address/[address]/account-data` | 510 kB | 810 kB |
+| Dynamic | `/address/[address]/account-data` | 510 kB | 830 kB |
 | Dynamic | `/address/[address]/anchor-account` | 460 kB | 770 kB |
 | Dynamic | `/address/[address]/attestation` | 450 kB | 750 kB |
 | Dynamic | `/address/[address]/attributes` | 450 kB | 750 kB |
