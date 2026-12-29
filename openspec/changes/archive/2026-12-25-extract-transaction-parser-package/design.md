@@ -13,7 +13,7 @@ type TransactionBase<TInstruction extends TransactionInstruction> = {
     instructions: readonly TInstruction[];
     numSignerAccounts: number;
     lifetimeSpecifier: string;
-    signatures: readonly (string | undefined)[];
+    signatures: readonly (TypedSignature | undefined)[];
 };
 
 export type ParsedTransaction<TInstruction extends TransactionInstruction = TransactionInstruction> =
@@ -24,7 +24,8 @@ export type ParsedTransaction<TInstruction extends TransactionInstruction = Tran
           unmatchedLookupTableAddresses?: readonly Address[];
           unmatchedLookupTableIndexes?: readonly AddressTableLookup[];
       })
-    | (TransactionBase<TInstruction> & { version: 1; config: TransactionConfig });
+    | (TransactionBase<TInstruction> & { version: 1; config: TransactionConfig })
+    | (TransactionBase<TInstruction> & { version: 2; config: TransactionConfig; transactionId?: TransactionId });
 ```
 
 - Accounts and instructions sit in the base.
@@ -40,8 +41,8 @@ export type ParsedTransaction<TInstruction extends TransactionInstruction = Tran
   the encoding omits them.
 - `unmatchedLookupTableIndexes` lists lookup table indexes that no loaded address fills. Absent when the
   encoding omits the tables. The two fields are the two sides of one positional match.
-- `config` sits on the v1 arm and is required, because every v1 message carries a config mask. A mask that
-  declares no limits reads as `{}`. Agave sends `transactionConfig` on every v1 RPC message too.
+- `config` sits on the v1 and v2 arms and is required, because every v1 and v2 message carries a config mask.
+  A mask that declares no limits reads as `{}`. Agave sends `transactionConfig` on every v1 RPC message too.
 - `TransactionConfig` repeats kit's `V1TransactionConfig` field for field, under a name the union can use on
   any version.
 
@@ -56,10 +57,10 @@ takes a version.
 - `fromCompiledMessage` takes a decoded message. The version comes off the message.
 - `fromMessageBytes` decodes, then delegates. It rejects trailing bytes, so a wire transaction cannot pass as a
   message.
-- `fromRpcTransaction` is one entry point for every encoding. `base64` and `base58` go through kit's
-  `decodeTransactionFromRpcResponse`, then a canonical round trip on `messageBytes` and a check of the reported
-  version against the encoded one. `json` carries the compiled header. `jsonParsed` carries neither, and sends
-  accounts with their roles already resolved.
+- `fromRpcTransaction` is one entry point for every encoding. `base64` and `base58` go through
+  `decodeWireTransaction`, which reads the message with kit's `getCompiledTransactionMessageDecoder`, then a
+  canonical round trip on `messageBytes` and a check of the reported version against the encoded one. `json`
+  carries the compiled header. `jsonParsed` carries neither, and sends accounts with their roles already resolved.
 
 `RpcTransactionResponse` and the three encoding shapes are declared structurally, not derived from kit's
 overloaded `GetTransactionApi`. `fromRpcTransaction` throws `UnsupportedTransactionVersionError` on an unknown
@@ -121,7 +122,7 @@ limit the RPC dropped would show as the runtime default. The MCP maps the error 
 ## Reading the TransactionConfig
 
 `readTransactionConfig` decodes the config with kit's `decompileTransactionConfig`, in
-[`config.ts`](../../../packages/parsers/src/transaction/config.ts).
+[`config.ts`](../../../../packages/parsers/src/transaction/config.ts).
 
 - `decompileTransactionConfig` accepts unknown mask bits and extra values. `readTransactionConfig` re-encodes the
   result with `getTransactionConfigMask` and `getTransactionConfigValues` and rejects a mismatch.
@@ -135,7 +136,7 @@ adapter, `fromRpcTransactionConfig`, covers that.
 
 The compute unit reserve schedule is chain knowledge. It is a table of feature gate activation epochs per
 cluster, plus per-program reserves quoted from Agave. It moves from `app/entities/compute-unit/lib/` to
-[`@explorer/parsers/programs/compute-budget`](../../../packages/parsers/src/programs/compute-budget/index.ts).
+[`@explorer/parsers/programs/compute-budget`](../../../../packages/parsers/src/programs/compute-budget/index.ts).
 
 `getRequestedComputeUnits` replaces both estimators and `extractComputeUnitsFromInstruction`. Each caller switches once its entity carries a `ParsedTransaction`, then the estimators are deleted.
 

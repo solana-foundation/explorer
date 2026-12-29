@@ -74,9 +74,9 @@ A redirect status without a `Location` header SHALL be a `502`; a redirect that 
 
 ### Requirement: The proxy SHALL enforce a configurable per-request size cap
 
-The proxy SHALL reject any upstream body exceeding a per-request byte cap with `413`, where the cap defaults to 4 MB (4,000,000 bytes) — chosen to sit just under Vercel's ~4.5 MB buffered-response limit (a thin ~0.5 MB margin) while still bounding the memory the function buffers — and is overridable via `NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE`. The override SHALL be validated as a positive integer at module load; a missing or malformed value (non-numeric, zero, negative, or `NaN`) SHALL fall back to the default and be logged, so a misconfigured env cannot silently disable the cap (fail open).
+The proxy SHALL reject any upstream body exceeding a per-request byte cap with `413`, where the cap defaults to 10 MB (10,000,000 bytes) and is overridable via `NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE`. The cap bounds the memory the function buffers. The override SHALL be validated as a positive integer at module load; a missing or malformed value (non-numeric, zero, negative, or `NaN`) SHALL fall back to the default and be logged, so a misconfigured env cannot silently disable the cap (fail open).
 
-The cap MUST be enforced everywhere the size becomes knowable so no oversize body is fully buffered: the `Content-Length` pre-check, the streamed read (which aborts mid-stream when `Content-Length` is omitted or understated), and the `fetch()`-rejection path. The streamed read is the binding guarantee — it bounds the buffer before any decode occurs; the decode-path size catches in `processors.ts` are a defensive backstop, exercised by unit tests but not reachable in the live pipeline (processors only decode the already-bounded buffer). A malformed `Content-Length` (parsing to `NaN`) SHALL be ignored by the pre-check and fall through to the streamed read.
+The cap MUST be enforced everywhere the size becomes knowable so no oversize body is fully buffered: the `Content-Length` pre-check and the streamed read (which aborts mid-stream when `Content-Length` is omitted or understated). The streamed read is the binding guarantee, because it bounds the buffer before any decode occurs. The decode-path size catches in `processors.ts` are a defensive backstop, exercised by unit tests but not reachable in the live pipeline (processors only decode the already-bounded buffer). A malformed `Content-Length` (parsing to `NaN`) SHALL be ignored by the pre-check and fall through to the streamed read.
 
 #### Scenario: Declared Content-Length exceeds the cap
 
@@ -96,7 +96,7 @@ The cap MUST be enforced everywhere the size becomes knowable so no oversize bod
 #### Scenario: Cap override is missing or malformed
 
 - **WHEN** `NEXT_PUBLIC_METADATA_MAX_CONTENT_SIZE` is unset or not a positive integer (e.g. `abc`, `0`, `-1`)
-- **THEN** the 4,000,000-byte default SHALL be used and a malformed value SHALL be logged, so the cap is never silently disabled
+- **THEN** the 10,000,000-byte default SHALL be used and a malformed value SHALL be logged, so the cap is never silently disabled
 
 ### Requirement: The proxy SHALL bound each request with a timeout
 
@@ -172,16 +172,16 @@ Neither path SHALL set `Vercel-CDN-Cache-Control` (or any other edge/CDN cache d
 
 Because oversize content and upstream network failures are expected third-party behaviour rather than application faults, the proxy SHALL report them at `warning` severity (via `Logger.warn` with `sentry: true`) and MUST NOT raise them as exceptions/errors.
 
-Every one of the three `413` size-cap paths (Content-Length pre-check, streamed overflow, and `fetch()` rejection) SHALL emit a warning whose `sentryExtras` include the upstream `host` and effective `maxSize`; the pre-check path SHALL additionally include `declaredContentLength`. A general fetch failure SHALL likewise emit a `warning`.
+Both `413` size-cap paths (Content-Length pre-check and streamed overflow) SHALL emit a warning whose `sentryExtras` include the upstream `host` and effective `maxSize`; the pre-check path SHALL additionally include `declaredContentLength`. A general fetch failure SHALL likewise emit a `warning`.
 
 #### Scenario: Any size-cap path trips
 
-- **WHEN** the proxy rejects a response on any of the three size-cap paths
+- **WHEN** the proxy rejects a response on either size-cap path
 - **THEN** it SHALL emit a `Logger.warn(..., { sentry: true, sentryExtras: { host, maxSize, … } })` and SHALL NOT report an exception
 
 #### Scenario: Upstream fetch fails for a network reason
 
-- **WHEN** `fetch()` fails for a reason other than timeout/abort/size
+- **WHEN** `fetch()` fails for a reason other than timeout/abort
 - **THEN** the proxy SHALL emit a `warning`-level Sentry event and respond `502` (an unreachable upstream is a bad gateway, not an internal fault). A `500` comes only from a listed upstream `500` or from a fault in the proxy's own code
 
 ### Requirement: The proxy SHALL log successful fetch sizes for cap tuning

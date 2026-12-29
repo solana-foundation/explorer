@@ -2,7 +2,7 @@
 
 ### Requirement: v1 transactions SHALL render in the inspector through every entry path
 
-A v1 message SHALL be accepted by the permalink fetch, the `?message=` URL parameter, and the pasted-input path. Every version SHALL take one decode path: kit decodes the bytes, and the cards read web3.js's `VersionedMessage` view of them.
+A v1 message SHALL be accepted by the permalink fetch, the `?message=` URL parameter, and the pasted-input path. Legacy, v0 and v1 messages SHALL take one decode path: kit decodes the bytes, and the cards read web3.js's `VersionedMessage` view of them.
 
 #### Scenario: v1 permalink
 
@@ -36,7 +36,7 @@ Simulation SHALL send kit's encoding of the decoded message, never a web3.js re-
 #### Scenario: reporting a v1 transaction's size
 
 - **WHEN** the overview card computes a v1 transaction's size
-- **THEN** it SHALL use the v1 envelope layout, which has no signature-count byte, and the v1 4096-byte limit
+- **THEN** it SHALL use the v1 envelope layout, which has no signature-count byte, and the v1 limit that `useTransactionSizeLimit` returns for the SIMD-0742 feature gate state
 
 #### Scenario: pasted message with bytes past its end
 
@@ -45,7 +45,7 @@ Simulation SHALL send kit's encoding of the decoded message, never a web3.js re-
 
 ### Requirement: v1 resource limits SHALL render in the overview card
 
-The overview card SHALL render a version row for every transaction version. For a v1 message it SHALL render four resource limit rows: compute unit limit, total priority fee, loaded accounts data size limit and heap size. Each row SHALL show the effective value, so a limit the message config omits shows its v1 default. The priority fee SHALL be labelled as a total, matching the detail page's presentation.
+The overview card SHALL render a version row for every message it renders. For a v1 message it SHALL render four resource limit rows: compute unit limit, total priority fee, loaded accounts data size limit and heap size. Each row SHALL show the effective value, so a limit the message config omits shows its v1 default. The priority fee SHALL be labelled as a total, matching the detail page's presentation.
 
 #### Scenario: v1 message that sets some limits
 

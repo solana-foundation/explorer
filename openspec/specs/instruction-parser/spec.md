@@ -5,7 +5,7 @@ The Explorer parses instructions with one parser per program, shared by the tran
 ## Requirements
 ### Requirement: Per-program parser slices
 
-Each supported Solana program SHALL be implemented as a feature slice at `app/features/decode-instruction-<program>/` exposing an `InstructionParser<P>` value, where `P extends ParsedInstructionInfo` is the slice's canonical shape. The `decode-instruction-` prefix (not bare `instruction-`) keeps these decoder slices distinct from other instruction-related features and signals that they operate on raw buffer data.
+Each supported Solana program SHALL have an `InstructionParser<P>` value, where `P extends ParsedInstructionInfo` is the slice's canonical shape. The value SHALL be exported from the program's feature slice under `app/features/`, or from `@explorer/parsers/programs/<program>`. A slice created to decode a program SHALL be named `decode-instruction-<program>`. The prefix (not bare `instruction-`) keeps these decoder slices distinct from other instruction-related features and signals that they operate on raw buffer data. A feature that already owns the program's cards, such as `mpl-token-metadata`, keeps its name.
 
 The parser SHALL set `programId` (base58) and `programLabel` matching the RPC `program` field. It SHALL implement `fromTransaction(ix: KitInstruction): P | undefined` and MAY implement `fromParsed(ix: ParsedInstruction): P | undefined`. Slice internals MUST NOT import `@solana/web3.js` types — the bridge is `KitInstruction` from `@/app/shared/lib/web3js-compat`.
 
@@ -29,12 +29,12 @@ The entity at `app/entities/instruction-parser/` SHALL expose a factory `createI
 
 - `canHandle(programId): boolean`
 - `fromTransactionInstruction(ix): DispatchResult | undefined`
-- `fromParsedInstruction(ix): ParsedInstruction`
+- `fromParsedInstruction(ix): SliceParsedInstruction | ParsedInstruction`
 - `getInstructionParser(programId): InstructionParser | undefined`
 
 `canHandle` is a cheap, parse-free predicate that lets a caller decide whether to route an instruction through a slice **before** attempting a decode. It MUST be a pure registration lookup (`true` iff a slice is registered for `programId`) and MUST NOT run the parser — so it cannot become a second source of truth that drifts from what `fromTransaction`/`fromParsed` actually accept. Because every slice implements `fromTransaction` (only `fromParsed` is optional), `canHandle === true` means the byte path can decode that program; to test the RPC path specifically, inspect `getInstructionParser(programId)?.fromParsed`.
 
-`DispatchResult` is `ParsedInstruction | UnparsedInstruction` where `UnparsedInstruction = { unknown: true; programLabel: string; programId: PublicKey }` — named as a sibling of `ParsedInstruction` so the union reads as two parallel outcomes of one decode attempt (a successfully parsed instruction, or one whose program is known but whose discriminator the slice could not decode), not two unrelated shapes. The dispatcher MUST be pure and MUST NOT hold module-level state. It is delivered to consumers via `InstructionParserProvider` / `useInstructionParser`; the hook MUST throw when used outside the provider.
+`DispatchResult` is `SliceParsedInstruction | ParsedInstruction | UnparsedInstruction` where `UnparsedInstruction = { unknown: true; programLabel: string; programId: PublicKey }` — named as a sibling of `ParsedInstruction` so the union reads as two parallel outcomes of one decode attempt (a successfully parsed instruction, or one whose program is known but whose discriminator the slice could not decode), not two unrelated shapes. The dispatcher MUST be pure and MUST NOT hold module-level state. It is delivered to consumers via `InstructionParserProvider` / `useInstructionParser`; the hook MUST throw when used outside the provider.
 
 #### Scenario: canHandle reflects registration only
 
@@ -74,22 +74,6 @@ Every page that renders instruction cards SHALL consume the dispatcher exported 
 - **WHEN** a new page under `/tx` renders instruction cards
 - **THEN** it inherits the dispatcher from `app/tx/layout.tsx` automatically
 - **AND** it MUST NOT need its own `<InstructionParserProvider>` wrap
-
-### Requirement: Compat layer is transitional
-
-The compat shims at `app/entities/instruction-parser/model/compat.ts` SHALL be the only place that adapts inspector input to the tx-page card prop shape. `toParsedInstruction` is the only permitted bridge from `SliceParsed` to `ParsedInstruction`; `toParsedTransaction` is the only permitted way to build a synthetic `ParsedTransaction` around a single instruction. New compat shims of this kind MUST live in the same file. When cards migrate to consume `SliceParsed` directly, the whole file MUST be deleted together with its call sites.
-
-#### Scenario: Dispatcher routes through the shared wrap
-
-- **WHEN** the dispatcher produces a `ParsedInstruction` for a successfully decoded slice output
-- **THEN** the wrap MUST come from `toParsedInstruction`, not be inlined inside the dispatcher
-- **AND** removing `toParsedInstruction` MUST require updating only the dispatcher and the cards that consume `SliceParsed` directly
-
-#### Scenario: Inspector synthetic tx comes from the compat layer
-
-- **WHEN** the inspector renders a card that takes a `tx: ParsedTransaction` prop
-- **THEN** the tx MUST be built via `toParsedTransaction` from the compat layer
-- **AND** no other module in the codebase MUST fabricate a synthetic `ParsedTransaction`
 
 ### Requirement: No input mutation
 
@@ -132,7 +116,7 @@ The only slice with no parity test is MPL Token Metadata, by necessity: the RPC 
 
 Routing is keyed on `programId` (base58), which MUST be the canonical on-chain program address. `programLabel` is a *different* identifier: it is the RPC `parsed.program` discriminator string (e.g. `'system'`, `'spl-token'`, `'spl-token-2022'`, `'spl-associated-token-account'`), used by `fromParsed` to guard against mismatched RPC input (`if (ix.program !== 'spl-token') return undefined`). `programLabel` is therefore **not** the human-readable display name in `app/utils/programs.ts` (`PROGRAM_INFO_BY_ID`) or returned by `getProgramName()` in `app/utils/tx.ts` — those are titles like `System Program` / `Token Program`, which the slice never sets.
 
-`programLabel` MUST be typed against the `ParserProgramLabel` union (`app/utils/programs.ts`), not bare `string`, so a slice declaring an unlisted label fails to compile. Each RPC-pre-parsed slice MUST single-source its label: the client's `programLabel` and the parser's `fromParsed` guard (`if (ix.program !== <LABEL>)`) MUST reference one exported constant, so the declared label and the guarded value cannot drift. `ParserProgramLabel` is deliberately distinct from `PROGRAM_NAMES` (those are display titles like `'Token Program'`); for programs the RPC does not pre-parse it carries a stable synthetic label.
+`programLabel` MUST be typed against the `ParserProgramLabel` union from `@explorer/parsers`, not bare `string`, so a slice declaring an unlisted label fails to compile. Each RPC-pre-parsed slice MUST single-source its label: the client's `programLabel` and the parser's `fromParsed` guard (`if (ix.program !== <LABEL>)`) MUST reference one exported constant, so the declared label and the guarded value cannot drift. `ParserProgramLabel` is deliberately distinct from `PROGRAM_NAMES` (those are display titles like `'Token Program'`); for programs the RPC does not pre-parse it carries a stable synthetic label.
 
 #### Scenario: Slice label is compile-checked and single-sourced
 
@@ -150,7 +134,7 @@ Routing is keyed on `programId` (base58), which MUST be the canonical on-chain p
 
 A `*DetailsCard` whose program has a registered slice parser MUST consume the dispatcher's already-parsed output rather than re-parsing the raw instruction. `MetaplexTokenMetadataDetailsCard` MUST take the `{ type, info }` payload of the dispatcher's `DispatchResult` as `parsed` on both surfaces, or `undefined` when the slice cannot decode the instruction, and MUST NOT parse the instruction data itself.
 
-Cards whose program has **no** registered slice (the majority today — Stake, Vote, ALT, Memo, Lighthouse, SAS, Anchor/IDL, …) are unaffected by this change: `fromParsedInstruction` passes their input through unchanged and they continue to render exactly as before. This requirement governs only the cards whose program *does* have a slice; it does not require every card to gain a slice.
+Cards whose program has **no** registered slice are unaffected by this change: `fromParsedInstruction` passes their input through unchanged and they continue to render exactly as before. This requirement governs only the cards whose program *does* have a slice; it does not require every card to gain a slice.
 
 #### Scenario: Card with no registered slice is unchanged
 
@@ -163,4 +147,35 @@ Cards whose program has **no** registered slice (the majority today — Stake, V
 - **WHEN** the tx page or the inspector routes an MPL instruction to `MetaplexTokenMetadataDetailsCard`
 - **THEN** the router MUST pass the payload of the `dispatcher.fromTransactionInstruction` result as `parsed`
 - **AND** the card MUST NOT call `parseMetaplexTokenMetadataInstruction`
+
+### Requirement: Slice output names its parser
+
+The dispatcher MUST set `parser` on every result that a slice produced, to the `InstructionParser` that produced it. It MUST NOT set `parser` on an RPC object that it passes through.
+
+#### Scenario: Byte path tags slice output
+
+- **WHEN** `fromTransactionInstruction(ix)` decodes `ix` with a registered parser
+- **THEN** the result MUST carry that parser as `parser`
+
+#### Scenario: RPC path tags slice output
+
+- **WHEN** `fromParsedInstruction(ix)` finds a slice whose `fromParsed` accepts `ix`
+- **THEN** the result MUST carry that parser as `parser`
+
+#### Scenario: Pass-through carries no parser
+
+- **WHEN** `fromParsedInstruction(ix)` finds no slice, or the slice's `fromParsed` returns `undefined`
+- **THEN** the dispatcher MUST return `ix` reference-equal
+- **AND** `isParsedBy` MUST return `false` for it
+
+### Requirement: Routed cards take the slice type
+
+A card that the router reaches through `parsedBy` MUST receive only output that `isParsedBy` accepts for its slice's parsers, and it MUST NOT validate `parsed` again.
+
+#### Scenario: Slice rejects an RPC payload
+
+- **WHEN** the System slice rejects an RPC payload
+- **THEN** the router MUST render the Unknown card
+- **AND** the System card MUST NOT render
+- **AND** the router MUST report the payload to Sentry
 
