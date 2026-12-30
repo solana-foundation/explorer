@@ -29,6 +29,6 @@ describe('getExplanationModel', () => {
     it('should return the default model when no model id is set', () => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', '');
 
-        expect(getExplanationModel()).toBe('z-ai/glm-5.3-flash');
+        expect(getExplanationModel()).toBe('z-ai/glm-5.3-flash:US');
     });
 });

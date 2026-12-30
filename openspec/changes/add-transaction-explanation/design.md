@@ -159,7 +159,7 @@ NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION
 TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API; optional
 TRANSACTION_EXPLANATION_API_KEY             the key of that provider
 
-default       z-ai/glm-5.3-flash   https://inference-api.nousresearch.com/v1
+default       DEFAULT_MODEL        DEFAULT_API_URL
 other         claude-haiku-5-5     https://api.anthropic.com/v1
 ```
 
