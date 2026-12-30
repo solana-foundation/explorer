@@ -29,16 +29,14 @@ describe('fetchExplanation', () => {
         vi.mocked(Logger.warn).mockClear();
     });
 
-    it('should request the route of the prompt version and the model, and return a valid explanation', async () => {
+    it('should request the route with no query string, and return a valid explanation', async () => {
         fetchMock.mockResolvedValue(Response.json({ explanation: EXPLANATION, status: 'ok' }));
 
-        expect(await fetchExplanation(SIGNATURE, 'z-ai/glm-5.3-flash')).toEqual({
+        expect(await fetchExplanation(SIGNATURE)).toEqual({
             explanation: EXPLANATION,
             status: 'ready',
         });
-        expect(fetchMock).toHaveBeenCalledWith(
-            `/api/transaction-explanation/${PROMPT_VERSION}-z-ai%2Fglm-5.3-flash/mainnet-beta/${SIGNATURE}`,
-        );
+        expect(fetchMock).toHaveBeenCalledWith(`/api/transaction-explanation/${SIGNATURE}`);
     });
 
     it.each([
@@ -48,7 +46,7 @@ describe('fetchExplanation', () => {
         const key = getBase58Decoder().decode(Buffer.concat([Buffer.from(id, 'hex'), Buffer.alloc(32, 0xff)]));
         fetchMock.mockResolvedValue(Response.json({ status: 'rejected' }));
 
-        await fetchExplanation(id, 'm');
+        await fetchExplanation(id);
 
         expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(`/${key}$`));
     });
@@ -57,9 +55,9 @@ describe('fetchExplanation', () => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', '2&x');
         fetchMock.mockResolvedValue(Response.json({ status: 'rejected' }));
 
-        await fetchExplanation(SIGNATURE, 'z-ai/glm-5.3-flash');
+        await fetchExplanation(SIGNATURE);
 
-        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/${SIGNATURE}?v=2%26x`));
+        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/${SIGNATURE}?v=${PROMPT_VERSION}-2%26x`));
     });
 
     it.each(['rejected', 'too-large', 'paused'])(
@@ -67,7 +65,7 @@ describe('fetchExplanation', () => {
         async status => {
             fetchMock.mockResolvedValue(Response.json({ status }));
 
-            expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason: status, status: 'unavailable' });
+            expect(await fetchExplanation(SIGNATURE)).toEqual({ reason: status, status: 'unavailable' });
         },
     );
 
@@ -83,7 +81,7 @@ describe('fetchExplanation', () => {
             () => new Response('<html>', { headers: { 'x-vercel-mitigated': 'challenge' }, status: 429 }),
         ],
         ['refused', 'the status of the bot response', () => Response.json({ error: 'bot' }, { status: 401 })],
-        ['outdated', 'a 410', () => Response.json({ error: 'Outdated version' }, { status: 410 })],
+        ['outdated', 'a 410', () => Response.json({ error: 'x' }, { status: 410 })],
         [
             'error',
             'a 200 body that fails the struct',
@@ -94,23 +92,23 @@ describe('fetchExplanation', () => {
     ])('should give the reason %s for %s', async (reason, _name, respond) => {
         fetchMock.mockResolvedValue(respond());
 
-        expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason, status: 'unavailable' });
+        expect(await fetchExplanation(SIGNATURE)).toEqual({ reason, status: 'unavailable' });
     });
 
     it('should report a body that fails the struct from the browser', async () => {
         fetchMock.mockResolvedValue(Response.json({ explanation: { kind: 'swap' }, status: 'ok' }));
 
-        await fetchExplanation(SIGNATURE, 'm');
+        await fetchExplanation(SIGNATURE);
 
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            reported({ signature: SIGNATURE, version: `${PROMPT_VERSION}-m` }, 'always'),
+            reported({ query: '', signature: SIGNATURE }, 'always'),
         );
     });
 
     it('should give the reason error when the request fails on the network', async () => {
         fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
-        expect(await fetchExplanation(SIGNATURE, 'm')).toEqual({ reason: 'error', status: 'unavailable' });
+        expect(await fetchExplanation(SIGNATURE)).toEqual({ reason: 'error', status: 'unavailable' });
     });
 });

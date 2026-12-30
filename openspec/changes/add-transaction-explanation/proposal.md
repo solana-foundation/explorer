@@ -99,7 +99,7 @@ Alternatives considered:
 - The header of the Summary card shows an Explain button. A click opens the explanation card under that header and requests the explanation.
 - A route explains a finalized transaction that the server fetched and decoded with `@explorer/entity-inspector`. It returns an answer of the model only after the answer passes the parse.
 - The model input holds references in place of addresses and amounts. It holds no memo text, no on-chain token symbol, and no raw log line.
-- The CDN caches each answer by version, cluster and signature.
+- The CDN caches each answer by signature and version.
 - The firewall denies a request that is not same-origin, limits requests per IP, and keeps Bot Filter on the route. The route refuses a request that BotID does not verify.
 - Each provider key has a spend limit. Past it the card shows that explanations are paused.
 - The card reports to GA4 when an explanation is requested, shown, or failed.

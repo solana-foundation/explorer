@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { explainTransaction, getExplanationVersion, MODEL_TIMEOUT_MS } from '@features/transaction-explanation/server';
+import { explainTransaction, MODEL_TIMEOUT_MS } from '@features/transaction-explanation/server';
 import { Cluster } from '@utils/cluster';
 import { checkBotId } from 'botid/server';
 import { after } from 'next/server';
@@ -29,7 +29,6 @@ vi.mock('@features/transaction-explanation/server', async importOriginal => ({
 
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
 const MODEL = 'claude-haiku-5-5';
-const VERSION = getExplanationVersion(MODEL);
 const HUMAN = { bypassed: false, isBot: false, isHuman: true, isVerifiedBot: false } as const;
 const EXPLANATION = {
     failure: null,
@@ -44,24 +43,21 @@ function hostFailure(): Error {
 }
 
 function get({
-    cluster = 'mainnet-beta',
     headers = { 'x-is-human': 'token' } as Record<string, string>,
     query = '',
     signature = SIGNATURE,
-    version = VERSION,
 } = {}) {
-    const request = new Request(
-        `http://localhost/api/transaction-explanation/${version}/${cluster}/${signature}${query}`,
-        { headers },
-    );
-    return GET(request, { params: Promise.resolve({ cluster, signature, version }) });
+    const request = new Request(`http://localhost/api/transaction-explanation/${signature}${query}`, {
+        headers,
+    });
+    return GET(request, { params: Promise.resolve({ signature }) });
 }
 
-describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () => {
+describe('GET /api/transaction-explanation/[signature]', () => {
     beforeEach(() => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'true');
         vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', MODEL);
+        vi.stubEnv('TRANSACTION_EXPLANATION_MODEL', MODEL);
         vi.mocked(checkBotId).mockResolvedValue(HUMAN);
         inspectTransaction.mockResolvedValue({ balanceChanges: [], payload: {} });
         vi.mocked(explainTransaction).mockResolvedValue({
@@ -114,7 +110,6 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     });
 
     it.each([
-        ['a cluster other than mainnet', { cluster: 'devnet' }],
         ['a signature that is not valid', { signature: 'not-a-signature' }],
         ['a version 2 ID in hex, which has a second cache entry', { signature: gen.transactionId(1) }],
     ])('should answer 400 and fetch nothing for %s', async (_name, request) => {
@@ -123,18 +118,11 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
     });
 
     it.each([
-        ['prompt', `0-${MODEL}`],
-        ['model', getExplanationVersion('z-ai/glm-5.4')],
-    ])('should answer 410 for the version of another %s', async (_name, version) => {
-        expect((await get({ version })).status).toBe(410);
-        expect(inspectTransaction).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ['a query string while no cache version is set', '', '?v=1'],
-        ['no query string while a cache version is set', '2', ''],
-        ['another cache version', '2', '?v=1'],
-        ['a second parameter', '2', '?v=2&x=1'],
+        ['another prompt version', '', '?v=0'],
+        ['a cache version while none is set', '', '?v=1-2'],
+        ['no version while a cache version is set', '2', ''],
+        ['the first version while a cache version is set', '2', '?v=1'],
+        ['another parameter', '', '?v=1&x=1'],
     ])('should answer 410 and fetch nothing for %s', async (_name, cacheVersion, query) => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', cacheVersion);
 
@@ -142,10 +130,13 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(inspectTransaction).not.toHaveBeenCalled();
     });
 
-    it('should answer a request that carries the cache version of the environment', async () => {
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', '2');
+    it.each([
+        ['the first version', '', '?v=1'],
+        ['the cache version of the environment', '2', '?v=1-2'],
+    ])('should answer a request that carries %s', async (_name, cacheVersion, query) => {
+        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION', cacheVersion);
 
-        expect((await get({ query: '?v=2' })).status).toBe(200);
+        expect((await get({ query })).status).toBe(200);
     });
 
     it.each([

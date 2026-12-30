@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getExplanationModel, isExplanationDebug } from '../env';
+import { getExplanationModel, isExplanationDebug, isExplanationEnabled } from '../env';
 
-describe('getExplanationModel', () => {
+describe('isExplanationEnabled', () => {
     beforeEach(() => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'true');
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', 'claude-haiku-5-5');
         vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
     });
 
@@ -13,23 +12,32 @@ describe('getExplanationModel', () => {
         vi.unstubAllEnvs();
     });
 
-    it('should return the model id while the feature is on', () => {
-        expect(getExplanationModel()).toBe('claude-haiku-5-5');
+    it('should be true while the flag and BotID are on', () => {
+        expect(isExplanationEnabled()).toBe(true);
     });
 
     it.each([
         ['the flag is not "true"', 'NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', '1'],
         ['BotID is off', 'NEXT_PUBLIC_BOTID_ENABLED', 'false'],
-    ])('should return undefined when %s', (_name, variable, value) => {
+    ])('should be false when %s', (_name, variable, value) => {
         vi.stubEnv(variable, value);
 
-        expect(getExplanationModel()).toBeUndefined();
+        expect(isExplanationEnabled()).toBe(false);
+    });
+});
+
+describe('getExplanationModel', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
 
-    it('should return the default model when no model id is set', () => {
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', '');
+    it.each([
+        ['the model of the environment', 'claude-haiku-5-5', 'claude-haiku-5-5'],
+        ['the default model when the variable is unset', '', 'z-ai/glm-5.3-flash:US'],
+    ])('should return %s', (_name, value, expected) => {
+        vi.stubEnv('TRANSACTION_EXPLANATION_MODEL', value);
 
-        expect(getExplanationModel()).toBe('z-ai/glm-5.3-flash:US');
+        expect(getExplanationModel()).toBe(expected);
     });
 });
 

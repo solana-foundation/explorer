@@ -2,12 +2,6 @@ import { AddressFromString } from '@explorer/parsers';
 import { BigNumber } from 'bignumber.js';
 import { array, enums, type Infer, integer, literal, nullable, object, refine, string, union } from 'superstruct';
 
-import { PROMPT_VERSION } from '../config';
-
-export function getExplanationVersion(model: string): string {
-    return `${PROMPT_VERSION}-${model}`;
-}
-
 export type Amount = { asset: 'sol'; amount: string } | { asset: 'token'; amount: string; mint: string };
 
 export const KINDS = ['swap', 'transfer', 'stake', 'vote', 'mint', 'deploy', 'other'] as const;

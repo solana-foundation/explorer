@@ -6,7 +6,7 @@ import { transactionExplanationAnalytics } from '@/app/shared/lib/analytics';
 
 import { type ExplanationResult, fetchExplanation } from '../api/fetch-explanation';
 import { EXPLANATION_CLUSTER } from '../config';
-import { getExplanationModel } from '../env';
+import { isExplanationEnabled } from '../env';
 
 type RequestState = { status: 'loading' } | ExplanationResult;
 
@@ -24,13 +24,12 @@ export function useTransactionExplanation(signature: string) {
     const [isOpen, setIsOpen] = useState(false);
     const panelId = useId();
 
-    const model = getExplanationModel();
-    if (!model || cluster !== EXPLANATION_CLUSTER.id || !info) return undefined;
+    if (!isExplanationEnabled() || cluster !== EXPLANATION_CLUSTER.id || !info) return undefined;
 
     const explain = async () => {
         transactionExplanationAnalytics.trackRequested(signature);
         setRequest({ status: 'loading' });
-        const result = await fetchExplanation(signature, model);
+        const result = await fetchExplanation(signature);
         if (result.status === 'ready') {
             transactionExplanationAnalytics.trackShown(signature, result.explanation.kind);
         } else {

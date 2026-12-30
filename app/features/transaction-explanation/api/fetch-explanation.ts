@@ -4,23 +4,21 @@ import { is } from 'superstruct';
 import { Logger } from '@/app/shared/lib/logger';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
-import { EXPLANATION_CLUSTER } from '../config';
 import { getExplanationQuery } from '../env';
-import { type Explanation, ExplanationResponseStruct, getExplanationVersion } from '../model/explanation';
+import { type Explanation, ExplanationResponseStruct } from '../model/explanation';
 
 export type UnavailableReason = 'rejected' | 'too-large' | 'paused' | 'rate-limited' | 'refused' | 'outdated' | 'error';
 
 export type ExplanationResult =
     { status: 'ready'; explanation: Explanation } | { status: 'unavailable'; reason: UnavailableReason };
 
-export async function fetchExplanation(signature: string, model: string): Promise<ExplanationResult> {
-    const version = encodeURIComponent(getExplanationVersion(model));
+export async function fetchExplanation(signature: string): Promise<ExplanationResult> {
     // A version 2 transaction opens by a hex ID or by its base58 key. One form in the URL gives it one cache entry.
     const key = toTransactionIndexKey(signature);
-    const path = `/api/transaction-explanation/${version}/${EXPLANATION_CLUSTER.slug}/${key}`;
+    const query = getExplanationQuery();
     let response: Response;
     try {
-        response = await fetch(`${path}${getExplanationQuery()}`);
+        response = await fetch(`/api/transaction-explanation/${key}${query}`);
     } catch {
         return unavailable('error');
     }
@@ -37,7 +35,7 @@ export async function fetchExplanation(signature: string, model: string): Promis
         // The browser can hold this body for a year, so each retry fails on it again.
         Logger.warn('[transaction-explanation] Response body does not match the struct', {
             sentry: 'always',
-            sentryExtras: { signature, version: getExplanationVersion(model) },
+            sentryExtras: { query, signature },
         });
         return unavailable('error');
     }

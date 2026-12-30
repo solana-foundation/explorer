@@ -16,8 +16,8 @@ import { buildModelInput, findCustomError, getMints } from './model/model-input'
 import { type Label, parseExplanation } from './model/parse-explanation';
 
 export { EXPLANATION_CLUSTER, MODEL_TIMEOUT_MS } from './config';
-export { getExplanationModel, getExplanationQuery } from './env';
-export { type CacheableResponse, getExplanationVersion } from './model/explanation';
+export { getExplanationModel, isExplanationEnabled, isExplanationQuery } from './env';
+export type { CacheableResponse } from './model/explanation';
 
 export type ExplainTransactionResult =
     /** `isDegraded` marks a response built after a failed lookup. A later request can give a better one. */

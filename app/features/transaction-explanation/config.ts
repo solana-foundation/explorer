@@ -1,6 +1,6 @@
 import { Cluster } from '@utils/cluster';
 
-/** The one cluster whose transactions the feature explains, and its name in the route path. */
+/** The one cluster whose transactions the feature explains, so a request names no cluster. */
 export const EXPLANATION_CLUSTER = { id: Cluster.Mainnet, slug: 'mainnet-beta' } as const;
 
 /**
@@ -9,7 +9,8 @@ export const EXPLANATION_CLUSTER = { id: Cluster.Mainnet, slug: 'mainnet-beta' }
  */
 export const PROMPT_VERSION = '1';
 
-// The default model id is an id of this API, so change the two together.
+// The default model id is an id of this API, so change the two together. The URL of an answer does not hold the model,
+// so answers of the previous model stay cached until PROMPT_VERSION or the cache version changes.
 export const DEFAULT_API_URL = 'https://inference-api.nousresearch.com/v1';
 export const DEFAULT_MODEL = 'z-ai/glm-5.3-flash:US';
 

@@ -61,15 +61,13 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 ## Request flow
 
 ```
-[Explain] ──GET /api/transaction-explanation/<version>/<cluster>/<signature>──▶ Vercel CDN
+[Explain] ──GET /api/transaction-explanation/<signature>──▶ Vercel CDN
                                                                   │ hit: cached JSON, no model call
                                                                   ▼ miss
   Route handler (Node runtime)
-    0. answer 404 when getExplanationModel() returns undefined
-    1. refuse a cluster other than mainnet-beta,                           400, no model call
-       or a signature that is not valid
-       refuse a version that is not the prompt version and the model id,   410, no model call
-       or a query string other than getExplanationQuery()
+    0. answer 404 when isExplanationEnabled() returns false
+    1. refuse a signature that is not valid                                400, no model call
+       refuse a query string that isExplanationQuery() refuses             410, no model call
     2. checkBotId(); refuse a bot, a verified bot, and a missing challenge
        a check that throws                                                 503, no model call
     3. inspectTransaction(signature, cluster)   the decoder behind /mcp, over the server RPC; returns the
@@ -107,9 +105,11 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 ```
 
 - `<signature>` is always base58. `fetchExplanation` converts the hex ID of a version 2 transaction with `toTransactionIndexKey`, so both forms of the ID share one cache entry.
-- `<version>` is `<PROMPT_VERSION>-<model id>`. `getExplanationVersion()` builds it for the browser code and for the route, so the CDN does not serve answers from an earlier prompt, an earlier parse or another model.
+- The version of an answer is `PROMPT_VERSION`. The card sends no version for the first one, and `?v=<version>` for any later one, so the CDN does not serve answers from an earlier prompt or an earlier parse.
+- The URL does not hold the model, because the model is a setting of the server. After a model change, the cached answers of the previous model stay until the cache version or `PROMPT_VERSION` changes.
 - A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test. Another unit test pins sample response bodies to it, so a response struct that refuses a cached body needs a new version. No test covers a change to the model input or the parse, which need a new version too.
-- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `?v=<value>` to the request. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string for the browser code and for the route. The route refuses any other one, so a caller cannot open a second cache entry for a transaction.
+- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `-<value>` to the version. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string of the card. The route also accepts the first version as `v`, which opens a second cache entry. It refuses any other query string, so a caller can open at most two entries for a transaction.
+- The request names no cluster, because the feature explains mainnet transactions only.
 - A cacheable response sets `max-age` for the browser and `s-maxage` for the CDN to the same value. The browser counts the age that a response already has in the CDN, so a shorter `max-age` would often arrive expired.
 - Each cacheable response has a `Vercel-Cache-Tag` header with the signature, so an operator can remove the cached answer of one transaction with `vercel cache dangerously-delete --tag`. That command does not reach a copy in a browser. A new cache version does.
 
@@ -153,9 +153,9 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 
 ```
 NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED the flag; the feature is off unless it is "true"
-NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL   the model id; optional
 NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION
-                                            the value of "?v=" in the request; optional, unset by default
+                                            a second part of "v" in the request; optional, unset by default
+TRANSACTION_EXPLANATION_MODEL               the model id; optional
 TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API; optional
 TRANSACTION_EXPLANATION_API_KEY             the key of that provider
 TRANSACTION_EXPLANATION_DEBUG               adds the model input to the report of a rejected answer; optional, DEFAULT_DEBUG when unset
@@ -167,7 +167,6 @@ other         claude-haiku-5-5     https://api.anthropic.com/v1
 - `generateExplanation()` sends one `POST <url>/chat/completions` with `fetch`. Anthropic and DeepSeek both serve this wire format, so an environment changes provider with three variables and no code change.
 - The request sets `reasoning_effort` to `low`, because the default model always reasons and its reasoning counts towards `MAX_OUTPUT_TOKENS`. Anthropic ignores the field: https://platform.claude.com/docs/en/api/openai-sdk.
 - The request sets no `response_format`. Anthropic accepts only `json_schema` there and DeepSeek accepts only `json_object`. The prompt states the output shape, and the struct decides what the route accepts.
-- The model id is public because the browser builds the route path from it.
 - A local run needs `TRANSACTION_EXPLANATION_API_KEY`. The stories of `BaseTransactionExplanation` show each state of the card without a key.
 - Anthropic documents its OpenAI-compatible endpoint as a way to test and compare models, not as its production API. A native call per provider is the alternative, at the cost of one code path per provider.
 
@@ -283,8 +282,8 @@ Before the CDN cache, in the firewall
                                                so another site and a pasted URL cannot call the route or read the cache
 3. Rate limit per IP                           for example 10 per 60 s
 
-4. CDN cache per (version, cluster, signature) a repeat view makes no model call; the route refuses another query,
-                                               so one transaction has one cache entry
+4. CDN cache per (signature, query)            a repeat view makes no model call; the route accepts two query strings,
+                                               so one transaction has at most two cache entries
 
 On a cache miss, in the route
 5. checkBotId(), fail closed                   a bot, a verified bot and a missing challenge are refused; a check that throws answers 503
@@ -335,8 +334,7 @@ app/features/transaction-explanation/
                                             limits that an operator can tune; no secret and no server-only import, because
                                             the card imports it
     env.ts                                  the only reader of the flag and the model id, for the browser and the route
-    model/explanation.ts                    getExplanationVersion, Explanation,
-                                            Segment, ExplanationResponse, the structs of the response
+    model/explanation.ts                    Explanation, Segment, ExplanationResponse, the structs of the response
     model/answer-contract.ts                the prompt, the struct of the model output and its limits; server-only
     model/parse-explanation.ts              parseExplanation; server-only
     model/model-input.ts                    buildModelInput: the model input with its references
@@ -345,7 +343,7 @@ app/features/transaction-explanation/
     api/lookup-names.ts                     the token symbols and the error name; server-only
     api/fetch-explanation.ts                the browser request; maps each response to a card state
 app/entities/untrusted-text/                                    the parsers of text whose author is unknown; server-only
-app/api/transaction-explanation/[version]/[cluster]/[signature]/route.ts
+app/api/transaction-explanation/[signature]/route.ts
                                            the HTTP boundary: the request checks, the status codes and the cache times
 config/bot-response.mjs                    BOT_RESPONSE, read by the middleware, the route and the browser
 app/entity-inspector/server.ts             getTransactionInspector(), and the inspector set-up that /mcp shares

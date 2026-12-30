@@ -75,7 +75,6 @@ describe('TransactionExplanation', () => {
         vi.stubGlobal('fetch', mocks.fetch);
         vi.stubGlobal('gtag', mocks.gtag);
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED', 'true');
-        vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', 'z-ai/glm-5.3-flash');
         vi.stubEnv('NEXT_PUBLIC_BOTID_ENABLED', 'true');
         vi.stubEnv('NEXT_PUBLIC_GOOGLE_ANALYTICS_ID', 'G-TEST');
         vi.mocked(useScaledUiAmountMultiplier).mockReturnValue({ multiplier: undefined, status: 'known' });

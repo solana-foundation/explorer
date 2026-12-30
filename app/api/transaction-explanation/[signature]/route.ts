@@ -6,12 +6,12 @@ import {
     type ExplainTransactionResult,
     EXPLANATION_CLUSTER,
     getExplanationModel,
-    getExplanationQuery,
-    getExplanationVersion,
+    isExplanationEnabled,
+    isExplanationQuery,
 } from '@features/transaction-explanation/server';
 import { checkBotId } from 'botid/server';
 import { after, NextResponse } from 'next/server';
-import { is, literal, type } from 'superstruct';
+import { is } from 'superstruct';
 
 import { getTransactionInspector } from '@/app/entity-inspector/server';
 import { NO_STORE_HEADERS } from '@/app/shared/lib/http-utils';
@@ -34,23 +34,16 @@ const MAX_AGE_SECONDS: Record<CacheableResponse['status'], number> = {
     'too-large': FIFTEEN_MINUTES_SECONDS,
 };
 
-const RequestStruct = type({
-    cluster: literal(EXPLANATION_CLUSTER.slug),
-    signature: SignatureFromString,
-});
-
-type Params = { params: Promise<{ version: string; cluster: string; signature: string }> };
+type Params = { params: Promise<{ signature: string }> };
 
 export async function GET(request: Request, props: Params): Promise<NextResponse> {
-    const model = getExplanationModel();
-    if (!model) return respond({ error: 'Not found' }, 404);
+    if (!isExplanationEnabled()) return respond({ error: 'Not found' }, 404);
 
-    const { version, ...params } = await props.params;
-    if (!is(params, RequestStruct)) return respond({ error: 'Invalid request' }, 400);
-    const { signature } = params;
-    // Any other query string would open a second cache entry for the transaction, and pay for a second model call.
-    const isCurrent = version === getExplanationVersion(model) && new URL(request.url).search === getExplanationQuery();
-    if (!isCurrent) return respond({ error: 'Outdated version' }, 410);
+    const { signature } = await props.params;
+    if (!is(signature, SignatureFromString)) return respond({ error: 'Invalid signature' }, 400);
+    if (!isExplanationQuery(new URL(request.url).search)) {
+        return respond({ error: 'This deployment does not serve this version' }, 410);
+    }
     // Vercel can freeze the function after the response, and the Sentry SDK flushes a route handler in webpack builds only.
     after(() => flush(SENTRY_FLUSH_TIMEOUT_MS));
     const caller = await verifyCaller(request, signature);
@@ -88,7 +81,8 @@ export async function GET(request: Request, props: Params): Promise<NextResponse
         return respond({ error: 'Transaction not found or not finalized' }, 404);
     }
 
-    return toResponse(await explainTransaction({ cluster: EXPLANATION_CLUSTER.id, model }, inspected), signature);
+    const context = { cluster: EXPLANATION_CLUSTER.id, model: getExplanationModel() };
+    return toResponse(await explainTransaction(context, inspected), signature);
 }
 
 function toResponse(result: ExplainTransactionResult, signature: string): NextResponse {

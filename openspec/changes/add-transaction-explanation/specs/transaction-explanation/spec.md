@@ -47,7 +47,7 @@ flowchart TD
 
 #### Scenario: Request the route does not accept
 
-- **WHEN** the cluster in the path of a request is `devnet`, or its signature is not valid
+- **WHEN** the signature of a request is not valid
 - **THEN** the route SHALL respond `400` and SHALL make no model call
 
 #### Scenario: Page the card does not support
@@ -319,9 +319,9 @@ The route SHALL answer a rejected model output with status `200` and `status: 'r
 - **WHEN** `parseExplanation` rejects the model output, or the model returns a refusal and no object
 - **THEN** the route SHALL respond `200` with `status: 'rejected'` and a `max-age` and an `s-maxage` of 15 minutes
 
-### Requirement: The CDN cache key SHALL change with the prompt and the model
+### Requirement: The CDN cache key SHALL change with the prompt and the cache version
 
-The route path SHALL carry a version that holds `PROMPT_VERSION` and the model id of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The request SHALL carry `?v=<value>` when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is set, and no query string when it is unset. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A `rejected` and a `too-large` response SHALL be cacheable for 15 minutes. A response built after a failed IDL or token lookup, from an IDL that cannot be read, or without the logs of a failed transaction SHALL be cacheable for 15 minutes. A `paused` response SHALL NOT be cacheable. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
+The version of an answer SHALL be `PROMPT_VERSION`, followed by `-` and the value of `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` when that variable is set. The card SHALL send no query string for the first version, and `?v=<version>` for any other version. The route SHALL treat the first version in `v` as a request with no `v`. The request URL SHALL NOT hold the model id. The route SHALL explain a finalized transaction only. A valid explanation SHALL be cacheable for one year. A `rejected` and a `too-large` response SHALL be cacheable for 15 minutes. A response built after a failed IDL or token lookup, from an IDL that cannot be read, or without the logs of a failed transaction SHALL be cacheable for 15 minutes. A `paused` response SHALL NOT be cacheable. The `max-age` and the `s-maxage` of a cacheable response SHALL be equal. Each cacheable response SHALL carry a `Vercel-Cache-Tag` header with the signature.
 
 #### Scenario: Prompt change
 
@@ -330,22 +330,22 @@ The route path SHALL carry a version that holds `PROMPT_VERSION` and the model i
 
 #### Scenario: Model change
 
-- **WHEN** an environment sets `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL` to another model
-- **THEN** the version in the route path SHALL change
+- **WHEN** an environment sets `TRANSACTION_EXPLANATION_MODEL` to another model and keeps its cache version
+- **THEN** the URL of the request SHALL NOT change
 
 #### Scenario: Request for another version
 
-- **WHEN** the version in the path does not hold the prompt version and the model id of the deployment
+- **WHEN** the version of a request does not hold the `PROMPT_VERSION` of the deployment
 - **THEN** the route SHALL respond `410` and SHALL make no model call
 
 #### Scenario: Cache version change
 
 - **WHEN** an environment sets `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` to `2`
-- **THEN** the card SHALL request the route with `?v=2`
+- **THEN** the `v` of the request SHALL end with `-2`
 
 #### Scenario: Request with another query string
 
-- **WHEN** the query string of a request is not the one that the environment sets
+- **WHEN** the query string of a request holds a parameter other than `v`
 - **THEN** the route SHALL respond `410` and SHALL make no model call
 
 #### Scenario: Transaction fetch fails
@@ -508,7 +508,7 @@ The card SHALL send `txexp_requested` for each request that a press of Explain o
 
 ### Requirement: One flag SHALL turn the feature on
 
-The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` and `NEXT_PUBLIC_BOTID_ENABLED` are `true`. The card and the route SHALL read that state from `getExplanationModel()` only.
+The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` and `NEXT_PUBLIC_BOTID_ENABLED` are `true`. The card and the route SHALL read that state from `isExplanationEnabled()` only.
 
 #### Scenario: Feature off
 
@@ -517,7 +517,7 @@ The feature SHALL be on only when `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` 
 
 ### Requirement: The environment SHALL choose the model and the provider
 
-The model id SHALL come from `NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. An unset model id or URL SHALL take the default of the feature. The key SHALL have no default.
+The model id SHALL come from `TRANSACTION_EXPLANATION_MODEL`. The provider SHALL be the OpenAI-compatible API at `TRANSACTION_EXPLANATION_API_URL`, called with `TRANSACTION_EXPLANATION_API_KEY`. An unset model id or URL SHALL take the default of the feature. The key SHALL have no default.
 
 #### Scenario: Flag and key only
 
