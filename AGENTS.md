@@ -89,6 +89,22 @@ Recommended: watch bundle-size movement. A PR's bundle effect shows in its `benc
 
 Recommended: when the diff includes files under `openspec/`, focus on **semantic quality** of the rationale — CI already covers well-formedness via `pnpm openspec:validate`. *Flag:* `## Why` sections that don't list alternatives or the trade-off; requirement scenarios too vague to fail when violated; proposals re-asking a question settled by an earlier change. *Do NOT flag:* missing proposals on code-only PRs (*non-trivial* is the author's judgement call, not an automated gate); absence of optional artifacts (`tasks.md`, `design.md`, secondary specs); proposals lacking tests or implementation detail (proposals capture rationale, not feature specs).
 
+## Blast radius
+
+The `/sx:review-pr` skill reads this section to rate how much damage a wrong merge does, from XS to XL.
+
+| Paths | Tier | Reason |
+| --- | --- | --- |
+| `observability/**` | L | a merge pushes it to the shared Grafana stack |
+| `.agents/gates.md` | L | merge policy |
+| `proxy.ts` | M | the Next.js proxy, which runs before the routes it matches |
+| `config/headers.mjs` | L | browsers keep a cached response after a revert |
+| `config/redirects.mjs` | L | browsers keep a permanent redirect after a revert |
+| `config/**` | M | runtime configuration, including bot protection |
+
+Modules: `app/{features,entities,shared}/*`, `packages/*`.
+Spread: more than 3 modules is at least M.
+
 ---
 
 ## Adoption

@@ -17,13 +17,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Read .nvmrc
         id: nvmrc
         run: echo "NODE_VERSION=$(cat .nvmrc)" >> $GITHUB_OUTPUT
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
         with:
           node-version: ${{ steps.nvmrc.outputs.NODE_VERSION }}
 

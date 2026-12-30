@@ -23,9 +23,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
 
       - name: Format
         run: pnpm format:ci
@@ -43,12 +45,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Additional Cache
-        uses: ./.github/actions/build-cache
+        uses: ./.github/actions/build-cache # zizmor: ignore[self-repository] act rejects the $/ form
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
 
       # Mandatory, and the only `next build` in CI. A production build that breaks fails here or
       # nowhere, so this step must not be weakened to typegen.
@@ -66,8 +70,10 @@ jobs:
 
       - name: Render bundle change report
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          ./scripts/build-info-report.sh ${{ github.base_ref }}
+          ./scripts/build-info-report.sh "$BASE_REF"
           cat .next/bundle-report.md >> "$GITHUB_STEP_SUMMARY"
 
       # Fork PRs get a read-only token here, so build-info-comment.yaml posts the PR comment from this artifact.
@@ -90,9 +96,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
 
       - name: Build packages
         run: pnpm build:packages
@@ -113,9 +121,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
 
       # Specs resolve sibling packages through dist. No `next build`: nothing here reads the generated
       # route types now that the specs project no longer typechecks.
@@ -123,7 +133,9 @@ jobs:
         run: pnpm build:packages
 
       - name: Test specs (shard ${{ matrix.shard }}/${{ strategy.job-total }})
-        run: pnpm test:ci:specs --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm test:ci:specs --shard="$SHARD"
 
   Security-Audit:
     # Independent of the build: the audit resolves the tree from pnpm-lock.yaml and queries
@@ -134,6 +146,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install package manager
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -154,6 +168,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install package manager
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -194,9 +210,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
 
       # scripts/update-sitemap.ts imports app/utils/programs.ts, which imports the built decoder packages.
       - name: Build workspace packages
@@ -224,6 +242,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Prepare cache dirs on the scratch disk
         run: |
@@ -240,7 +260,7 @@ jobs:
             ${{ runner.os }}-${{ env.PLAYWRIGHT_CACHE_AFFIX }}-
 
       - name: Setup pnpm and Node.js
-        uses: ./.github/actions/pnpm-setup
+        uses: ./.github/actions/pnpm-setup # zizmor: ignore[self-repository] act rejects the $/ form
 
       # No-op while setup-node restores by exact key only; kept in case the store ever regains restore-keys.
       - name: Prune pnpm store
