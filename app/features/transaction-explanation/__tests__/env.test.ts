@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getExplanationModel } from '../env';
+import { getExplanationModel, isExplanationDebug } from '../env';
 
 describe('getExplanationModel', () => {
     beforeEach(() => {
@@ -30,5 +30,20 @@ describe('getExplanationModel', () => {
         vi.stubEnv('NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL', '');
 
         expect(getExplanationModel()).toBe('z-ai/glm-5.3-flash:US');
+    });
+});
+
+describe('isExplanationDebug', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ['on when the variable is unset', '', true],
+        ['off when the variable is "false"', 'false', false],
+    ])('should be %s', (_name, value, expected) => {
+        vi.stubEnv('TRANSACTION_EXPLANATION_DEBUG', value);
+
+        expect(isExplanationDebug()).toBe(expected);
     });
 });

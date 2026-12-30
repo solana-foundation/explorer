@@ -448,6 +448,21 @@ No response to a provider failure SHALL be cached.
 
 The server SHALL report each failed transaction fetch, transaction that is not found, transaction without metadata, IDL fetch for the error name, BotID check, and model call to Sentry once, with the signature. A failed token lookup SHALL be reported once. No log SHALL hold the host or the URL of an RPC endpoint.
 
+#### Scenario: Rejected answer
+
+- **WHEN** `parseExplanation` rejects the model output
+- **THEN** the server SHALL send one Sentry event with the signature, the reject case, and the finish reason, before the platform suspends the function
+
+#### Scenario: Rejected answer while debug is on
+
+- **WHEN** `parseExplanation` rejects the model output and `TRANSACTION_EXPLANATION_DEBUG` is `true`
+- **THEN** the Sentry event SHALL also hold the whole model input
+
+#### Scenario: Rejected answer while debug is off
+
+- **WHEN** `parseExplanation` rejects the model output and `TRANSACTION_EXPLANATION_DEBUG` is `false`
+- **THEN** the Sentry event SHALL NOT hold the model input
+
 #### Scenario: Spend limit stops the feature
 
 - **WHEN** the provider answers `402`

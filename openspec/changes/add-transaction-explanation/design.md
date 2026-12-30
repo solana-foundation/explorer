@@ -158,6 +158,7 @@ NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION
                                             the value of "?v=" in the request; optional, unset by default
 TRANSACTION_EXPLANATION_API_URL             the base URL of an OpenAI-compatible chat completions API; optional
 TRANSACTION_EXPLANATION_API_KEY             the key of that provider
+TRANSACTION_EXPLANATION_DEBUG               adds the model input to the report of a rejected answer; optional, DEFAULT_DEBUG when unset
 
 default       DEFAULT_MODEL        DEFAULT_API_URL
 other         claude-haiku-5-5     https://api.anthropic.com/v1
@@ -252,6 +253,8 @@ no retry             the route makes one `fetch` call and never repeats it
 
 - The server sends one Sentry event for each failure, with the signature. A transaction that is not found and a transaction without metadata count as failures. Each kind of failure has its own message, because Sentry groups events by message.
 - A failure that needs an operator, such as a rejected key or an unset one, goes through `Logger.panic`. Any other failure is a warning that holds its `kind`. A rejected answer is a warning that holds its `rejectCase`.
+- The route flushes Sentry after the response. The Sentry SDK flushes a route handler in webpack builds only, and Vercel can freeze the function before a queued event leaves it.
+- The model input is behind `TRANSACTION_EXPLANATION_DEBUG`, because it is needed only while the cause of a rejected answer is not known.
 - A refused request sends no event: a `400`, a `401`, a `410`, and the `404` of a feature that is off.
 - `lookupTokenInfos` reports its own failed requests, without the signature, so the feature reports only a lookup that throws.
 - `toSafeError` reduces an upstream error to its name, its message without hosts, and the first code along its `cause` chain. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.

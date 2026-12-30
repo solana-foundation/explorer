@@ -10,16 +10,19 @@ import {
     getExplanationVersion,
 } from '@features/transaction-explanation/server';
 import { checkBotId } from 'botid/server';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { is, literal, type } from 'superstruct';
 
 import { getTransactionInspector } from '@/app/entity-inspector/server';
 import { NO_STORE_HEADERS } from '@/app/shared/lib/http-utils';
 import { Logger } from '@/app/shared/lib/logger';
+import { flush } from '@/app/shared/lib/sentry';
 import { BOT_RESPONSE } from '@/config/bot-response.mjs';
 
 // Must exceed the sum of the time limits: the transaction fetch, the IDL fetches, the name lookups, and MODEL_TIMEOUT_MS.
 export const maxDuration = 60;
+
+const SENTRY_FLUSH_TIMEOUT_MS = 2000;
 
 const ONE_YEAR_SECONDS = 31_536_000;
 const FIFTEEN_MINUTES_SECONDS = 900;
@@ -48,6 +51,8 @@ export async function GET(request: Request, props: Params): Promise<NextResponse
     // Any other query string would open a second cache entry for the transaction, and pay for a second model call.
     const isCurrent = version === getExplanationVersion(model) && new URL(request.url).search === getExplanationQuery();
     if (!isCurrent) return respond({ error: 'Outdated version' }, 410);
+    // Vercel can freeze the function after the response, and the Sentry SDK flushes a route handler in webpack builds only.
+    after(() => flush(SENTRY_FLUSH_TIMEOUT_MS));
     const caller = await verifyCaller(request, signature);
     if (caller === 'refused') return respond(BOT_RESPONSE.body, BOT_RESPONSE.status);
     if (caller === 'unverified') return respond({ error: 'The bot check is not available' }, 503);

@@ -9,6 +9,7 @@ import { programLabel } from '@/app/utils/tx';
 import { lookupErrorName, lookupSymbols } from './api/lookup-names';
 import { generateExplanation, type ModelCallError } from './api/model-provider';
 import { MAX_INPUT_BYTES } from './config';
+import { isExplanationDebug } from './env';
 import { reportFailure } from './lib/report-failure';
 import type { CacheableResponse } from './model/explanation';
 import { buildModelInput, findCustomError, getMints } from './model/model-input';
@@ -75,6 +76,7 @@ export async function explainTransaction(
                 detail: parsed.detail,
                 finishReason: result.finishReason,
                 model,
+                ...(isExplanationDebug() && toInputExtras(input)),
                 path: parsed.path,
                 raw: parsed.raw,
                 rejectCase: parsed.rejectCase,
@@ -84,6 +86,13 @@ export async function explainTransaction(
         return { isDegraded, kind: 'response', response: { status: 'rejected' } };
     }
     return { isDegraded, kind: 'response', response: parsed };
+}
+
+// Sentry trims an extra at 16 kB, and MAX_INPUT_BYTES is over that: https://develop.sentry.dev/sdk/foundations/envelopes/event-payloads/
+const MAX_EXTRA_LENGTH = 15_000;
+
+function toInputExtras(input: string): { modelInput: string; modelInputRest: string } {
+    return { modelInput: input.slice(0, MAX_EXTRA_LENGTH), modelInputRest: input.slice(MAX_EXTRA_LENGTH) };
 }
 
 function toLabel(source: Label['source'], text: string | undefined): Label | undefined {

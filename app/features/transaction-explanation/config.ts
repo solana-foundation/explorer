@@ -13,6 +13,9 @@ export const PROMPT_VERSION = '1';
 export const DEFAULT_API_URL = 'https://inference-api.nousresearch.com/v1';
 export const DEFAULT_MODEL = 'z-ai/glm-5.3-flash:US';
 
+// On until the cause of the rejected answers is known.
+export const DEFAULT_DEBUG = 'true';
+
 /** The limit of the model input, as compact JSON. */
 export const MAX_INPUT_BYTES = 24_000;
 export const MAX_OUTPUT_TOKENS = 4096;

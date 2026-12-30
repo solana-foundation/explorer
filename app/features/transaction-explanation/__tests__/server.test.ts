@@ -200,6 +200,33 @@ describe('explainTransaction', () => {
         );
     });
 
+    it('should report the whole model input of a rejected answer in parts that Sentry does not trim', async () => {
+        vi.stubEnv('TRANSACTION_EXPLANATION_DEBUG', 'true');
+        const transaction = inspected();
+        const { instructions } = transaction.payload.entity;
+        transaction.payload.entity.instructions = Array.from({ length: 300 }, () => instructions).flat();
+        fetchMock.mockResolvedValue(completion('I cannot help with that.'));
+
+        await explainTransaction(CONTEXT, transaction);
+
+        const sent = JSON.parse(fetchMock.mock.calls[0]?.[1].body).messages[1].content;
+        expect(sent.length).toBeGreaterThan(16_000);
+        const { modelInput, modelInputRest } = Object(vi.mocked(Logger.warn).mock.calls[0]?.[1]?.sentryExtras);
+        expect(modelInput + modelInputRest).toBe(sent);
+        expect(Math.max(modelInput.length, modelInputRest.length)).toBeLessThan(16_000);
+    });
+
+    it('should report a rejected answer without the model input when debug is off', async () => {
+        vi.stubEnv('TRANSACTION_EXPLANATION_DEBUG', 'false');
+        fetchMock.mockResolvedValue(completion('I cannot help with that.'));
+
+        await explainTransaction(CONTEXT, inspected());
+
+        const extras = vi.mocked(Logger.warn).mock.calls[0]?.[1]?.sentryExtras;
+        expect(extras).toMatchObject({ rejectCase: 'struct' });
+        expect(extras).not.toHaveProperty('modelInput');
+    });
+
     it('should reject an answer that repeats an amount from the name that a program gives itself', async () => {
         const transaction = inspected();
         const [instruction] = transaction.payload.entity.instructions;

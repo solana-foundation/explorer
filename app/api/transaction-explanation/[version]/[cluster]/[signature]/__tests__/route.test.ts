@@ -2,16 +2,23 @@ import { gen } from '@__fixtures__/gen';
 import { explainTransaction, getExplanationVersion, MODEL_TIMEOUT_MS } from '@features/transaction-explanation/server';
 import { Cluster } from '@utils/cluster';
 import { checkBotId } from 'botid/server';
+import { after } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { reported } from '@/app/__tests__/rpc-errors';
 import { Logger } from '@/app/shared/lib/logger';
+import { flush } from '@/app/shared/lib/sentry';
 
 import { GET, maxDuration } from '../route';
 
 const inspectTransaction = vi.fn();
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/server', async importOriginal => ({
+    ...(await importOriginal<typeof import('next/server')>()),
+    after: vi.fn(),
+}));
+vi.mock('@/app/shared/lib/sentry', () => ({ flush: vi.fn() }));
 vi.mock('botid/server', () => ({ checkBotId: vi.fn() }));
 vi.mock('@/app/entity-inspector/server', () => ({ getTransactionInspector: async () => inspectTransaction }));
 vi.mock('@/app/shared/lib/logger', () => ({ Logger: { panic: vi.fn(), warn: vi.fn() } }));
@@ -225,6 +232,15 @@ describe('GET /api/transaction-explanation/[version]/[cluster]/[signature]', () 
         expect(vi.mocked(Logger.warn).mock.calls).toEqual([
             [expect.any(String), reported({ kind: 'bot-check', signature: SIGNATURE })],
         ]);
+    });
+
+    it('should flush the Sentry reports after the response', async () => {
+        await get();
+
+        expect(flush).not.toHaveBeenCalled();
+        const [task] = vi.mocked(after).mock.calls[0] ?? [];
+        await (typeof task === 'function' ? task() : task);
+        expect(flush).toHaveBeenCalledTimes(1);
     });
 
     it('should report a failed model call with the answer of the provider', async () => {

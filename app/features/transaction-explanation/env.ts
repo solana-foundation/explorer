@@ -1,6 +1,6 @@
 import { isEnvEnabled } from '@utils/env';
 
-import { DEFAULT_MODEL } from './config';
+import { DEFAULT_DEBUG, DEFAULT_MODEL } from './config';
 
 /**
  * Returns the model id while the feature is on, else `undefined`. The card and the route both read the feature's
@@ -11,6 +11,11 @@ export function getExplanationModel(): string | undefined {
         isEnvEnabled(process.env.NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED) &&
         isEnvEnabled(process.env.NEXT_PUBLIC_BOTID_ENABLED);
     return isOn ? process.env.NEXT_PUBLIC_TRANSACTION_EXPLANATION_MODEL || DEFAULT_MODEL : undefined;
+}
+
+/** Whether the report of a rejected answer holds the model input. Server only: the browser cannot read the variable. */
+export function isExplanationDebug(): boolean {
+    return isEnvEnabled(process.env.TRANSACTION_EXPLANATION_DEBUG || DEFAULT_DEBUG);
 }
 
 /**
