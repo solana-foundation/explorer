@@ -1,5 +1,6 @@
-import { getRpc, resolveServerClusterUrl } from '@entities/cluster/server';
+import { getRpc, resolveServerClusterUrl, serverClusterTarget } from '@entities/cluster/server';
 import { isRetryableError, isRpcMisconfigError } from '@shared/lib/errors';
+import { RpcMethodUnavailableError } from '@shared/lib/rpc';
 import { isSolanaError, SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND } from '@solana/kit';
 import { NextResponse } from 'next/server';
 
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
     }
 
     try {
-        const rpc = getRpc(resolved.url);
+        const rpc = getRpc(serverClusterTarget(resolved.cluster));
         // A wedged node would otherwise hold the function open long past any useful answer.
         const { value } = await rpc
             .getSupply({ commitment: 'finalized', excludeNonCirculatingAccountsList: true })
@@ -80,7 +81,10 @@ export async function GET(request: Request) {
         }
 
         // A node that does not serve the method is a property of the cluster, not a fault, so nobody is paged.
-        if (isSolanaError(error, SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND)) {
+        if (
+            error instanceof RpcMethodUnavailableError ||
+            isSolanaError(error, SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND)
+        ) {
             Logger.warn('[api:supply] Cluster does not serve getSupply', context);
             return NextResponse.json(
                 { error: 'Supply not supported by this cluster' },

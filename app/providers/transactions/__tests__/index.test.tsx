@@ -12,7 +12,7 @@ const MOCK_URL = 'https://api.mainnet-beta.solana.com';
 
 const getSignatureStatuses = vi.fn();
 const getRpc = vi.fn((_url: string) => rpcStub({ getSignatureStatuses }));
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({
     getRpc: (...args: [string]) => getRpc(...args),
 }));
 

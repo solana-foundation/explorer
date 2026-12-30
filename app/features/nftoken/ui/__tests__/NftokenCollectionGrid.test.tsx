@@ -25,7 +25,7 @@ vi.mock('../../api/fetch-nftoken-metadata', () => ({ fetchNftokenMetadata: mocks
 let observed: Map<Element, IntersectionObserverCallback>;
 
 beforeEach(() => {
-    mocks.useCluster.mockReturnValue({ connectableUrl: 'https://mock.rpc' });
+    mocks.useCluster.mockReturnValue(cluster('https://mock.rpc'));
     observed = new Map();
     vi.stubGlobal(
         'IntersectionObserver',
@@ -43,6 +43,10 @@ afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
 });
+
+function cluster(url: string) {
+    return { connectableUrl: url, target: { provider: 'default', url } };
+}
 
 describe('NftokenCollectionGrid', () => {
     it('should render every NFT in the order given before any metadata is requested', async () => {
@@ -225,7 +229,7 @@ describe('NftokenCollectionGrid', () => {
     });
 
     it('should list the NFTs of the new cluster when the cluster changes', async () => {
-        mocks.fetchCollectionNfts.mockImplementation(async (url: string) => ({
+        mocks.fetchCollectionNfts.mockImplementation(async ({ url }: { url: string }) => ({
             kind: 'loaded',
             nfts: url === 'https://mock.rpc' ? MAINNET_NFT_ACCOUNTS : [],
             undecodableCount: 0,
@@ -233,11 +237,11 @@ describe('NftokenCollectionGrid', () => {
         const { rerender } = renderGrid();
         await screen.findAllByRole('link', { name: 'Loading...' });
 
-        mocks.useCluster.mockReturnValue({ connectableUrl: 'https://other.rpc' });
+        mocks.useCluster.mockReturnValue(cluster('https://other.rpc'));
         rerender(<NftokenCollectionGrid collection={COLLECTION} />);
 
         expect(await screen.findByText('No NFTs Found')).toBeInTheDocument();
-        expect(mocks.fetchCollectionNfts).toHaveBeenLastCalledWith('https://other.rpc', COLLECTION);
+        expect(mocks.fetchCollectionNfts).toHaveBeenLastCalledWith(cluster('https://other.rpc').target, COLLECTION);
     });
 
     it('should report a collection without NFTs', async () => {

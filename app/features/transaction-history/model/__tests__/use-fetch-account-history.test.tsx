@@ -15,7 +15,7 @@ vi.mock('@providers/cluster', () => ({
 
 const rpcMocks = vi.hoisted(() => ({ getSignaturesForAddress: vi.fn() }));
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({ getRpc: () => rpcStub(rpcMocks) }));
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: () => rpcStub(rpcMocks) }));
 
 const fetchParsedTransactions = vi.hoisted(() => vi.fn());
 vi.mock('../../api/fetch-parsed-transactions', () => ({ fetchParsedTransactions }));

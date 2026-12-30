@@ -114,6 +114,16 @@ describe('StakingSection', () => {
         expect(screen.queryByText('Try Again')).not.toBeInTheDocument();
     });
 
+    it('should offer no retry where staking data is unavailable', () => {
+        useVoteAccounts.mockReturnValue({ kind: 'unavailable' });
+
+        render(<StakingSection />);
+
+        expect(screen.getByText('Circulating Supply')).toBeInTheDocument();
+        expect(screen.getByText('Staking data is unavailable for this cluster')).toBeInTheDocument();
+        expect(screen.queryByText('Try Again')).not.toBeInTheDocument();
+    });
+
     // Supply can be answered from the CDN, so it lands before stake does.
     it('should keep the supply card while staking data is still on its way', () => {
         useVoteAccounts.mockReturnValue({ kind: 'loading' });

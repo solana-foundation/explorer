@@ -13,12 +13,12 @@ export type CollectionNftsState =
     { kind: 'loading' } | (CollectionNftsAnswer & { refreshing: boolean; refreshFailed: boolean }) | { kind: 'failed' };
 
 export function useCollectionNfts(collection: Address): CollectionNftsState & { refresh: () => void } {
-    const { connectableUrl } = useCluster();
+    const { connectableUrl, target } = useCluster();
 
     const { data, error, isValidating, mutate } = useSWRImmutable(
         connectableUrl && (['nftoken-collection-nfts', connectableUrl, collection] as const),
         ([, url, collection]: readonly ['nftoken-collection-nfts', ConnectableUrl, Address]) =>
-            fetchCollectionNfts(url, collection),
+            fetchCollectionNfts({ ...target, url }, collection),
         { errorRetryCount: ERROR_RETRY_COUNT, onError: error => Logger.error(error, { collection }) },
     );
     const refresh = () => {

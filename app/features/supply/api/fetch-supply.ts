@@ -1,10 +1,13 @@
-import { type ConnectableUrl, getRpc } from '@entities/cluster';
+import { type ConnectableTarget, getRpc } from '@entities/cluster';
+import { type MethodUnavailable, orUnavailable } from '@shared/lib/rpc';
 import type { Cluster } from '@utils/cluster';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { ROUTE_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 
 import { parseSupplyPayload, type Supply, toSupply } from '../lib/supply';
+
+export type SupplyAnswer = { kind: 'ready'; supply: Supply } | MethodUnavailable;
 
 /** Carries whether asking again could answer differently, judged where the response is in hand. */
 export class SupplyFetchError extends Error {
@@ -23,11 +26,13 @@ export function isRetryableSupplyError(error: unknown): boolean {
 }
 
 /** Throws rather than falling back to zeros, which callers read as a real answer. */
-export async function fetchSupplyFromRoute(cluster: Cluster): Promise<Supply> {
+export async function fetchSupplyFromRoute(cluster: Cluster): Promise<SupplyAnswer> {
     const response = await fetch(`/api/supply?cluster=${cluster}`, {
         // Without one, a connection that is accepted and never answered leaves the card spinning for good.
         signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS),
     });
+
+    if (response.status === NOT_SERVED_STATUS) return { kind: 'unavailable' };
 
     if (!response.ok) {
         const retryable = RETRYABLE_STATUSES.has(response.status);
@@ -56,7 +61,7 @@ export async function fetchSupplyFromRoute(cluster: Cluster): Promise<Supply> {
     }
 
     try {
-        return parseSupplyPayload(body);
+        return { kind: 'ready', supply: parseSupplyPayload(body) };
     } catch (cause) {
         // The server thinks it succeeded, so this is the one failure only we can see — and asking again
         // would just report the same disagreement.
@@ -73,13 +78,16 @@ export async function fetchSupplyFromRoute(cluster: Cluster): Promise<Supply> {
 }
 
 /** For endpoints the server cannot or must not reach, the browser asks them itself. */
-export async function fetchSupplyFromRpc(url: ConnectableUrl): Promise<Supply> {
-    const { value } = await getRpc(url)
+export async function fetchSupplyFromRpc(target: ConnectableTarget): Promise<SupplyAnswer> {
+    const answer = getRpc(target)
         .getSupply({ commitment: 'finalized', excludeNonCirculatingAccountsList: true })
         .send({ abortSignal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
 
-    return toSupply(value);
+    return orUnavailable(answer.then(({ value }) => ({ kind: 'ready', supply: toSupply(value) })));
 }
+
+// The route answers this when the cluster does not serve `getSupply`.
+const NOT_SERVED_STATUS = 501;
 
 // Asking again can only answer differently for these: the route's transient upstream error and its
 // deadline, plus a rate limit from anything standing in front of it. Its other answers wait on someone

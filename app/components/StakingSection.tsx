@@ -77,6 +77,14 @@ function ActiveStakeCard({ totalSupply, voteAccounts }: { totalSupply: bigint; v
         );
     }
 
+    if (voteAccounts.kind === 'unavailable') {
+        return (
+            <StatsSection title="Active Stake">
+                <StatsMessage>Staking data is unavailable for this cluster</StatsMessage>
+            </StatsSection>
+        );
+    }
+
     if (voteAccounts.kind === 'loading') {
         return (
             <StatsSection title="Active Stake">

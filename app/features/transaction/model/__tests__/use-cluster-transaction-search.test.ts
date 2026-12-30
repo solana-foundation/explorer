@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
 import { act, renderHook } from '@testing-library/react';
 import { useSearchParams } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,8 @@ const mockSend = vi.fn();
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 
-vi.mocked(createSolanaRpc).mockImplementation(() => rpcStub({ getSignatureStatuses: mockSend }) as never);
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(() => rpcStub({ getSignatureStatuses: mockSend }) as never);
 
 const NOT_FOUND = { value: [null] };
 const FOUND = { value: [{ confirmationStatus: 'finalized', confirmations: null, err: null, slot: 100 }] };
@@ -78,7 +79,7 @@ describe('useClusterTransactionSearch', () => {
         });
 
         // Mainnet is current, so only Devnet + Testnet are probed
-        expect(vi.mocked(createSolanaRpc)).toHaveBeenCalledTimes(2);
+        expect(getRpc).toHaveBeenCalledTimes(2);
     });
 
     it('should never probe an endpoint from the query string', async () => {
@@ -98,8 +99,9 @@ describe('useClusterTransactionSearch', () => {
             await vi.advanceTimersByTimeAsync(3000);
         });
 
-        expect(vi.mocked(createSolanaRpc).mock.calls.map(([url]) => url)).not.toContain('https://attacker.example/rpc');
-        expect(vi.mocked(createSolanaRpc)).toHaveBeenCalledTimes(3);
+        const urls = vi.mocked(getRpc).mock.calls.map(([target]) => (typeof target === 'string' ? target : target.url));
+        expect(urls).not.toContain('https://attacker.example/rpc');
+        expect(getRpc).toHaveBeenCalledTimes(3);
     });
 
     it('should probe other clusters with the index key of a v2 transaction ID', async () => {

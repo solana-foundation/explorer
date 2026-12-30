@@ -4,7 +4,7 @@ import type { Address, Rpc, SolanaRpcApi } from '@solana/kit';
 import { NON_ANCHOR_PROGRAMS } from './config';
 import type { ProgramIdlSources } from './types';
 
-// `createSolanaRpc(url)` produces this; the @solana/idl helpers accept its narrower `SolanaRpcClient`.
+// `getRpc(url)` produces this; the @solana/idl helpers accept its narrower `SolanaRpcClient`.
 type IdlRpc = Rpc<SolanaRpcApi>;
 
 /**

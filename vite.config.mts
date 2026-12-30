@@ -59,8 +59,6 @@ export default defineConfig({
         projects: [
             {
                 extends: true,
-                // No `typecheck`: the only *.test-d.ts files live in packages/, which self-typecheck, so
-                // enabling it here collected nothing and still reported "Type Errors no errors". `pnpm check` owns tsc.
                 test: {
                     name: 'specs-dom',
                     include: ['**/*.{test,spec}.tsx'],
@@ -76,6 +74,20 @@ export default defineConfig({
                     environment: 'node',
                     include: ['**/*.{test,spec}.?(c|m)[jt]s'],
                     setupFiles: ['./test-setup.specs.ts'],
+                },
+            },
+            {
+                extends: true,
+                // Its own project, so the spec shards do not each start tsc.
+                test: {
+                    name: 'types',
+                    include: [],
+                    typecheck: {
+                        enabled: true,
+                        include: ['app/**/*.test-d.ts'],
+                        only: true,
+                        tsconfig: './tsconfig.types.json',
+                    },
                 },
             },
             {

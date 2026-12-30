@@ -210,6 +210,7 @@ describe('useSearch', () => {
         name: 'Mainnet',
         selection,
         status: ClusterStatus.Connected,
+        target: { provider: 'default' as const, url: 'https://rpc.example' },
         url: 'https://rpc.example',
     };
 

@@ -1,19 +1,19 @@
 # Contributor's Guide
 
-Thank you for your interest in contributing to the Solana Explorer project! This guide will help you understand how to contribute effectively, including testing protocol integrations, ensuring CI/CD passes, and reporting bugs and security vulnerabilities. 
+Thank you for your interest in contributing to the Solana Explorer project! This guide will help you understand how to contribute effectively, including testing protocol integrations, ensuring CI/CD passes, and reporting bugs and security vulnerabilities.
 
-*Please do not submit trivial drive-by PRs — copyright bumps, whitespace tweaks, single-character fixes, one-off CI workflow changes, or dependency upgrades — unless they fix a bug or improve performance.* If you have small changes you would like to see addressed, please file an issue instead. Thank you.
+_Please do not submit trivial drive-by PRs — copyright bumps, whitespace tweaks, single-character fixes, one-off CI workflow changes, or dependency upgrades — unless they fix a bug or improve performance._ If you have small changes you would like to see addressed, please file an issue instead. Thank you.
 
 ## Table of Contents
 
--   [Getting Started](#getting-started)
--   [Signed Commits](#signed-commits)
--   [Development Environment](#development-environment)
--   [Testing Protocol Integrations](#testing-protocol-integrations)
--   [CI/CD Requirements](#cicd-requirements)
--   [Bug Reporting](#bug-reporting)
--   [AI Use](#ai-use)
--   [Pull Request Process](#pull-request-process)
+- [Getting Started](#getting-started)
+- [Signed Commits](#signed-commits)
+- [Development Environment](#development-environment)
+- [Testing Protocol Integrations](#testing-protocol-integrations)
+- [CI/CD Requirements](#cicd-requirements)
+- [Bug Reporting](#bug-reporting)
+- [AI Use](#ai-use)
+- [Pull Request Process](#pull-request-process)
 
 ## Getting Started
 
@@ -45,42 +45,43 @@ The `pre-push` hook in [`.githooks`](./.githooks) fails when a pushed commit has
 
 This project uses:
 
--   Next.js 16.x (Turbopack)
--   React 19.x
--   TypeScript
--   Vitest for testing
--   pnpm as the package manager
+- Next.js 16.x (Turbopack)
+- React 19.x
+- TypeScript
+- Vitest for testing
+- pnpm as the package manager
 
 New components should use Tailwind for styling. Legacy SCSS under `app/scss/` (Dashkit theme) is being phased out — only modify it when changing existing components that still depend on it.
 
 Contributing to the Explorer requires the Node and `pnpm` versions declared in [`package.json`](./package.json) (`engines.node` and `packageManager`).
 Once you have these versions installed, you can continue with the following steps.
 
--   Copy `.env.example` into `.env` & fill out the fields with custom RPC urls \
-    from a Solana RPC provider. You should not use `https://api.mainnet-beta.solana.com` \
-    or `https://api.devnet.solana.com` or else you will get rate-limited. These are public \
-    endpoints not suitable for application development. You must set these URLs with \
-    endpoints from your own provider.
+- Copy `.env.example` into `.env` & fill out the fields with custom RPC urls \
+  from a Solana RPC provider. You should not use `https://api.mainnet-beta.solana.com` \
+  or `https://api.devnet.solana.com` or else you will get rate-limited. These are public \
+  endpoints not suitable for application development. You must set these URLs with \
+  endpoints from your own provider.
 
--   `pnpm i --frozen-lockfile` \
-    Installs project dependencies. Matches what CI runs — fails fast if `pnpm-lock.yaml` is out of date instead of silently updating it.
+- `pnpm i --frozen-lockfile` \
+  Installs project dependencies. Matches what CI runs — fails fast if `pnpm-lock.yaml` is out of date instead of silently updating it.
 
--   `pnpm dev` \
-    Runs the app in the development mode. \
-    Open [http://localhost:3000](http://localhost:3000) to view it in the browser. \
-    \
-    The page will reload if you make edits. \
-    You will also see any lint errors in the console.
+- `pnpm dev` \
+  Runs the app in the development mode. \
+  Open [http://localhost:3000](http://localhost:3000) to view it in the browser. \
+  \
+  The page will reload if you make edits. \
+  You will also see any lint errors in the console.
 
--   `pnpm test` \
-    Runs the Vitest suite once. Use `pnpm test:watch` for the interactive watch mode. \
-    A `.tsx` spec runs in jsdom and a `.ts` spec runs in node. Put `// @vitest-environment jsdom` on the first line of a `.ts` spec that renders or reads the DOM.
+- `pnpm test` \
+  Runs the Vitest suite once. Use `pnpm test:watch` for the interactive watch mode. \
+  A `.tsx` spec runs in jsdom and a `.ts` spec runs in node. Put `// @vitest-environment jsdom` on the first line of a `.ts` spec that renders or reads the DOM. \
+  A `.test-d.ts` file under `app/` holds type tests. `pnpm test:types` checks them with `tsc`.
 
 ### Troubleshooting
 
 Still can't run the explorer with `pnpm dev`?
 Seeing dependency errors during install or first run?
-Make sure your `pnpm` version matches `packageManager` in `package.json`, `git stash` your changes, then reset to master with `rm -rf node_modules && git reset --hard HEAD`. 
+Make sure your `pnpm` version matches `packageManager` in `package.json`, `git stash` your changes, then reset to master with `rm -rf node_modules && git reset --hard HEAD`.
 Now running `pnpm i --frozen-lockfile` followed by `pnpm dev` should work. If it is working, don't forget to reapply your changes with `git stash pop`.
 
 ## Testing Protocol Integrations
@@ -97,7 +98,7 @@ For protocol integrations, tests must verify that the specific protocol data is 
 
 The Lighthouse test suite at the path below illustrates the pattern:
 
--   `app/features/decode-instruction-lighthouse/ui/__tests__/LighthouseDetailsCard.test.tsx`
+- `app/features/decode-instruction-lighthouse/ui/__tests__/LighthouseDetailsCard.test.tsx`
 
 This test suite demonstrates:
 
@@ -183,11 +184,11 @@ Please do NOT report security vulnerabilities publicly on GitHub Issues. Instead
 
 For non-security bugs, please use GitHub Issues with the following information:
 
--   Clear description of the issue
--   Steps to reproduce
--   Expected vs. actual behavior
--   Screenshots if applicable
--   Environment information (browser, OS, etc.)
+- Clear description of the issue
+- Steps to reproduce
+- Expected vs. actual behavior
+- Screenshots if applicable
+- Environment information (browser, OS, etc.)
 
 ## AI Use
 
@@ -197,9 +198,9 @@ If you are building with AI on Solana, check out the [Solana Dev Skill](https://
 
 Ensure that the generated code adheres to the project's coding standards and best practices. Maintainers can close PRs if they appear to be low-effort AI slop. In particular, audit your changes for the following AI code smells that increase maintenance burden:
 
--   Comments that explain why the _previous_ behavior was wrong and the new behavior is correct. This can be helpful context for reviewers as a GitHub comment in the review, but we do not need a history of every code change living in the codebase.
--   Large blocks of comments with a high density of technical jargon. Comments should be distilled to clearly explain _why_ this code is doing something (if it is not obvious), not _what_ (the code should speak for itself).
--   Drive-by refactoring of code that is not relevant to the actual change being made.
+- Comments that explain why the _previous_ behavior was wrong and the new behavior is correct. This can be helpful context for reviewers as a GitHub comment in the review, but we do not need a history of every code change living in the codebase.
+- Large blocks of comments with a high density of technical jargon. Comments should be distilled to clearly explain _why_ this code is doing something (if it is not obvious), not _what_ (the code should speak for itself).
+- Drive-by refactoring of code that is not relevant to the actual change being made.
 
 Be especially careful with AI-generated tests here. A test that asserts a protocol card renders is worthless if it would pass with an empty card. Assert the specific field values the card shows, as described in [Testing Protocol Integrations](#testing-protocol-integrations), and make sure the test fails when the parser returns wrong data.
 

@@ -1,4 +1,4 @@
-import { createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,9 +22,10 @@ vi.mock('@/app/utils/url', () => ({
 
 vi.mock('next/navigation', () => import('@/app/__tests__/next-navigation'));
 
-// Mock createSolanaRpc: by default all clusters return null (not found)
+// Mock getRpc: by default all clusters return null (not found)
 const mockSend = vi.fn().mockResolvedValue({ value: [null] });
-vi.mocked(createSolanaRpc).mockImplementation(() => rpcStub({ getSignatureStatuses: mockSend }) as never);
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(() => rpcStub({ getSignatureStatuses: mockSend }) as never);
 
 describe('TransactionNotFoundCard', () => {
     beforeEach(() => {

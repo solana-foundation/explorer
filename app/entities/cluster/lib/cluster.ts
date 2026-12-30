@@ -1,4 +1,20 @@
+import type { RpcTarget } from '@shared/lib/rpc';
+
 import { DEFAULT_CUSTOM_URL, parseRpcEndpoint, type RpcEndpoint, rpcEndpoint } from './rpc-endpoint';
+import {
+    type ClusterTargets,
+    customTarget,
+    DEVNET_TARGETS,
+    DEVNET_URL,
+    EDGENET_TARGETS,
+    EDGENET_URL,
+    MAINNET_BETA_URL,
+    MAINNET_TARGETS,
+    TESTNET_TARGETS,
+    TESTNET_URL,
+} from './rpc-provider';
+
+export { DEVNET_URL, EDGENET_URL, MAINNET_BETA_URL, TESTNET_URL };
 
 export enum ClusterStatus {
     Connected,
@@ -57,10 +73,6 @@ export function clusterName(cluster: Cluster): string {
     }
 }
 
-export const MAINNET_BETA_URL = 'https://api.mainnet.solana.com';
-export const TESTNET_URL = 'https://api.testnet.solana.com';
-export const DEVNET_URL = 'https://api.devnet.solana.com';
-export const EDGENET_URL = 'https://edgenet.solana.com';
 // Same public mainnet RPC as `MAINNET_BETA_URL`, under the name wallets and dApps still link with.
 export const MAINNET_BETA_ALIAS_URL = 'https://api.mainnet-beta.solana.com';
 
@@ -80,28 +92,6 @@ export function clusterForPublicEndpoint(url: string): ServerCluster | undefined
     return PUBLIC_ENDPOINT_CLUSTERS.get(endpoint.origin);
 }
 
-// On localhost we use the default public Solana RPCs (e.g. api.mainnet.solana.com)
-// unless custom ones (server + client) are specified via env vars.
-// In deployed environments (production/preview) we rewrite to the explorer-api subdomain
-// so the request goes to our own RPC instance.
-//
-// Custom RPC endpoints are configured via env vars in two tiers:
-//   NEXT_PUBLIC_*_RPC_URL — exposed to the browser (clusterUrl).
-//   *_RPC_URL             — server-only, used by SSR / API routes (serverClusterUrl).
-//
-// For production/preview deploys only the server-side var (*_RPC_URL) matters:
-// the public one is auto-derived from the default constants + modifyUrl,
-// so there is no need to set it.
-// For custom RPCs that differ from the defaults you must set both:
-// NEXT_PUBLIC_*_RPC_URL (client) and *_RPC_URL (server).
-const modifyUrl = (url: string): string => {
-    if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
-        return url;
-    } else {
-        return url.replace('api', 'explorer-api');
-    }
-};
-
 // Custom is the only cluster whose URL is not derivable; every other one resolves to a fixed configured
 // URL and ignores a custom endpoint. Keeping the endpoint inside the Custom arm makes that the shape of
 // the data, so no consumer has to re-derive "is this endpoint relevant?" for itself.
@@ -111,23 +101,27 @@ const modifyUrl = (url: string): string => {
 export type ClusterSelection =
     { cluster: ServerCluster; endpoint?: undefined } | { cluster: Cluster.Custom; endpoint: RpcEndpoint };
 
-// `||`, not `??`: a var set to `""` is a blank setting rather than an endpoint, and an empty string
-// reaches every consumer as "no endpoint decided yet" and waits there for good.
-export function clusterUrl(selection: ClusterSelection): string {
-    switch (selection.cluster) {
-        case Cluster.Devnet:
-            return process.env.NEXT_PUBLIC_DEVNET_RPC_URL || modifyUrl(DEVNET_URL);
+function clusterTargets(cluster: ServerCluster): ClusterTargets {
+    switch (cluster) {
         case Cluster.Mainnet:
-            return process.env.NEXT_PUBLIC_MAINNET_RPC_URL || modifyUrl(MAINNET_BETA_URL);
+            return MAINNET_TARGETS;
         case Cluster.Testnet:
-            return process.env.NEXT_PUBLIC_TESTNET_RPC_URL || modifyUrl(TESTNET_URL);
+            return TESTNET_TARGETS;
+        case Cluster.Devnet:
+            return DEVNET_TARGETS;
         case Cluster.Edgenet:
-            // No `modifyUrl`: there is no `explorer-edgenet` proxy, so the public endpoint is used as is.
-            return process.env.NEXT_PUBLIC_EDGENET_RPC_URL || EDGENET_URL;
-        case Cluster.Custom:
-            // No fallback branch: the type guarantees an endpoint here.
-            return selection.endpoint.href;
+            return EDGENET_TARGETS;
     }
+}
+
+/** The target the browser uses for a selection. Custom keeps its own endpoint and flag, and never reads a provider row. */
+export function clusterTarget(selection: ClusterSelection): RpcTarget {
+    if (selection.cluster === Cluster.Custom) return customTarget(selection.endpoint.href);
+    return clusterTargets(selection.cluster).browserTarget();
+}
+
+export function clusterUrl(selection: ClusterSelection): string {
+    return clusterTarget(selection).url;
 }
 
 /**
@@ -145,18 +139,12 @@ export function clusterSelection(cluster: Cluster, customUrl?: string): ClusterS
 // exclusion makes that a compile error instead of a per-route runtime guard.
 export type ServerCluster = Exclude<Cluster, Cluster.Custom>;
 
+export function serverClusterTarget(cluster: ServerCluster): RpcTarget {
+    return clusterTargets(cluster).serverTarget();
+}
+
 export function serverClusterUrl(cluster: ServerCluster): string {
-    switch (cluster) {
-        case Cluster.Devnet:
-            return process.env.DEVNET_RPC_URL ?? modifyUrl(DEVNET_URL);
-        case Cluster.Mainnet:
-            return process.env.MAINNET_RPC_URL ?? modifyUrl(MAINNET_BETA_URL);
-        case Cluster.Testnet:
-            return process.env.TESTNET_RPC_URL ?? modifyUrl(TESTNET_URL);
-        case Cluster.Edgenet:
-            // No `modifyUrl`: there is no `explorer-edgenet` proxy.
-            return process.env.EDGENET_RPC_URL || EDGENET_URL;
-    }
+    return serverClusterTarget(cluster).url;
 }
 
 export function clusterFromSlug(slug: string): Cluster | undefined {

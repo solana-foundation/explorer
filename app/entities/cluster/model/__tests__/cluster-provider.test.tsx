@@ -1,5 +1,5 @@
 import { gen } from '@__fixtures__/gen';
-import { createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
 import { render, screen, waitFor } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { SWRConfig } from 'swr';
@@ -9,10 +9,12 @@ import { ClusterStatus } from '../../lib/cluster';
 import { ClusterProvider } from '../cluster-provider';
 import { useCluster } from '../use-cluster';
 
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+
 function mockGenesis(send: () => Promise<string>) {
-    vi.mocked(createSolanaRpc).mockReturnValue({
+    vi.mocked(getRpc).mockReturnValue({
         getGenesisHash: () => ({ send }),
-    } as unknown as ReturnType<typeof createSolanaRpc>);
+    } as unknown as ReturnType<typeof getRpc>);
 }
 
 const GENESIS_HASH = gen.blockhash();
@@ -82,7 +84,7 @@ describe('ClusterProvider connectable endpoint', () => {
         expect(connectableText()).toBe(NOTHING_TO_CONNECT_TO);
         // The gate, not just the value: without it the health check contacts the fallback endpoint — a
         // node the visitor never chose — while the consent prompt is still on screen.
-        expect(createSolanaRpc).not.toHaveBeenCalled();
+        expect(getRpc).not.toHaveBeenCalled();
         expect(statusText()).toBe(ClusterStatus[ClusterStatus.Connecting]);
     });
 
@@ -93,7 +95,7 @@ describe('ClusterProvider connectable endpoint', () => {
         renderProvider('cluster=custom&customUrl=https://my-node.example/rpc');
 
         await waitFor(() => expect(connectableText()).toBe('https://my-node.example/rpc'));
-        expect(createSolanaRpc).toHaveBeenCalledWith('https://my-node.example/rpc');
+        expect(getRpc).toHaveBeenCalledWith('https://my-node.example/rpc');
     });
 });
 

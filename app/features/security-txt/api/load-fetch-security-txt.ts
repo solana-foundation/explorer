@@ -1,4 +1,5 @@
-import { address, createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@entities/cluster';
+import { address } from '@solana/kit';
 // Type-only imports are erased at build, so they don't pull `@solana/security-txt` into the bundle.
 import type { SecurityTxtFields, SecurityTxtSource } from '@solana/security-txt';
 
@@ -19,7 +20,7 @@ export async function fetchSecurityTxtClient({
     url: string;
 }): Promise<ResolvedSecurityTxt | undefined> {
     const { fetchSecurityTxt } = await import('@solana/security-txt');
-    const rpc = createSolanaRpc(url);
+    const rpc = getRpc(url);
     const id = address(programId);
     // eslint-disable-next-line unicorn/no-null -- library API: null = canonical-only PMP lookup (no fndn fallback)
     const result = await fetchSecurityTxt(rpc, id, { authority: null });

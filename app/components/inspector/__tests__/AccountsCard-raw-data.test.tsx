@@ -13,7 +13,7 @@ vi.mock('@/app/entities/cluster/api/fetch-genesis-hash', async () => {
 const mockGetMultipleAccounts = vi.fn();
 const mockGetAccountInfo = vi.fn();
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({
     getRpc: () => rpcValueStub({ getAccountInfo: mockGetAccountInfo, getMultipleAccounts: mockGetMultipleAccounts }),
 }));
 

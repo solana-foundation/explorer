@@ -1,4 +1,5 @@
-import { address, createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@entities/cluster/@x/idl';
+import { address } from '@solana/kit';
 
 import type { SupportedIdl } from '../lib/types';
 import type { ProgramIdlPair } from './types';
@@ -31,7 +32,7 @@ export async function resolveProgramIdlsClient({
 }: ResolveProgramIdlsClientArgs): Promise<ProgramIdlPair> {
     const { resolveProgramIdls } = await import('./resolve-program-idls');
     const { anchorIdl, anchorIdlAddress, programMetadataIdl, programMetadataIdlAddress, programMetadataIdlUrl } =
-        await resolveProgramIdls(createSolanaRpc(url), address(programId));
+        await resolveProgramIdls(getRpc(url), address(programId));
     return {
         anchorIdl: anchorIdl as SupportedIdl | undefined,
         anchorIdlAddress,

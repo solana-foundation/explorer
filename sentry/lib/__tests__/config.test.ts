@@ -1,7 +1,7 @@
 import type { ErrorEvent, TracesSamplerSamplingContext } from '@sentry/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CLIENT_REPORT_ALLOWED, CLIENT_REPORT_TAG } from '../../client-report.mjs';
+import { CLIENT_REPORT_ALLOWED, CLIENT_REPORT_RPC, CLIENT_REPORT_TAG } from '../../client-report.mjs';
 import { createSentryConfig } from '../config.mjs';
 import {
     clientSentryDsn,
@@ -133,8 +133,9 @@ describe('sampleRate', () => {
         expect(createSentryConfig('edge').sampleRate).toBe(1);
     });
 
-    it('should sample client error events at 1e-6', () => {
-        expect(createSentryConfig('client').sampleRate).toBe(1 / 1000000);
+    // A lower rate here would multiply with the rate that beforeSend applies.
+    it('should leave the sampling of client error events to beforeSend', () => {
+        expect(createSentryConfig('client').sampleRate).toBe(1);
     });
 });
 
@@ -192,18 +193,29 @@ describe('tracesSampler vitals gate', () => {
 describe('createSentryConfig beforeSend guard', () => {
     beforeEach(() => {
         vi.stubEnv('NEXT_PUBLIC_SENTRY_CLIENT_ERRORS', 'true');
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it.each([
+        { rate: 1 / 1000000, tag: CLIENT_REPORT_ALLOWED },
+        { rate: 1 / 1000, tag: CLIENT_REPORT_RPC },
+    ])('should sample the $tag events at $rate', ({ rate, tag }) => {
+        const event = taggedEvent(tag);
+
+        vi.mocked(Math.random).mockReturnValue(rate * 0.99);
+        expect(clientBeforeSend()(event, {})).toBe(event);
+        vi.mocked(Math.random).mockReturnValue(rate);
+        expect(clientBeforeSend()(event, {})).toBeNull();
     });
 
     it('should define beforeSend only for the client runtime', () => {
         expect(createSentryConfig('client').beforeSend).toBeTypeOf('function');
         expect(createSentryConfig('server').beforeSend).toBeUndefined();
         expect(createSentryConfig('edge').beforeSend).toBeUndefined();
-    });
-
-    it('should pass browser events carrying the Logger opt-in tag', () => {
-        const event = taggedEvent();
-
-        expect(clientBeforeSend()(event, {})).toBe(event);
     });
 
     it('should drop browser events without the opt-in tag', () => {
@@ -223,10 +235,56 @@ describe('createSentryConfig beforeSend guard', () => {
     });
 });
 
+describe('createSentryConfig beforeBreadcrumb guard', () => {
+    beforeEach(() => {
+        vi.stubGlobal('location', new URL('https://explorer.example/address/abc?cluster=devnet'));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it.each([
+        { category: 'fetch', data: { url: 'https://node.example.com/secret-key' } },
+        { category: 'xhr', data: { url: 'https://node.example.com/secret-key' } },
+        {
+            category: 'fetch',
+            data: { url: '/feature-gates?cluster=custom&customUrl=https%3A%2F%2Fnode.example.com&_rsc=abc' },
+        },
+        {
+            category: 'navigation',
+            data: { from: '/?cluster=custom&customUrl=https%3A%2F%2Fnode.example.com', to: '/' },
+        },
+        {
+            category: 'navigation',
+            data: { from: '/', to: '/?cluster=custom&customUrl=https%3A%2F%2Fnode.example.com' },
+        },
+    ])('should drop a $category breadcrumb that can hold an RPC URL: $data', breadcrumb => {
+        expect(clientBeforeBreadcrumb()(breadcrumb)).toBeNull();
+    });
+
+    it.each([
+        { category: 'fetch', data: { url: '/api/supply?cluster=2' } },
+        { category: 'navigation', data: { from: '/', to: '/address/abc?cluster=devnet' } },
+        { category: 'rpc', data: { endpoint: 'other' }, message: 'getBalance' },
+    ])('should keep a $category breadcrumb without one: $data', breadcrumb => {
+        expect(clientBeforeBreadcrumb()(breadcrumb)).toBe(breadcrumb);
+    });
+});
+
+function clientBeforeBreadcrumb() {
+    const { beforeBreadcrumb } = createSentryConfig('client');
+    if (!beforeBreadcrumb) throw new Error('client config is expected to define beforeBreadcrumb');
+    return beforeBreadcrumb;
+}
+
 function clientBeforeSend() {
     const { beforeSend } = createSentryConfig('client');
     if (!beforeSend) throw new Error('client config is expected to define beforeSend');
     return beforeSend;
 }
 
-const taggedEvent = (): ErrorEvent => ({ tags: { [CLIENT_REPORT_TAG]: CLIENT_REPORT_ALLOWED }, type: undefined });
+const taggedEvent = (tag = CLIENT_REPORT_ALLOWED): ErrorEvent => ({
+    tags: { [CLIENT_REPORT_TAG]: tag },
+    type: undefined,
+});

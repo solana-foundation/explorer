@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { V2_INDEX_KEY, V2_TRANSACTION_ID } from '@entities/transaction-data/__fixtures__/wire-transactions';
-import { createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Cluster, type ServerCluster, serverClusterUrl } from '@/app/utils/cluster';
@@ -10,7 +10,8 @@ import { findTransactionCluster } from '../find-transaction-cluster';
 const mockSend = vi.fn();
 const mockGetSignatureStatuses = vi.fn(() => ({ send: mockSend }));
 
-vi.mocked(createSolanaRpc).mockImplementation(() => ({ getSignatureStatuses: mockGetSignatureStatuses }) as never);
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(() => ({ getSignatureStatuses: mockGetSignatureStatuses }) as never);
 
 const SIGNATURE = gen.signature(1);
 
@@ -44,7 +45,7 @@ describe('findTransactionCluster', () => {
         it('should probe the clusters in the order given', async () => {
             await findTransactionCluster([Cluster.Devnet, Cluster.Mainnet], SIGNATURE);
 
-            expect(vi.mocked(createSolanaRpc).mock.calls.map(([url]) => url)).toEqual([
+            expect(vi.mocked(getRpc).mock.calls.map(([url]) => url)).toEqual([
                 serverClusterUrl(Cluster.Devnet),
                 serverClusterUrl(Cluster.Mainnet),
             ]);
@@ -116,7 +117,7 @@ describe('findTransactionCluster', () => {
         const result = await findTransactionCluster([], SIGNATURE);
 
         expect(result).toEqual({ kind: 'not-found' });
-        expect(vi.mocked(createSolanaRpc)).not.toHaveBeenCalled();
+        expect(getRpc).not.toHaveBeenCalled();
     });
 
     describe('failed status checks', () => {

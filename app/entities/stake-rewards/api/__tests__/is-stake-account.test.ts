@@ -1,5 +1,6 @@
 import { gen } from '@__fixtures__/gen';
-import { address, createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
+import { address } from '@solana/kit';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,8 @@ const RPC_URL = 'https://rpc.example';
 
 const mocks = { getAccountInfo: vi.fn() };
 
-vi.mocked(createSolanaRpc).mockImplementation(() => ({ getAccountInfo: mocks.getAccountInfo }) as never);
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(() => ({ getAccountInfo: mocks.getAccountInfo }) as never);
 
 describe('isStakeAccount', () => {
     beforeEach(() => {

@@ -2,11 +2,11 @@
 
 import { Address } from '@components/common/Address';
 import { SolBalance } from '@components/common/SolBalance';
-import { AdjacentClusterLink, SearchingClusterIndicator, useClusterResourceSearch } from '@entities/cluster';
+import { AdjacentClusterLink, getRpc, SearchingClusterIndicator, useClusterResourceSearch } from '@entities/cluster';
 import { AccountCard } from '@features/account';
 import type { Account } from '@providers/accounts';
 import { useCluster } from '@providers/cluster';
-import { address as createAddress, createSolanaRpc } from '@solana/kit';
+import { address as createAddress } from '@solana/kit';
 import { addressLabel } from '@utils/tx';
 
 import { type KeyValueRowInput, KeyValueRows } from '@/app/shared/ui/key-value';
@@ -77,7 +77,7 @@ function AccountNofFound({ account, labels = LABELS }: { account: Account; label
 }
 
 async function probeAccount(url: string, address: string): Promise<boolean> {
-    const rpc = createSolanaRpc(url);
+    const rpc = getRpc(url);
     const { value } = await rpc.getAccountInfo(createAddress(address), { encoding: 'base64' }).send();
 
     // RPC returns literal null when the account does not exist on that cluster

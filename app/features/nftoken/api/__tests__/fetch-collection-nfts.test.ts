@@ -10,7 +10,7 @@ import { UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 import { COLLECTION, MAINNET_NFTS } from '../../__tests__/fixtures';
 import { fetchCollectionNfts } from '../fetch-collection-nfts';
 
-const URL = toConnectableUrl('https://mock.rpc');
+const TARGET = { provider: 'default', url: toConnectableUrl('https://mock.rpc') } as const;
 const NFTOKEN_PROGRAM = 'nftokf9qcHSYkVSP3P2gUMmV6d4AwjMueXgUu43HyLL';
 const NFT_DISCRIMINATOR_BASE58 = '6dycNg3Aybe';
 
@@ -25,7 +25,7 @@ describe('fetchCollectionNfts', () => {
     it('should filter by the NFT discriminator and the collection field', async () => {
         respondWithAccounts([]);
 
-        await fetchCollectionNfts(URL, COLLECTION);
+        await fetchCollectionNfts(TARGET, COLLECTION);
 
         expect(requestBody()).toMatchObject({
             method: 'getProgramAccounts',
@@ -45,7 +45,7 @@ describe('fetchCollectionNfts', () => {
     it('should return no NFTs for a collection without NFT accounts', async () => {
         respondWithAccounts([]);
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).resolves.toEqual({
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).resolves.toEqual({
             kind: 'loaded',
             nfts: [],
             undecodableCount: 0,
@@ -62,7 +62,7 @@ describe('fetchCollectionNfts', () => {
                 ),
         );
 
-        const answer = fetchCollectionNfts(URL, COLLECTION);
+        const answer = fetchCollectionNfts(TARGET, COLLECTION);
         deadline.abort();
 
         await expect(answer).rejects.toThrow();
@@ -72,7 +72,7 @@ describe('fetchCollectionNfts', () => {
     it('should return the NFTs in address order without fetching their metadata', async () => {
         respondWithAccounts([...MAINNET_NFTS].reverse());
 
-        const answer = await fetchCollectionNfts(URL, COLLECTION);
+        const answer = await fetchCollectionNfts(TARGET, COLLECTION);
 
         expect(answer).toEqual({
             kind: 'loaded',
@@ -88,7 +88,7 @@ describe('fetchCollectionNfts', () => {
         const [first, second] = MAINNET_NFTS;
         respondWithAccounts([first, { base64: 'IbRbNewPP2E=', pubkey: second.pubkey }]);
 
-        const answer = await fetchCollectionNfts(URL, COLLECTION);
+        const answer = await fetchCollectionNfts(TARGET, COLLECTION);
 
         expect(answer).toEqual({
             kind: 'loaded',
@@ -101,31 +101,31 @@ describe('fetchCollectionNfts', () => {
     it('should return unsupported for the method-not-found code with any node message', async () => {
         respondWithError({ code: -32601, message: 'getProgramAccounts is disabled' });
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).resolves.toEqual({ kind: 'unsupported' });
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).resolves.toEqual({ kind: 'unsupported' });
     });
 
     it('should throw on any other JSON-RPC error code so the caller retries', async () => {
         respondWithError({ code: -32005, message: 'Node is behind by 42 slots' });
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).rejects.toThrow();
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).rejects.toThrow();
     });
 
     it('should return unsupported for an internal error whose message names a missing method', async () => {
         respondWithError({ code: -32603, message: 'Method not found' });
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).resolves.toEqual({ kind: 'unsupported' });
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).resolves.toEqual({ kind: 'unsupported' });
     });
 
     it('should throw on an internal error with any other message so the caller retries', async () => {
         respondWithError({ code: -32603, message: 'Internal error' });
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).rejects.toThrow();
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).rejects.toThrow();
     });
 
     it('should throw on a transport failure so the caller retries', async () => {
         fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).rejects.toThrow('Failed to fetch');
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).rejects.toThrow('Failed to fetch');
     });
 
     it.each([
@@ -135,26 +135,26 @@ describe('fetchCollectionNfts', () => {
     ])('should throw on a 200 response with %s so the caller retries', async (_, body) => {
         fetchMock.mockResolvedValueOnce(new Response(body));
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).rejects.toThrow();
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).rejects.toThrow();
     });
 
     it.each([404, 410])('should return unsupported for an HTTP %i', async status => {
         fetchMock.mockResolvedValueOnce(new Response('error', { status }));
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).resolves.toEqual({ kind: 'unsupported' });
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).resolves.toEqual({ kind: 'unsupported' });
     });
 
     it.each([401, 403])('should return refused and log for an HTTP %i', async status => {
         fetchMock.mockResolvedValueOnce(new Response('Refused', { status }));
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).resolves.toEqual({ kind: 'refused' });
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).resolves.toEqual({ kind: 'refused' });
         expect(Logger.warn).toHaveBeenCalledWith(expect.stringContaining('refused'), { status });
     });
 
     it.each([429, 500, 502, 503])('should throw on an HTTP %i so the caller retries', async status => {
         fetchMock.mockResolvedValueOnce(new Response('error', { status }));
 
-        await expect(fetchCollectionNfts(URL, COLLECTION)).rejects.toThrow();
+        await expect(fetchCollectionNfts(TARGET, COLLECTION)).rejects.toThrow();
     });
 });
 

@@ -1,3 +1,4 @@
+import { RpcMethodUnavailableError } from '@shared/lib/rpc';
 import { act, renderHook } from '@testing-library/react';
 import { Cluster, ClusterStatus } from '@utils/cluster';
 import type { SWRConfiguration } from 'swr';
@@ -7,6 +8,7 @@ import { reported } from '@/app/__tests__/rpc-errors';
 import {
     type ClusterContext,
     clusterContext,
+    connectedTo,
     FAST_RETRY,
     refocusTab,
     renderHookWithRevalidate,
@@ -144,7 +146,7 @@ describe('useSupply', () => {
         await waitForHook(() =>
             expect(result.current).toEqual({ kind: 'ready', supply: { circulating: 1n, total: 3n } }),
         );
-        expect(mocks.getRpc).toHaveBeenCalledWith('https://my-node.test');
+        expect(mocks.getRpc).toHaveBeenCalledWith({ provider: 'default', url: 'https://my-node.test' });
         expect(fetchMock).not.toHaveBeenCalled();
         // Dropping the flag here would put the whole account list on the wire, in the browser.
         expect(mocks.getSupply).toHaveBeenCalledWith({
@@ -164,7 +166,7 @@ describe('useSupply', () => {
         const { result } = renderSupply();
 
         await waitForHook(() => expect(result.current.kind).toBe('ready'));
-        expect(mocks.getRpc).toHaveBeenCalledWith('http://localhost:8899');
+        expect(mocks.getRpc).toHaveBeenCalledWith({ provider: 'default', url: 'http://localhost:8899' });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -221,7 +223,7 @@ describe('useSupply', () => {
         });
         rerender();
 
-        await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith(LOCAL_URL));
+        await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith({ provider: 'default', url: LOCAL_URL }));
     });
 
     // A retry re-asks for the same answer. The route logged each, so a client report would turn one
@@ -264,6 +266,17 @@ describe('useSupply', () => {
 
         await waitForHook(() => expect(result.current.kind).toBe('ready'));
         expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('should be unavailable, without a retry, when an endpoint asked directly does not serve getSupply', async () => {
+        mocks.cluster = connectedTo(Cluster.Devnet, LOCAL_URL);
+        mocks.getSupply.mockReturnValue({ send: () => Promise.reject(new RpcMethodUnavailableError('getSupply')) });
+
+        const { result } = renderSupply();
+
+        await waitForHook(() => expect(result.current).toEqual({ kind: 'unavailable' }));
+        // Absence is an answer, so nothing reports it as a failure.
+        expect(Logger.error).not.toHaveBeenCalled();
     });
 
     // The route stays quiet about a refusal, because any caller can provoke one. This caller sends a

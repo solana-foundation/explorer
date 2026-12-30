@@ -1,5 +1,6 @@
-import { type Address, address, createSolanaRpc } from '@solana/kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getRpc } from '@shared/lib/rpc';
+import { type Address, address } from '@solana/kit';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeAnsNameRecordData, makeTldHouseData } from '../../__tests__/fixtures';
 import { TLD_HOUSE_PROGRAM_ADDRESS } from '../../lib/ans-name-service';
@@ -18,12 +19,9 @@ const EXPECTED_REVERSE_PDA = '8Az3w476HXK9hs3ho2sRK3VZeFKaN4gC9yriwG6jBtjh';
 const mockGetProgramAccounts = vi.fn();
 const mockGetMultipleAccounts = vi.fn();
 
-vi.mock('@utils/cluster', () => ({
-    Cluster: { Mainnet: 'mainnet' },
-    serverClusterUrl: () => 'https://unused.test',
-}));
+vi.mock('@shared/lib/rpc', () => ({ getRpc: vi.fn() }));
 
-vi.mocked(createSolanaRpc).mockImplementation(
+vi.mocked(getRpc).mockImplementation(
     () => ({ getMultipleAccounts: mockGetMultipleAccounts, getProgramAccounts: mockGetProgramAccounts }) as never,
 );
 
@@ -37,6 +35,17 @@ describe('fetchAnsDomains', () => {
             userAccounts: [],
         });
         mockGetMultipleAccounts.mockReturnValue(sendable({ value: [] }));
+    });
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('should use the default provider while the mainnet flag is on', async () => {
+        vi.stubEnv('MAINNET_RPC_URL', 'https://mainnet.rpc.address');
+        vi.stubEnv('NEXT_PUBLIC_RPC_PROVIDER_MAINNET_ENABLED', 'true');
+
+        await fetchAnsDomains(USER_ADDRESS);
+
+        expect(getRpc).toHaveBeenCalledWith('https://mainnet.rpc.address');
     });
 
     it('should return empty array when user has no name accounts', async () => {

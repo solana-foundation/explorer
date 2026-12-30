@@ -1,3 +1,4 @@
+import { RpcMethodUnavailableError } from '@shared/lib/rpc';
 import { act, renderHook } from '@testing-library/react';
 import { Cluster, ClusterStatus } from '@utils/cluster';
 import type { SWRConfiguration } from 'swr';
@@ -79,7 +80,7 @@ describe('useVoteAccounts', () => {
         // and context outside `sentryExtras` never reaches Sentry, so a plain field goes nowhere at all.
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            reported({ cluster: Cluster.Mainnet, rpcError: 'rpc down' }),
+            reported({ cluster: Cluster.Mainnet, rpcError: 'rpc down' }, 'rpc'),
         );
         // One slow cluster must not be able to set the *error* rate: this fires from the browser, once per
         // visitor, with no CDN in front of it and no rate limit behind it.
@@ -118,7 +119,21 @@ describe('useVoteAccounts', () => {
         const { result } = renderVoteAccounts();
 
         await waitForHook(() => expect(result.current.kind).toBe('failed'));
-        expect(mocks.getRpc).toHaveBeenCalledWith(MAINNET_URL);
+        expect(mocks.getRpc).toHaveBeenCalledWith({ provider: 'default', url: MAINNET_URL });
+    });
+
+    it('should ask through the provider of the cluster, and say when it does not serve the method', async () => {
+        const target = { provider: 'adapting' as const, url: MAINNET_URL };
+        mocks.cluster = { ...connectedTo(Cluster.Mainnet, MAINNET_URL), target };
+        const error = new RpcMethodUnavailableError('getVoteAccounts');
+        mocks.getVoteAccounts.mockReturnValue({ send: () => Promise.reject(error) });
+
+        const { result } = renderVoteAccounts();
+
+        await waitForHook(() => expect(result.current).toEqual({ kind: 'unavailable' }));
+        expect(mocks.getRpc).toHaveBeenCalledWith(target);
+        // Absence is an answer, so nothing reports it as a failure.
+        expect(Logger.warn).not.toHaveBeenCalled();
     });
 
     // `Connected` cannot really happen here, and that is the point: the unsettled endpoint has to be
@@ -147,7 +162,7 @@ describe('useVoteAccounts', () => {
         rerender();
 
         expect(result.current).toEqual({ kind: 'loading' });
-        await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith(DEVNET_URL));
+        await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith({ provider: 'default', url: DEVNET_URL }));
     });
 
     // The same cluster repointed at a local validator: the cluster half of the key does not move, so only
@@ -159,7 +174,9 @@ describe('useVoteAccounts', () => {
         mocks.cluster = connectedTo(Cluster.Mainnet, 'http://localhost:8899');
         rerender();
 
-        await waitForHook(() => expect(mocks.getRpc).toHaveBeenCalledWith('http://localhost:8899'));
+        await waitForHook(() =>
+            expect(mocks.getRpc).toHaveBeenCalledWith({ provider: 'default', url: 'http://localhost:8899' }),
+        );
     });
 
     it('should keep figures already in hand when a revalidation fails', async () => {

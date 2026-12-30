@@ -1,4 +1,4 @@
-import { CLIENT_REPORT_ALLOWED, CLIENT_REPORT_TAG } from '../client-report.mjs';
+import { CLIENT_REPORT_ALLOWED, CLIENT_REPORT_RPC, CLIENT_REPORT_TAG } from '../client-report.mjs';
 import {
     clientErrorsEnabled,
     clientSentryDsn,
@@ -7,6 +7,7 @@ import {
     sourcemapUploadsDisabled,
     traceSampleRateMultiplier,
 } from './env.mjs';
+import { redactPageEvent, redactPageSpan, redactRequestBreadcrumb, redactRequestSpan } from './redact.mjs';
 import { vitalsTraceSampleRate } from './vitals.mjs';
 
 /**
@@ -14,14 +15,13 @@ import { vitalsTraceSampleRate } from './vitals.mjs';
  * @typedef {Exclude<RuntimeContext, 'client'>} ServerRuntime
  */
 
-// Server/edge errors are rare and each one matters; the client starts near zero until quota headroom is measured.
-// Raise the client rate ×100 per step, and only while 100× the measured client volume fits quota.
-/** @type {Record<RuntimeContext, number>} */
-const ERROR_SAMPLE_RATES = {
-    client: 1 / 1000000,
-    edge: 1,
-    server: 1,
-};
+// Browser errors start near zero until quota headroom is measured. Raise a rate only while the raised volume fits quota.
+// A failed RPC call has a higher rate: no server sees it, and it shows how an RPC provider behaved.
+/** @type {ReadonlyMap<unknown, number>} */
+const CLIENT_ERROR_SAMPLE_RATES = new Map([
+    [CLIENT_REPORT_ALLOWED, 1 / 1000000],
+    [CLIENT_REPORT_RPC, 1 / 1000],
+]);
 
 // Server traces are ~5 spans each. Raise ×10 per step, and only while 10× the measured span volume fits quota.
 const SERVER_TRACE_SAMPLE_RATE = 1 / 100000;
@@ -50,14 +50,25 @@ export function createSentryConfig(context) {
 
         // The tag drops SDK auto-captures and direct captureException calls, which bot traffic triggers.
         ...(context === 'client' && {
-            beforeSend: (/** @type {import('@sentry/core').ErrorEvent} */ event) =>
-                clientErrorsEnabled() && event.tags?.[CLIENT_REPORT_TAG] === CLIENT_REPORT_ALLOWED
-                    ? event
-                    : // eslint-disable-next-line unicorn/no-null -- Sentry's drop signal is null
-                      null,
+            beforeSend: (/** @type {import('@sentry/core').ErrorEvent} */ event) => {
+                const rate = CLIENT_ERROR_SAMPLE_RATES.get(event.tags?.[CLIENT_REPORT_TAG]) ?? 0;
+                // eslint-disable-next-line unicorn/no-null -- Sentry's drop signal is null
+                return clientErrorsEnabled() && Math.random() < rate ? redactPageEvent(event) : null;
+            },
+            beforeBreadcrumb: (/** @type {import('@sentry/core').Breadcrumb} */ breadcrumb) =>
+                // eslint-disable-next-line unicorn/no-null -- Sentry's drop signal is null
+                hasPrivateUrl(breadcrumb) ? null : breadcrumb,
+            beforeSendSpan: redactPageSpan,
+            beforeSendTransaction: redactPageEvent,
         }),
 
-        sampleRate: ERROR_SAMPLE_RATES[context],
+        ...(context !== 'client' && {
+            beforeBreadcrumb: redactRequestBreadcrumb,
+            beforeSendSpan: redactRequestSpan,
+        }),
+
+        // Server and edge errors are rare and each one matters. The client samples per tag in beforeSend.
+        sampleRate: 1,
 
         tracesSampler: (/** @type {import('@sentry/core').TracesSamplerSamplingContext} */ samplingContext) => {
             if (TRACE_EXCLUDES.some(exclude => samplingContext.name.includes(exclude))) {
@@ -82,6 +93,24 @@ export function createSentryConfig(context) {
 
         environment: sentryEnvironment(context),
     };
+}
+
+/**
+ * The SDK records the full URL of every request and navigation. An RPC URL can carry a key, and so can `customUrl`.
+ * @param {import('@sentry/core').Breadcrumb} breadcrumb
+ */
+function hasPrivateUrl({ category, data }) {
+    const isRequest = category === 'fetch' || category === 'xhr';
+    if (!isRequest && category !== 'navigation') return false;
+    // Next.js puts the query of the page into its own requests for page data.
+    if ([data?.['from'], data?.['to'], data?.['url']].some(url => String(url).includes('customUrl='))) return true;
+    return isRequest && !isSameOrigin(data?.['url']);
+}
+
+/** @param {unknown} url */
+function isSameOrigin(url) {
+    const { href, origin } = globalThis.location;
+    return typeof url === 'string' && URL.canParse(url, href) && new URL(url, href).origin === origin;
 }
 
 /**

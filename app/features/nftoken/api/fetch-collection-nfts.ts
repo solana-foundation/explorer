@@ -1,6 +1,6 @@
 import 'client-only';
 
-import { type ConnectableUrl, getRpc } from '@entities/cluster';
+import { type ConnectableTarget, getRpc } from '@entities/cluster';
 import {
     NFT_ACCOUNT_COLLECTION_OFFSET,
     NFT_ACCOUNT_DISCRIMINATOR_BASE58,
@@ -27,10 +27,13 @@ export type CollectionNftsAnswer =
 
 const BASE64_ENCODER = getBase64Encoder();
 
-export async function fetchCollectionNfts(url: ConnectableUrl, collection: Address): Promise<CollectionNftsAnswer> {
+export async function fetchCollectionNfts(
+    target: ConnectableTarget,
+    collection: Address,
+): Promise<CollectionNftsAnswer> {
     let accounts;
     try {
-        accounts = await getRpc(url)
+        accounts = await getRpc(target)
             .getProgramAccounts(NFTOKEN_ADDRESS, {
                 encoding: 'base64',
                 filters: [

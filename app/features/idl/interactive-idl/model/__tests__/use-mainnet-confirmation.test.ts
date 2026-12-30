@@ -248,6 +248,7 @@ function setup(cluster: Cluster = Cluster.Mainnet) {
         name: clusterName(cluster),
         selection,
         status: ClusterStatus.Connected,
+        target: { provider: 'default', url: clusterUrl(selection) },
         url: clusterUrl(selection),
     });
 }

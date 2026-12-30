@@ -1,15 +1,11 @@
+import { getRpc } from '@entities/cluster/@x/block-data';
 import {
     fromRpcTransaction,
     hasUnmatchedLookupTables,
     MAX_PARSED_TRANSACTION_VERSION,
     type ParsedTransaction,
 } from '@explorer/parsers/transaction';
-import {
-    createSolanaRpc,
-    type MAX_SUPPORTED_TRANSACTION_VERSION,
-    type Slot,
-    type TransactionForFullBase64,
-} from '@solana/kit';
+import type { MAX_SUPPORTED_TRANSACTION_VERSION, Slot, TransactionForFullBase64 } from '@solana/kit';
 import { create } from 'superstruct';
 
 import { Logger } from '@/app/shared/lib/logger';
@@ -23,7 +19,7 @@ import type { BlockData, BlockTransaction, BlockTransactionEntry, BlockTransacti
  */
 /* eslint-disable unicorn/no-null -- null is part of the RPC contract. */
 export async function fetchBlock(url: string, slot: number): Promise<BlockData | null> {
-    const response = await createSolanaRpc(url)
+    const response = await getRpc(url)
         .getBlock(BigInt(slot) as Slot, {
             commitment: 'confirmed',
             encoding: 'base64',

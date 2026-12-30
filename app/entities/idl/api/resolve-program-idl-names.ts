@@ -1,6 +1,6 @@
-import { createAbortableRpc } from '@entities/cluster/@x/idl';
+import { createAbortableRpc, getRpc } from '@entities/cluster/@x/idl';
 import { isRetryableError } from '@shared/lib/errors';
-import { address, createSolanaRpc } from '@solana/kit';
+import { address } from '@solana/kit';
 import { type BackoffOptions, withBackoff } from '@utils/with-backoff';
 
 import { buildProgramIdlNames, type ProgramIdlNames } from '../model/instruction-name-table';
@@ -26,9 +26,8 @@ export async function resolveProgramIdlNames(
     if (NON_ANCHOR_PROGRAMS.has(programId)) return undefined;
 
     const { abortSignal } = backoffOptions;
-    // A fresh client per attempt, as before; the deadline is bound to each one.
-    // So a fired signal also cancels the request a retry would otherwise leave running.
-    const createRpc = () => (abortSignal ? createAbortableRpc(url, abortSignal) : createSolanaRpc(url));
+    // The deadline is bound to the client, so a fired signal also cancels the request a retry would otherwise leave running.
+    const createRpc = () => (abortSignal ? createAbortableRpc(url, abortSignal) : getRpc(url));
 
     const idls = (await withBackoff(() => resolveProgramIdls(createRpc(), address(programId)), {
         ...backoffOptions,

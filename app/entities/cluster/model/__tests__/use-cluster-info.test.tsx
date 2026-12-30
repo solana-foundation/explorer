@@ -13,9 +13,10 @@ import {
 } from '@/app/__tests__/swr-hook';
 import { Logger } from '@/app/shared/lib/logger';
 
-vi.mock('../../api/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
 
-import { getRpc, type SolanaRpc } from '../../api/get-rpc';
+import { getRpc, type SolanaRpc } from '@/app/shared/lib/rpc/get-rpc';
+
 import { Cluster, clusterSelection, ClusterStatus, clusterUrl } from '../../lib/cluster';
 import { toConnectableUrl } from '../../lib/connectable-url';
 import { type ClusterState, StateContext } from '../cluster-provider';

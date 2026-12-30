@@ -125,6 +125,11 @@ jobs:
       - name: Test specs (shard ${{ matrix.shard }}/${{ strategy.job-total }})
         run: pnpm test:ci:specs --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
+      # One shard is enough. It runs after failed specs too, so one run reports both.
+      - name: Test types
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        run: pnpm test:types
+
   Security-Audit:
     # Independent of the build: the audit resolves the tree from pnpm-lock.yaml and queries
     # the registry, so it runs in parallel for faster, self-contained feedback.
@@ -265,7 +270,17 @@ jobs:
     # Without `always()`, GitHub skips this job when any job in `needs` fails.
     # A skipped required check does not block a merge, so the broken PR would merge.
     if: always()
-    needs: [Format-And-Lint, Build, Test-Packages, Specs-Shards, Security-Audit, Lockfile-Check, Commit-Signature-Check, Sitemap-Check]
+    needs:
+      [
+        Format-And-Lint,
+        Build,
+        Test-Packages,
+        Specs-Shards,
+        Security-Audit,
+        Lockfile-Check,
+        Commit-Signature-Check,
+        Sitemap-Check,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

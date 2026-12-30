@@ -14,6 +14,6 @@ export function connectionFailure(code: string) {
     return Object.assign(new TypeError('fetch failed'), { cause });
 }
 
-export function reported(extras: Record<string, unknown>, sentry: true | 'always' = true) {
+export function reported(extras: Record<string, unknown>, sentry: true | 'always' | 'rpc' = true) {
     return expect.objectContaining({ sentry, sentryExtras: expect.objectContaining(extras) });
 }

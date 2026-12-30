@@ -1,6 +1,6 @@
+import { getRpc } from '@entities/cluster/@x/transaction-data';
 import { toTransactionIndexKey } from '@explorer/parsers/transaction';
 import { err, ok, type Result, toError } from '@shared/lib/result';
-import { createSolanaRpc } from '@solana/kit';
 import { type ServerCluster, serverClusterUrl } from '@utils/cluster';
 
 /**
@@ -40,7 +40,7 @@ export async function getSignatureStatus(
     abortSignal?: AbortSignal,
 ): Promise<Result<boolean>> {
     try {
-        const rpc = createSolanaRpc(serverClusterUrl(cluster));
+        const rpc = getRpc(serverClusterUrl(cluster));
         const { value: statuses } = await rpc
             .getSignatureStatuses([toTransactionIndexKey(signature)], { searchTransactionHistory: true })
             .send({ ...(abortSignal !== undefined && { abortSignal }) });

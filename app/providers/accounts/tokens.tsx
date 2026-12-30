@@ -6,6 +6,7 @@ import * as Cache from '@providers/cache';
 import { ActionType, FetchStatus } from '@providers/cache';
 import { useCluster } from '@providers/cluster';
 import { getOwn } from '@shared/lib/object';
+import type { RpcTarget } from '@shared/lib/rpc';
 import { PublicKey } from '@solana/web3.js';
 import { Cluster } from '@utils/cluster';
 import { TokenAccountInfo } from '@validators/accounts/token';
@@ -55,7 +56,8 @@ export function isTokenProgramId(programId: PublicKey) {
     return programId.equals(TOKEN_PROGRAM_ID) || programId.equals(TOKEN_2022_PROGRAM_ID);
 }
 
-async function fetchAccountTokens(dispatch: Dispatch, pubkey: PublicKey, cluster: Cluster, url: string) {
+async function fetchAccountTokens(dispatch: Dispatch, pubkey: PublicKey, cluster: Cluster, target: RpcTarget) {
+    const { url } = target;
     const key = pubkey.toBase58();
     dispatch({
         key,
@@ -67,7 +69,7 @@ async function fetchAccountTokens(dispatch: Dispatch, pubkey: PublicKey, cluster
     let status;
     let data;
     try {
-        const rpc = getRpc(url);
+        const rpc = getRpc(target);
         const owner = toKitAddress(pubkey);
         const fetchByProgram = (programId: PublicKey) =>
             rpc
@@ -98,7 +100,11 @@ async function fetchAccountTokens(dispatch: Dispatch, pubkey: PublicKey, cluster
         status = FetchStatus.Fetched;
     } catch (error) {
         if (cluster !== Cluster.Custom) {
-            Logger.error(new Error('Failed to fetch token accounts', { cause: error }), { url });
+            // No server sees this failure. A custom endpoint stays out: its URL is the visitor's own.
+            Logger.error(new Error('Failed to fetch token accounts', { cause: error }), {
+                sentry: 'rpc',
+                sentryExtras: { cluster },
+            });
         }
         status = FetchStatus.FetchFailed;
     }
@@ -121,12 +127,12 @@ export function useFetchAccountOwnedTokens() {
         throw new Error(`useFetchAccountOwnedTokens must be used within a AccountsProvider`);
     }
 
-    const { cluster, url } = useCluster();
+    const { cluster, target } = useCluster();
     return React.useCallback(
         (pubkey: PublicKey) => {
-            fetchAccountTokens(dispatch, pubkey, cluster, url);
+            fetchAccountTokens(dispatch, pubkey, cluster, target);
         },
-        [dispatch, cluster, url],
+        [dispatch, cluster, target],
     );
 }
 

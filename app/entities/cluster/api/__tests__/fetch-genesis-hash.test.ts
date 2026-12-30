@@ -1,9 +1,11 @@
-import { createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UPSTREAM_TIMEOUT_MS } from '@/app/shared/lib/timeouts';
 
 import { fetchGenesisHash } from '../fetch-genesis-hash';
+
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
 
 const GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 
@@ -13,9 +15,7 @@ describe('fetchGenesisHash', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         send.mockResolvedValue(GENESIS_HASH);
-        vi.mocked(createSolanaRpc).mockReturnValue({ getGenesisHash: () => ({ send }) } as unknown as ReturnType<
-            typeof createSolanaRpc
-        >);
+        vi.mocked(getRpc).mockReturnValue({ getGenesisHash: () => ({ send }) } as unknown as ReturnType<typeof getRpc>);
     });
 
     // The deadline test below spies on a global; left in place it would outlive this file.

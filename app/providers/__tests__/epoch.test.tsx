@@ -17,7 +17,7 @@ const getBlocks = vi.fn();
 const getBlockTime = vi.fn();
 const getRpc = vi.fn((_url: string) => rpcStub({ getBlockTime, getBlocks }));
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({
     getRpc: (...args: [string]) => getRpc(...args),
 }));
 

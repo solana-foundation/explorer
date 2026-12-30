@@ -1,8 +1,8 @@
 'use client';
 
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 
-import { clusterName, clusterUrl } from '../lib/cluster';
+import { clusterName, clusterTarget } from '../lib/cluster';
 import { StateContext } from './cluster-provider';
 
 export function useCluster() {
@@ -10,12 +10,16 @@ export function useCluster() {
     if (!context) {
         throw new Error(`useCluster must be used within a ClusterProvider`);
     }
+    const { provider, url } = clusterTarget(context.selection);
+    // Keyed on the values, because `selection` can get a new identity while its endpoint stays the same.
+    const target = useMemo(() => ({ provider, url }), [provider, url]);
     return {
         ...context,
         // Flattened so consumers that want only `cluster`, or only `endpoint`, read it directly. These
         // are copies of one selection and cannot disagree; anything needing both takes `selection` whole.
         ...context.selection,
         name: clusterName(context.selection.cluster),
-        url: clusterUrl(context.selection),
+        target,
+        url,
     };
 }
