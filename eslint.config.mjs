@@ -387,7 +387,6 @@ export default tseslint.config(
             // app/entities (FSD entities)
             'app/entities/nft/lib/get-edition-info.ts',
             'app/entities/nft/lib/is-metaplex-nft.ts',
-            'app/entities/program-metadata/ui/program-name.tsx',
 
             // app/features (FSD features)
             'app/features/search/ui/SearchBar.tsx',
@@ -816,7 +815,6 @@ export default tseslint.config(
             'app/utils/cluster.ts',
             'app/utils/get-readable-title-from-address.ts',
             'app/utils/parseFeatureAccount.ts',
-            'app/utils/program-verification.tsx',
             'app/utils/verified-builds.tsx',
 
             // app/shared (FSD shared)

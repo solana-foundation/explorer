@@ -33,6 +33,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Unused files
+        run: pnpm knip
+
       - name: OpenSpec
         run: pnpm openspec:validate
 
