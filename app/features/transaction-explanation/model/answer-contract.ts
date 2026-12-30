@@ -27,21 +27,23 @@ const ModelSegmentStruct = union([
 ]);
 export type ModelSegment = Infer<typeof ModelSegmentStruct>;
 
+// Every sentence has this one shape, because a model that sees two shapes mixes them.
+const sentence = { segments: array(ModelSegmentStruct) };
+const NonemptySentenceStruct = object({ segments: nonempty(sentence.segments) });
+
 export const ModelExplanationStruct = object({
-    failure: nullable(nonempty(array(ModelSegmentStruct))),
-
-    headline: nonempty(array(ModelSegmentStruct)),
-
+    failure: nullable(NonemptySentenceStruct),
+    headline: NonemptySentenceStruct,
     kind: enums(KINDS),
-    note: optional(nullable(array(ModelSegmentStruct))),
-    steps: array(object({ instructions: array(integer()), segments: array(ModelSegmentStruct) })),
+    note: optional(nullable(object(sentence))),
+    steps: array(object({ ...sentence, instructions: array(integer()) })),
 });
 
 // A tuple, so `tsc` fails when MAX_STEPS has no word here.
 const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'] as const;
 const { [MAX_STEPS]: MAX_STEPS_WORD } = COUNT_WORDS;
 
-/** States {@link ModelExplanationStruct} and its limits to the model. An edit needs a new `PROMPT_VERSION`. */
+/** States {@link ModelExplanationStruct} and its limits to the model. An edit follows the rule of `PROMPT_VERSION`. */
 export const PROMPT = `You explain one Solana transaction to a reader who does not know the programs it calls.
 The user message is JSON that a server built from the transaction. Answer with one JSON object and nothing else.
 
@@ -64,15 +66,17 @@ type Segment =
     | { "type": "text"; "text": string }
     | { "type": "account"; "index": number }   // n of "@a<n>"
     | { "type": "amount"; "index": number };   // n of "@m<n>"
+type Sentence = { "segments": Segment[] };
 type Answer = {
     "kind": ${KINDS.map(kind => `"${kind}"`).join(' | ')};
-    "headline": Segment[];
-    "steps": { "segments": Segment[]; "instructions": number[] }[];
-    "note": Segment[] | null;
-    "failure": Segment[] | null;
+    "headline": Sentence;
+    "steps": (Sentence & { "instructions": number[] })[];
+    "note": Sentence | null;
+    "failure": Sentence | null;
 };
 
 Rules:
+- The text of each Sentence has at most ${MAX_TEXT_LENGTH} characters.
 - "headline" is one sentence that says what the transaction did for its sender. Take the action from the instructions, and take the amounts from the balance changes. Do not make the fee the action. Name the sender with an "account" segment, not as "the signer" or "you".
 - "steps" lists what the transaction did, in the order of the instructions. It has at most ${MAX_STEPS_WORD} entries. Each entry is one short sentence and the numbers of the instructions it describes. One entry can describe several instructions.
 - A step starts with the action in the past tense, such as "Sent", "Swapped" or "Created". Name the program only when the reader needs it, after the action.

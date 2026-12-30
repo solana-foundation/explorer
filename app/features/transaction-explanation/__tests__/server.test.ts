@@ -26,12 +26,15 @@ const MODEL = 'z-ai/glm-5.3-flash';
 const CONTEXT = { cluster: Cluster.Mainnet, model: MODEL } as const;
 const ANSWER = {
     failure: null,
-    headline: [
-        { index: 0, type: 'account' },
-        { text: ' paid ', type: 'text' },
-        { index: 0, type: 'amount' },
-    ],
+    headline: {
+        segments: [
+            { index: 0, type: 'account' },
+            { text: ' paid ', type: 'text' },
+            { index: 0, type: 'amount' },
+        ],
+    },
     kind: 'other',
+    note: null,
     steps: [],
 };
 
@@ -45,6 +48,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
         hasIdlFailure: false,
         hasSignatureStatus: true,
         hasTokenBalances: true,
+        hasUnreadableIdl: false,
         idlNames: new Map(),
         payload: {
             entity: {
@@ -174,7 +178,7 @@ describe('explainTransaction', () => {
         ['no content', completion(null)],
         [
             'an answer that fails the parse',
-            completion(JSON.stringify({ ...ANSWER, headline: [{ index: 9, type: 'account' }] })),
+            completion(JSON.stringify({ ...ANSWER, headline: { segments: [{ index: 9, type: 'account' }] } })),
         ],
     ])('should answer rejected when the model returns %s', async (_name, response) => {
         fetchMock.mockResolvedValue(response);
@@ -189,7 +193,7 @@ describe('explainTransaction', () => {
 
     it('should log the case, the field, and the token that rejected an answer, and why the model stopped', async () => {
         fetchMock.mockResolvedValue(
-            completion(JSON.stringify({ ...ANSWER, headline: [{ index: 9, type: 'account' }] })),
+            completion(JSON.stringify({ ...ANSWER, headline: { segments: [{ index: 9, type: 'account' }] } })),
         );
 
         await explainTransaction(CONTEXT, inspected());
@@ -235,7 +239,7 @@ describe('explainTransaction', () => {
             decoded: { info: {}, program: 'Refund_9999_SOL', type: 'claim' },
             source: 'idl' as const,
         }));
-        const headline = [{ text: 'Called Refund_9999_SOL', type: 'text' }];
+        const headline = { segments: [{ text: 'Called Refund_9999_SOL', type: 'text' }] };
         fetchMock.mockResolvedValue(completion(JSON.stringify({ ...ANSWER, headline })));
 
         expect(await explainTransaction(CONTEXT, transaction)).toMatchObject({ response: { status: 'rejected' } });
@@ -521,15 +525,55 @@ describe('explainTransaction', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('should mark an answer as degraded when the logs of a failed transaction are absent', async () => {
+    it('should mark an answer as degraded and report it when the logs of a failed transaction are absent', async () => {
         const transaction = failedWithCustomError();
         transaction.payload.entity.log_messages = null;
-        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+        fetchMock.mockResolvedValue(completion(JSON.stringify({ ...ANSWER, failure: ANSWER.headline })));
 
         expect(await explainTransaction(CONTEXT, transaction)).toMatchObject({ isDegraded: true });
+        expect(vi.mocked(Logger.warn).mock.calls).toEqual([
+            [expect.any(String), reported({ kind: 'logs-unavailable', signature: 'signature' })],
+        ]);
     });
 
-    it('should call the model without an error name, report it and mark the answer as degraded when the IDL cannot be read', async () => {
+    it('should report a transaction with a program IDL that could not be fetched', async () => {
+        const transaction = { ...inspected(), hasIdlFailure: true };
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        await explainTransaction(CONTEXT, transaction);
+
+        expect(vi.mocked(Logger.warn).mock.calls).toEqual([
+            [expect.any(String), reported({ kind: 'program-idl', signature: 'signature' })],
+        ]);
+    });
+
+    it('should mark an answer as degraded and send no report when a program IDL is broken', async () => {
+        fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
+
+        expect(await explainTransaction(CONTEXT, { ...inspected(), hasUnreadableIdl: true })).toMatchObject({
+            isDegraded: true,
+        });
+        expect(Logger.warn).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['has no name for the code', undefined, true],
+        ['has no name, while the other IDL names the code', 'SlippageExceeded', false],
+    ])('should mark the answer as degraded only when an unreadable IDL %s', async (_case, name, isDegraded) => {
+        vi.mocked(resolveProgramIdlNames).mockImplementationOnce(async (_url, _program, { onUnreadable }) => {
+            onUnreadable?.();
+            return { programName: undefined, resolveErrorName: () => name, resolveInstructionName: undefined };
+        });
+        fetchMock.mockResolvedValue(completion(JSON.stringify({ ...ANSWER, failure: ANSWER.headline })));
+
+        expect(await explainTransaction(CONTEXT, failedWithCustomError())).toMatchObject({
+            isDegraded,
+            response: { status: 'ok' },
+        });
+        expect(Logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('should call the model without an error name, mark the answer as degraded and log it outside Sentry when the IDL cannot be read', async () => {
         vi.mocked(resolveProgramIdlNames).mockRejectedValueOnce(new TypeError('name is not a string'));
         fetchMock.mockResolvedValue(completion(JSON.stringify(ANSWER)));
 
@@ -538,7 +582,7 @@ describe('explainTransaction', () => {
         expect(readModelInput()).not.toHaveProperty('error_name');
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            reported({ kind: 'idl-build', signature: 'signature' }),
+            expect.not.objectContaining({ sentry: expect.anything() }),
         );
     });
 

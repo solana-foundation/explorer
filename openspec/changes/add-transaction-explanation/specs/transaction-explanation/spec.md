@@ -2,7 +2,7 @@
 
 ### Requirement: The server SHALL build the model input from a transaction it fetched itself
 
-The route SHALL take the version, the cluster and the signature from its path, and SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0, version 1 and version 2. The browser SHALL put the base58 key of the transaction into the path, whichever form of the ID the reader opened.
+The route SHALL take the signature from its path and the version from the query parameter `v`, and SHALL explain mainnet transactions only. It SHALL put no request data into the prompt. The card SHALL render only on mainnet, for the legacy version, version 0, version 1 and version 2. The browser SHALL put the base58 key of the transaction into the path, whichever form of the ID the reader opened.
 
 The server SHALL read the transaction through the server RPC, and SHALL NOT use the RPC endpoints of `/mcp`.
 
@@ -248,6 +248,15 @@ The model input SHALL hold the program name and the instruction name that the na
 - **WHEN** a Stake Program instruction to withdraw does not decode
 - **THEN** the model input SHALL hold the type `Withdraw` for the instruction
 
+### Requirement: The model input SHALL name the buffer of a loader write
+
+The model input SHALL hold the roles `buffer` and `authority` for an `initializeBuffer` and a `write` instruction of the BPF Upgradeable Loader.
+
+#### Scenario: Write to a buffer
+
+- **WHEN** a transaction writes program data to a buffer
+- **THEN** the model input SHALL give the first account of the instruction the role `buffer`
+
 ### Requirement: Text of an unknown author SHALL NOT reach the model
 
 `@entities/untrusted-text` SHALL parse the program logs, the decoded arguments, and the names of programs, instructions, and errors into typed values. The model input SHALL be built from those values only. The model input SHALL hold a marker in place of free text in an argument.
@@ -360,12 +369,12 @@ The version of an answer SHALL be `PROMPT_VERSION`, followed by `-` and the valu
 
 #### Scenario: IDL that cannot be read
 
-- **WHEN** the IDL fetch for the error name succeeds and no name can be built from the IDL
+- **WHEN** the IDL fetch for the error name succeeds, and the IDL is not valid or no name can be built from it
 - **THEN** the route SHALL call the model without an error name, and SHALL give the response a `max-age` and an `s-maxage` of 15 minutes
 
 #### Scenario: Lookup fails before the model call
 
-- **WHEN** an IDL fetch of a called program fails, or the token lookup is unavailable, and the model gives a valid answer
+- **WHEN** an IDL of a called program cannot be fetched or read, or the token lookup is unavailable, and the model gives a valid answer
 - **THEN** the route SHALL respond `200` with the explanation and a `max-age` and an `s-maxage` of 15 minutes
 
 #### Scenario: Transaction without metadata
@@ -446,7 +455,7 @@ No response to a provider failure SHALL be cached.
 
 ### Requirement: Each failure SHALL reach an operator without the RPC host
 
-The server SHALL report each failed transaction fetch, transaction that is not found, transaction without metadata, IDL fetch for the error name, BotID check, and model call to Sentry once, with the signature. A failed token lookup SHALL be reported once. No log SHALL hold the host or the URL of an RPC endpoint.
+The server SHALL report each failed transaction fetch, transaction that is not found, transaction without metadata, IDL fetch for the error name, BotID check, and model call to Sentry once, with the signature. It SHALL also report once each transaction with a failed IDL fetch of a called program, and each failed transaction without logs. It SHALL NOT report an IDL that cannot be read. A failed token lookup SHALL be reported once. No log SHALL hold the host or the URL of an RPC endpoint.
 
 #### Scenario: Rejected answer
 
@@ -475,7 +484,7 @@ The server SHALL report each failed transaction fetch, transaction that is not f
 
 ### Requirement: The card SHALL show one state for each response the browser can receive
 
-The card SHALL read the status code before the body, and SHALL parse a `200` body with a `superstruct` struct. The card SHALL show the reason `rejected`, `too-large` or `paused` for that `status` in a `200` body. The card SHALL show a retry button for the reasons `error`, `paused` and `rate-limited` only.
+The card SHALL read the status code before the body, and SHALL parse a `200` body with a `superstruct` struct. The card SHALL show the reason `rejected`, `too-large` or `paused` for that `status` in a `200` body. The card SHALL show a retry button for the reasons `error`, `invalid-body`, `paused` and `rate-limited` only.
 
 #### Scenario: Rate limit from the firewall
 
@@ -492,9 +501,14 @@ The card SHALL read the status code before the body, and SHALL parse a `200` bod
 - **WHEN** the route answers `410`
 - **THEN** the card SHALL show the `outdated` reason, which tells the reader to reload the page
 
+#### Scenario: Body that fails the struct
+
+- **WHEN** the route answers `200` with a JSON body that fails the struct
+- **THEN** the card SHALL show the `invalid-body` reason with a retry button, and SHALL report the field that failed
+
 #### Scenario: Any other failure
 
-- **WHEN** the route answers `200` with a body that fails the struct, or the platform answers `503` for a failed function, or the request fails on the network
+- **WHEN** the route answers `200` with a body that is not JSON, or the platform answers `503` for a failed function, or the request fails on the network
 - **THEN** the card SHALL show the `error` reason with a retry button, not the `paused` reason
 
 ### Requirement: The card SHALL send its events to GA4

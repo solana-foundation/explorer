@@ -5,6 +5,7 @@ import {
     IDL_ERROR__IDL_ADDRESS_MISMATCH,
     IDL_ERROR__IDL_FETCH_FAILED,
     IDL_ERROR__IDL_NOT_FOUND,
+    IDL_ERROR__IDL_PARSE_FAILED,
     type IdlClient,
     type IdlError,
 } from '@explorer/idl-decode';
@@ -39,9 +40,27 @@ function createIdlRpc(cluster: SupportedCluster, rpcEndpoints: Record<SupportedC
     return createSolanaRpc(resolveRpcEndpoint(cluster, rpcEndpoints));
 }
 
-type FetchOutcome = { fetched: PublishedIdlClient } | { error: IdlError } | { rejected: unknown };
+type FetchOutcome =
+    | { fetched: PublishedIdlClient }
+    | { error: IdlError; hasFailedRead: boolean }
+    | { rejected: unknown };
 
 async function fetchOnChain(programAddress: string, rpc: IdlFetcherRpc): Promise<FetchOutcome> {
+    let hasFailedRead = false;
+    // `IDL_ERROR__IDL_FETCH_FAILED` also covers corrupt PMP bytes, so only the reads tell an outage from them.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the IDL fetchers read accounts and nothing else
+    const trackedRpc = {
+        getAccountInfo: (...args: Parameters<IdlFetcherRpc['getAccountInfo']>) => ({
+            send: async (options?: { abortSignal?: AbortSignal }) => {
+                try {
+                    return await rpc.getAccountInfo(...args).send(options);
+                } catch (error) {
+                    hasFailedRead = true;
+                    throw error;
+                }
+            },
+        }),
+    } as unknown as IdlFetcherRpc;
     try {
         // The signal binds the account reads only: a url-sourced PMP payload goes through global
         // fetch, so the race is what keeps that leg from stalling the whole response.
@@ -49,12 +68,12 @@ async function fetchOnChain(programAddress: string, rpc: IdlFetcherRpc): Promise
             fetchOnChainIdlClient(programAddress, {
                 abortSignal: AbortSignal.timeout(RPC_REQUEST_TIMEOUT_MS),
                 anchor: !PROGRAMS_WITHOUT_ANCHOR_IDL.has(programAddress),
-                rpc,
+                rpc: trackedRpc,
             }),
             RPC_REQUEST_TIMEOUT_MS,
             'IDL resolution',
         );
-        return error ? { error } : { fetched };
+        return error ? { error, hasFailedRead } : { fetched };
     } catch (rejected) {
         // every data outcome is an error-first Result, so a rejection is a timeout or a bug
         return { rejected };
@@ -96,14 +115,17 @@ function toErrorDiscovery(error: IdlError): IdlDiscoveryResult {
     }
 }
 
+/** `unavailable`: a read failed. `unreadable`: the published IDL is broken until its author repairs it. */
+export type IdlFailure = 'unavailable' | 'unreadable';
+
 /**
- * Resolver for the decode cascade — every failure resolves `null`, never rejects. `onUnavailable` runs for a failure
- * that a later fetch can fix, so a caller can tell it from a program without a usable IDL.
+ * Resolver for the decode cascade — every failure resolves `null`, never rejects. `onFailure` runs when a later fetch
+ * can give an IDL, so a caller can tell the failure from a program without an IDL.
  */
 export function createIdlClientResolver(
     rpcEndpoints: Record<SupportedCluster, string>,
     logger: InspectorLogger,
-    onUnavailable?: () => void,
+    onFailure?: (failure: IdlFailure) => void,
 ): ResolveIdlClient {
     return async (programAddress, cluster) => {
         const outcome = await fetchOnChain(programAddress, createIdlRpc(cluster, rpcEndpoints));
@@ -116,12 +138,11 @@ export function createIdlClientResolver(
                 error: toSafeError(outcome.rejected),
                 programAddress,
             });
-            onUnavailable?.();
+            onFailure?.('unavailable');
             return null;
         }
-        if (outcome.error.code === IDL_ERROR__IDL_FETCH_FAILED && !isUrlHosted(outcome.error)) {
-            onUnavailable?.();
-        }
+        const failure = toIdlFailure(outcome);
+        if (failure) onFailure?.(failure);
         // the cascade falls back to raw decoding either way, so only "no IDL published" is unremarkable
         if (outcome.error.code !== IDL_ERROR__IDL_NOT_FOUND) {
             logger.warn(ns('idl client resolution failed'), {
@@ -132,6 +153,12 @@ export function createIdlClientResolver(
         }
         return null;
     };
+}
+
+function toIdlFailure({ error, hasFailedRead }: { error: IdlError; hasFailedRead: boolean }): IdlFailure | undefined {
+    if (hasFailedRead) return 'unavailable';
+    if (error.code === IDL_ERROR__IDL_PARSE_FAILED) return 'unreadable';
+    return error.code === IDL_ERROR__IDL_FETCH_FAILED && !isUrlHosted(error) ? 'unreadable' : undefined;
 }
 
 function describeRejection(rejected: unknown): string {

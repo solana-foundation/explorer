@@ -8,6 +8,7 @@ import {
     parseName,
 } from '@entities/untrusted-text/server';
 import type { BalanceChange, InspectedTransaction, TransactionInstructionEntry } from '@explorer/entity-inspector';
+import { BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL } from '@explorer/parsers';
 import { formatDecimal } from '@explorer/utils';
 import { toLegacyPublicKey } from '@shared/lib/web3js-compat';
 import { address, getBase58Encoder, getU32Decoder, type ReadonlyUint8Array } from '@solana/kit';
@@ -122,7 +123,7 @@ export function buildModelInput(
         }
         const type = toName(names.name);
         if (!instruction.decoded) return { ...base, ...(type === undefined ? {} : { type }) };
-        const { accounts: roles, info } = instruction.decoded;
+        const { accounts: roles = getBufferRoles(instruction), info } = instruction.decoded;
         const amount = getInstructionAmount(instruction);
         return {
             ...base,
@@ -212,6 +213,14 @@ function resolveUndecodedNames(
             programId: toLegacyPublicKey(address(programAddress)),
         }),
     });
+}
+
+// The decoder calls the buffer `account`, as the RPC does, and the model then takes it for the program.
+function getBufferRoles({ accounts, decoded, source }: InstructionEntry): Record<string, string> | undefined {
+    if (source !== 'bundled' || decoded?.program !== BPF_UPGRADEABLE_LOADER_PROGRAM_LABEL) return undefined;
+    if (decoded.type !== 'initializeBuffer' && decoded.type !== 'write') return undefined;
+    const [buffer, authority] = accounts;
+    return buffer && authority ? { authority, buffer } : undefined;
 }
 
 function getInstructionAmount({ data, decoded, program_id: programAddress }: InstructionEntry): Amount | undefined {

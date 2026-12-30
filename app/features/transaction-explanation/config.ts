@@ -6,6 +6,7 @@ export const EXPLANATION_CLUSTER = { id: Cluster.Mainnet, slug: 'mainnet-beta' }
 /**
  * Changes with every edit of the prompt, the model input, the parse, or `ExplanationResponseStruct`. The CDN and the
  * browser keep an answer for a year, so an old body that fails a changed struct fails on every retry.
+ * Before the first production release it stays '1', because only previews hold answers.
  */
 export const PROMPT_VERSION = '1';
 

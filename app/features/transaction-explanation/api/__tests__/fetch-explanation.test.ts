@@ -83,7 +83,7 @@ describe('fetchExplanation', () => {
         ['refused', 'the status of the bot response', () => Response.json({ error: 'bot' }, { status: 401 })],
         ['outdated', 'a 410', () => Response.json({ error: 'x' }, { status: 410 })],
         [
-            'error',
+            'invalid-body',
             'a 200 body that fails the struct',
             () => Response.json({ explanation: { kind: 'swap' }, status: 'ok' }),
         ],
@@ -96,13 +96,20 @@ describe('fetchExplanation', () => {
     });
 
     it('should report a body that fails the struct from the browser', async () => {
-        fetchMock.mockResolvedValue(Response.json({ explanation: { kind: 'swap' }, status: 'ok' }));
+        fetchMock.mockResolvedValue(Response.json({ explanation: { ...EXPLANATION, headline: 'Paid' }, status: 'ok' }));
 
         await fetchExplanation(SIGNATURE);
 
         expect(Logger.warn).toHaveBeenCalledWith(
             expect.any(String),
-            reported({ query: '', signature: SIGNATURE }, 'always'),
+            reported(
+                {
+                    failures: expect.arrayContaining(['explanation.headline: array']),
+                    query: '',
+                    signature: SIGNATURE,
+                },
+                'always',
+            ),
         );
     });
 

@@ -29,6 +29,8 @@ export type InspectedTransaction = {
     balanceChanges: BalanceChange[];
     /** The names in each fetched IDL, by program address. They also name an instruction that did not decode. */
     idlNames: ReadonlyMap<string, IdlNames>;
+    /** Whether a published IDL is broken, so an instruction can lack a decode until the author repairs the IDL. */
+    hasUnreadableIdl: boolean;
     /** Whether an IDL fetch failed, so an instruction can lack a decode that a later call gives. */
     hasIdlFailure: boolean;
     hasSignatureStatus: boolean;
@@ -42,7 +44,7 @@ export async function inspectTransaction(
     signature: string,
     cluster: SupportedCluster,
     dependencies: TransactionInspectorDependencies,
-): Promise<Omit<InspectedTransaction, 'hasIdlFailure' | 'idlNames'> | null> {
+): Promise<Omit<InspectedTransaction, 'hasIdlFailure' | 'hasUnreadableIdl' | 'idlNames'> | null> {
     const logger = dependencies.logger ?? consoleLogger;
     const [transactionProbe, signatureStatus] = await Promise.all([
         dependencies.fetchTransaction(signature, cluster),
@@ -94,8 +96,10 @@ export function createTransactionInspector(
     return async (signature, cluster) => {
         assertValidRpcEndpoint(cluster, config.rpcEndpoints[cluster]);
         let hasIdlFailure = false;
-        const fetchIdlClient = createIdlClientResolver(config.rpcEndpoints, logger, () => {
-            hasIdlFailure = true;
+        let hasUnreadableIdl = false;
+        const fetchIdlClient = createIdlClientResolver(config.rpcEndpoints, logger, failure => {
+            if (failure === 'unavailable') hasIdlFailure = true;
+            else hasUnreadableIdl = true;
         });
         const idlNames = new Map<string, IdlNames>();
         const resolveIdlClient: ResolveIdlClient = async (programAddress, idlCluster) => {
@@ -104,6 +108,6 @@ export function createTransactionInspector(
             return client;
         };
         const inspected = await inspectTransaction(signature, cluster, { ...dependencies, resolveIdlClient });
-        return inspected && { ...inspected, hasIdlFailure, idlNames };
+        return inspected && { ...inspected, hasIdlFailure, hasUnreadableIdl, idlNames };
     };
 }

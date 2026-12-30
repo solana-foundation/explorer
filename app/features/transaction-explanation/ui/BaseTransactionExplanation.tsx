@@ -31,6 +31,7 @@ type Props = {
 
 const REASON_TEXT: Record<UnavailableReason, string> = {
     error: 'The explanation did not load.',
+    'invalid-body': 'The explanation did not load.',
     outdated: 'This page is out of date. Reload the page to explain this transaction.',
     paused: 'Explanations are paused. Try again later.',
     'rate-limited': 'Too many requests. Try again in a minute.',
@@ -40,7 +41,7 @@ const REASON_TEXT: Record<UnavailableReason, string> = {
 };
 
 // A second request can give another answer. A rejected answer stays in the browser cache, so a retry reads it again.
-const RETRYABLE_REASONS: readonly UnavailableReason[] = ['error', 'paused', 'rate-limited'];
+const RETRYABLE_REASONS: readonly UnavailableReason[] = ['error', 'invalid-body', 'paused', 'rate-limited'];
 
 export function BaseTransactionExplanation({ state, isOpen, panelId, instructionCount, onRetry }: Props) {
     return (

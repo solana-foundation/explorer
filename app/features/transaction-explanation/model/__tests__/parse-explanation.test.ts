@@ -19,8 +19,9 @@ const CONTEXT: ParseContext = {
     labels: explorerLabels('Token', 'Token2022'),
 };
 
+/** Takes each sentence as a list of segments, and gives it the shape of the contract. */
 function output(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-    return {
+    const answer: Record<string, unknown> = {
         failure: null,
         headline: [
             { text: 'Swapped ', type: 'text' },
@@ -29,6 +30,7 @@ function output(overrides: Record<string, unknown> = {}): Record<string, unknown
             { index: 1, type: 'amount' },
         ],
         kind: 'swap',
+        note: null,
         steps: [
             {
                 instructions: [2, 3],
@@ -40,6 +42,10 @@ function output(overrides: Record<string, unknown> = {}): Record<string, unknown
         ],
         ...overrides,
     };
+    const sentences = ['failure', 'headline', 'note'].flatMap(field =>
+        Array.isArray(answer[field]) ? [[field, { segments: answer[field] }] as const] : [],
+    );
+    return { ...answer, ...Object.fromEntries(sentences) };
 }
 
 function withText(text: string, context: ParseContext = CONTEXT) {
@@ -79,10 +85,19 @@ describe('parseExplanation', () => {
 
     it.each([
         ['an index that is a string', output({ headline: [{ index: '0', type: 'account' }] })],
-        ['an output cut before the object is complete', '{"kind":"swap","headline":[{"type":"te'],
+        ['an output cut before the object is complete', '{"kind":"swap","headline":{"segments":[{"type":"te'],
         ['no output', undefined],
     ])('should reject %s', (_name, modelOutput) => {
         expect(parseExplanation(modelOutput, CONTEXT)).toMatchObject({ rejectCase: 'struct', status: 'rejected' });
+    });
+
+    it.each(['headline', 'note', 'failure'])('should reject a bare list of segments as the %s', field => {
+        const answer = { ...output(), [field]: [{ text: 'Paid', type: 'text' }] };
+
+        expect(parseExplanation(answer, CONTEXT)).toMatchObject({
+            path: `${field}.segments`,
+            rejectCase: 'struct',
+        });
     });
 
     it.each([
@@ -305,7 +320,7 @@ describe('parseExplanation', () => {
 
     it.each([
         ['a value outside the struct', { kind: 'burn' }, 'kind', 'burn'],
-        ['a segment outside the struct', { headline: [{ account: 0 }] }, 'headline.0', '{"account":0}'],
+        ['a segment outside the struct', { headline: [{ account: 0 }] }, 'headline.segments.0', '{"account":0}'],
         [
             'a link in a step',
             { steps: [{ instructions: [1], segments: [{ text: 'Claim at evil.xyz', type: 'text' }] }] },
@@ -331,11 +346,22 @@ describe('parseExplanation', () => {
             rejectCase: 'struct',
             status: 'rejected',
         });
-        expect(parseExplanation(output({ headline: [{ text: '  ', type: 'text' }] }), CONTEXT)).toMatchObject({
+        expect(parseExplanation(output({ failure: [] }), { ...CONTEXT, failed: true })).toMatchObject({
             rejectCase: 'struct',
             status: 'rejected',
         });
-        expect(parseExplanation(output({ failure: [] }), { ...CONTEXT, failed: true })).toMatchObject({
+    });
+
+    it.each([
+        ['headline', { headline: [{ text: '  ', type: 'text' }] }, 'headline'],
+        ['failure', { failure: [{ text: ' ', type: 'text' }] }, 'failure'],
+        ['step', { steps: [{ instructions: [1], segments: [] }] }, 'steps.0.segments'],
+    ])('should reject a blank %s', (field, overrides, path) => {
+        const context = { ...CONTEXT, failed: field === 'failure' };
+
+        expect(parseExplanation(output(overrides), context)).toMatchObject({
+            detail: 'blank',
+            path,
             rejectCase: 'struct',
             status: 'rejected',
         });
@@ -353,7 +379,7 @@ describe('parseExplanation', () => {
         expect(parseExplanation(output({ note: [{ text: ' ', type: 'text' }] }), CONTEXT)).toMatchObject({
             explanation: { note: null },
         });
-        expect(parseExplanation(output(), CONTEXT)).toMatchObject({ explanation: { note: null } });
+        expect(parseExplanation(output({ note: undefined }), CONTEXT)).toMatchObject({ explanation: { note: null } });
     });
 
     it('should reject a note that states an amount as text', () => {

@@ -131,7 +131,7 @@ Wrong output that remains possible:
 - A program or error name reaches the model, so a crafted name can put a few words into the prompt. The parser of the answer rejects a link, a domain, and a handle.
 - A valid index in the wrong place shows a real amount next to the wrong step. The hand check found none in the headlines of three swaps, and covered no other transaction.
 - A short raw integer passes the rule for numbers in text. Accepted answers in the spike hold "45 lots" and "a commission of 3".
-- A program with no explorer name gets its IDL name as a label, so the parse allows the digits in that name. The upgrade authority of the program writes the IDL, so the upgrade authority chooses text that the model can repeat on the card.
+- A program with no explorer name gets its IDL name as a label, so the parse allows its words and short digit runs, such as `v4`. It does not allow a name that holds an amount-like number. The upgrade authority of the program writes the IDL, so the upgrade authority chooses text that the model can repeat on the card.
 - The "AI-generated" label is the only control for a misleading sentence.
 
 Code and platform:

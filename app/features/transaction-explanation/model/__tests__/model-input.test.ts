@@ -1,6 +1,7 @@
 import { gen } from '@__fixtures__/gen';
 import type { IdlNames, InspectedTransaction } from '@explorer/entity-inspector';
 import { AddressFromString } from '@explorer/parsers';
+import { BPF_UPGRADEABLE_LOADER_PROGRAM_ID } from '@features/decode-instruction-bpf-upgradeable-loader';
 import { address, getBase58Decoder, type ReadonlyUint8Array } from '@solana/kit';
 import { MEMO_PROGRAM_ADDRESS } from '@solana-program/memo';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
@@ -13,6 +14,8 @@ import {
 import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { Cluster } from '@utils/cluster';
 import { describe, expect, it } from 'vitest';
+
+import { decodeInstructionFallback } from '@/app/entity-inspector/server';
 
 import { buildModelInput, findCustomError } from '../model-input';
 import type { Label } from '../parse-explanation';
@@ -42,6 +45,7 @@ function inspected(logMessages: string[] = []): InspectedTransaction {
         hasIdlFailure: false,
         hasSignatureStatus: true,
         hasTokenBalances: true,
+        hasUnreadableIdl: false,
         idlNames: new Map(),
         payload: {
             entity: {
@@ -182,6 +186,44 @@ describe('buildModelInput', () => {
         const { input } = buildModelInput(transaction, OPTIONS);
 
         expect(JSON.parse(input ?? '')).toMatchObject({ instructions: [{ info: { newAuthority: '@a5' } }, {}] });
+    });
+
+    it.each([
+        ['name the buffer that a loader instruction creates', [0, 0, 0, 0], { authority: '@a0', buffer: '@a1' }],
+        // The offset and the length of the bytes follow the number of the instruction.
+        [
+            'name the buffer of a loader write',
+            [1, ...Array.from({ length: 15 }, () => 0)],
+            { authority: '@a0', buffer: '@a1' },
+        ],
+        // The account of this instruction can also be the data of a program.
+        ['name no buffer for a change of the loader authority', [4, 0, 0, 0], undefined],
+    ])('should %s', (_case, bytes, roles) => {
+        const transaction = inspected();
+        const accounts = [TOKEN_ACCOUNT, PAYER];
+        const data = getBase58Decoder().decode(Uint8Array.from(bytes));
+        const decoded = decodeInstructionFallback({
+            accounts: accounts.map(address => ({ address, signer: false, writable: true })),
+            data,
+            programId: BPF_UPGRADEABLE_LOADER_PROGRAM_ID,
+        });
+        if (!decoded) throw new Error('The loader instruction did not decode');
+        transaction.payload.entity.instructions = [
+            {
+                accounts,
+                data,
+                decoded,
+                inner_instructions: [],
+                program_id: BPF_UPGRADEABLE_LOADER_PROGRAM_ID,
+                source: 'bundled',
+            },
+        ];
+
+        const { input } = buildModelInput(transaction, OPTIONS);
+
+        const [instruction] = JSON.parse(input ?? '').instructions;
+        expect(instruction.accounts).toEqual(['@a1', '@a0']);
+        expect(instruction.roles).toEqual(roles);
     });
 
     it('should hold references in place of the addresses and the amount of an inner instruction', () => {

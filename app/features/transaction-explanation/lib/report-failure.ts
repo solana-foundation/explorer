@@ -2,7 +2,14 @@ import { Logger } from '@/app/shared/lib/logger';
 
 export function reportFailure(
     kind:
-        'idl-build' | 'idl-unavailable' | 'metadata-unavailable' | 'overloaded' | 'paused' | 'timeout' | 'token-lookup',
+        | 'idl-unavailable'
+        | 'logs-unavailable'
+        | 'metadata-unavailable'
+        | 'overloaded'
+        | 'paused'
+        | 'program-idl'
+        | 'timeout'
+        | 'token-lookup',
     extras: { signature: string } & Record<string, unknown>,
 ): void {
     // Sentry groups events by message, so the message holds the kind.

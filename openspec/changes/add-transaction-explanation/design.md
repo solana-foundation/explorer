@@ -52,11 +52,12 @@ unavailable   reason         from                                           the 
               refused        the status of BOT_RESPONSE, or 429 with        could not verify the browser
                              x-vercel-mitigated: challenge
               outdated       410                                            reload the page
+              invalid-body   a 200 body that fails the struct               could not load, with a retry button
               error          any other status, a network error,             could not load, with a retry button
-                             or a 200 body that fails the struct
+                             or a 200 body that is not JSON
 ```
 
-The browser reads the status code first. It parses a `200` body with a `superstruct` struct of `ExplanationResponse`, because a firewall response is not JSON. It reports a body that fails the struct to Sentry, because a cached one fails on each retry.
+The browser reads the status code first. It parses a `200` body with a `superstruct` struct of `ExplanationResponse`, because a firewall response is not JSON. It reports a body that fails the struct to Sentry, with the field that failed, because a cached one fails on each retry. Sentry samples browser reports, so the reason `invalid-body` also counts these bodies in GA4.
 
 ## Request flow
 
@@ -107,7 +108,7 @@ The browser reads the status code first. It parses a `200` body with a `superstr
 - `<signature>` is always base58. `fetchExplanation` converts the hex ID of a version 2 transaction with `toTransactionIndexKey`, so both forms of the ID share one cache entry.
 - The version of an answer is `PROMPT_VERSION`. The card sends no version for the first one, and `?v=<version>` for any later one, so the CDN does not serve answers from an earlier prompt or an earlier parse.
 - The URL does not hold the model, because the model is a setting of the server. After a model change, the cached answers of the previous model stay until the cache version or `PROMPT_VERSION` changes.
-- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt without a new version fails the test. Another unit test pins sample response bodies to it, so a response struct that refuses a cached body needs a new version. No test covers a change to the model input or the parse, which need a new version too.
+- A unit test pins a hash of the prompt to `PROMPT_VERSION`. A change to the prompt fails the test until the hash or the version changes. Before the first production release the version stays `1`, because only previews hold answers. Another unit test pins sample response bodies to it, so a response struct that refuses a cached body needs a new version. No test covers a change to the model input or the parse, which need a new version too.
 - `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` adds `-<value>` to the version. A new value and a redeploy leave every cached answer behind. `getExplanationQuery()` builds the query string of the card. The route also accepts the first version as `v`, which opens a second cache entry. It refuses any other query string, so a caller can open at most two entries for a transaction.
 - The request names no cluster, because the feature explains mainnet transactions only.
 - A cacheable response sets `max-age` for the browser and `s-maxage` for the CDN to the same value. The browser counts the age that a response already has in the CDN, so a shorter `max-age` would often arrive expired.
@@ -128,6 +129,10 @@ The sender of a transaction writes its memos, its program logs and the on-chain 
 - For a failed instruction, the model input holds the number of that instruction. For a custom error code it also holds the error name from the IDL of the program that the logs report as failed. The IDL fetch has one retry and a three-second limit. When the IDL gives no name, or cannot be read, the model input has none. When the fetch fails, the route answers 502 and makes no model call, so no answer without the name is cached.
 - The prompt takes the cause of a failure from the error name, from the name of a built-in error in `err`, or from a failure event. With none of them, the failure line says that the reason is not known, and states no cause. The logs can be truncated before the failed program, so the server does not always look up the name. The line then says what did not happen and that the sender paid only the fee.
 
+## Roles of a loader buffer
+
+The decoder of the BPF Upgradeable Loader calls the buffer `account`, as the RPC does. The model then wrote that a buffer write changes the program account. The model input names the buffer and its authority for `initializeBuffer` and `write`. The other instructions name their buffer already, or take an account that can be a buffer or the data of a program.
+
 ## Compute units
 
 A compute unit count has no reference, so `parseExplanation` rejects an answer that states a count of four or more digits.
@@ -146,7 +151,7 @@ A compute unit count has no reference, so `parseExplanation` rejects an answer t
 - The SOL change of the fee payer excludes the fee, as in the Outcome row, so the card and the row state one amount. The model input holds no fee.
 - The server marks each balance change, each token amount that the inspector formats as a UI amount, and the SOL amount of each decoded System Program transfer, with `@m<index>`, the index into `Amounts`. The inspector formats a UI amount only for a token-program instruction whose arguments hold both `amount` and `decimals`. Every other decoded amount stays in the model input as a raw integer, has no reference, and cannot appear on the card.
 - An amount in the response has no scaled UI amount multiplier. The card applies the current multiplier of the mint when it renders the amount, with `toUiAmount`, as the Outcome row does. A multiplier applied on the server would stay in the cached answer after it changes. The Outcome row scales the two balances and not their difference, so the last digit can differ by one.
-- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder or its on-chain IDL gives. Each label holds its source: the explorer, the token list, or the program. An author chooses the names of a program and of its errors, so those names have the source `program`. The model cannot read a name from an address it does not see.
+- The model input has one label list: the explorer's program name on mainnet or the symbol of a verified token for each account that has one. A program that the explorer does not name on mainnet gets the name that its decoder or its on-chain IDL gives. The model receives the text of a label only. The server keeps the source of each label for `parseExplanation`: the explorer, the token list, or the program. An author chooses the names of a program and of its errors, so those names have the source `program`. The model cannot read a name from an address it does not see.
 - An instruction that did not decode gets the names that `resolveNamesFromData` and `applyNameSources` of `@entities/transaction-data` give. They read the IDLs that the inspector already fetched, so naming makes no RPC request. Without a known instruction name, the model input holds only the program.
 
 ## Model and keys
@@ -178,7 +183,7 @@ type Accounts = string[]; // every account key of the transaction, lookup-table 
 type Amount = { asset: "sol"; amount: string } | { asset: "token"; amount: string; mint: string }; // a UI amount
 type Amounts = Amount[]; // each balance change, each token amount the inspector formats as a UI amount, and each SOL transfer
 
-// The model returns an explanation of ModelSegment.
+// The model writes each sentence as { segments: ModelSegment[] }.
 type ModelSegment =
     | { type: "text"; text: string }
     | { type: "account"; index: number } // into Accounts
@@ -199,13 +204,15 @@ type Explanation<S> = {
 };
 ```
 
+The model writes the headline, each step, the note, and the failure in one shape: an object with `segments`. An earlier prompt asked for a bare list everywhere but in a step. The model of `DEFAULT_MODEL` then wrote the shape of a step for the headline too, and the struct rejected the answer. A parser that accepts both shapes was rejected, because the contract would then allow answers that the prompt does not describe.
+
 Each segment has a `type` tag, so the struct, the parser, and the card tell the variants apart by one field. The parser reads a missing `note` as `null`, so an answer without the field is not rejected.
 
 Native SOL is its own `asset`, because it has no mint. With the wrapped SOL mint, the card would label native SOL as WSOL.
 
 `parseExplanation` rejects the whole answer in these cases:
 
-- the output does not match the struct, or its `headline` holds only blank text
+- the output does not match the struct, or its `headline`, its `failure`, or a step holds only blank text
 - an `index` is outside its list
 - an `instructions` number is not an instruction of the transaction
 - a `text` segment contains a base58 run as long as an address, so the model cannot write an address as plain text. A name from the label list with no valid address in it is exempt, because an error name can be as long
@@ -254,6 +261,7 @@ no retry             the route makes one `fetch` call and never repeats it
 - A failure that needs an operator, such as a rejected key or an unset one, goes through `Logger.panic`. Any other failure is a warning that holds its `kind`. A rejected answer is a warning that holds its `rejectCase`.
 - The route flushes Sentry after the response. The Sentry SDK flushes a route handler in webpack builds only, and Vercel can freeze the function before a queued event leaves it.
 - The model input is behind `TRANSACTION_EXPLANATION_DEBUG`, because it is needed only while the cause of a rejected answer is not known.
+- An answer that is cached for 15 minutes after a failed IDL fetch or without logs has its own kind, `program-idl` or `logs-unavailable`. Without the event, an operator would see only more model calls. An IDL that cannot be read sends no event, because it fails on each request until its author repairs it.
 - A refused request sends no event: a `400`, a `401`, a `410`, and the `404` of a feature that is off.
 - `lookupTokenInfos` reports its own failed requests, without the signature, so the feature reports only a lookup that throws.
 - `toSafeError` reduces an upstream error to its name, its message without hosts, and the first code along its `cause` chain. The `cause` of a transport error names the private RPC host, and the console prints the `cause`.

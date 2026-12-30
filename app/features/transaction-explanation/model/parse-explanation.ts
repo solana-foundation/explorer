@@ -63,9 +63,9 @@ export function parseExplanation(output: unknown, context: ParseContext): Parsed
         });
     }
 
-    const headline = parseSentence(context, 'headline', answer.headline);
-    const failure = parseSentence(context, 'failure', answer.failure ?? []);
-    const note = parseSentence(context, 'note', answer.note ?? []);
+    const headline = parseSentence(context, 'headline', answer.headline.segments);
+    const failure = parseSentence(context, 'failure', answer.failure?.segments ?? []);
+    const note = parseSentence(context, 'note', answer.note?.segments ?? []);
     const steps = answer.steps.map(({ instructions, segments }, index) => ({
         ...parseSentence(context, `steps.${index}.segments`, segments),
         instructions: [...new Set(instructions)],
@@ -73,7 +73,13 @@ export function parseExplanation(output: unknown, context: ParseContext): Parsed
     for (const sentence of [headline, failure, note, ...steps]) {
         if (sentence.rejection) return rejected(sentence.rejection);
     }
-    if (isBlank(headline.segments)) return rejected({ detail: 'blank', path: 'headline', rejectCase: 'struct' });
+    const required = [
+        { path: 'headline', segments: headline.segments },
+        ...(answer.failure ? [{ path: 'failure', segments: failure.segments }] : []),
+        ...steps.map(({ segments }, index) => ({ path: `steps.${index}.segments`, segments })),
+    ];
+    const blank = required.find(({ segments }) => isBlank(segments));
+    if (blank) return rejected({ detail: 'blank', path: blank.path, rejectCase: 'struct' });
 
     return {
         explanation: {

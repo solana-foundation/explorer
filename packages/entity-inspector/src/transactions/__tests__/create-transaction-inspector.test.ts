@@ -4,14 +4,15 @@ import { gen } from '../../__tests__/gen.js';
 import { createTransactionInspector } from '../inspect-transaction.js';
 
 const rpc = vi.hoisted(() => ({ fetchSignatureStatus: vi.fn(), fetchTransaction: vi.fn() }));
-const idl = vi.hoisted(() => ({ client: null as unknown, isUnavailable: false }));
+const idl = vi.hoisted(() => ({ client: null as unknown, failure: undefined as string | undefined }));
 
 vi.mock('../../rpc/rpc.js', () => ({ createRpcClient: () => rpc }));
 vi.mock('../../enrichments/idl-clients.js', () => ({
-    createIdlClientResolver: (_endpoints: unknown, _logger: unknown, onUnavailable: () => void) => async () => {
-        if (idl.isUnavailable) onUnavailable();
-        return idl.client;
-    },
+    createIdlClientResolver:
+        (_endpoints: unknown, _logger: unknown, onFailure: (failure: string) => void) => async () => {
+            if (idl.failure) onFailure(idl.failure);
+            return idl.client;
+        },
 }));
 
 const SIGNATURE = '5DUyKAoiJK1teBs1d3UGX2W1q3TdoUndiV2s5SEoTmdDbKdQ3C3QDT2g4UKEubUpG7foypAmZoXPXKdooPrWnhoB';
@@ -37,7 +38,7 @@ const PROBE = {
 describe('createTransactionInspector', () => {
     beforeEach(() => {
         idl.client = null;
-        idl.isUnavailable = false;
+        idl.failure = undefined;
         rpc.fetchTransaction.mockResolvedValue(PROBE);
         rpc.fetchSignatureStatus.mockResolvedValue({ value: { confirmationStatus: 'finalized', confirmations: null } });
     });
@@ -66,14 +67,20 @@ describe('createTransactionInspector', () => {
         expect(logger.warn).toHaveBeenCalledTimes(1);
     });
 
-    it('should report a failed IDL fetch for the transaction that needed it only', async () => {
+    it('should tell a failed IDL fetch from an unreadable IDL, for the transaction that needed it only', async () => {
         const inspectTransaction = createTransactionInspector({ rpcEndpoints: ENDPOINTS });
 
-        idl.isUnavailable = true;
-        expect(await inspectTransaction(SIGNATURE, 'mainnet-beta')).toMatchObject({ hasIdlFailure: true });
+        idl.failure = 'unavailable';
+        expect(await inspectTransaction(SIGNATURE, 'mainnet-beta')).toMatchObject({
+            hasIdlFailure: true,
+            hasUnreadableIdl: false,
+        });
 
-        idl.isUnavailable = false;
-        expect(await inspectTransaction(SIGNATURE, 'mainnet-beta')).toMatchObject({ hasIdlFailure: false });
+        idl.failure = 'unreadable';
+        expect(await inspectTransaction(SIGNATURE, 'mainnet-beta')).toMatchObject({
+            hasIdlFailure: false,
+            hasUnreadableIdl: true,
+        });
     });
 
     it('should return the names in the IDL of a program whose instruction did not decode', async () => {

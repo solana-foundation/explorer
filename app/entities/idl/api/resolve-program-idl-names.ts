@@ -16,12 +16,13 @@ import type { ProgramIdlPair } from './types';
  * program whose IDLs give no program name, no usable discriminator table and no errors.
  * @param url - The RPC URL to resolve against
  * @param programId - The program whose IDLs to read
- * @param backoffOptions - Retry configuration for handling RPC failures
+ * @param options - Retry configuration for handling RPC failures. `onUnreadable` runs when an IDL is published and
+ * cannot be read, which the returned names do not show
  */
 export async function resolveProgramIdlNames(
     url: string,
     programId: string,
-    backoffOptions: BackoffOptions,
+    { onUnreadable, ...backoffOptions }: BackoffOptions & { onUnreadable?: () => void },
 ): Promise<ProgramIdlNames | undefined> {
     if (NON_ANCHOR_PROGRAMS.has(programId)) return undefined;
 
@@ -34,6 +35,7 @@ export async function resolveProgramIdlNames(
         ...backoffOptions,
         shouldRetry: backoffOptions.shouldRetry ?? isRetryableError,
     })) as ProgramIdlPair;
+    if (idls.hasUnreadableIdl) onUnreadable?.();
 
     return buildProgramIdlNames([idls.programMetadataIdl, idls.anchorIdl], programId);
 }

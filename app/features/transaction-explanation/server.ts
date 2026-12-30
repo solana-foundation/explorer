@@ -48,7 +48,10 @@ export async function explainTransaction(
     if (errorName?.kind === 'unavailable') return { kind: 'idl-unavailable' };
     // Without the logs, the reason of a failure can be missing, and a later fetch can give them.
     const hasNoFailureLogs = status === 'failed' && !inspected.payload.entity.log_messages;
-    const isDegraded = inspected.hasIdlFailure || isUnavailable || hasNoFailureLogs || errorName?.kind === 'unreadable';
+    if (inspected.hasIdlFailure) reportFailure('program-idl', { signature });
+    if (hasNoFailureLogs) reportFailure('logs-unavailable', { signature });
+    const hasUnreadableIdl = inspected.hasUnreadableIdl || errorName?.kind === 'unreadable';
+    const isDegraded = inspected.hasIdlFailure || hasUnreadableIdl || isUnavailable || hasNoFailureLogs;
     const { context, input } = buildModelInput(inspected, {
         cluster,
         errorName: errorName?.kind === 'resolved' ? errorName.name : undefined,
