@@ -7,6 +7,8 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rpcStub } from '@/app/__tests__/mock-rpc';
+import { reported } from '@/app/__tests__/rpc-errors';
+import { Logger } from '@/app/shared/lib/logger';
 
 const { useClusterMock, getTokenAccountsByOwner } = vi.hoisted(() => ({
     getTokenAccountsByOwner: vi.fn(),
@@ -18,7 +20,7 @@ vi.mock('@providers/cluster', async importOriginal => {
     return { ...actual, useCluster: useClusterMock };
 });
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({ getRpc: () => rpcStub({ getTokenAccountsByOwner }) }));
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: () => rpcStub({ getTokenAccountsByOwner }) }));
 
 import { makeAccount } from '@entities/account/__fixtures__/account';
 import { MockAccountsProvider } from '@storybook-config/__mocks__/MockAccountsProvider';
@@ -97,6 +99,15 @@ function TestComponent() {
     );
 }
 
+function renderFailedTokens() {
+    render(
+        <TokensProvider>
+            <TestComponent />
+        </TokensProvider>,
+    );
+    return waitFor(() => expect(screen.getByTestId('fetch-status').textContent).toBe(String(FetchStatus.FetchFailed)));
+}
+
 function renderTokens() {
     render(
         <TokensProvider>
@@ -109,7 +120,12 @@ function renderTokens() {
 describe('should fetch account token holdings without enrichment', () => {
     beforeEach(() => {
         const selection = clusterSelection(Cluster.Devnet);
-        useClusterMock.mockReturnValue({ ...selection, selection, url: clusterUrl(selection) });
+        useClusterMock.mockReturnValue({
+            ...selection,
+            selection,
+            target: { provider: 'default', url: clusterUrl(selection) },
+            url: clusterUrl(selection),
+        });
     });
 
     afterEach(() => {
@@ -140,15 +156,31 @@ describe('should fetch account token holdings without enrichment', () => {
             .mockResolvedValueOnce({ context: { slot: 0n }, value: [tokenAccount] })
             .mockResolvedValueOnce({ context: { slot: 0n }, value: [] });
 
-        render(
-            <TokensProvider>
-                <TestComponent />
-            </TokensProvider>,
-        );
+        await renderFailedTokens();
+    });
 
-        await waitFor(() =>
-            expect(screen.getByTestId('fetch-status').textContent).toBe(String(FetchStatus.FetchFailed)),
+    // No server sees this request, so the browser has to report it.
+    it('should report a failure on a public cluster, with the reason', async () => {
+        const reason = new Error('rpc down');
+        getTokenAccountsByOwner.mockRejectedValue(reason);
+
+        await renderFailedTokens();
+
+        expect(Logger.error).toHaveBeenCalledWith(
+            expect.objectContaining({ cause: reason }),
+            reported({ cluster: Cluster.Devnet }, 'rpc'),
         );
+    });
+
+    it('should not report a failure of a custom endpoint, which belongs to the visitor', async () => {
+        const selection = clusterSelection(Cluster.Custom, 'https://custom.rpc.address/secret-key');
+        const url = clusterUrl(selection);
+        useClusterMock.mockReturnValue({ ...selection, selection, target: { provider: 'default', url }, url });
+        getTokenAccountsByOwner.mockRejectedValue(new Error('rpc down'));
+
+        await renderFailedTokens();
+
+        expect(Logger.error).not.toHaveBeenCalled();
     });
 
     it('should query both token programs and merge the holdings', async () => {

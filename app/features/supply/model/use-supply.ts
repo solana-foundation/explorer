@@ -7,22 +7,22 @@ import useSWR from 'swr';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { fetchSupplyFromRoute, fetchSupplyFromRpc, isRetryableSupplyError } from '../api/fetch-supply';
-import type { Supply } from '../lib/supply';
+import {
+    fetchSupplyFromRoute,
+    fetchSupplyFromRpc,
+    isRetryableSupplyError,
+    type SupplyAnswer,
+} from '../api/fetch-supply';
 
 /** `unavailable` is an answer no retry can change, so nothing offers a button for it. */
-export type SupplyState =
-    | { kind: 'loading' }
-    | { kind: 'failed'; retry: () => void }
-    | { kind: 'unavailable' }
-    | { kind: 'ready'; supply: Supply };
+export type SupplyState = { kind: 'loading' } | { kind: 'failed'; retry: () => void } | SupplyAnswer;
 
 // Capped, because an endpoint that has failed this often will not answer on the next try either.
 export const ERROR_RETRY_COUNT = 3;
 
 /** Starts on mount rather than waiting for the cluster health check. */
 export function useSupply(): SupplyState {
-    const { cluster, connectableUrl } = useCluster();
+    const { cluster, connectableUrl, target } = useCluster();
 
     // Which endpoint answers also decides what asking again costs, so the config below needs it too.
     const direct = connectableUrl !== undefined && shouldUseDirectRpc(cluster, connectableUrl);
@@ -32,7 +32,9 @@ export function useSupply(): SupplyState {
     const { data, error, mutate } = useSWR(
         connectableUrl && (['supply', cluster, connectableUrl] as const),
         ([, keyCluster, endpoint]: readonly ['supply', Cluster, ConnectableUrl]) =>
-            shouldUseDirectRpc(keyCluster, endpoint) ? fetchSupplyFromRpc(endpoint) : fetchSupplyFromRoute(keyCluster),
+            shouldUseDirectRpc(keyCluster, endpoint)
+                ? fetchSupplyFromRpc({ ...target, url: endpoint })
+                : fetchSupplyFromRoute(keyCluster),
         {
             errorRetryCount: ERROR_RETRY_COUNT,
             onError: fetchError => {
@@ -67,9 +69,9 @@ export function useSupply(): SupplyState {
 
     // Before `error`, because a figure in hand beats a failed refresh.
     if (data !== undefined) {
-        return { kind: 'ready', supply: data };
+        return data;
     }
-    // Only the route classifies its failures, so the direct path never reaches `unavailable`.
+    // Only the route classifies its failures, so a failure on the direct path is never `unavailable`.
     if (error) {
         return isRetryableSupplyError(error) ? { kind: 'failed', retry } : { kind: 'unavailable' };
     }

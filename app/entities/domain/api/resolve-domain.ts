@@ -1,4 +1,5 @@
-import { createSolanaRpc, type GetAccountInfoApi, getBase64Encoder, type Rpc } from '@solana/kit';
+import { getRpc } from '@entities/cluster/@x/domain';
+import { type GetAccountInfoApi, getBase64Encoder, type Rpc } from '@solana/kit';
 import { Cluster, serverClusterUrl } from '@utils/cluster';
 
 import { decodeAnsNameRecord, getAnsDomainAddress } from '../lib/ans-name-service';
@@ -7,11 +8,9 @@ import type { ResolvedDomainInfo } from '../model/resolved-domain-info-schema';
 
 const base64Encoder = getBase64Encoder();
 
-// A new rpc client is cheap — it's just a config object holding the URL, no socket/TCP is opened
-// until an actual RPC call is made. Safe to create per-request in a short-lived API route handler.
 export async function resolveDomain(
     domain: string,
-    rpc: Rpc<GetAccountInfoApi> = createSolanaRpc(serverClusterUrl(Cluster.Mainnet)),
+    rpc: Rpc<GetAccountInfoApi> = getRpc(serverClusterUrl(Cluster.Mainnet)),
 ): Promise<ResolvedDomainInfo> {
     // SNS/ANS registries store names hashed in lowercase; mixed-case input must be normalized.
     const normalized = domain.toLowerCase();

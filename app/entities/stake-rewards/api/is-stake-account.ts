@@ -1,4 +1,5 @@
-import { type Address, createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@entities/cluster/@x/stake-rewards';
+import type { Address } from '@solana/kit';
 import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
 
 /**
@@ -16,7 +17,7 @@ import { STAKE_PROGRAM_ADDRESS } from '@solana-program/stake';
  * Server-only.
  */
 export async function isStakeAccount({ address, rpcUrl }: { address: Address; rpcUrl: string }): Promise<boolean> {
-    const rpc = createSolanaRpc(rpcUrl);
+    const rpc = getRpc(rpcUrl);
     // Only the owner matters, so skip the 200-byte body.
     const { value } = await rpc
         .getAccountInfo(address, { dataSlice: { length: 0, offset: 0 }, encoding: 'base64' })

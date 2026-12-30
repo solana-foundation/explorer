@@ -1,7 +1,7 @@
 'use client';
 
-import { useCluster } from '@providers/cluster';
-import { address, createSolanaRpc } from '@solana/kit';
+import { getRpc, useCluster } from '@providers/cluster';
+import { address } from '@solana/kit';
 import {
     type Delegation,
     fetchDelegationsByDelegatee,
@@ -34,14 +34,14 @@ type HookOptions = {
 };
 
 export function useWalletDelegations(walletAddress: string | null, options?: HookOptions) {
-    const { cluster, url } = useCluster();
+    const { cluster, target, url } = useCluster();
 
     return useSWRImmutable(
         walletAddress !== null && ENABLED_CLUSTERS.has(cluster)
             ? (['wallet-delegations', walletAddress, url] as const)
             : undefined,
-        async ([_prefix, addr, rpcUrl]) => {
-            const rpc = createSolanaRpc(rpcUrl);
+        async ([_prefix, addr]) => {
+            const rpc = getRpc(target);
             const kitAddr = address(addr);
             const [delegations, delegationsReceived] = await Promise.all([
                 fetchDelegationsByDelegator(rpc, kitAddr),
@@ -54,14 +54,14 @@ export function useWalletDelegations(walletAddress: string | null, options?: Hoo
 }
 
 export function useWalletPlans(walletAddress: string | null, options?: HookOptions) {
-    const { cluster, url } = useCluster();
+    const { cluster, target, url } = useCluster();
 
     return useSWRImmutable(
         walletAddress !== null && ENABLED_CLUSTERS.has(cluster)
             ? (['wallet-plans', walletAddress, url] as const)
             : undefined,
-        async ([_prefix, addr, rpcUrl]) => {
-            const rpc = createSolanaRpc(rpcUrl);
+        async ([_prefix, addr]) => {
+            const rpc = getRpc(target);
             const kitAddr = address(addr);
             const plans = await fetchPlansForOwner(rpc, kitAddr);
             return { plans };

@@ -19,7 +19,7 @@ const mockCluster = vi.hoisted(() => ({ current: {} as { cluster: Cluster; url: 
 
 vi.mock('@providers/cluster', () => ({ useCluster: () => mockCluster.current }));
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({
     getRpc: () => rpcValueStub({ getMultipleAccounts: mockGetMultipleAccounts }),
 }));
 

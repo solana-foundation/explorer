@@ -1,5 +1,5 @@
 import { DEFAULT_RPC_URL, gen } from '@__fixtures__/gen';
-import { createSolanaRpc } from '@solana/kit';
+import { getRpc } from '@shared/lib/rpc';
 import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +7,7 @@ import codamaPmp from '../../mocks/codama/codama-1.0.0-ProgM6JCCvbYkfKqJYHePx4xx
 
 const mocks = vi.hoisted(() => ({ resolveProgramIdls: vi.fn() }));
 
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ createAbortableRpc: vi.fn(), getRpc: vi.fn() }));
 vi.mock('../resolve-program-idls', () => ({ resolveProgramIdls: mocks.resolveProgramIdls }));
 
 import { resolveProgramIdlNames } from '../resolve-program-idl-names';
@@ -63,12 +64,12 @@ describe('resolveProgramIdlNames', () => {
         expect(names?.resolveInstructionName?.(OVERLAPPING_DATA)).toBe('Anchor Initialize');
     });
 
-    it('should build its RPC client from the url it was given', async () => {
+    it('should use the RPC client of the url it was given', async () => {
         mocks.resolveProgramIdls.mockResolvedValue(resolved(codamaPmp));
 
         await resolveProgramIdlNames(DEFAULT_RPC_URL, PROGRAM, BACKOFF);
 
-        expect(vi.mocked(createSolanaRpc)).toHaveBeenCalledWith(DEFAULT_RPC_URL);
+        expect(getRpc).toHaveBeenCalledWith(DEFAULT_RPC_URL);
     });
 
     it('should return undefined when the program has no IDL at all', async () => {
@@ -83,14 +84,13 @@ describe('resolveProgramIdlNames', () => {
         await expect(resolveProgramIdlNames(DEFAULT_RPC_URL, PROGRAM, BACKOFF)).resolves.toBeUndefined();
     });
 
-    it('should retry a transient RPC failure with a fresh client and resolve on the second attempt', async () => {
+    it('should retry a transient RPC failure and resolve on the second attempt', async () => {
         mocks.resolveProgramIdls.mockRejectedValueOnce(transientError()).mockResolvedValue(resolved(codamaPmp));
 
         const names = await resolveProgramIdlNames(DEFAULT_RPC_URL, PROGRAM, BACKOFF);
 
         expect(names?.programName).toBe('Program Metadata');
         expect(mocks.resolveProgramIdls).toHaveBeenCalledTimes(2);
-        expect(vi.mocked(createSolanaRpc)).toHaveBeenCalledTimes(2);
     });
 
     it('should not retry a fatal failure, and should propagate it', async () => {

@@ -1,5 +1,5 @@
+import { getRpc } from '@shared/lib/rpc';
 import {
-    createSolanaRpc,
     getOptionEncoder,
     getU64Encoder,
     none,
@@ -21,7 +21,8 @@ import { GET, maxDuration } from '../route';
 
 const mocks = { getAccountInfo: vi.fn(), send: vi.fn() };
 
-vi.mocked(createSolanaRpc).mockImplementation(() => ({ getAccountInfo: mocks.getAccountInfo }) as never);
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(() => ({ getAccountInfo: mocks.getAccountInfo }) as never);
 
 // Stubbed, so a local `.env` cannot decide what the route resolves to — an empty one would fail these
 // tests for a reason that has nothing to do with the route.
@@ -63,7 +64,7 @@ describe('GET /api/feature-activation-slot', () => {
     ])('should dial the endpoint configured for %s', async (_name, cluster, expectedUrl) => {
         await GET(createRequest(cluster));
 
-        expect(createSolanaRpc).toHaveBeenCalledWith(expectedUrl);
+        expect(getRpc).toHaveBeenCalledWith(expectedUrl);
     });
 
     it.each([

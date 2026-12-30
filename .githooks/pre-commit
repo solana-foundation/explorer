@@ -11,5 +11,7 @@ if [ -n "$(staged)" ]; then
   staged | xargs -0 corepack pnpm eslint:lint || exit 1
   # Packages are upstream of the app, so their failures surface before the app specs they'd explain.
   corepack pnpm test:packages:changed || exit 1
+  # Not scoped to staged files: a change anywhere below a type test can break its inference.
+  corepack pnpm test:types || exit 1
   staged | xargs -0 corepack pnpm test:changed || exit 1
 fi

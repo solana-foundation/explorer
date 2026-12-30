@@ -12,11 +12,11 @@
  * Total: ~2-3 RPC calls for a typical wallet.
  */
 
+import { getRpc } from '@entities/cluster/@x/domain';
 import {
     type Address,
     address,
     type Base58EncodedBytes,
-    createSolanaRpc,
     getBase64Encoder,
     type GetMultipleAccountsApi,
     type GetProgramAccountsApi,
@@ -49,7 +49,7 @@ type AnsRpc = Rpc<GetProgramAccountsApi & GetMultipleAccountsApi>;
 const base64Encoder = getBase64Encoder();
 
 export async function fetchAnsDomains(userAddress: string): Promise<AnsDomain[]> {
-    const rpc = createSolanaRpc(serverClusterUrl(Cluster.Mainnet));
+    const rpc = getRpc(serverClusterUrl(Cluster.Mainnet));
 
     const [userAccounts, tlds] = await Promise.all([
         fetchAllUserNameAccounts(rpc, address(userAddress)),

@@ -1,5 +1,5 @@
+import { getRpc, RpcMethodUnavailableError } from '@shared/lib/rpc';
 import {
-    createSolanaRpc,
     SOLANA_ERROR__JSON_RPC__INTERNAL_ERROR,
     SOLANA_ERROR__JSON_RPC__INVALID_PARAMS,
     SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND,
@@ -17,7 +17,8 @@ import { GET, maxDuration } from '../route';
 
 const mocks = { getSupply: vi.fn(), send: vi.fn() };
 
-vi.mocked(createSolanaRpc).mockImplementation(() => ({ getSupply: mocks.getSupply }) as never);
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(() => ({ getSupply: mocks.getSupply }) as never);
 
 // Stubbed, so a local `.env` cannot decide what the route resolves to — an empty one would fail these
 // tests for a reason that has nothing to do with the route.
@@ -57,7 +58,7 @@ describe('GET /api/supply', () => {
     ])('should dial the endpoint configured for %s', async (_name, cluster, expectedUrl) => {
         await GET(createRequest(cluster));
 
-        expect(createSolanaRpc).toHaveBeenCalledWith(expectedUrl);
+        expect(getRpc).toHaveBeenCalledWith({ provider: 'default', url: expectedUrl });
     });
 
     it('should return supply as decimal strings', async () => {
@@ -237,24 +238,28 @@ describe('GET /api/supply', () => {
         });
 
         // Some clusters, edgenet among them, do not serve getSupply at all: an expected answer, not an alert.
-        it('should answer a cacheable 501 without reporting when the node does not serve getSupply', async () => {
-            mocks.send.mockRejectedValueOnce(
-                new SolanaError(SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND, { __serverMessage: 'Method not found' }),
-            );
+        it.each([
+            new SolanaError(SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND, { __serverMessage: 'Method not found' }),
+            new RpcMethodUnavailableError('getSupply'),
+        ])(
+            'should answer a cacheable 501 without reporting when the node does not serve getSupply: %s',
+            async error => {
+                mocks.send.mockRejectedValueOnce(error);
 
-            const response = await GET(createRequest(Cluster.Mainnet));
+                const response = await GET(createRequest(Cluster.Mainnet));
 
-            expect(response.status).toBe(501);
-            expect(await response.json()).toEqual({ error: 'Supply not supported by this cluster' });
-            expect(response.headers.get('Cache-Control')).toBe(
-                'public, max-age=60, s-maxage=600, stale-while-revalidate=3600',
-            );
-            expect(vi.mocked(Logger.warn).mock.calls.map(([, context]) => context)).not.toContainEqual(
-                expect.objectContaining({ sentry: true }),
-            );
-            expect(Logger.error).not.toHaveBeenCalled();
-            expect(Logger.panic).not.toHaveBeenCalled();
-        });
+                expect(response.status).toBe(501);
+                expect(await response.json()).toEqual({ error: 'Supply not supported by this cluster' });
+                expect(response.headers.get('Cache-Control')).toBe(
+                    'public, max-age=60, s-maxage=600, stale-while-revalidate=3600',
+                );
+                expect(vi.mocked(Logger.warn).mock.calls.map(([, context]) => context)).not.toContainEqual(
+                    expect.objectContaining({ sentry: true }),
+                );
+                expect(Logger.error).not.toHaveBeenCalled();
+                expect(Logger.panic).not.toHaveBeenCalled();
+            },
+        );
 
         // Needs a configuration change, not a page. Cached briefly so one visitor's retries do not each
         // reach the node again.

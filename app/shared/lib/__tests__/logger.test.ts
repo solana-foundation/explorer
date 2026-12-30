@@ -283,6 +283,13 @@ describe('Logger', () => {
             expect(mockScope.setTag).toHaveBeenCalledWith('client_report', 'allowed');
         });
 
+        it('should tag a failed RPC call apart, so it gets its own sample rate', () => {
+            Logger.warn('[vote] getVoteAccounts failed', { sentry: 'rpc' });
+
+            expect(captureMessage).toHaveBeenCalledWith('[vote] getVoteAccounts failed');
+            expect(mockScope.setTag).toHaveBeenCalledWith('client_report', 'rpc');
+        });
+
         it('should capture panic in the browser without an opt-in and tag it', () => {
             const err = new Error('render crash');
 

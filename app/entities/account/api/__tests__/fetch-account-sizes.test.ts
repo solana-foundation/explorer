@@ -10,7 +10,7 @@ const ADDRESS_2 = gen.address(2);
 
 const mockGetMultipleAccounts = vi.fn();
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({
     getRpc: () => rpcValueStub({ getMultipleAccounts: mockGetMultipleAccounts }),
 }));
 

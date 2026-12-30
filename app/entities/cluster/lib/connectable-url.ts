@@ -1,3 +1,5 @@
+import type { RpcTarget } from '@shared/lib/rpc';
+
 declare const connectable: unique symbol;
 
 /**
@@ -8,6 +10,9 @@ declare const connectable: unique symbol;
  * is still pending. Widening one takes a deliberate call to `toConnectableUrl`, which is grep-able.
  */
 export type ConnectableUrl = string & { readonly [connectable]: true };
+
+/** A target whose endpoint passed the same consent check. */
+export type ConnectableTarget = RpcTarget & { url: ConnectableUrl };
 
 /** Only for code that has just decided consent is settled, and for tests and stories standing in for it. */
 export function toConnectableUrl(url: string): ConnectableUrl {

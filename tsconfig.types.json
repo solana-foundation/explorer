@@ -1,0 +1,5 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": { "incremental": false },
+    "include": ["process-env.d.ts", "app/types/**/*.d.ts", "app/**/*.test-d.ts"]
+}

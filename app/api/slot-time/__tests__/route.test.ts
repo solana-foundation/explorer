@@ -1,6 +1,6 @@
 import { MEASURED_SAMPLES } from '@entities/slot-time/server';
+import { getRpc } from '@shared/lib/rpc';
 import {
-    createSolanaRpc,
     SOLANA_ERROR__JSON_RPC__INTERNAL_ERROR,
     SOLANA_ERROR__JSON_RPC__METHOD_NOT_FOUND,
     SolanaError,
@@ -16,7 +16,8 @@ import { GET, maxDuration } from '../route';
 
 const mocks = { getRecentPerformanceSamples: vi.fn(), send: vi.fn() };
 
-vi.mocked(createSolanaRpc).mockImplementation(
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({ getRpc: vi.fn() }));
+vi.mocked(getRpc).mockImplementation(
     () => ({ getRecentPerformanceSamples: mocks.getRecentPerformanceSamples }) as never,
 );
 
@@ -53,7 +54,7 @@ describe('GET /api/slot-time', () => {
     ])('should dial the endpoint configured for %s', async (_name, cluster, expectedUrl) => {
         await GET(createRequest(cluster));
 
-        expect(createSolanaRpc).toHaveBeenCalledWith(expectedUrl);
+        expect(getRpc).toHaveBeenCalledWith(expectedUrl);
     });
 
     it('should return the measured rate', async () => {

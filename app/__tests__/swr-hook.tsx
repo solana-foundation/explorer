@@ -69,6 +69,7 @@ export function clusterContext({
         name: clusterName(cluster),
         selection,
         status,
+        target: { provider: 'default', url },
         url,
     };
 }

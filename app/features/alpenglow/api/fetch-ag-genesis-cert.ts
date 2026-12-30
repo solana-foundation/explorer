@@ -1,5 +1,5 @@
-import type { ConnectableUrl } from '@entities/cluster';
-import { createSolanaRpc, isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/kit';
+import { type ConnectableUrl, getRpc } from '@entities/cluster';
+import { isSolanaError, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR } from '@solana/kit';
 
 import { Logger } from '@/app/shared/lib/logger';
 import { asJsonRpcError, isMethodNotFound } from '@/app/shared/lib/rpc-errors';
@@ -41,7 +41,7 @@ const UNAUTHORIZED = [401, 403];
 export async function fetchAgGenesisCert(url: ConnectableUrl): Promise<AgGenesisCertAnswer> {
     let result;
     try {
-        result = await createSolanaRpc(url)
+        result = await getRpc(url)
             .getAgGenesisCert()
             // An accepted connection that never answers would hang forever.
             .send({ abortSignal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });

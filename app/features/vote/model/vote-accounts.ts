@@ -1,6 +1,7 @@
 'use client';
 
-import { type ConnectableUrl, getRpc, useCluster } from '@entities/cluster';
+import { type ConnectableTarget, type ConnectableUrl, getRpc, useCluster } from '@entities/cluster';
+import { type MethodUnavailable, orUnavailable } from '@shared/lib/rpc';
 import { Cluster, ClusterStatus } from '@utils/cluster';
 import { useCallback } from 'react';
 import useSWRImmutable from 'swr/immutable';
@@ -21,19 +22,21 @@ export type Stake = Readonly<{
     delinquent: bigint;
 }>;
 
+type StakeAnswer = { kind: 'ready'; stake: Stake } | MethodUnavailable;
+
 /** `retry` sits on `failed` alone, so there is no button where there is nothing to re-ask. */
-export type VoteAccountsState =
-    { kind: 'loading' } | { kind: 'failed'; retry: () => void } | { kind: 'ready'; stake: Stake };
+export type VoteAccountsState = { kind: 'loading' } | { kind: 'failed'; retry: () => void } | StakeAnswer;
 
 /** Keyed by cluster and endpoint, so switching either drops figures that belonged to the old one. */
 export function useVoteAccounts(): VoteAccountsState {
-    const { cluster, connectableUrl, status } = useCluster();
+    const { cluster, connectableUrl, status, target } = useCluster();
 
     // A heavy call, so it waits for the health check rather than racing it. A *failed* check still asks:
     // a disabled key has nothing to revalidate, which would leave the retry below doing nothing.
     const { data, error, mutate } = useSWRImmutable(
         status !== ClusterStatus.Connecting && connectableUrl && (['vote-accounts', cluster, connectableUrl] as const),
-        ([, , endpoint]: readonly ['vote-accounts', Cluster, ConnectableUrl]) => fetchStake(endpoint),
+        ([, , endpoint]: readonly ['vote-accounts', Cluster, ConnectableUrl]) =>
+            fetchStake({ ...target, url: endpoint }),
         {
             onError: fetchError => {
                 // No server sees this one, so nobody hears about it unless we say so. A custom endpoint
@@ -44,13 +47,12 @@ export function useVoteAccounts(): VoteAccountsState {
                 // instead would be better, and costs 60 kB of `@solana/idl` in this bundle to do.
                 if (cluster !== Cluster.Custom) {
                     Logger.warn('[vote] getVoteAccounts failed', {
-                        sentry: true,
+                        sentry: 'rpc',
                         // In the browser only `sentryExtras` leaves the process, so a plain field here
                         // would report an event with no reason attached.
                         sentryExtras: {
                             cluster,
                             rpcError: fetchError instanceof Error ? fetchError.message : String(fetchError),
-                            url: connectableUrl,
                         },
                     });
                 }
@@ -66,7 +68,7 @@ export function useVoteAccounts(): VoteAccountsState {
 
     // Before `error`, because figures in hand beat a failed refetch.
     if (data !== undefined) {
-        return { kind: 'ready', stake: data };
+        return data;
     }
     if (error) {
         return { kind: 'failed', retry };
@@ -87,13 +89,13 @@ export function totalStake({
     return { active: sumActivatedStake(current) + delinquentStake, delinquent: delinquentStake };
 }
 
-async function fetchStake(url: ConnectableUrl): Promise<Stake> {
+async function fetchStake(target: ConnectableTarget): Promise<StakeAnswer> {
     // Without a deadline, a node that accepts the connection and never answers leaves the card spinning.
-    const accounts = await getRpc(url)
+    const answer = getRpc(target)
         .getVoteAccounts({ commitment: 'confirmed' })
         .send({ abortSignal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
 
-    return totalStake(accounts);
+    return orUnavailable(answer.then(accounts => ({ kind: 'ready', stake: totalStake(accounts) })));
 }
 
 function sumActivatedStake(accounts: readonly ActivatedStake[]): bigint {

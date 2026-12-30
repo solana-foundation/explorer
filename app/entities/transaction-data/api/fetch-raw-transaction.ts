@@ -1,3 +1,4 @@
+import { getRpc } from '@entities/cluster/@x/transaction-data';
 import {
     decodeWireTransaction,
     fromRpcTransaction,
@@ -5,7 +6,7 @@ import {
     toTransactionIndexKey,
     toV1MessageBytes,
 } from '@explorer/parsers/transaction';
-import { createSolanaRpc, type MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
+import type { MAX_SUPPORTED_TRANSACTION_VERSION } from '@solana/kit';
 import { type DecompileArgs, type Finality, PublicKey, TransactionMessage, VersionedMessage } from '@solana/web3.js';
 
 import { fromBase64 } from '@/app/shared/lib/bytes';
@@ -24,7 +25,7 @@ export async function fetchRawTransaction(
     signature: string,
     { abortSignal, commitment = 'confirmed' }: { abortSignal?: AbortSignal; commitment?: Finality | undefined } = {},
 ): Promise<RawTransaction | null> {
-    const response = await createSolanaRpc(url)
+    const response = await getRpc(url)
         .getTransaction(toTransactionIndexKey(signature), {
             commitment,
             encoding: 'base64',

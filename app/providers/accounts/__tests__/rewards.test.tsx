@@ -18,7 +18,7 @@ vi.mock('@providers/cluster', async importOriginal => {
     return { ...actual, useCluster: useClusterMock };
 });
 
-vi.mock('@/app/entities/cluster/api/get-rpc', () => ({
+vi.mock('@/app/shared/lib/rpc/get-rpc', () => ({
     getRpc: () => rpcStub({ getEpochInfo, getInflationReward }),
 }));
 

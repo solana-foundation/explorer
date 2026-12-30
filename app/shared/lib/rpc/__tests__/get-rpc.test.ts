@@ -32,6 +32,24 @@ describe('getRpc', () => {
         expect(getRpc('http://localhost:8899')).not.toBe(getRpc('http://localhost:8900'));
     });
 
+    it('should use the default provider for a URL without one', async () => {
+        const { getRpc } = await loadModule();
+        const url = 'http://localhost:8899';
+        expect(getRpc(url)).toBe(getRpc({ provider: 'default', url }));
+    });
+
+    it('should return distinct clients for two providers behind one URL', async () => {
+        const { getRpc } = await loadModule();
+        const url = 'http://localhost:8899';
+        expect(getRpc({ provider: 'default', url })).not.toBe(getRpc({ provider: 'adapting', url }));
+    });
+
+    it('should return the same client for equal targets held in separate objects', async () => {
+        const { getRpc } = await loadModule();
+        const url = 'http://localhost:8899';
+        expect(getRpc({ provider: 'default', url })).toBe(getRpc({ provider: 'default', url }));
+    });
+
     it('should evict the oldest client once the cache is full', async () => {
         const { getRpc, MAX_CACHED_RPCS } = await loadModule();
         const first = getRpc('http://first.example');

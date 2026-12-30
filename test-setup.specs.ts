@@ -17,6 +17,7 @@ vi.mock('@/app/shared/lib/logger', () => ({
 // Global no-op mock for Sentry to avoid @sentry/nextjs import issues in tests.
 vi.mock('@/app/shared/lib/sentry', () => ({
     SentryErrorBoundary: ({ children }: { children: React.ReactNode }) => children,
+    addBreadcrumb: vi.fn(),
     withTraceData: vi.fn(() => ({})),
 }));
 
@@ -31,5 +32,6 @@ vi.mock('@solana/kit', async () => {
     return {
         ...actual,
         createSolanaRpc: vi.fn(() => mockSolanaRpc()),
+        createSolanaRpcFromTransport: vi.fn(() => mockSolanaRpc()),
     };
 });
