@@ -71,21 +71,21 @@ Alternatives considered:
 
 - **Free-form markdown output.** Rejected: the model can write an address or an amount that is not in the transaction, and the reader cannot tell it from chain data.
 - **The model writes each address and amount, and the server compares it with the input.** Rejected: one wrong character in a base58 address rejects the whole answer.
-- **The model input keeps the addresses, and the model finds each index.** Rejected: an index that is off by one passes `parseExplanation` and shows a real but wrong account.
+- **The model input keeps the addresses, and the model finds each index.** Rejected: an index that is off by one passes the parse and shows a real but wrong account.
 - **The browser posts the parsed transaction.** Rejected: any client can then put any text into the prompt, and the CDN does not cache a `POST`.
 - **Generate on page load.** Rejected: every page view becomes a model call.
-- **Call one provider's SDK directly.** Rejected: a change of provider rewrites `generateExplanation()` and the schema wiring.
+- **Call one provider's SDK directly.** Rejected: a change of provider rewrites the model call and the schema wiring.
 - **The AI SDK.** Not taken: it adds `ai` and one package per provider, and the OpenAI wire format already covers the providers in use. The cost is no provider-side structured output, so the struct alone decides what the route accepts.
 - **Vercel AI Gateway with one key.** Rejected: all model spend then goes through the Vercel team account.
 - **An error status for a rejected answer.** Rejected: an uncached error makes every click on that transaction a model call.
 - **A same-site check inside the route, or a check of the `Origin` header.** Rejected: a CDN cache hit does not run the route, and a browser sends no `Origin` on a same-origin `GET`. A firewall rule on `Sec-Fetch-Site` runs before the cache.
 - **Add balance changes to the inspector payload.** Rejected: every MCP client would receive a payload change that this feature does not need.
-- **A second token balance pairing in the inspector.** Rejected: the Token Balances card and the explanation card could disagree on one page. The inspector computes each change from the raw `amount` and `decimals`, which hold no multiplier of a scaled UI amount. The explanation card applies the current multiplier, as the Token Balances card does.
+- **A second token balance pairing in the inspector.** Rejected: the Token Balances card and the explanation card could disagree on one page.
 - **One `zod` schema for the provider and for the parse.** Rejected: `AGENTS.md` requires `superstruct`. The cost is two definitions of one shape.
 - **Explain a confirmed transaction.** Rejected: a dropped fork would leave a wrong explanation in the cache, or the route would need a cache duration of its own for a window of about 32 slots.
 - **Devnet and testnet at launch.** Rejected: a transaction on those clusters costs nothing to send, so sender-written logs and uncached requests are free to produce.
 - **Memo text in the model input.** Rejected: spam transactions carry memos with a domain to visit, and the model can repeat the domain on the card.
-- **Accept any number in a `text` segment.** Rejected: most program arguments are raw integers in the model input, so the model can write `270363287` for an amount of 270.363287. The rule allows up to three digits, so "2 of 3 signers" passes.
+- **Accept any number in a `text` segment.** Rejected: most program arguments are raw integers in the model input, so the model can write `270363287` for an amount of 270.363287. The rule still allows a short number, for example "2 of 3 signers".
 - **Filter the log lines and send the rest.** Rejected: the raw text of each accepted line still reaches the model. A parser with a closed list of events leaves an unknown line out by default.
 - **`linkify-it` or `linkifyjs` for the links in an answer.** Rejected: of 67 test cases, they missed 10 and 11. `tldts` with the name service suffixes missed one, a reserved suffix that nobody can register.
 - **A second model call that judges the logs or the answer.** Rejected: the injected text can address the judge too, and each explanation then costs two calls.
@@ -96,14 +96,14 @@ Alternatives considered:
 
 [`design.md`](design.md) holds the request flow, the types, the limits, the abuse controls and the code layout. [`specs/transaction-explanation/spec.md`](specs/transaction-explanation/spec.md) holds the requirements.
 
-- The header of the Summary card shows an Explain button. A click opens the explanation card under that header and requests `GET /api/transaction-explanation/<version>/<cluster>/<signature>`.
-- The route fetches and decodes the finalized transaction with `@explorer/entity-inspector`, builds the model input, calls the configured model, and parses the answer with `parseExplanation`.
+- The header of the Summary card shows an Explain button. A click opens the explanation card under that header and requests the explanation.
+- A route explains a finalized transaction that the server fetched and decoded with `@explorer/entity-inspector`. It returns an answer of the model only after the answer passes the parse.
 - The model input holds references in place of addresses and amounts. It holds no memo text, no on-chain token symbol, and no raw log line.
 - The CDN caches each answer by version, cluster and signature.
 - The firewall denies a request that is not same-origin, limits requests per IP, and keeps Bot Filter on the route. The route refuses a request that BotID does not verify.
 - Each provider key has a spend limit. Past it the card shows that explanations are paused.
-- The card sends three GA4 events: requested, shown and failed.
-- `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` turns the feature on. The feature also needs `NEXT_PUBLIC_BOTID_ENABLED` and a provider key in `TRANSACTION_EXPLANATION_API_KEY`. The model id and the provider URL have defaults: GLM 5.3 Flash at Nous. `NEXT_PUBLIC_TRANSACTION_EXPLANATION_CACHE_VERSION` is optional, and a new value stops the use of every cached answer. The card renders on mainnet only.
+- The card reports to GA4 when an explanation is requested, shown, or failed.
+- A flag turns the feature on, for mainnet only. The feature also needs BotID and a provider key. The model and the provider have defaults, and an environment can replace both. An environment can also stop the use of every cached answer.
 
 ## Impact
 
@@ -116,11 +116,11 @@ Reach:
 - The explanation names no action for a transaction whose instructions have no known name. The headline then states that the signer called a program.
 - A token that Jupiter does not list as verified has no name in the model input, so the model writes "a token" for it.
 - A reader waits for the model after the click: 7.0 s at the median in the spike.
-- `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for 15 minutes.
+- `parseExplanation` rejected 3 of 100 answers in the spike. The card then says that it could not explain the transaction, and the CDN holds that answer for a short time.
 
 Cost:
 
-- An answer built after a failed IDL or token lookup is cached for 15 minutes, so a reader can get the weaker answer for that time after an outage ends. Without `JUPITER_API_KEY` every token lookup fails.
+- An answer built after a failed IDL or token lookup is cached for a short time, so a reader can get the weaker answer after an outage ends. Without `JUPITER_API_KEY` every token lookup fails.
 - One uncached explanation with `claude-haiku-5-5` cost $0.00138 in the spike, or about $14 per 10,000. No other model was measured.
 - At an example rate limit of 10 requests per 60 s, one IP address can start 14,400 model calls per day, about $20 with `claude-haiku-5-5`.
 - A visitor who passes BotID can reach the spend limit alone. Past the limit the card is paused for every reader until the limit resets.
@@ -130,26 +130,26 @@ Wrong output that remains possible:
 
 - A program or error name reaches the model, so a crafted name can put a few words into the prompt. The parser of the answer rejects a link, a domain, and a handle.
 - A valid index in the wrong place shows a real amount next to the wrong step. The hand check found none in the headlines of three swaps, and covered no other transaction.
-- A raw integer of up to three digits passes the rule for numbers in text. Accepted answers in the spike hold "45 lots" and "a commission of 3".
+- A short raw integer passes the rule for numbers in text. Accepted answers in the spike hold "45 lots" and "a commission of 3".
 - A program with no explorer name gets its IDL name as a label, so the parse allows the digits in that name. The upgrade authority of the program writes the IDL, so the upgrade authority chooses text that the model can repeat on the card.
 - The "AI-generated" label is the only control for a misleading sentence.
 
 Code and platform:
 
-- The pairing of `generateTokenBalanceRows` moves to `@explorer/utils`. The rows of the Token Balances card must stay the same.
+- The pairing of token balances moves out of `app/` into a shared package. The rows of the Token Balances card must stay the same.
 - The `/mcp` payload does not change.
-- The `Sec-Fetch-Site` rule holds for browsers only. Bot Filter and `checkBotId()` are the controls for any other client. Safari sends the header from version 16.4.
-- GA4 receives the signature of each transaction a reader asks to explain. `receipt.ts` already sends the signature for receipt events.
+- The `Sec-Fetch-Site` rule holds for browsers only. Bot Filter and BotID are the controls for any other client. Safari sends the header from version 16.4.
+- GA4 receives the signature of each transaction a reader asks to explain. The receipt events already send the signature.
 - A step links to top-level instructions only.
 - The free text of a program log does not reach the model. The card says that the reason is not known when only that text states it.
 
 Open questions:
 
 - **Model or template:** whether a model is needed for the headline. A template can build the headline of a swap or a transfer from the signer's balance changes, with no model call. The share of each kind among the transactions that readers open settles it.
-- **Model:** whether the model of `DEFAULT_MODEL` reaches the reject rate that the eval must set. No answer of it was measured. It always reasons, and its reasoning counts towards `MAX_OUTPUT_TOKENS` and `MODEL_TIMEOUT_MS`. The spike gives one value: `claude-haiku-5-5` at 3 rejected answers of 100.
+- **Model:** whether the model of `DEFAULT_MODEL` reaches the reject rate that the eval must set. No answer of it was measured. Reasoning counts towards `MAX_OUTPUT_TOKENS` and `MODEL_TIMEOUT_MS`, so a model that always reasons has less of both for its answer. The spike gives one value: `claude-haiku-5-5` at 3 rejected answers of 100.
 - **Eval:** an eval workflow that calls the real model on a fixed set of transactions, in `solana-foundation/explorer` only, is not built in this change. It needs provider keys as secrets of that repository.
 - **Limits:** the values of `MAX_INPUT_BYTES`, `MAX_OUTPUT_TOKENS` and `MODEL_TIMEOUT_MS`. The spike's largest values are 10,167 bytes, 3,573 tokens and 16.5 s. A sample of large transactions was not measured.
 - **Rate limit and spend ceiling:** the firewall rule's count and window, and the monthly limit at each provider.
 - **Cache across deployments:** unverified whether the CDN keeps a cached function response after a new deployment. Two requests to one URL with a deployment between them settle it. If the CDN drops the cached response, the route can store each answer in Runtime Cache on a miss. This change does not build that.
 - **BotID:** unverified whether `/api/*` in `botIdProtectedRoutes` matches the route's path, whether a second `checkBotId()` call in one request returns the same result, and which level to use, Basic or Deep Analysis. One request on a preview deployment settles the first two.
-- **Provider errors:** Nous Research publishes no error reference that was found, so it is unverified which error it returns past its spend limit. It is also unverified whether the OpenAI-compatible endpoint of Anthropic keeps the spend-limit message and code that Anthropic documents for its Messages API. The body in the Sentry event of the first such failure settles both.
+- **Provider errors:** No error reference of the provider at `DEFAULT_API_URL` was found, so it is unverified which error that provider returns past its spend limit. It is also unverified whether the OpenAI-compatible endpoint of Anthropic keeps the spend-limit message and code that Anthropic documents for its Messages API. The body in the Sentry event of the first such failure settles both.
