@@ -10,6 +10,22 @@ export function toUiAmount({
     return scaleRawAmount(amount, multiplier).shiftedBy(-decimals);
 }
 
+export function toUiDelta({
+    preAmount,
+    postAmount,
+    decimals,
+    multiplier,
+}: {
+    preAmount: bigint;
+    postAmount: bigint;
+    decimals: number;
+    multiplier?: string | undefined;
+}): BigNumber {
+    return toUiAmount({ amount: postAmount, decimals, multiplier }).minus(
+        toUiAmount({ amount: preAmount, decimals, multiplier }),
+    );
+}
+
 function scaleRawAmount(amount: bigint, multiplier: string | undefined): BigNumber {
     if (multiplier === undefined) return new BigNumber(amount.toString());
     const product = Math.trunc(Number(amount) * Number(multiplier));

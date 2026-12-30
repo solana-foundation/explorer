@@ -15,12 +15,13 @@ import type { SignatureProps } from '@utils/index';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { generateTokenBalanceRows } from '@/app/features/transaction';
 import { shouldShowProgramLogs } from '@/app/features/transaction/lib/should-show-program-logs';
 import { AccountsCard } from '@/app/features/transaction/ui/AccountsCard';
 import { InstructionsSection } from '@/app/features/transaction/ui/InstructionsSection';
 import { ProgramLogSection } from '@/app/features/transaction/ui/ProgramLogSection';
 import { SummaryCard } from '@/app/features/transaction/ui/SummaryCard';
-import { generateTokenBalanceRows, TokenBalancesCard } from '@/app/features/transaction/ui/TokenBalancesCard';
+import { TokenBalancesCard } from '@/app/features/transaction/ui/TokenBalancesCard';
 import { AutoRefresh, useAutoRefreshState } from '@/app/shared/lib/use-auto-refresh';
 import { useBreakpoint } from '@/app/shared/lib/use-breakpoint';
 import { BaseNavigationTabs } from '@/app/shared/ui/navigation-tabs/ui/BaseNavigationTabs';
@@ -76,7 +77,7 @@ export function TransactionDetailsPageClient({ params: { signature: raw } }: Pro
                     <ErrorCard text="RPC is not responding. Please change your RPC url and try again." />
                 ) : (
                     <>
-                        <SummaryCard signature={signature} autoRefresh={autoRefresh} />
+                        <SummaryCard key={signature} signature={signature} autoRefresh={autoRefresh} />
                         <Suspense fallback={<LoadingCard message="Loading transaction details" />}>
                             <DetailsSection signature={signature} />
                         </Suspense>

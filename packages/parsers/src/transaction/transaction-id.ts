@@ -1,7 +1,8 @@
 import { blake3 } from '@noble/hashes/blake3';
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils';
-import { getBase58Decoder, isSignature, type Signature, signature } from '@solana/kit';
+import { getBase58Decoder, type Signature, signature } from '@solana/kit';
 
+import { isBase58Signature } from '../signature.js';
 import { isEd25519Signature } from './typed-signature.js';
 import type { ParsedTransaction } from './types.js';
 
@@ -60,13 +61,4 @@ function toIndexKey(hexTransactionId: string): TransactionIndexKey {
     const indexKey = new Uint8Array(INDEX_KEY_BYTES).fill(INDEX_KEY_PADDING);
     indexKey.set(hexToBytes(hexTransactionId));
     return signature(BASE58_DECODER.decode(indexKey));
-}
-
-/** kit's `isSignature` throws for a character outside the base58 alphabet. */
-function isBase58Signature(value: string): boolean {
-    try {
-        return isSignature(value);
-    } catch {
-        return false;
-    }
 }

@@ -74,9 +74,12 @@ describe('buildProgramName (Anchor)', () => {
         expect(buildProgramName(loadLetMeBuyIdl())).toBe('Let Me Buy');
     });
 
-    it('should return undefined when the IDL does not name the program', () => {
+    it.each([
+        ['is empty', ''],
+        ['is not a string', 5],
+    ])('should return undefined when the name in the IDL %s', (_case, name) => {
         const simple = loadSimpleIdl();
-        const unnamed = { ...simple, metadata: { ...simple.metadata, name: '' } } as AnchorIdl;
+        const unnamed = { ...simple, metadata: { ...simple.metadata, name } } as unknown as AnchorIdl;
         expect(buildProgramName(unnamed)).toBeUndefined();
     });
 });

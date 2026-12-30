@@ -8,7 +8,9 @@ Bypass for Automation secret here.
 
 Bot Filter is active at `challenge`, so anything Vercel cannot identify as a browser gets `429` +
 `x-vercel-mitigated: challenge`. Some rules below exempt a path that breaks under it, the rest cap how fast one client
-can hit a path an exemption opened. All seventeen must exist in the dashboard, and live config matches this set.
+can hit a path an exemption opened. All seventeen must exist in the dashboard, and live config matches this set. The two
+rules in [Transaction explanation route](#transaction-explanation-route) are separate: check that the dashboard holds
+them before you turn that feature on.
 
 Rules named `[EMERGENCY]` are disabled by default. Switch them on during a spike, off afterwards.
 
@@ -259,6 +261,24 @@ Rule:
     Then `Challenge`
 ```
 
+## Transaction explanation route
+
+`/api/transaction-explanation/*` calls a language model on a cache miss, so each uncached request costs money. The
+route refuses a request that BotID does not verify. These dashboard rules bound the requests that reach it, so both
+must exist before `NEXT_PUBLIC_TRANSACTION_EXPLANATION_ENABLED` is set to `true`:
+
+| Rule | Condition | Action | Why |
+| ---------------- | ------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------- |
+| Same-origin only | Path starts with `/api/transaction-explanation/` and `Sec-Fetch-Site` is not `same-origin` | Deny | The rule runs before the CDN cache, so another site or a pasted URL cannot read a cached answer |
+| Rate limit | Path starts with `/api/transaction-explanation/`, keyed by IP. Example limit: 10 requests per 60 s | Rate limit | One IP address cannot start an unbounded count of model calls |
+
+The limit is an example: the operator decides the count and the window.
+[`proposal.md`](../openspec/changes/add-transaction-explanation/proposal.md) states what it costs.
+
+Add no Bypass rule for this path: Bot Filter must keep its challenge on it. The card shows a rate limit and a
+challenge as two different messages. It reads the `x-vercel-mitigated: challenge` header to tell the two `429`
+responses apart.
+
 ## Under attack
 
 Stop at the first step that holds. Rollback at any point: dashboard → ⋯ → **View Audit Log → Restore**, instant, no
@@ -313,6 +333,10 @@ separate condition groups, AND conditions share one. All operators are case inse
 and blocks bots; it grants nothing. The WAF runs at the edge, so a challenged request never reaches it, and
 `botIdMiddleware` returns early without an `x-is-human` header — which no non-browser client sends. `/mcp` sits
 outside `/api/*` to stay out of that matcher.
+
+`botIdMiddleware` also passes a request when the check throws. The [transaction explanation route](#transaction-explanation-route)
+is the exception to both: each request can pay for a model call, so the route runs its own check. It refuses a request
+without the header, and it answers `503` when the check throws.
 
 ## Blocking crawlers
 

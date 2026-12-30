@@ -36,8 +36,9 @@ export type InstructionNameResolver = (data: ReadonlyUint8Array) => string | und
 
 /** The program's display name from IDL metadata, title-cased; undefined when the IDL does not name it. */
 export function buildProgramName(idl: SupportedIdl): string | undefined {
-    const name = isCodamaIdl(idl) ? idl.program?.name : idl.metadata?.name;
-    return name ? titleCase(name) : undefined;
+    // detection does not check the name, and the author of an IDL can publish one that is not a string
+    const name: unknown = isCodamaIdl(idl) ? idl.program?.name : idl.metadata?.name;
+    return typeof name === 'string' && name ? titleCase(name) : undefined;
 }
 
 /** Build a name resolver from the IDL's discriminator table; undefined when no usable table. */

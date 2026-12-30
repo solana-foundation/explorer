@@ -20,6 +20,8 @@ export type ProgramIdlSources<IdlContent> = {
      * program's owner: display it as text, never as a link.
      */
     programMetadataIdlUrl?: string | undefined;
+    /** Set when an IDL is published and its bytes or its JSON cannot be read, so its author can repair it. */
+    hasUnreadableIdl?: boolean;
 };
 
 /** A program's resolved IDLs side by side, narrowed to the supported standards (Anchor / Codama). */

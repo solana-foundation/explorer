@@ -1,12 +1,13 @@
+import { toSafeError } from '@explorer/utils';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 
 import { SUPPORTED_CLUSTERS } from '../config.js';
 import { consoleLogger, ns } from '../logger.js';
-import { toLoggedError } from '../shared/logged-error.js';
 import { createMultisigResolver } from '../enrichments/multisig.js';
 import { createSecurityMetadataResolver } from '../enrichments/security.js';
 import { createVerificationResolver } from '../enrichments/verification.js';
 import { createIdlClientResolver, createProgramIdlDiscovery } from '../enrichments/idl-clients.js';
+import { assertValidRpcEndpoint } from '../rpc/resolve-rpc-endpoint.js';
 import { createRpcClient } from '../rpc/rpc.js';
 import type { EntityInspectorConfig } from '../types.js';
 import { createMcpServer } from './server.js';
@@ -26,11 +27,7 @@ export function createMcpRequestHandler(config: EntityInspectorConfig): McpReque
         if (!endpoint) {
             throw new Error(ns(`enabledClusterNames lists ${cluster} but rpcEndpoints has no endpoint for it`));
         }
-        // Names the cluster, never the endpoint: undici reports an unparseable one as
-        // `Failed to parse URL from <url>`, which puts a key-bearing URL straight into the logs.
-        if (!URL.canParse(endpoint)) {
-            throw new Error(ns(`rpcEndpoints[${cluster}] is not a valid URL`));
-        }
+        assertValidRpcEndpoint(cluster, endpoint);
     }
     const rpcClient = createRpcClient(config.rpcEndpoints);
     const resolveIdlClient = createIdlClientResolver(config.rpcEndpoints, logger);
@@ -70,16 +67,14 @@ export function createMcpRequestHandler(config: EntityInspectorConfig): McpReque
             // Set after connect, so this handler replaces the onerror that connect and wrapServer set.
             // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the MCP transport has no addEventListener
             transport.onerror = error => {
-                logger.info(ns('client request rejected'), { error: toLoggedError(error) });
+                logger.info(ns('client request rejected'), { error: toSafeError(error) });
             };
             return await transport.handleRequest(request);
         } finally {
             await transport
                 .close()
-                .catch(error => logger.warn(ns('transport close failed'), { error: toLoggedError(error) }));
-            await server
-                .close()
-                .catch(error => logger.warn(ns('server close failed'), { error: toLoggedError(error) }));
+                .catch(error => logger.warn(ns('transport close failed'), { error: toSafeError(error) }));
+            await server.close().catch(error => logger.warn(ns('server close failed'), { error: toSafeError(error) }));
         }
     };
 }

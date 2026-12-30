@@ -83,6 +83,16 @@ describe('resolveProgramIdlNames', () => {
         await expect(resolveProgramIdlNames(DEFAULT_RPC_URL, PROGRAM, BACKOFF)).resolves.toBeUndefined();
     });
 
+    it('should tell the caller about an unreadable IDL, and still return the names of the other one', async () => {
+        const onUnreadable = vi.fn();
+        mocks.resolveProgramIdls.mockResolvedValue({ ...resolved(undefined, anchorIdl), hasUnreadableIdl: true });
+
+        const names = await resolveProgramIdlNames(DEFAULT_RPC_URL, PROGRAM, { ...BACKOFF, onUnreadable });
+
+        expect(names?.programName).toBe('Anchor Overlap');
+        expect(onUnreadable).toHaveBeenCalledTimes(1);
+    });
+
     it('should retry a transient RPC failure with a fresh client and resolve on the second attempt', async () => {
         mocks.resolveProgramIdls.mockRejectedValueOnce(transientError()).mockResolvedValue(resolved(codamaPmp));
 

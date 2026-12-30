@@ -2,7 +2,13 @@
 // If generators proliferate, consider replacing with `fast-check` arbitraries
 // (e.g. fc.bigInt(), fc.sample()) for composability and shrinking support.
 
-import { addressFromSeed, blockhashFromSeed, signatureFromSeed } from '@explorer/utils/testing';
+import {
+    addressFromSeed,
+    blockhashFromSeed,
+    mintFromSeed,
+    signatureFromSeed,
+    transactionIdFromSeed,
+} from '@explorer/utils/testing';
 import { getBase58Decoder, getBase58Encoder, type ReadonlyUint8Array } from '@solana/kit';
 import type { SecurityTxtFields, SecurityTxtSource } from '@solana/security-txt';
 import { PublicKey } from '@solana/web3.js';
@@ -21,6 +27,8 @@ export const gen = {
     bigint: (max = 1_000_000n) => BigInt(Math.floor(Math.random() * Number(max))),
     /** Deterministic blockhash (same seed → same value) so story fixtures stay pixel-stable. */
     blockhash: (seed = 0) => blockhashFromSeed(seed),
+    /** Deterministic mint address; differs from `address` of the same seed. */
+    mint: (seed = 0) => mintFromSeed(seed),
     /** Same as `address` but returns a `PublicKey` so callers needn't wrap it. */
     publicKey: (seed?: number) => new PublicKey(gen.address(seed)),
     /** Bare resolved security.txt for hook mocks; pass `fields` (e.g. name, version) for the case at hand. */
@@ -38,6 +46,8 @@ export const gen = {
     /** Unix seconds; deterministic when seed provided so story fixtures stay pixel-stable. */
     timestamp: (seed?: number) =>
         seed === undefined ? Math.floor(Math.random() * 2_000_000_000) : 1_700_000_000 + seed * 86_400,
+    /** Deterministic v2 transaction ID, 64 lowercase hex chars; `signature` covers the other versions. */
+    transactionId: (seed = 0) => transactionIdFromSeed(seed),
     /**
      * A readable, self-documenting test address with a recognizable base58 prefix — e.g.
      * `gen.vanityAddress('PMP')` → `PMP1111…` — for fixtures that want a legible placeholder instead of

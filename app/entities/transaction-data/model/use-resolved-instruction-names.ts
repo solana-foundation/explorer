@@ -10,30 +10,47 @@ import { applyNameSources, applyNameSourcesToSummaries } from '../lib/name-sourc
 import type { InstructionNameLookup, InstructionSummary, NamedInstruction } from '../lib/types';
 import type { TransactionWithMeta } from './types';
 
-export function useTransactionInstructionNames(
-    transactionWithMeta: TransactionWithMeta | null | undefined,
-): NamedInstruction[] {
+export function useTransactionInstructionNames(transactionWithMeta: TransactionWithMeta | null | undefined): {
+    instructions: NamedInstruction[];
+    idlNamesSettled: boolean;
+} {
     const { cluster } = useCluster();
     const rows = useMemo(
         () => transactionWithMeta?.transaction.message.instructions.map(ix => toNamedInstruction(cluster, ix)) ?? [],
         [cluster, transactionWithMeta],
     );
+    const { idlNames, settled } = useIdlNames(rows);
+    const instructions = useMemo(
+        () => applyNameSourcesToInstructions({ cluster, idlNames, instructions: rows }),
+        [cluster, rows, idlNames],
+    );
 
-    return useResolvedInstructionNames(rows);
+    return { idlNamesSettled: settled, instructions };
 }
 
 export function useResolvedInstructionNames(instructions: readonly NamedInstruction[]): NamedInstruction[] {
     const { cluster, idlNames } = useIdlNames(instructions);
 
     return useMemo(
-        () =>
-            instructions.map(row => ({
-                ...applyNameSources({ cluster, idlNames, names: row }),
-                data: row.data,
-                programId: row.programId,
-            })),
+        () => applyNameSourcesToInstructions({ cluster, idlNames, instructions }),
         [cluster, instructions, idlNames],
     );
+}
+
+function applyNameSourcesToInstructions({
+    cluster,
+    idlNames,
+    instructions,
+}: {
+    cluster: Cluster;
+    idlNames: Map<string, ProgramIdlNames>;
+    instructions: readonly NamedInstruction[];
+}): NamedInstruction[] {
+    return instructions.map(row => ({
+        ...applyNameSources({ cluster, idlNames, names: row }),
+        data: row.data,
+        programId: row.programId,
+    }));
 }
 
 /**
@@ -63,6 +80,7 @@ const NO_ROWS: readonly { nameLookup?: InstructionNameLookup }[] = [];
 function useIdlNames(rows: readonly { nameLookup?: InstructionNameLookup }[]): {
     cluster: Cluster;
     idlNames: Map<string, ProgramIdlNames>;
+    settled: boolean;
 } {
     const { cluster, url } = useCluster();
 
@@ -71,5 +89,5 @@ function useIdlNames(rows: readonly { nameLookup?: InstructionNameLookup }[]): {
         [rows],
     );
 
-    return { cluster, idlNames: useProgramIdlNames(programIds, cluster, url) };
+    return { cluster, ...useProgramIdlNames(programIds, cluster, url) };
 }

@@ -28,7 +28,7 @@ export function withNumbersInsteadOfBigInts<T>(value: T, options: { exceptKeys?:
     return value;
 }
 
-export function toSafeUint(value: number | bigint | null | undefined): number | undefined {
+export function toSafeUint(value: unknown): number | undefined {
     if (typeof value !== 'number' && typeof value !== 'bigint') return undefined;
     const uint = Number(value);
     return Number.isSafeInteger(uint) && uint >= 0 ? uint : undefined;

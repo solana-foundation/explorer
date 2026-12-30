@@ -189,7 +189,7 @@ describe('resolveSquadsMultisigReference', () => {
                 expect.objectContaining({
                     error: expect.objectContaining({
                         message: expect.stringContaining(
-                            'Squads vault check failed: invalid-response: At path: metadata.version',
+                            'Squads vault check failed: invalid-response at metadata/version:',
                         ),
                     }),
                 }),
