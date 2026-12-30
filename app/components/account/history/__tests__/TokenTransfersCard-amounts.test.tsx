@@ -1,8 +1,10 @@
 import type { TokenAmount } from '@entities/token-amount';
-import type { TransactionWithMeta } from '@entities/transaction-data';
-import { TOKEN_PROGRAM_ID } from '@providers/accounts/tokens';
+import type { TokenTransferSourceData } from '@features/transaction-history';
 import { FetchStatus } from '@providers/cache';
-import { PublicKey } from '@solana/web3.js';
+import { address } from '@solana/kit';
+import { SYSTEM_PROGRAM_ADDRESS } from '@solana-program/system';
+import { TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
+import { TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 import { render, screen } from '@testing-library/react';
 import { Cluster } from '@utils/cluster';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,6 +16,7 @@ const OTHER_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const SOURCE = 'GsbwXfJraMomNxBcpR3DBr9yoWR2PmN93PEaYJz7MSTN';
 const DESTINATION = '9noXzpXnkyEcKF3AeXqUHTdR59V5uvrRBUZ9bwfQwxNq';
 const SIGNATURE = 'signature';
+const TRANSFER = { info: { amount: '123450000000', destination: DESTINATION, source: SOURCE }, type: 'transfer' };
 
 const mocks = vi.hoisted(() => ({ history: undefined as unknown }));
 
@@ -85,6 +88,44 @@ describe('TokenTransfersCard amounts', () => {
         expect(tooltips[0]).toHaveAttribute('data-raw-amount', '123450000000');
     });
 
+    it('should list a transfer of an inner instruction', async () => {
+        mocks.history = historyOf({
+            innerInstructions: [
+                { index: 0, instructions: [{ parsed: TRANSFER, programAddress: TOKEN_PROGRAM_ADDRESS }] },
+            ],
+            instructions: [{ programAddress: SYSTEM_PROGRAM_ADDRESS }],
+        });
+
+        render(<TokenTransfersCard address={MINT} />);
+
+        const tooltips = await screen.findAllByTestId('scaled-tooltip');
+        expect(tooltips[0]).toHaveAttribute('data-raw-amount', '123450000000');
+    });
+
+    it('should list a transferChecked of the Token-2022 program', async () => {
+        mocks.history = historyOf({
+            instructions: [
+                {
+                    parsed: {
+                        info: {
+                            destination: DESTINATION,
+                            mint: MINT,
+                            source: SOURCE,
+                            tokenAmount: { amount: '250000000', decimals: 8, uiAmountString: '2.5' },
+                        },
+                        type: 'transferChecked',
+                    },
+                    programAddress: TOKEN_2022_PROGRAM_ADDRESS,
+                },
+            ],
+        });
+
+        render(<TokenTransfersCard address={MINT} />);
+
+        const tooltips = await screen.findAllByTestId('scaled-tooltip');
+        expect(tooltips[0]).toHaveAttribute('data-raw-amount', '250000000');
+    });
+
     it('should leave out a transfer of another mint', async () => {
         mocks.history = toHistory({
             parsed: { info: { amount: '123450000000', destination: DESTINATION, source: SOURCE }, type: 'transfer' },
@@ -97,23 +138,26 @@ describe('TokenTransfersCard amounts', () => {
 });
 
 function toHistory(instruction: { parsed: unknown }) {
-    const transactionWithMeta = {
-        meta: {
-            postTokenBalances: [{ accountIndex: 0, mint: MINT, tokenAmount: { amount: 0n, decimals: 8 } }],
-        },
-        transaction: {
-            message: {
-                accountKeys: [{ pubkey: new PublicKey(SOURCE) }],
-                instructions: [{ ...instruction, program: 'spl-token', programId: TOKEN_PROGRAM_ID }],
-            },
-        },
-    } as unknown as TransactionWithMeta;
+    return historyOf({ instructions: [{ ...instruction, programAddress: TOKEN_PROGRAM_ADDRESS }] });
+}
+
+function historyOf(overrides: Partial<TokenTransferSourceData>) {
+    const source: TokenTransferSourceData = {
+        accountAddresses: [address(SOURCE)],
+        innerInstructions: [],
+        instructions: [],
+        postTokenBalances: [
+            { accountIndex: 0, mint: MINT, owner: undefined, tokenAmount: { amount: 0n, decimals: 8 } },
+        ],
+        preTokenBalances: [],
+        ...overrides,
+    };
 
     return {
         data: {
             fetched: [{ blockTime: null, err: null, signature: SIGNATURE, slot: 1 }],
             foundOldest: true,
-            transactionMap: new Map([[SIGNATURE, transactionWithMeta]]),
+            tokenTransfersMap: new Map([[SIGNATURE, source]]),
         },
         status: FetchStatus.Fetched,
     };

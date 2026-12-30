@@ -1,8 +1,7 @@
-import type { TransactionWithMeta } from '@entities/transaction-data';
 import { describe, expect, it } from 'vitest';
 
 import { reconcile } from '../reconcile';
-import type { HistoryRow } from '../types';
+import type { HistoryRow, TokenTransferSourceData } from '../types';
 
 const sig = (signature: string) => ({ signature }) as unknown as HistoryRow;
 
@@ -43,12 +42,12 @@ describe('reconcile', () => {
     });
 
     it('should keep the transactions and the failed signatures through a refresh page', () => {
-        const transaction = {} as TransactionWithMeta;
+        const source = {} as TokenTransferSourceData;
         const history = {
             failedTransactionSignatures: new Set(['a']),
             fetched: [sig('a'), sig('c')],
             foundOldest: false,
-            transactionMap: new Map([['c', transaction]]),
+            tokenTransfersMap: new Map([['c', source]]),
         };
 
         const result = reconcile(history, {
@@ -57,21 +56,21 @@ describe('reconcile', () => {
         });
 
         expect([...(result?.failedTransactionSignatures ?? [])]).toEqual(['a']);
-        expect(result?.transactionMap?.get('c')).toBe(transaction);
+        expect(result?.tokenTransfersMap?.get('c')).toBe(source);
     });
 
     it('should remove a failed signature when a later result loads its transaction', () => {
-        const transaction = {} as TransactionWithMeta;
+        const source = {} as TokenTransferSourceData;
         const history = {
             failedTransactionSignatures: new Set(['a', 'b']),
             fetched: [sig('a'), sig('b')],
             foundOldest: false,
         };
 
-        const result = reconcile(history, { result: { status: 'loaded', transaction }, signature: 'a' });
+        const result = reconcile(history, { result: { source, status: 'loaded' }, signature: 'a' });
 
         expect([...(result?.failedTransactionSignatures ?? [])]).toEqual(['b']);
-        expect(result?.transactionMap?.get('a')).toBe(transaction);
+        expect(result?.tokenTransfersMap?.get('a')).toBe(source);
     });
 
     it('should leave a failed or unfetched signature as it is when the queue skips its fetch', () => {

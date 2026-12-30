@@ -10,7 +10,7 @@ import React from 'react';
 
 import { Logger } from '@/app/shared/lib/logger';
 
-import { fetchParsedTransactions } from '../api/fetch-parsed-transactions';
+import { fetchTokenTransferSources } from '../api/fetch-token-transfer-sources';
 import { hasActiveFilters, type HistoryFilters } from '../lib/history-filters';
 import { getFailedSignatures, getUnfetchedSignatures } from '../lib/listed-signatures';
 import { reconcile } from '../lib/reconcile';
@@ -329,7 +329,7 @@ function fetchTransactionsIntoCache({
     signatures: string[];
     url: string;
 }): Promise<void> {
-    return fetchParsedTransactions({
+    return fetchTokenTransferSources({
         cluster,
         onSettled: (signature, result) => {
             if (!isCurrent()) return;
@@ -358,7 +358,7 @@ function getSignaturesToFetch({
 }): string[] {
     const pageSignatures = history.fetched
         .map(({ signature }) => signature)
-        .filter(signature => !cachedHistory?.transactionMap?.has(signature));
+        .filter(signature => !cachedHistory?.tokenTransfersMap?.has(signature));
     const mergedHistory = reconcile(cachedHistory, { append, history });
     return [...new Set([...pageSignatures, ...(mergedHistory ? getUnfetchedSignatures(mergedHistory) : [])])];
 }

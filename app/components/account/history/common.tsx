@@ -1,30 +1,17 @@
-import type { TransactionWithMeta } from '@entities/transaction-data';
+import type { TokenTransferSourceData } from '@features/transaction-history';
 
 export type MintDetails = {
     decimals: number;
     mint: string;
 };
 
-export function extractMintDetails(transactionWithMeta: TransactionWithMeta, mintMap: Map<string, MintDetails>) {
-    if (transactionWithMeta.meta?.preTokenBalances) {
-        transactionWithMeta.meta.preTokenBalances.forEach(balance => {
-            const account = transactionWithMeta.transaction.message.accountKeys[balance.accountIndex];
-            if (!account) return;
-            mintMap.set(account.pubkey.toBase58(), {
-                decimals: balance.tokenAmount.decimals,
-                mint: balance.mint,
-            });
-        });
-    }
-
-    if (transactionWithMeta.meta?.postTokenBalances) {
-        transactionWithMeta.meta.postTokenBalances.forEach(balance => {
-            const account = transactionWithMeta.transaction.message.accountKeys[balance.accountIndex];
-            if (!account) return;
-            mintMap.set(account.pubkey.toBase58(), {
-                decimals: balance.tokenAmount.decimals,
-                mint: balance.mint,
-            });
+export function extractMintDetails(source: TokenTransferSourceData, mintMap: Map<string, MintDetails>) {
+    for (const balance of [...source.preTokenBalances, ...source.postTokenBalances]) {
+        const address = source.accountAddresses[balance.accountIndex];
+        if (!address) continue;
+        mintMap.set(address, {
+            decimals: balance.tokenAmount.decimals,
+            mint: balance.mint,
         });
     }
 }
