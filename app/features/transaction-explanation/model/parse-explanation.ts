@@ -42,7 +42,11 @@ export function parseExplanation(output: unknown, context: ParseContext): Parsed
         status: 'rejected',
     });
     const [error, answer] = validate(output, ModelExplanationStruct);
-    if (error) return rejected({ detail: error.message, path: error.path.join('.'), rejectCase: 'struct' });
+    if (error) {
+        // The message writes an object as `[object Object]`. The value comes first, so the length limit cuts the message.
+        const detail = `${JSON.stringify(error.value)} -- ${error.message}`;
+        return rejected({ detail, path: error.path.join('.'), rejectCase: 'struct' });
+    }
     if ((answer.failure !== null) !== context.failed) {
         return rejected({ detail: `failed: ${context.failed}`, path: 'failure', rejectCase: 'failure' });
     }

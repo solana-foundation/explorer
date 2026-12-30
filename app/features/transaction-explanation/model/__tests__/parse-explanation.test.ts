@@ -305,6 +305,7 @@ describe('parseExplanation', () => {
 
     it.each([
         ['a value outside the struct', { kind: 'burn' }, 'kind', 'burn'],
+        ['a segment outside the struct', { headline: [{ account: 0 }] }, 'headline.0', '{"account":0}'],
         [
             'a link in a step',
             { steps: [{ instructions: [1], segments: [{ text: 'Claim at evil.xyz', type: 'text' }] }] },
