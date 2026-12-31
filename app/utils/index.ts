@@ -95,13 +95,24 @@ export function capitalizeFirstLetter(input: string) {
     return input.charAt(0).toUpperCase() + input.slice(1);
 }
 
+const ABBREVIATION_UNITS = [
+    { divisor: 1e3, suffix: 'K' },
+    { divisor: 1e6, suffix: 'M' },
+    { divisor: 1e9, suffix: 'B' },
+    { divisor: 1e12, suffix: 'T' },
+] as const;
+
 export function abbreviatedNumber(value: number, fixed = 1) {
+    // NaN fails every comparison below; guard it so the final-unit fallback never formats it.
+    if (Number.isNaN(value)) return undefined;
     if (value < 1e3) return String(value);
-    if (value >= 1e3 && value < 1e6) return `${+(value / 1e3).toFixed(fixed)}K`;
-    if (value >= 1e6 && value < 1e9) return `${+(value / 1e6).toFixed(fixed)}M`;
-    if (value >= 1e9 && value < 1e12) return `${+(value / 1e9).toFixed(fixed)}B`;
-    if (value >= 1e12) return `${+(value / 1e12).toFixed(fixed)}T`;
-    // NaN fails every comparison above.
+
+    for (const [i, { divisor, suffix }] of ABBREVIATION_UNITS.entries()) {
+        const scaled = +(value / divisor).toFixed(fixed);
+        // Rounding can lift the mantissa to 1000 (e.g. 999,999 rounds to "1000K"); carry it into the
+        // next unit instead. The largest unit has nothing to carry into, so it always formats.
+        if (scaled < 1e3 || i === ABBREVIATION_UNITS.length - 1) return `${scaled}${suffix}`;
+    }
     return undefined;
 }
 
