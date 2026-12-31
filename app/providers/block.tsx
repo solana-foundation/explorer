@@ -75,38 +75,8 @@ export async function fetchBlock(dispatch: Dispatch, url: string, cluster: Clust
     let data: Block | undefined = undefined;
 
     try {
-        const rpc = getRpc(url);
-        const block = await fetchBlockBySlot(url, slot);
-        if (block === null) {
-            data = {};
-            status = FetchStatus.Fetched;
-        } else {
-            const childSlot = (await rpc.getBlocks(BigInt(slot + 1), BigInt(slot + 100)).send()).at(0);
-            const firstLeaderSlot = block.parentSlot;
-
-            let leaders: Address[] = [];
-            try {
-                const lastLeaderSlot = childSlot ?? BigInt(slot);
-                const slotLeadersLimit = Number(lastLeaderSlot - block.parentSlot + 1n);
-                leaders = await rpc.getSlotLeaders(firstLeaderSlot, slotLeadersLimit).send();
-            } catch (_err) {
-                // ignore errors
-            }
-
-            const getLeader = (leaderSlot: Slot | bigint | number): Address | undefined => {
-                const leaderIndex = Number(BigInt(leaderSlot) - firstLeaderSlot);
-                return leaders.at(leaderIndex);
-            };
-
-            data = {
-                block,
-                blockLeader: getLeader(slot),
-                childLeader: childSlot !== undefined ? getLeader(childSlot) : undefined,
-                childSlot,
-                parentLeader: getLeader(block.parentSlot),
-            };
-            status = FetchStatus.Fetched;
-        }
+        data = await loadBlock({ cluster, slot, url });
+        status = FetchStatus.Fetched;
     } catch (err) {
         status = FetchStatus.FetchFailed;
         if (cluster !== Cluster.Custom) {
@@ -121,6 +91,73 @@ export async function fetchBlock(dispatch: Dispatch, url: string, cluster: Clust
         type: ActionType.Update,
         url,
     });
+}
+
+// The slot layout unmounts on navigation. Keep at most one full block across visits.
+const REVISIT_MS = 5_000;
+type BlockRequest = { cluster: Cluster; slot: number; url: string };
+let recentBlock: (BlockRequest & { data: Block; expires: number; timer: ReturnType<typeof setTimeout> }) | undefined;
+
+async function loadBlock({ cluster, slot, url }: BlockRequest): Promise<Block> {
+    if (
+        recentBlock &&
+        recentBlock.slot === slot &&
+        recentBlock.cluster === cluster &&
+        recentBlock.url === url &&
+        performance.now() < recentBlock.expires
+    ) {
+        return recentBlock.data;
+    }
+
+    const rpc = getRpc(url);
+    const block = await fetchBlockBySlot(url, slot);
+    if (block === null) {
+        return {};
+    }
+    const childSlot = (await rpc.getBlocks(BigInt(slot + 1), BigInt(slot + 100)).send()).at(0);
+    const firstLeaderSlot = block.parentSlot;
+
+    let leaders: Address[] = [];
+    try {
+        const lastLeaderSlot = childSlot ?? BigInt(slot);
+        const slotLeadersLimit = Number(lastLeaderSlot - block.parentSlot + 1n);
+        leaders = await rpc.getSlotLeaders(firstLeaderSlot, slotLeadersLimit).send();
+    } catch (_err) {
+        // ignore errors
+    }
+
+    const getLeader = (leaderSlot: Slot | bigint | number): Address | undefined => {
+        const leaderIndex = Number(BigInt(leaderSlot) - firstLeaderSlot);
+        return leaders.at(leaderIndex);
+    };
+
+    const data = {
+        block,
+        blockLeader: getLeader(slot),
+        childLeader: childSlot !== undefined ? getLeader(childSlot) : undefined,
+        childSlot,
+        parentLeader: getLeader(block.parentSlot),
+    };
+    if (
+        typeof window !== 'undefined' &&
+        cluster !== Cluster.Custom &&
+        data.childLeader &&
+        data.parentLeader &&
+        data.blockLeader
+    ) {
+        clearTimeout(recentBlock?.timer);
+        recentBlock = {
+            cluster,
+            data,
+            expires: performance.now() + REVISIT_MS,
+            slot,
+            timer: setTimeout(() => {
+                recentBlock = undefined;
+            }, REVISIT_MS),
+            url,
+        };
+    }
+    return data;
 }
 
 export function useFetchBlock() {

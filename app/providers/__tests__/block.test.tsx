@@ -1,6 +1,6 @@
 import { gen } from '@__fixtures__/gen';
 import { Cluster } from '@utils/cluster';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { lastDispatch, rpcStub } from '@/app/__tests__/mock-rpc';
 
@@ -28,6 +28,7 @@ const LEADERS = [gen.address(1), gen.address(2), gen.address(3)];
 const dispatch = vi.fn<Parameters<typeof fetchBlock>[0]>();
 
 beforeEach(() => {
+    vi.useFakeTimers();
     vi.resetAllMocks();
     fetchBlockBySlot.mockResolvedValue({ parentSlot: BigInt(PARENT_SLOT) });
 });
@@ -91,5 +92,66 @@ describe('fetchBlock', () => {
         await fetchBlock(dispatch, MOCK_URL, Cluster.Mainnet, SLOT);
 
         expect(lastDispatch(dispatch)).toMatchObject({ data: undefined, status: FetchStatus.FetchFailed });
+    });
+});
+
+afterEach(() => {
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+});
+
+describe('block page revisits', () => {
+    it('should serve a fresh provider without repeating the three RPC calls or extending the expiry', async () => {
+        getBlocks.mockResolvedValue([101n]);
+        getSlotLeaders.mockResolvedValue(LEADERS);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Mainnet, SLOT);
+        vi.advanceTimersByTime(4_000);
+
+        const back = vi.fn<Parameters<typeof fetchBlock>[0]>();
+        await fetchBlock(back, MOCK_URL, Cluster.Mainnet, SLOT);
+        expect(lastDispatch(back)).toMatchObject({
+            data: { block: { parentSlot: 99n }, blockLeader: LEADERS[1], childSlot: 101n },
+            status: FetchStatus.Fetched,
+        });
+        expect(fetchBlockBySlot).toHaveBeenCalledTimes(1);
+        expect(getBlocks).toHaveBeenCalledTimes(1);
+        expect(getSlotLeaders).toHaveBeenCalledTimes(1);
+
+        vi.advanceTimersByTime(1_000);
+        await fetchBlock(back, MOCK_URL, Cluster.Mainnet, SLOT);
+        expect(fetchBlockBySlot).toHaveBeenCalledTimes(2);
+    });
+
+    it('should keep only one slot and isolates endpoints and clusters', async () => {
+        getBlocks.mockResolvedValue([102n]);
+        getSlotLeaders.mockResolvedValue([...LEADERS, gen.address(4)]);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Mainnet, SLOT);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Mainnet, SLOT + 1);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Mainnet, SLOT);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Devnet, SLOT);
+        await fetchBlock(dispatch, 'https://other.invalid', Cluster.Devnet, SLOT);
+        expect(fetchBlockBySlot).toHaveBeenCalledTimes(5);
+    });
+
+    it('should not retain custom RPC data', async () => {
+        getBlocks.mockResolvedValue([101n]);
+        getSlotLeaders.mockResolvedValue(LEADERS);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Custom, SLOT);
+        await fetchBlock(dispatch, MOCK_URL, Cluster.Custom, SLOT);
+        expect(fetchBlockBySlot).toHaveBeenCalledTimes(2);
+    });
+
+    it('should retry skipped slots, failed reads and incomplete results', async () => {
+        fetchBlockBySlot.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('unavailable'));
+        getBlocks.mockResolvedValueOnce([]).mockResolvedValue([101n]);
+        getSlotLeaders
+            .mockResolvedValueOnce(LEADERS)
+            .mockRejectedValueOnce(new Error('retry'))
+            .mockResolvedValue(LEADERS);
+        for (let attempt = 0; attempt < 5; attempt++) {
+            await fetchBlock(dispatch, MOCK_URL, Cluster.Mainnet, SLOT);
+        }
+        expect(fetchBlockBySlot).toHaveBeenCalledTimes(5);
+        expect(lastDispatch(dispatch).data?.childLeader).toBe(LEADERS[2]);
     });
 });
