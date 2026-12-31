@@ -2,6 +2,7 @@
 
 import { cn } from '@components/shared/utils';
 import { ClusterDropdown } from '@features/cluster-switcher';
+import { usePathname } from 'next/navigation';
 import { type ReactNode, useRef, useState } from 'react';
 
 import { NavLinks, NavMenu } from './navbar/NavGroup';
@@ -41,6 +42,7 @@ export function Navbar({ children }: INavbarProps) {
         setMenuOpened(open);
     };
 
+    if (usePathname() === '/') return undefined;
     return (
         <nav className={cn('py-3', BAR_CLASSES)}>
             {/* Under 329px the logo, three controls and 16px gutters don't fit, so both gutters drop to 8px. */}

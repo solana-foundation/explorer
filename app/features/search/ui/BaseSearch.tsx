@@ -17,6 +17,7 @@ export type { FilterId, FilterTab } from '../lib/filter-tabs';
 export { FILTER_TABS } from '../lib/filter-tabs';
 
 export type BaseSearchProps = {
+    overview?: boolean;
     value: string;
     open: boolean;
     filteredResults: SearchOptions[];
@@ -31,6 +32,7 @@ export type BaseSearchProps = {
 };
 
 export function BaseSearch({
+    overview = false,
     value,
     open,
     filteredResults,
@@ -109,14 +111,18 @@ export function BaseSearch({
                             <Search className="shrink-0 translate-x-px text-heavy-metal-100" size={15} />
                             <Command.Input
                                 ref={inputRef}
-                                autoFocus
+                                autoFocus={!overview}
                                 className={cn(
                                     'w-full min-w-0 flex-1',
                                     'border-none bg-transparent outline-none',
                                     'text-sm text-white placeholder:text-heavy-metal-100',
                                     'overflow-hidden',
                                 )}
-                                placeholder="Search for tokens, validators, programs, and accounts"
+                                placeholder={
+                                    overview
+                                        ? 'Search by address, signature, block or token'
+                                        : 'Search for tokens, validators, programs, and accounts'
+                                }
                                 value={value}
                                 onBlur={() => onOpenChange(false)}
                                 onFocus={() => {

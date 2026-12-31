@@ -9,6 +9,8 @@ export type PerformanceInfo = {
         medium: (number | null)[];
         long: (number | null)[];
     };
+    minuteSamples?: PerformanceSample[];
+    sampledAt?: number | undefined;
     transactionCount: bigint;
 };
 
@@ -33,6 +35,7 @@ export type PerformanceInfoActionSetTransactionCount = {
 export type PerformanceInfoActionSetPerfSamples = {
     type: PerformanceInfoActionType.SetPerfSamples;
     data: PerformanceSample[];
+    at?: number;
 };
 
 export type PerformanceInfoActionSetError = {
@@ -86,7 +89,9 @@ export function performanceInfoReducer(state: PerformanceInfo, action: Performan
                 ...state,
                 avgTps,
                 historyMaxTps,
+                minuteSamples: action.data,
                 perfHistory,
+                sampledAt: action.at,
                 status,
             };
         }

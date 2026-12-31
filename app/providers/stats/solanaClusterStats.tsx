@@ -115,6 +115,7 @@ export function SolanaClusterStatsProvider({ children }: Props) {
                 }
 
                 dispatchPerformanceInfo({
+                    at: Date.now(),
                     data: samples,
                     type: PerformanceInfoActionType.SetPerfSamples,
                 });

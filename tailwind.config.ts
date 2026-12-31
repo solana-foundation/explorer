@@ -23,23 +23,23 @@ const dkSpacer = '1.5rem';
 export const dkColors = {
     white: '#ffffff',
     black: '#232323',
-    'black-dark': '#141816',
+    'black-dark': '#090a0e',
     'gray-100': '#f9fdfc', // light — unused at runtime; rename when light theme lands
     'gray-200': '#f1f8f6', // light — unused at runtime
     'gray-300': '#e5ebe9', // light — unused at runtime
     'gray-400': '#c6e6de', // light — unused at runtime
     'gray-500': '#abd5c6', // light — unused at runtime
     'gray-600': '#86b8b6', // shared light+dark (solana keeps this value in dark)
-    'gray-700': '#698582', // light — unused at runtime
+    'gray-700': '#99a0b1', // light — unused at runtime
     'gray-800': '#387462', // light — unused at runtime
     'gray-900': '#1b4e3f', // light — unused at runtime
-    'gray-600-dark': '#343a37',
-    'gray-700-dark': '#282d2b',
-    'gray-800-dark': '#1e2423',
+    'gray-600-dark': '#363b47',
+    'gray-700-dark': '#292d37',
+    'gray-800-dark': '#13151c',
     'gray-900-dark': '#132a46', // used for $table-striped-bg, $pagination-hover-bg, $list-group-hover-bg, $lighter
     primary: '#42ba96', // light — unused at runtime; dark uses `primary-on-dark`
     'primary-dark': '#33a382', // active/link color (both themes)
-    'primary-on-dark': '#1dd79b',
+    'primary-on-dark': '#35e8b3',
     success: '#19be56', // light — unused at runtime; dark uses `success-on-dark`
     'success-on-dark': '#26e97e',
     info: '#43b5c5', // shared light+dark
@@ -50,7 +50,7 @@ export const dkColors = {
     'rainbow-2': '#be84e8',
     'rainbow-3': '#79abd2',
     'rainbow-4': '#38d0bd',
-    'rainbow-5': '#1dd79b',
+    'rainbow-5': '#35e8b3',
     'popover-bg': '#1A1A1A',
     'popover-border': 'rgba(255,255,255,0.1)',
     'input-placeholder-dark': '#ccc',
@@ -112,13 +112,13 @@ const config: Config = {
                 dk: dkColors,
                 // TODO: replace hex with OKLCH.
                 dark: {
-                    accent: '#1dd79b',
+                    accent: '#35e8b3',
                     // Hover shade for accent-colored interactive text, matching the global `a:hover` (styles.css).
                     'accent-hover': '#2b8a6e',
-                    background: '#141816',
-                    border: '#282d2b',
+                    background: '#090a0e',
+                    border: '#292d37',
                     foreground: '#e5ebe9',
-                    'muted-foreground': '#698582',
+                    'muted-foreground': '#99a0b1',
                 },
                 // TODO: replace with text-neutral-400
                 muted: 'oklch(0.6406 0.0038 174.41)', // #8a8d8c
@@ -132,25 +132,25 @@ const config: Config = {
                     500: 'oklch(53.552% 0.02379 165.43)',
                     600: 'oklch(46.048% 0.0207 163.91)',
                     700: 'oklch(38.258% 0.0166 166.31)',
-                    800: 'oklch(30.098% 0.01205 160.58)',
-                    850: 'oklch(25.7% 0.0096 162)', // navbar background — midpoint between 800 and 900
-                    900: 'oklch(21.275% 0.00721 164.22)',
-                    950: 'oklch(14.676% 0.004 164.84)',
+                    800: '#20242e',
+                    850: '#14161c', // navbar background — midpoint between 800 and 900
+                    900: '#0c0e13',
+                    950: '#07080b',
                 },
                 'outer-space': {
-                    DEFAULT: 'oklch(24.975% 0.0089 184.49)',
+                    DEFAULT: '#15171e',
                     50: 'oklch(85.627% 0.01017 181.36)',
                     100: 'oklch(82.682% 0.01236 184.01)',
                     200: 'oklch(76.402% 0.01689 187.2)',
-                    300: 'oklch(70.297% 0.0218 185.24)',
+                    300: '#a2a9bb',
                     400: 'oklch(63.845% 0.02549 186.53)',
                     500: 'oklch(56.852% 0.02498 185.95)',
                     600: 'oklch(49.437% 0.02229 184.23)',
                     700: 'oklch(41.81% 0.01838 180.95)',
-                    800: 'oklch(33.501% 0.01351 189.14)',
-                    850: 'oklch(29.238% 0.01121 186.82)',
-                    900: 'oklch(24.975% 0.0089 184.49)',
-                    950: 'oklch(18.651% 0.00656 178.83)',
+                    800: '#303440',
+                    850: '#222530',
+                    900: '#15171e',
+                    950: '#0a0c11',
                 },
                 success: {
                     DEFAULT: 'oklch(81.199% 0.21286 150.43)',
@@ -215,7 +215,7 @@ const config: Config = {
                 },
                 // One-shot green blink over a copy tile the moment the copy lands.
                 'copy-flash': {
-                    '0%': { backgroundColor: 'rgba(29, 215, 155, 0.45)', borderColor: '#1dd79b' },
+                    '0%': { backgroundColor: 'rgba(29, 215, 155, 0.45)', borderColor: '#35e8b3' },
                     '100%': { backgroundColor: 'transparent', borderColor: 'transparent' },
                 },
             },
